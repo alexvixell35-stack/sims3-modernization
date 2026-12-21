@@ -233303,5 +233303,768 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "inlawmarriedonly-force",
+    "bug": "Genealogy.IsSiblingInLaw / IsUncle accept sibling.Spouse == x, and Spouse also holds the steady and engaged partner, so those are labelled sibling-in-law, uncle or aunt (docs/2030 section 3)",
+    "fix": "ts3fixes FamilyFix.cs: inlawmarriedonly + inlawmarriedonlyhh (default on), docs/2030",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's IsSiblingInLaw(A, B) checks A's own partner type (Marriage), then walks A's spouse's siblings and returns true on sibling.Spouse == B without checking that sibling's partner type; the second loop (B's spouse) is skipped because B is only engaged. The force step builds five stand-alone Genealogy nodes with EA's private Genealogy(string) constructor, AddChild, Marry and Engage (no Sim, nothing in the world), so EA's answer for A and B is true with B only engaged to A's spouse's sibling. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22764 up; on fixed 22765 up; errors 22770 = 0.",
+    "switches": [
+      "inlawmarriedonly",
+      "inlawmarriedonlyhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawmarriedonly": false
+        },
+        "mustMatch": "\"inlawmarriedonly\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: stand-alone tree: A married to M, M's sibling S engaged to B"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Genealogy.IsSiblingInLaw(A, B)"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result inlawmarriedonly"
+          ]
+        },
+        "mustMatch": "inlawmarriedonly result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawmarriedonly": true,
+          "inlawmarriedonlyhh": true
+        },
+        "mustMatch": "\"inlawmarriedonly\":true",
+        "waitS": 1,
+        "note": "arm on (inlawmarriedonlyhh too)"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: stand-alone tree: A married to M, M's sibling S engaged to B"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Genealogy.IsSiblingInLaw(A, B)"
+      },
+      {
+        "cmd": "inlawmarriedonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result inlawmarriedonly"
+          ]
+        },
+        "mustMatch": "inlawmarriedonly result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawmarriedonly": true,
+          "inlawmarriedonlyhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawmarriedonly": true,
+          "inlawmarriedonlyhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"inlawmarriedonly force (switch off): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = true; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"inlawmarriedonly force (switch on): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = false; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"inlawmarriedonly force (switch off): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = true; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"inlawmarriedonly force (switch on): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = false; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"inlawmarriedonly force (switch off): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = true; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"inlawmarriedonly force (switch on): A married to M, M's sibling S engaged (not married) to B; EA's Genealogy.IsSiblingInLaw(A, B) = false; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"inlawmarriedonly\":false": {
+        "match": [
+          "{\"inlawmarriedonly\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"inlawmarriedonly\":true}"
+        ]
+      },
+      "\"inlawmarriedonly\":true": {
+        "match": [
+          "{\"inlawmarriedonly\":true}"
+        ],
+        "noMatch": [
+          "{\"inlawmarriedonly\":false}"
+        ]
+      },
+      "inlawmarriedonly result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0"
+        ],
+        "noMatch": [
+          "inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0",
+          "inlawmarriedonly result (switch off): would 22764=0, fixed 22765=0, errors 22770=0"
+        ]
+      },
+      "inlawmarriedonly result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0"
+        ],
+        "noMatch": [
+          "inlawmarriedonly result (switch on): would 22764=1, fixed 22765=0, errors 22770=0",
+          "inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0",
+          "inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "marrymovefunds-force",
+    "bug": "EA's marriage move keeps Math.Min(FamilyFunds, kMaxMoneyTransferred*) as the NPC family's base and subtracts the transfer from it, so a family above the cap is left near 0; the target side adds a share of the capped base again (docs/2030 section 1)",
+    "fix": "ts3fixes FamilyFix.cs: marrymovefunds + marrymovefundshh (default on), docs/2030",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SocialCallback.OnMarried builds GameplayMovingModel(player Sim, NPC); its constructor stores Math.Min(funds, cap) in mSourceHouseholdFunds for a marriage, and GetHouseholdFunds(true) subtracts EA's transfer from that base with no other branch for the real funds; GetHouseholdFunds(false) adds share x capped base on the target side. The force step builds that model for the richest NPC family above its cap, asks both sides as MoveDialogBase does, compares what the family loses with what the player's household gains, and cancels the model (OnDialogCancelled + OnCanceled). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22760 up; on fixed 22761 up; errors 22770 = 0.",
+    "switches": [
+      "marrymovefunds",
+      "marrymovefundshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": false
+        },
+        "mustMatch": "\"marrymovefunds\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC family above EA's marriage cap, a selectable adult of the active household"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GameplayMovingModel(player Sim, NPC) marriage, GetHouseholdFunds(true / false), then cancelled"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result marrymovefunds"
+          ]
+        },
+        "mustMatch": "marrymovefunds result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": true,
+          "marrymovefundshh": true
+        },
+        "mustMatch": "\"marrymovefunds\":true",
+        "waitS": 1,
+        "note": "arm on (marrymovefundshh too)"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC family above EA's marriage cap, a selectable adult of the active household"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GameplayMovingModel(player Sim, NPC) marriage, GetHouseholdFunds(true / false), then cancelled"
+      },
+      {
+        "cmd": "marrymovefunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result marrymovefunds"
+          ]
+        },
+        "mustMatch": "marrymovefunds result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": true,
+          "marrymovefundshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": true,
+          "marrymovefundshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"marrymovefunds force (switch off): marriage: NPC family 4 members, funds 66128 -> 3468; player's household 2 members, funds 25919 -> 31919; family loses 62660, household gains 6000; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"marrymovefunds force (switch on): marriage: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"marrymovefunds force (switch off): marriage: NPC family 4 members, funds 66128 -> 3468; player's household 2 members, funds 25919 -> 31919; family loses 62660, household gains 6000; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"marrymovefunds force (switch on): marriage: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"marrymovefunds force (switch off): marriage: NPC family 4 members, funds 66128 -> 3468; player's household 2 members, funds 25919 -> 31919; family loses 62660, household gains 6000; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"marrymovefunds force (switch on): marriage: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"marrymovefunds\":false": {
+        "match": [
+          "{\"marrymovefunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"marrymovefunds\":true}"
+        ]
+      },
+      "\"marrymovefunds\":true": {
+        "match": [
+          "{\"marrymovefunds\":true}"
+        ],
+        "noMatch": [
+          "{\"marrymovefunds\":false}"
+        ]
+      },
+      "marrymovefunds result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0"
+        ],
+        "noMatch": [
+          "marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0",
+          "marrymovefunds result (switch off): would 22760=0, fixed 22761=0, errors 22770=0"
+        ]
+      },
+      "marrymovefunds result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0"
+        ],
+        "noMatch": [
+          "marrymovefunds result (switch on): would 22760=1, fixed 22761=0, errors 22770=0",
+          "marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0",
+          "marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movesharegiver-force",
+    "bug": "GameplayMovingModel.GetHouseholdFunds caps the per-person share by the source household on the source side and by the target household on the target side, so the two sides of a move disagree once either household has 4+ members (docs/2030 section 2)",
+    "fix": "ts3fixes FamilyFix.cs: movesharegiver + movesharegiverhh (default on), docs/2030",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SocialCallback.OnAskToMoveInAccepted builds GameplayMovingModel(NPC, player household); on the target side GetHouseholdFunds(false) takes Math.Min(kMovePerPersonPrecentage, 1 / target members) while the source side used 1 / source members, with no fallback that reconciles them. The force step picks the poorest NPC family whose share differs from the active household's (so EA's cap does not hide the difference), asks both sides, compares loss and gain, and cancels the model. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22762 up; on fixed 22763 up; errors 22770 = 0.",
+    "switches": [
+      "movesharegiver",
+      "movesharegiverhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movesharegiver": false
+        },
+        "mustMatch": "\"movesharegiver\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC family whose per-person share differs from the active household's"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GameplayMovingModel(NPC, player household) ask to move in, GetHouseholdFunds(true / false), then cancelled"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result movesharegiver"
+          ]
+        },
+        "mustMatch": "movesharegiver result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movesharegiver": true,
+          "movesharegiverhh": true
+        },
+        "mustMatch": "\"movesharegiver\":true",
+        "waitS": 1,
+        "note": "arm on (movesharegiverhh too)"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC family whose per-person share differs from the active household's"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GameplayMovingModel(NPC, player household) ask to move in, GetHouseholdFunds(true / false), then cancelled"
+      },
+      {
+        "cmd": "movesharegiver_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result movesharegiver"
+          ]
+        },
+        "mustMatch": "movesharegiver result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movesharegiver": true,
+          "movesharegiverhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movesharegiver": true,
+          "movesharegiverhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"movesharegiver force (switch off): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 45757; family loses 16532, household gains 19838; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movesharegiver force (switch on): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"movesharegiver force (switch off): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 45757; family loses 16532, household gains 19838; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"movesharegiver force (switch on): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movesharegiver force (switch off): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 45757; family loses 16532, household gains 19838; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"movesharegiver force (switch on): ask to move in: NPC family 4 members, funds 66128 -> 49596; player's household 2 members, funds 25919 -> 42451; family loses 16532, household gains 16532; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"movesharegiver\":false": {
+        "match": [
+          "{\"movesharegiver\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movesharegiver\":true}"
+        ]
+      },
+      "\"movesharegiver\":true": {
+        "match": [
+          "{\"movesharegiver\":true}"
+        ],
+        "noMatch": [
+          "{\"movesharegiver\":false}"
+        ]
+      },
+      "movesharegiver result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0"
+        ],
+        "noMatch": [
+          "movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0",
+          "movesharegiver result (switch off): would 22762=0, fixed 22763=0, errors 22770=0"
+        ]
+      },
+      "movesharegiver result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0"
+        ],
+        "noMatch": [
+          "movesharegiver result (switch on): would 22762=1, fixed 22763=0, errors 22770=0",
+          "movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0",
+          "movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newbornparentltr-force",
+    "bug": "Pregnancy.CreateNewborns gives the parents no relationship with the newborn; only a home birth (HaveBabyHome) makes the mother a Friend, the father never (docs/2030 section 4)",
+    "fix": "ts3fixes FamilyFix.cs: newbornparentltr + newbornparentltrhh (default on), docs/2030",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the hospital path (HaveBabyHospital) calls CreateNewborns(.., homeBirth false) and never calls LongTermRelationship.ForceIncreaseState for either parent; CreateNewborns itself only sends events. The force step runs EA's CreateNewborns(0, false, false) on a fresh Pregnancy (EA's empty constructor, mMom / mDad set) of an NPC mother and an NPC father, reads each parent's CurrentLTR with the baby, and removes the babies after each arm (undo). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22766 up; on fixed 22767 up; errors 22770 = 0.",
+    "switches": [
+      "newbornparentltr",
+      "newbornparentltrhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newbornparentltr": false
+        },
+        "mustMatch": "\"newbornparentltr\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC mother (household of 5 or fewer) and an NPC father"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Pregnancy.CreateNewborns(0, false, false), a hospital birth"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: remove the babies the arm created"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result newbornparentltr"
+          ]
+        },
+        "mustMatch": "newbornparentltr result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newbornparentltr": true,
+          "newbornparentltrhh": true
+        },
+        "mustMatch": "\"newbornparentltr\":true",
+        "waitS": 1,
+        "note": "arm on (newbornparentltrhh too)"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC mother (household of 5 or fewer) and an NPC father"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Pregnancy.CreateNewborns(0, false, false), a hospital birth"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: remove the babies the arm created"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "result newbornparentltr"
+          ]
+        },
+        "mustMatch": "newbornparentltr result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newbornparentltr": true,
+          "newbornparentltrhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newbornparentltr": true,
+          "newbornparentltrhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "newbornparentltr_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the babies the arm created"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"newbornparentltr\":false": {
+        "match": [
+          "{\"newbornparentltr\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"newbornparentltr\":true}"
+        ]
+      },
+      "\"newbornparentltr\":true": {
+        "match": [
+          "{\"newbornparentltr\":true}"
+        ],
+        "noMatch": [
+          "{\"newbornparentltr\":false}"
+        ]
+      },
+      "newbornparentltr result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0"
+        ],
+        "noMatch": [
+          "newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0",
+          "newbornparentltr result (switch off): would 22766=0, fixed 22767=0, errors 22770=0"
+        ]
+      },
+      "newbornparentltr result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0"
+        ],
+        "noMatch": [
+          "newbornparentltr result (switch on): would 22766=1, fixed 22767=0, errors 22770=0",
+          "newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0",
+          "newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=2"
+        ]
+      }
+    }
   }
 ]
