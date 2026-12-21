@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2310",
+      "kind": "doc",
+      "from": 2310,
+      "to": 2324,
+      "by": "anglesc-1221",
+      "what": "angles-C sweep 1221: docs 2310-2324 (2310 skeeballlock)",
+      "at": "2026-12-21T00:40:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-12600",
+      "kind": "fixes",
+      "from": 12600,
+      "to": 12639,
+      "by": "anglesc-1221",
+      "what": "angles-C sweep 1221: 12600-12603 skeeballlock / skeeballlockhh, 12604-12639 spare",
+      "at": "2026-12-21T00:40:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
