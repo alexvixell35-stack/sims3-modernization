@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2546",
+      "kind": "doc",
+      "from": 2546,
+      "to": 2546,
+      "by": "build-1221-E",
+      "what": "promsteal: Seal the Deal ignores the date's steady partner",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13450",
+      "kind": "fixes",
+      "from": 13450,
+      "to": 13453,
+      "by": "build-1221-E",
+      "what": "promsteal 13450-13453 (break-ups npc / hh, hh cases left, errors)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
