@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2470",
+      "kind": "doc",
+      "from": 2470,
+      "to": 2479,
+      "by": "logs-1221-j",
+      "what": "log-mining set J 1221 broadcaster siblings: docs 2470-2479 (2470 bcastdispose)",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13080",
+      "kind": "fixes",
+      "from": 13080,
+      "to": 13109,
+      "by": "logs-1221-j",
+      "what": "log-mining set J 1221 broadcaster siblings: 13080-13081 bcastdispose, rest spare",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
