@@ -39,6 +39,7 @@ namespace Ts3Agent
 
         const int kU15Would = 24040, kU15Fixed = 24043, kU15Err = 24046;
         const float kU15MeetTime = 100000f;  // far from 0: EA's meet-a-classmate branch stays shut
+        delegate bool U15BoolFn();  // EA's protected InRabbitHole, called so the swapped hook runs
         static int[] sU15Base, sU15After;
         static Sim sU15A, sU15B;
         static AcademicCourse.SocializeTone sU15Tone;
@@ -205,7 +206,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 if (sU15Student == null || sU15Student.HasBeenDestroyed) throw new McpException("academiccoworkers_force: run op setup first");
-                MethodInfo inRh = typeof(AcademicCourse.AttendUniversityClassInRabbitHole).GetMethod("InRabbitHole", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+                MethodInfo inRh = typeof(AcademicCourse.AttendUniversityClassInRabbitHole).GetMethod("InRabbitHole", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (inRh == null) throw new McpException("academiccoworkers_force: AttendUniversityClassInRabbitHole.InRabbitHole not found");
                 FieldInfo job = U15JobField();
                 CareerManager cm = sU15Student.CareerManager;
@@ -213,7 +214,7 @@ namespace Ts3Agent
                 AcademicCareer blank = U15BlankCareer();
                 object ret;
                 job.SetValue(cm, blank);
-                try { ret = inRh.Invoke(U15BlankClass(sU15Student), null); }  // no course: EA returns false right after the hook
+                try { ret = ((U15BoolFn)Delegate.CreateDelegate(typeof(U15BoolFn), U15BlankClass(sU15Student), inRh))(); }  // bind-ok: the class's own (DeclaredOnly) concrete override; MethodInfo.Invoke on the swapped body throws TargetException. No course: EA returns false right after the hook
                 finally { job.SetValue(cm, own); }
                 sU15After = (int[])U15Counters().Clone();
                 sU15Cow = blank.Coworkers == null ? "null" : "a list of " + blank.Coworkers.Count;
