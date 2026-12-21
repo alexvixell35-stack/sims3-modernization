@@ -233693,7 +233693,7 @@
     "bug": "BuffZombie / BuffPermaZombie.OnAddition set IsZombie, then BuffTransformation.OnAddition removes the other zombie buff, whose OnRemoval clears IsZombie: a zombie with IsZombie false (docs/2036 3)",
     "fix": "ts3fixes OccultFix.cs: zombieflagswap / zombieflagswaphh (default on), docs/2036",
     "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: BuffZombie.OnAddition sets desc.IsZombie = true and calls BuffTransformation.OnAddition, which removes the current TransformBuff (PermaZombie); BuffPermaZombie.OnRemoval sets IsZombie = false and nothing sets it again. The force step gives a fresh NPC EA's PermaZombie buff, then the Zombie buff. Undo removes both buffs and clears IsZombie. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: BuffZombie.OnAddition sets desc.IsZombie = true and calls BuffTransformation.OnAddition, which removes the current TransformBuff (PermaZombie); BuffPermaZombie.OnRemoval sets IsZombie = false and nothing sets it again. The force step gives a fresh NPC EA's PermaZombie buff, then the Zombie buff. Undo removes both buffs and clears IsZombie. Built 2026-12-21 from code, not yet run in game. 2026-12-21 p1221b: the Zombie buff was refused (Zombie False, would 0): the trigger ran 1 s after PermaZombie, while its outfit swap was pending (BuffTransformation.ShouldAdd returns false on IsOutfitPending). Setup now waits 8 s and the trigger refuses to run on a pending swap.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22808 up; on fixed 22809 up; errors 22811 = 0.",
     "switches": [
       "zombieflagswap",
@@ -233723,8 +233723,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "off arm: an NPC with EA's PermaZombie buff"
+        "waitS": 8,
+        "note": "off arm: an NPC with EA's PermaZombie buff; 8 s for the PermaZombie outfit swap (BuffTransformation.ShouldAdd refuses the Zombie buff while it is pending)"
       },
       {
         "cmd": "zombieflagswap_force",
@@ -233768,8 +233768,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "on arm: an NPC with EA's PermaZombie buff"
+        "waitS": 8,
+        "note": "on arm: an NPC with EA's PermaZombie buff; 8 s for the PermaZombie outfit swap (BuffTransformation.ShouldAdd refuses the Zombie buff while it is pending)"
       },
       {
         "cmd": "zombieflagswap_force",
@@ -234077,7 +234077,7 @@
     "bug": "BuffTransformationCallback.OnRemovalOfZombification sends every Sim home with an autonomous GoHome when its zombie buff ends, household and selected Sims included (docs/2036 5)",
     "fix": "ts3fixes OccultFix.cs: zombiegohomehh (default on), docs/2036",
     "save": "Baseline-BP-Spring (any world; the selected household Sim)",
-    "note": "Case trace: OnRemovalOfZombification is one Sim.MakeSimGoHome(actor, false, Autonomous) call; with a LotHome it goes to MakeSimGoHomeInCarOrBoat, which only refuses a duplicate GoHome or a selectable Sim in a tomb room, then queues GoHome; without a home it queues GoToVirtualHome. The force step cancels the selected household Sim's queue and calls EA's OnRemovalOfZombification (what the zombie buff's end runs) for it, then counts go-home interactions. A queued GoHome is cancelled right after the count. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: OnRemovalOfZombification is one Sim.MakeSimGoHome(actor, false, Autonomous) call; with a LotHome it goes to MakeSimGoHomeInCarOrBoat, which only refuses a duplicate GoHome or a selectable Sim in a tomb room, then queues GoHome; without a home it queues GoToVirtualHome. The force step cancels the selected household Sim's queue and calls EA's OnRemovalOfZombification (what the zombie buff's end runs) for it, then counts go-home interactions. A queued GoHome is cancelled right after the count. Built 2026-12-21 from code, not yet run in game. 2026-12-21 p1221b: NOBUG because the selected Sim stood on its home lot, where EA's GoHome.Test refuses (LotHome == LotCurrent). Setup now stands the Sim on a community lot's centre (undo puts it back).",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22816 up; on fixed 22817 up; errors 22819 = 0.",
     "switches": [
       "zombiegohomehh"

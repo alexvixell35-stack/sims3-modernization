@@ -237,6 +237,10 @@ namespace Ts3Agent
             if (sOcfSim == null) throw new McpException("zombieflagswap_force: run op setup first");
             if (op == "trigger")
             {
+                // BuffTransformation.ShouldAdd refuses any transform buff while the Sim's outfit swap is pending, and PermaZombie's
+                // OnAddition queues one (GenerateAndApplyTransformOutfit): EA then never runs BuffZombie.OnAddition (p1221b NOBUG,
+                // Zombie False). The repro waits for the swap (setup waitS); still pending here is a harness problem, not NOBUG.
+                if (sOcfSim.IsOutfitPending()) throw new McpException("zombieflagswap_force: " + sOcfSim.FullName + "'s PermaZombie outfit swap is still pending, EA's ShouldAdd would refuse the Zombie buff; wait longer after setup");
                 OcfBegin();
                 sOcfSim.BuffManager.AddElement(BuffNames.Zombie, Origin.None);
                 bool z = sOcfSim.BuffManager.HasElement(BuffNames.Zombie), p = sOcfSim.BuffManager.HasElement(BuffNames.PermaZombie), flag = sOcfSim.SimDescription.IsZombie;
@@ -326,19 +330,51 @@ namespace Ts3Agent
             return n;
         }
 
+        static bool sOcfGhMoved;
+        static Vector3 sOcfGhFrom;
+
         static object ForceZombieGoHome(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sOcfSim != null; if (had && !sOcfSim.HasBeenDestroyed) sOcfSim.InteractionQueue.CancelAllInteractions(); sOcfSim = null; return OcfDone(had); }
+            if (op == "undo")
+            {
+                bool had = sOcfSim != null;
+                if (had && !sOcfSim.HasBeenDestroyed)
+                {
+                    sOcfSim.InteractionQueue.CancelAllInteractions();
+                    if (sOcfGhMoved) sOcfSim.SetPosition(sOcfGhFrom);  // back where setup found it
+                }
+                sOcfSim = null; sOcfGhMoved = false;
+                return OcfDone(had);
+            }
             if (op == "setup")
             {
                 Sim s = PlumbBob.SelectedActor;
                 if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || s.Household != Household.ActiveHousehold)
                     throw new McpException("zombiegohomehh_force: no selected Sim of the active household");
                 s.InteractionQueue.CancelAllInteractions();
+                // EA's GoHome.Test refuses a Sim already on its home lot (LotHome == LotCurrent), so on the home lot EA queues
+                // nothing and the off arm cannot show the bug (p1221b NOBUG). The zombie buff ends wherever the Sim walks, so
+                // setup stands the Sim on a community lot's centre first; undo puts it back.
+                if (sOcfSim != s) sOcfGhMoved = false;  // the on arm's setup keeps the off arm's move, so undo still puts the Sim back
+                if (s.LotHome != null && s.LotCurrent == s.LotHome)
+                {
+                    Lot away = null;
+                    foreach (Lot l in LotManager.AllLots)
+                        if (l != null && !l.IsWorldLot && l.IsCommunityLot && l != s.LotHome) { away = l; break; }
+                    if (away == null) throw new McpException("zombiegohomehh_force: no community lot to stand " + s.FullName + " on (EA's GoHome refuses a Sim at home)");
+                    sOcfGhFrom = s.Position;
+                    Vector3 c = away.GetCenterPosition();
+                    c.y = World.GetTerrainHeight(c.x, c.z);
+                    s.SetPosition(c);
+                    sOcfGhMoved = true;
+                    if (s.LotCurrent == s.LotHome) throw new McpException("zombiegohomehh_force: " + s.FullName + " is still on the home lot after the move");
+                }
                 sOcfSim = s;
-                return OcfSetupAnswer(s.FullName);
+                Dictionary<string, object> r = Util.Obj();
+                r["sim"] = s.FullName; r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null; r["moved"] = sOcfGhMoved;
+                return r;
             }
             if (sOcfSim == null) throw new McpException("zombiegohomehh_force: run op setup first");
             if (op == "trigger")
