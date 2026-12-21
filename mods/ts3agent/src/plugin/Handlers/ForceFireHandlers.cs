@@ -40,6 +40,8 @@ namespace Ts3Agent
     //   its route fails and Run returns false. read: the Sim still in mSimsWatchingFire = BROKEN, removed = FIXED.
     public static partial class Handlers
     {
+        delegate void FfsFailFn(Sim actor, float x);
+
         static void RegisterForceFire()
         {
             Dispatcher.Register("fireputout_force", ForceFirePutOut);
@@ -319,9 +321,8 @@ namespace Ts3Agent
                 // EA's callback runs on a Sim's thread; a simulator task is a yielding context as well (EA's first test)
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { m.Invoke(st, new object[] { w, 0f }); sFfsOutcome = "callback returned"; }
-                    catch (TargetInvocationException e) { sFfsOutcome = "EA threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); }
-                    catch (Exception e) { sFfsOutcome = "call failed " + e.GetType().Name; }
+                    try { ((FfsFailFn)Delegate.CreateDelegate(typeof(FfsFailFn), st, m))(w, 0f); sFfsOutcome = "callback returned"; }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                    catch (Exception e) { sFfsOutcome = "EA threw " + e.GetType().Name; }
                     sFfsRan = true;
                 }));
                 r["worker"] = w.FullName;

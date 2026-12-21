@@ -183106,7 +183106,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183166,7 +183166,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183226,7 +183226,7 @@
           "op": "setup",
           "who": "hh"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183426,7 +183426,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183486,7 +183486,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183546,7 +183546,7 @@
           "op": "setup",
           "who": "hh"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -183974,7 +183974,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -184014,7 +184014,7 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
@@ -184054,7 +184054,7 @@
           "op": "setup",
           "who": "hh"
         },
-        "waitS": 6,
+        "waitS": 20,
         "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
       },
       {
