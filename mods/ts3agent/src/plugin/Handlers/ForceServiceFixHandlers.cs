@@ -272,8 +272,10 @@ namespace Ts3Agent
                 try
                 {
                     last.Remove(k.L.LotId);  // never assigned: more than a day ago
-                    MethodInfo needs = SvfMethod(svc.GetType(), "NeedsAssignment", new Type[] { typeof(Lot) });  // Maid's / Burglar's own override
-                    if (needs.IsAbstract || needs.DeclaringType != svc.GetType()) throw new McpException(k.Sw + "_force: NeedsAssignment override not on " + svc.GetType().Name);
+                    // Maid's / Burglar's own override (DeclaredOnly on the concrete class). No DeclaringType test: on a method ts3fixes
+                    // swapped it does not name the class (run q1221a refused both repros on it)
+                    MethodInfo needs = svc.GetType().GetMethod("NeedsAssignment", kSvfAll | BindingFlags.DeclaredOnly, null, new Type[] { typeof(Lot) }, null);
+                    if (needs == null || needs.IsAbstract) throw new McpException(k.Sw + "_force: NeedsAssignment override not on " + svc.GetType().Name);
                     bool r = ((SvfLotFn)Delegate.CreateDelegate(typeof(SvfLotFn), svc, needs))(k.L);  // bind-ok: the concrete Maid/Burglar override; MethodInfo.Invoke on the swapped body throws TargetException
                     bool kept = svc.IsServiceRequested(k.L);
                     k.Facts = (k.Sw == "maidactiveonly" ? "maid" : "burglar") + " request on " + k.L.Name + " (" + k.L.Household.Name + ", not played"
