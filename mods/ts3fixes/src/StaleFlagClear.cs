@@ -24,11 +24,12 @@ namespace Ts3Fixes
     // unknown-scope Sims need staleflagclearhh.
     //
     // Counters: [12645] walker flags cleared (non-household), [12646] walker (household), [12647] sprinkler flags cleared
-    // (non-household), [12648] sprinkler (household), [12649] household left to EA (staleflagclearhh off), [12650] errors.
+    // (non-household), [12648] sprinkler (household), [12649] household left to EA (staleflagclearhh off), [12650] errors,
+    // [16320] would-fix: the same stale flag seen with both switches off (left to EA; repro-1221).
     // Check: StaleFlagClearChecks.cs.
     public static partial class Fixes
     {
-        const int kSfcWalker = 12645, kSfcWalkerHh = 12646, kSfcSpr = 12647, kSfcSprHh = 12648, kSfcHhLeft = 12649, kSfcErrors = 12650;
+        const int kSfcWalker = 12645, kSfcWalkerHh = 12646, kSfcSpr = 12647, kSfcSprHh = 12648, kSfcHhLeft = 12649, kSfcErrors = 12650, kSfcWould = 16320;
         const BindingFlags kSfcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sSfcWalker = typeof(WalkerClassic).GetField("mToddlerBeingPickedUp", kSfcAll);
         static readonly FieldInfo sSfcSpr = typeof(Sprinkler).GetField("IsBeingUpgraded", kSfcAll);
@@ -42,6 +43,7 @@ namespace Ts3Fixes
             Patch(typeof(Sprinkler.Tinker), "Run", typeof(SfcSprTinkerHook), "RunHook", "RunOrig");
         }
 
+        // The hooks always read the flag at Run start and judge it at Run end (read-only with both switches off: would-fix only).
         // ---- decision (also used by the check): 0 = leave, 1 = clear the flag, 2 = household left to EA ----
         internal static int SfcDecide(bool on, bool onHh, bool household, bool clearAtStart, bool setAtEnd)
         {
@@ -49,8 +51,6 @@ namespace Ts3Fixes
             if (household) return onHh ? 1 : (on ? 2 : 0);
             return on ? 1 : 0;
         }
-
-        static bool SfcOn() { return ShortcutOn("staleflagclear") || ShortcutOn("staleflagclearhh"); }
 
         static bool SfcFlag(InteractionInstance ii, FieldInfo f)
         {
@@ -71,8 +71,9 @@ namespace Ts3Fixes
                 Sim a = ii.InstanceActor as Sim;
                 GameObject t = ii.Target as GameObject;
                 if (a == null || t == null || t.HasBeenDestroyed) return;
-                bool hh = IsPlayerSim(a);
-                int d = SfcDecide(ShortcutOn("staleflagclear"), ShortcutOn("staleflagclearhh"), hh, clearAtStart, (bool)f.GetValue(t));
+                bool hh = IsPlayerSim(a), on = ShortcutOn("staleflagclear"), onHh = ShortcutOn("staleflagclearhh"), setAtEnd = (bool)f.GetValue(t);
+                if (!on && !onHh) { if (clearAtStart && setAtEnd) c[kSfcWould]++; return; }  // would-fix: counted only, EA keeps the flag
+                int d = SfcDecide(on, onHh, hh, clearAtStart, setAtEnd);
                 if (d == 2) { c[kSfcHhLeft]++; return; }
                 if (d != 1) return;
                 f.SetValue(t, false);  // EA's release on the interaction's other exits
@@ -86,7 +87,6 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!SfcOn()) return RunOrig();
                 InteractionInstance ii = (InteractionInstance)(object)this;
                 bool clear = !SfcFlag(ii, sSfcWalker);
                 try { return RunOrig(); }
@@ -99,7 +99,6 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!SfcOn()) return RunOrig();
                 InteractionInstance ii = (InteractionInstance)(object)this;
                 bool clear = !SfcFlag(ii, sSfcSpr);
                 try { return RunOrig(); }
@@ -112,7 +111,6 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!SfcOn()) return RunOrig();
                 InteractionInstance ii = (InteractionInstance)(object)this;
                 bool clear = !SfcFlag(ii, sSfcSpr);
                 try { return RunOrig(); }
