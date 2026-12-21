@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2525",
+      "kind": "doc",
+      "from": 2525,
+      "to": 2525,
+      "by": "vehdel-1221",
+      "what": "motivemobilerefill: Motive Mobile refills at EA's tuned +5/min up to the caps instead of maxing on entry",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13320",
+      "kind": "fixes",
+      "from": 13320,
+      "to": 13329,
+      "by": "vehdel-1221",
+      "what": "motivemobilerefill 13320-13329 (13320 riders whose pre-ride motives were kept on entry, 13321 refill steps applied, 13322 errors, 13323-13329 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
