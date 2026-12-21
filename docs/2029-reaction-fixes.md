@@ -121,6 +121,25 @@ True; vampire (`kVampireReactionParams`) radius 3, room only, repeat 5, `TimeDur
 - Repro `reactions-check`: switches off, `ReactionsCheck status`, switches on, `status`. Expected: `hooks=8/8
   errors=0 not-found=none`; switches `00010101010101` then `11111111111111`. Cleanup puts the defaults back.
 - `ReactionsCheck status`: per fix, how often it acted this session (`heartbrokentravel=` on the ex / none).
+- Counters 22560-22599 (docs/registry.md): per fix `would` (the case seen with the switch off at runtime, EA's path ran),
+  `fixed` and `errors`. `ReactionsCheck result [sw]` writes one line per fix to ts3native.log:
+  `<sw> result (switch on|off): would N=, fixed N=, errors N=`.
+
+## Proof status
+
+Forced repros (built 2026-12-21 from code, not yet run in game), queue `tools/harness/queues/force-pr1104-1221.json`,
+one job per fix, switch off then on at runtime (hh twin on too). Agent steps in `ForceReactionsHandlers.cs`:
+- `vampiredangeronenter-force`: EA's enter and exit callbacks on an NPC who gets Hunted. Off: would 22560; on: fixed 22561.
+- `shycountfilter-force`: an NPC made Shy whose only extra non-friends are babies, toddlers or Sims in other rooms; EA's
+  `CalculateSimEnvironmentBuffs` with the threshold at EA's count. Off: Feeling Shy added, would 22563; on: not added, 22564.
+- `evilfirelaugh-force`: an Evil NPC away from home with Fiendishly Delighted; EA's `ShouldReactToFire`. Off: true; on: false.
+- `heartbrokentravel-force`: EA's `OnAddition` with travelReaddition true. Off: broadcaster on the heartbroken Sim; on: on the ex.
+- `interviewanims-force`: EA's Interview pushed between two NPCs, polled until the first question. Off: would 22572; on: fixed 22573.
+
+No forced repro: `dancetargetexit` needs a Sim running a DanceBase dance (routed and jigged, it loops only while music
+plays) next to a second instrument whose broadcaster ends, so two placed instruments and a band; `mournguard` needs a
+grave of a dead Sim and a running Mourn, and the baseline saves have neither. Both are judged by their counters in
+normal play: `dancetargetexit_would` / `_fixed` (22569 / 22570) and `mournguard_would` / `_fixed` (22575 / 22576).
 
 ## 10. Still inferred
 

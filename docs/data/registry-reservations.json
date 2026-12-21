@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-22560",
+      "kind": "fixes",
+      "from": 22560,
+      "to": 22599,
+      "by": "svc-build-1221",
+      "what": "reactions (docs/2029) would/fixed/errors per fix: 22560 vampiredangeronenter, 22563 shycountfilter, 22566 evilfirelaugh, 22569 dancetargetexit, 22572 interviewanims, 22575 mournguard, 22578-22581 heartbrokentravel (would / on the ex / none / errors); 22582-22599 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -233302,5 +233302,1011 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vampiredangeronenter-force",
+    "bug": "OccultVampire's exit callback removes Hunted and then runs TraitReactionToDanger, so a Sim freaks out when the vampire is gone, not when Hunted is added (docs/2029)",
+    "fix": "ts3fixes Reactions.cs: vampiredangeronenter (default off) + vampiredangeronenterhh, docs/2029",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: EA's VampireOnEnterCallback adds Hunted for a non-Brave/Daredevil/Evil, non-vampire Sim without Blizzard who is not a friend of the broadcasting Sim, else removes it, and never reacts; only VampireOnExitCallback calls TraitFunctions.TraitReactionToDanger, after removing Hunted, and no other path reacts on entry. The force step calls both callbacks (reflection, a fresh OccultVampire: they read only rb.BroadcastingObject as a Sim) for such an NPC, with a short-lived broadcaster on another NPC who is not a friend. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22560 up; on fixed 22561 up; errors 22562 = 0.",
+    "switches": [
+      "vampiredangeronenter",
+      "vampiredangeronenterhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": false
+        },
+        "mustMatch": "\"vampiredangeronenter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who gets Hunted (not Brave/Daredevil/Evil, no Hunted) + a non-friend NPC as the broadcaster"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's VampireOnEnterCallback then VampireOnExitCallback"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result vampiredangeronenter"
+          ]
+        },
+        "mustMatch": "vampiredangeronenter result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": true,
+          "vampiredangeronenterhh": true
+        },
+        "mustMatch": "\"vampiredangeronenter\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who gets Hunted (not Brave/Daredevil/Evil, no Hunted) + a non-friend NPC as the broadcaster"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's VampireOnEnterCallback then VampireOnExitCallback"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result vampiredangeronenter"
+          ]
+        },
+        "mustMatch": "vampiredangeronenter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": false,
+          "vampiredangeronenterhh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": false,
+          "vampiredangeronenterhh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "vampiredangeronenter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / buffs setup added, cancel the interview"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampiredangeronenter force (switch off): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampiredangeronenter force (switch on): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"vampiredangeronenter force (switch off): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampiredangeronenter force (switch on): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampiredangeronenter force (switch off): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"vampiredangeronenter force (switch on): Ann Lee: enter callback added Hunted, exit callback ran (Hunted removed); would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"vampiredangeronenter\":false": {
+        "match": [
+          "{\"vampiredangeronenter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampiredangeronenter\":true}"
+        ]
+      },
+      "\"vampiredangeronenter\":true": {
+        "match": [
+          "{\"vampiredangeronenter\":true,\"vampiredangeronenterhh\":true}"
+        ],
+        "noMatch": [
+          "{\"vampiredangeronenter\":false}"
+        ]
+      },
+      "vampiredangeronenter result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0"
+        ],
+        "noMatch": [
+          "vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0",
+          "vampiredangeronenter result (switch off): would 22560=0, fixed 22561=0, errors 22562=0"
+        ]
+      },
+      "vampiredangeronenter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0"
+        ],
+        "noMatch": [
+          "vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0",
+          "vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=2",
+          "vampiredangeronenter result (switch on): would 22560=1, fixed 22561=0, errors 22562=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shycountfilter-force",
+    "bug": "SimUpdate.CalculateSimEnvironmentBuffs counts babies, toddlers and Sims in other rooms or floors toward Feeling Shy (docs/2029)",
+    "fix": "ts3fixes Reactions.cs: shycountfilter (default off) + shycountfilterhh, docs/2029",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: EA's Shy block counts every non-pet non-friend from Queries.GetObjects<Sim>(position, AmongFriendsDistance) and adds Feeling Shy when that count reaches kFeelingShySimCount and no friend group was found; there is no age, species or room test anywhere on that path. The force step picks an NPC whose non-friends nearby include a baby, toddler or a Sim in another room (more of them than same-room child+ humans), gives it the Shy trait, sets kFeelingShySimCount to EA's unfiltered count for the one call (restored after) and runs EA's CalculateSimEnvironmentBuffs on a fresh SimUpdate for that Sim. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22563 up; on fixed 22564 up; errors 22565 = 0.",
+    "switches": [
+      "shycountfilter",
+      "shycountfilterhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shycountfilter": false
+        },
+        "mustMatch": "\"shycountfilter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Shy trait whose non-friends nearby include babies, toddlers or Sims in another room"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SimUpdate.CalculateSimEnvironmentBuffs, kFeelingShySimCount = EA's unfiltered count"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result shycountfilter"
+          ]
+        },
+        "mustMatch": "shycountfilter result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shycountfilter": true,
+          "shycountfilterhh": true
+        },
+        "mustMatch": "\"shycountfilter\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Shy trait whose non-friends nearby include babies, toddlers or Sims in another room"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SimUpdate.CalculateSimEnvironmentBuffs, kFeelingShySimCount = EA's unfiltered count"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result shycountfilter"
+          ]
+        },
+        "mustMatch": "shycountfilter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shycountfilter": false,
+          "shycountfilterhh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shycountfilter": false,
+          "shycountfilterhh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "shycountfilter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / buffs setup added, cancel the interview"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shycountfilter force (switch off): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shycountfilter force (switch on): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"shycountfilter force (switch off): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shycountfilter force (switch on): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shycountfilter force (switch off): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"shycountfilter force (switch on): Ann Lee: non-friends near 2 (child+, human, same room 0), kFeelingShySimCount set to 2 for the call; Feeling Shy added; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"shycountfilter\":false": {
+        "match": [
+          "{\"shycountfilter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shycountfilter\":true}"
+        ]
+      },
+      "\"shycountfilter\":true": {
+        "match": [
+          "{\"shycountfilter\":true,\"shycountfilterhh\":true}"
+        ],
+        "noMatch": [
+          "{\"shycountfilter\":false}"
+        ]
+      },
+      "shycountfilter result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0"
+        ],
+        "noMatch": [
+          "shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0",
+          "shycountfilter result (switch off): would 22563=0, fixed 22564=0, errors 22565=0"
+        ]
+      },
+      "shycountfilter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0"
+        ],
+        "noMatch": [
+          "shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0",
+          "shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=2",
+          "shycountfilter result (switch on): would 22563=1, fixed 22564=0, errors 22565=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "evilfirelaugh-force",
+    "bug": "FireSource.ShouldReactToFire lets an Evil Sim away from home laugh once (Fiendishly Delighted), then the buff test fails and the next pulse sends the Sim to the panic (docs/2029)",
+    "fix": "ts3fixes Reactions.cs: evilfirelaugh (default on) + evilfirelaughhh, docs/2029",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: EA's first test answers false (laugh) only while the Evil Sim away from home lacks Fiendishly Delighted; with the buff the Sim falls through the witch, on-fire, reaper, queued-reaction, extinguish, heavy-sleeper, firefighter, fire-station and unicorn / leaf-pile tests and gets true (the panic). The force step gives an awake non-witch NPC away from home the Evil trait and the buff and calls EA's ShouldReactToFire with a short-lived broadcaster on that Sim (its lot has no fire: FireManager.mFires null, so the leaf-pile test does not answer false). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22566 up; on fixed 22567 up; errors 22568 = 0.",
+    "switches": [
+      "evilfirelaugh",
+      "evilfirelaughhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evilfirelaugh": false
+        },
+        "mustMatch": "\"evilfirelaugh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an Evil NPC away from home with Fiendishly Delighted"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FireSource.ShouldReactToFire"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result evilfirelaugh"
+          ]
+        },
+        "mustMatch": "evilfirelaugh result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evilfirelaugh": true,
+          "evilfirelaughhh": true
+        },
+        "mustMatch": "\"evilfirelaugh\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an Evil NPC away from home with Fiendishly Delighted"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FireSource.ShouldReactToFire"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result evilfirelaugh"
+          ]
+        },
+        "mustMatch": "evilfirelaugh result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evilfirelaugh": true,
+          "evilfirelaughhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evilfirelaugh": true,
+          "evilfirelaughhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "evilfirelaugh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / buffs setup added, cancel the interview"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"evilfirelaugh force (switch off): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"evilfirelaugh force (switch on): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"evilfirelaugh force (switch off): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"evilfirelaugh force (switch on): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"evilfirelaugh force (switch off): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"evilfirelaugh force (switch on): Ann Lee (Evil, away from home, Fiendishly Delighted): ShouldReactToFire = True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"evilfirelaugh\":false": {
+        "match": [
+          "{\"evilfirelaugh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"evilfirelaugh\":true}"
+        ]
+      },
+      "\"evilfirelaugh\":true": {
+        "match": [
+          "{\"evilfirelaugh\":true,\"evilfirelaughhh\":true}"
+        ],
+        "noMatch": [
+          "{\"evilfirelaugh\":false}"
+        ]
+      },
+      "evilfirelaugh result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0"
+        ],
+        "noMatch": [
+          "evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0",
+          "evilfirelaugh result (switch off): would 22566=0, fixed 22567=0, errors 22568=0"
+        ]
+      },
+      "evilfirelaugh result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0"
+        ],
+        "noMatch": [
+          "evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0",
+          "evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=2",
+          "evilfirelaugh result (switch on): would 22566=1, fixed 22567=0, errors 22568=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "heartbrokentravel-force",
+    "bug": "BuffHeartBroken.OnAddition re-creates the HeartBroken broadcaster after travel on the heartbroken Sim, where SocialCallback.AddHeartBroken puts it on the ex (docs/2029)",
+    "fix": "ts3fixes Reactions.cs: heartbrokentravel (default on) + heartbrokentravelhh, docs/2029",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: On a travel re-add with AddBroadcaster set, EA's OnAddition builds new ReactionBroadcaster(bm.Actor, HeartBrokenParams, HeartBrokenReaction) on the buff's own Sim; there is no other branch. The force step clones EA's HeartBroken buff instance, sets MissedSim to another instantiated NPC and AddBroadcaster true, and calls EA's OnAddition(bm, bi, travelReaddition true) on an NPC's BuffManager; the broadcaster it makes is disposed at once. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22578 up; on fixed 22579 (broadcaster on the ex) up; errors 22581 = 0.",
+    "switches": [
+      "heartbrokentravel",
+      "heartbrokentravelhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heartbrokentravel": false
+        },
+        "mustMatch": "\"heartbrokentravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs: the heartbroken Sim and the ex"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffHeartBroken.OnAddition, travelReaddition true"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result heartbrokentravel"
+          ]
+        },
+        "mustMatch": "heartbrokentravel result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heartbrokentravel": true,
+          "heartbrokentravelhh": true
+        },
+        "mustMatch": "\"heartbrokentravel\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs: the heartbroken Sim and the ex"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffHeartBroken.OnAddition, travelReaddition true"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result heartbrokentravel"
+          ]
+        },
+        "mustMatch": "heartbrokentravel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heartbrokentravel": true,
+          "heartbrokentravelhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "heartbrokentravel": true,
+          "heartbrokentravelhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "heartbrokentravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / buffs setup added, cancel the interview"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"heartbrokentravel force (switch off): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heartbrokentravel force (switch on): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"heartbrokentravel force (switch off): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"heartbrokentravel force (switch on): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heartbrokentravel force (switch off): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"heartbrokentravel force (switch on): Ann Lee (ex Bob Lee): OnAddition(travelReaddition true) broadcaster on the heartbroken Sim; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"heartbrokentravel\":false": {
+        "match": [
+          "{\"heartbrokentravel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"heartbrokentravel\":true}"
+        ]
+      },
+      "\"heartbrokentravel\":true": {
+        "match": [
+          "{\"heartbrokentravel\":true,\"heartbrokentravelhh\":true}"
+        ],
+        "noMatch": [
+          "{\"heartbrokentravel\":false}"
+        ]
+      },
+      "heartbrokentravel result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+        ],
+        "noMatch": [
+          "heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0",
+          "heartbrokentravel result (switch off): would 22578=0, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+        ]
+      },
+      "heartbrokentravel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0"
+        ],
+        "noMatch": [
+          "heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0",
+          "heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=2",
+          "heartbrokentravel result (switch on): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "interviewanims-force",
+    "bug": "Sim.Interview.LoopDel plays its AskQuestion animations only when WaitForExitReason saw an exit reason (a cancel); every real question has no animation (docs/2029)",
+    "fix": "ts3fixes Reactions.cs: interviewanims (default on) + interviewanimshh, docs/2029",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: LoopDel's branches: past kInteractionLength it adds Finished; when WaitForExitReason (5-15 Sim minutes) times out it learns a trait with no animation; only when an exit reason came does it play AskQuestion. The force step pushes EA's Sim.Interview between two awake adult NPCs (user-directed, queues cancelled first) and polls until LoopDel ran its not-interrupted branch at least once (would or fixed counter up). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22572 up; on fixed 22573 up; errors 22574 = 0.",
+    "switches": [
+      "interviewanims",
+      "interviewanimshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "3"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fast time for the interview question"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "interviewanims": false
+        },
+        "mustMatch": "\"interviewanims\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two awake adult NPCs"
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim.Interview pushed, first question polled",
+        "until": {
+          "cmd": "interviewanims_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "no Interview question reached LoopDel's not-interrupted branch"
+        }
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result interviewanims"
+          ]
+        },
+        "mustMatch": "interviewanims result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "interviewanims": true,
+          "interviewanimshh": true
+        },
+        "mustMatch": "\"interviewanims\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two awake adult NPCs"
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim.Interview pushed, first question polled",
+        "until": {
+          "cmd": "interviewanims_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "no Interview question reached LoopDel's not-interrupted branch"
+        }
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "result interviewanims"
+          ]
+        },
+        "mustMatch": "interviewanims result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "interviewanims": true,
+          "interviewanimshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "interviewanims": true,
+          "interviewanimshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "interviewanims_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / buffs setup added, cancel the interview"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"interviewanims force (switch off): Ann Lee interviews Bob Lee (Interview running); would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"interviewanims force (switch on): Ann Lee interviews Bob Lee (Interview running); would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"interviewanims force (switch off): Ann Lee interviews Bob Lee (Interview running); would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"interviewanims force (switch on): Ann Lee interviews Bob Lee (Interview running); would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"interviewanims force (switch off): Ann Lee interviews Bob Lee (Interview running); would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"interviewanims force (switch on): Ann Lee interviews Bob Lee (Interview running); would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"interviewanims\":false": {
+        "match": [
+          "{\"interviewanims\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"interviewanims\":true}"
+        ]
+      },
+      "\"interviewanims\":true": {
+        "match": [
+          "{\"interviewanims\":true,\"interviewanimshh\":true}"
+        ],
+        "noMatch": [
+          "{\"interviewanims\":false}"
+        ]
+      },
+      "interviewanims result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0"
+        ],
+        "noMatch": [
+          "interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0",
+          "interviewanims result (switch off): would 22572=0, fixed 22573=0, errors 22574=0"
+        ]
+      },
+      "interviewanims result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0"
+        ],
+        "noMatch": [
+          "interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0",
+          "interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=2",
+          "interviewanims result (switch on): would 22572=1, fixed 22573=0, errors 22574=0"
+        ]
+      }
+    }
   }
 ]

@@ -18,7 +18,14 @@ namespace Ts3Fixes
     // selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix keeps EA's own
     // path) that widens it to those Sims; vampiredangeronenter and its hh switch default OFF (EA intent unclear).
     // simler90's core has the same code in every place [verified, decompiled]. Rules: ReactionsCore.cs,
-    // tools/selftest/reactions. No counters, nothing saved; the numbers are statics read by ReactionsCheck.
+    // tools/selftest/reactions. Nothing saved.
+    //
+    // Counters (PatchCounters, block 22560-22599): per fix would (the case seen with the base switch off at runtime: EA's
+    // code ran; the detection is read-only and runs the same way on and off, behind the on path's own pre-filter),
+    // fixed (the fix acted) and errors.
+    //   22560-22562 vampiredangeronenter, 22563-22565 shycountfilter (pre-filter: Shy trait, as the on path),
+    //   22566-22568 evilfirelaugh, 22569-22571 dancetargetexit, 22572-22574 interviewanims, 22575-22577 mournguard,
+    //   22578 heartbrokentravel would, 22579 fixed (on the ex), 22580 fixed (none made), 22581 errors.
     //
     // 1. vampiredangeronenter: OccultVampire's enter callback adds Hunted; its exit callback removes it and then calls
     //    TraitFunctions.TraitReactionToDanger, so a Sim freaks out when the vampire is gone (and every Sim the
@@ -45,7 +52,9 @@ namespace Ts3Fixes
         static readonly Type sRxMournType = typeof(Urnstone).GetNestedType("Mourn", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sRxMournDef = sRxMournType == null ? null : sRxMournType.GetField("Singleton", kStaticAll);
         static object sRxMourn;  // Urnstone+Mourn.Singleton, read on first use
-        static int sRxVamp, sRxShy, sRxFire, sRxDance, sRxInterview, sRxMournN, sRxHbEx, sRxHbNone, sRxErrors;
+        const int kRxVamp = 22560, kRxShy = 22563, kRxFire = 22566, kRxDance = 22569, kRxInterview = 22572, kRxMourn = 22575;  // +0 would, +1 fixed, +2 errors
+        const int kRxHbWould = 22578, kRxHbEx = 22579, kRxHbNone = 22580, kRxHbErrors = 22581;
+        static void RxCount(int slot) { PatchCounters()[slot]++; }
 
         static void ApplyReactions()
         {
@@ -64,11 +73,18 @@ namespace Ts3Fixes
         }
 
         // ---- 1. vampiredangeronenter -------------------------------------------------------------------------------
+        // the callback's Sims are valid for the check (read-only, switch not read)
+        static bool RxVampCase(Sim s, ReactionBroadcaster rb)
+        {
+            if (s == null || rb == null || s.BuffManager == null) return false;
+            Sim v = rb.BroadcastingObject as Sim;
+            return v != null && v.SimDescription != null;
+        }
+
         static bool RxVampOn(Sim s, ReactionBroadcaster rb)
         {
-            if (s == null || rb == null || s.BuffManager == null || !ShortcutOn("vampiredangeronenter")) return false;
-            Sim v = rb.BroadcastingObject as Sim;
-            if (v == null || v.SimDescription == null) return false;
+            if (!RxVampCase(s, rb) || !ShortcutOn("vampiredangeronenter")) return false;
+            Sim v = (Sim)rb.BroadcastingObject;
             return ReactionsCore.Applies(ShortcutOn("vampiredangeronenter"), ShortcutOn("vampiredangeronenterhh"), IsPlayerSim(s) || IsPlayerSim(v));
         }
 
@@ -76,25 +92,31 @@ namespace Ts3Fixes
         {
             public void EnterHook(Sim s, ReactionBroadcaster rb)
             {
-                bool on = false, had = true;
-                try { on = RxVampOn(s, rb); had = !on || s.BuffManager.HasElement(BuffNames.Hunted); } catch (Exception) { sRxErrors++; on = false; had = true; }
+                bool cand = false, had = true;
+                try { cand = RxVampCase(s, rb); had = !cand || s.BuffManager.HasElement(BuffNames.Hunted); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxVamp + 2); cand = false; had = true; }
                 EnterOrig(s, rb);
-                if (!on || had) return;
+                if (!cand || had) return;
                 try
                 {
                     if (!ReactionsCore.VampReact(had, s.BuffManager.HasElement(BuffNames.Hunted))) return;
-                    sRxVamp++;
+                    if (!ShortcutOn("vampiredangeronenter")) { RxCount(kRxVamp); return; }  // would: Hunted added, EA reacts only on exit
+                    if (!RxVampOn(s, rb)) return;
+                    RxCount(kRxVamp + 1);
                     TraitFunctions.TraitReactionToDanger(s, ReactionSpeed.Immediate);  // EA's exit-callback line, at the moment Hunted is added
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { sRxErrors++; }
+                catch (Exception) { RxCount(kRxVamp + 2); }
             }
             public void EnterOrig(Sim s, ReactionBroadcaster rb) { } // receives OccultVampire.VampireOnEnterCallback's original header
 
             public void ExitHook(Sim s, ReactionBroadcaster rb)
             {
                 bool on = false;
-                try { on = RxVampOn(s, rb); } catch (Exception) { sRxErrors++; on = false; }
+                try { on = RxVampOn(s, rb); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxVamp + 2); on = false; }
                 if (!on) { ExitOrig(s, rb); return; }
                 // EA's exit callback without TraitReactionToDanger (it ran on entry)
                 Sim sim = rb.BroadcastingObject as Sim;
@@ -110,9 +132,9 @@ namespace Ts3Fixes
         // EA's Shy loop of CalculateSimEnvironmentBuffs, run once more with the Loner filter on the non-friend count.
         static bool RxShyHold(SimUpdate su)
         {
-            if (su == null || !ShortcutOn("shycountfilter")) return false;
+            if (su == null) return false;
             Sim me = sRxUpdSim.GetValue(su) as Sim;
-            if (me == null || me.HasBeenDestroyed || me.TraitManager == null || !me.TraitManager.HasElement(TraitNames.Shy)) return false;
+            if (me == null || me.HasBeenDestroyed || me.TraitManager == null || !me.TraitManager.HasElement(TraitNames.Shy)) return false;  // the on path's pre-filter
             Sim[] near = Sims3.Gameplay.Queries.GetObjects<Sim>(me.Position, BuffAmongFriends.AmongFriendsDistance);
             int need = BuffAmongFriends.AmongFriendsSimCount, friends = 0, others = 0, kept = 0, room = me.RoomId;
             bool among = false, player = IsPlayerSim(me);
@@ -135,8 +157,9 @@ namespace Ts3Fixes
                 }
             }
             if (!ReactionsCore.ShyHold(among, others, kept, BuffFeelingShy.FeelingShySimCount)) return false;
+            if (!ShortcutOn("shycountfilter")) { RxCount(kRxShy); return false; }  // would: EA adds Feeling Shy on the unfiltered count
             if (!ReactionsCore.Applies(ShortcutOn("shycountfilter"), ShortcutOn("shycountfilterhh"), player)) return false;
-            sRxShy++;
+            RxCount(kRxShy + 1);
             return true;
         }
 
@@ -145,7 +168,9 @@ namespace Ts3Fixes
             public void EnvHook()
             {
                 bool hold = false;
-                try { hold = RxShyHold((SimUpdate)(object)this); } catch (Exception) { sRxErrors++; hold = false; }
+                try { hold = RxShyHold((SimUpdate)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxShy + 2); hold = false; }
                 if (!hold) { EnvOrig(); return; }
                 object count = sRxShyCount.GetValue(null);
                 sRxShyCount.SetValue(null, int.MaxValue);  // EA's else branch: AmongFriends and FeelingShy removed
@@ -158,10 +183,11 @@ namespace Ts3Fixes
         // ---- 3. evilfirelaugh --------------------------------------------------------------------------------------
         static bool RxFireSkip(Sim s)
         {
-            if (s == null || s.TraitManager == null || s.BuffManager == null || !ShortcutOn("evilfirelaugh")) return false;
+            if (s == null || s.TraitManager == null || s.BuffManager == null) return false;
             if (!ReactionsCore.EvilFireSkip(s.TraitManager.HasElement(TraitNames.Evil), s.BuffManager.HasElement(BuffNames.FiendishlyDelighted), s.IsAtHome)) return false;
+            if (!ShortcutOn("evilfirelaugh")) { RxCount(kRxFire); return false; }  // would: EA's later tests send the Sim to the panic
             if (!ReactionsCore.Applies(ShortcutOn("evilfirelaugh"), ShortcutOn("evilfirelaughhh"), IsPlayerSim(s))) return false;
-            sRxFire++;
+            RxCount(kRxFire + 1);
             return true;
         }
 
@@ -170,7 +196,9 @@ namespace Ts3Fixes
             public static bool ShouldHook(Sim s, ReactionBroadcaster broadcaster)
             {
                 bool skip = false;
-                try { skip = RxFireSkip(s); } catch (Exception) { sRxErrors++; skip = false; }
+                try { skip = RxFireSkip(s); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxFire + 2); skip = false; }
                 if (skip) return false;  // EA's first test's answer, once the Sim has laughed
                 return ShouldOrig(s, broadcaster);
             }
@@ -180,12 +208,13 @@ namespace Ts3Fixes
         // ---- 4. dancetargetexit ------------------------------------------------------------------------------------
         static bool RxDanceKeep(MusicalInstrument mi, Sim s, ReactionBroadcaster rb)
         {
-            if (mi == null || s == null || s.IsPet || s.BuffManager == null || !ShortcutOn("dancetargetexit")) return false;
+            if (mi == null || s == null || s.IsPet || s.BuffManager == null) return false;
             MusicalInstrument.DanceBase db = s.CurrentInteraction as MusicalInstrument.DanceBase;
             if (!ReactionsCore.DanceKeep(db != null, db != null && ReferenceEquals(db.Target, mi))) return false;
+            if (!ShortcutOn("dancetargetexit")) { RxCount(kRxDance); return false; }  // would: EA ends the dance to the other instrument
             Sim musician = rb == null ? null : rb.BroadcastingObject as Sim;
             if (!ReactionsCore.Applies(ShortcutOn("dancetargetexit"), ShortcutOn("dancetargetexithh"), IsPlayerSim(s) || IsPlayerSim(musician))) return false;
-            sRxDance++;
+            RxCount(kRxDance + 1);
             return true;
         }
 
@@ -195,7 +224,9 @@ namespace Ts3Fixes
             {
                 MusicalInstrument mi = (MusicalInstrument)(object)this;
                 bool keep = false;
-                try { keep = RxDanceKeep(mi, s, rb); } catch (Exception) { sRxErrors++; keep = false; }
+                try { keep = RxDanceKeep(mi, s, rb); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxDance + 2); keep = false; }
                 if (!keep) { ExitOrig(s, rb); return; }
                 // EA's callback for a human Sim without its last test: the dance is to another instrument
                 s.RemoveInteractionByType(typeof(Stereo.DanceTogetherA.Definition));
@@ -213,12 +244,13 @@ namespace Ts3Fixes
         // ---- 5. interviewanims -------------------------------------------------------------------------------------
         static bool RxInterviewAsk(Sim.Interview iv)
         {
-            if (iv == null || !ShortcutOn("interviewanims")) return false;
+            if (iv == null) return false;
             Sim a = iv.Actor, t = iv.Target;
             if (a == null || t == null || a.HasBeenDestroyed || t.HasBeenDestroyed) return false;
             if (!ReactionsCore.InterviewAsk(a.HasExitReason(ExitReason.Default))) return false;
+            if (!ShortcutOn("interviewanims")) { RxCount(kRxInterview); return false; }  // would: a question asked with no animation
             if (!ReactionsCore.Applies(ShortcutOn("interviewanims"), ShortcutOn("interviewanimshh"), IsPlayerSim(a) || IsPlayerSim(t))) return false;
-            sRxInterview++;
+            RxCount(kRxInterview + 1);
             return true;
         }
 
@@ -229,7 +261,9 @@ namespace Ts3Fixes
                 LoopOrig(smc, loopData);
                 Sim.Interview iv = (Sim.Interview)(object)this;
                 bool ask = false;
-                try { ask = RxInterviewAsk(iv); } catch (Exception) { sRxErrors++; ask = false; }
+                try { ask = RxInterviewAsk(iv); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxInterview + 2); ask = false; }
                 if (!ask) return;
                 // EA's AskQuestion lines (LoopDel's last branch), after the trait EA's not-interrupted branch learned
                 iv.AnimateJoinSims("AskQuestion");
@@ -242,13 +276,14 @@ namespace Ts3Fixes
         // ---- 6. mournguard -----------------------------------------------------------------------------------------
         static bool RxMournSkip(Sim sim)
         {
-            if (sim == null || !ShortcutOn("mournguard")) return false;
+            if (sim == null) return false;
             InteractionInstance cur = sim.CurrentInteraction;
             if (cur == null) return false;
             if (sRxMourn == null) sRxMourn = sRxMournDef.GetValue(null);
             if (sRxMourn == null || !ReferenceEquals(cur.InteractionDefinition, sRxMourn)) return false;
+            if (!ShortcutOn("mournguard")) { RxCount(kRxMourn); return false; }  // would: EA's guard misses the mourner
             if (!ReactionsCore.Applies(ShortcutOn("mournguard"), ShortcutOn("mournguardhh"), IsPlayerSim(sim))) return false;
-            sRxMournN++;
+            RxCount(kRxMourn + 1);
             return true;
         }
 
@@ -257,7 +292,9 @@ namespace Ts3Fixes
             public static void ReactHook(Sim sim, ReactionBroadcaster broadcaster)
             {
                 bool skip = false;
-                try { skip = RxMournSkip(sim); } catch (Exception) { sRxErrors++; skip = false; }
+                try { skip = RxMournSkip(sim); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxMourn + 2); skip = false; }
                 if (skip) return;  // EA's first line, with the definition compared
                 ReactOrig(sim, broadcaster);
             }
@@ -269,7 +306,7 @@ namespace Ts3Fixes
         static int RxHbTravel(BuffManager bm, BuffInstance bi, bool travel, out Sim ex)
         {
             ex = null;
-            if (!travel || bm == null || !ShortcutOn("heartbrokentravel")) return 0;
+            if (!travel || bm == null) return 0;
             BuffHeartBroken.BuffInstanceHeartBroken hb = bi as BuffHeartBroken.BuffInstanceHeartBroken;
             if (hb == null) return 0;
             Sim me = bm.Actor;
@@ -278,6 +315,7 @@ namespace Ts3Fixes
             bool here = c != null && !c.HasBeenDestroyed && c != me;
             int what = ReactionsCore.HbTravel(true, hb.AddBroadcaster, hb.HeartBrokenBroadcaster != null, here);
             if (what == 0) return 0;
+            if (!ShortcutOn("heartbrokentravel")) { RxCount(kRxHbWould); return 0; }  // would: EA puts the broadcaster on the heartbroken Sim
             if (!ReactionsCore.Applies(ShortcutOn("heartbrokentravel"), ShortcutOn("heartbrokentravelhh"), IsPlayerSim(me) || IsPlayerDesc(d))) return 0;
             if (what == 1) ex = c;
             return what;
@@ -289,18 +327,21 @@ namespace Ts3Fixes
             {
                 int what = 0;
                 Sim ex = null;
-                try { what = RxHbTravel(bm, bi, travelReaddition, out ex); } catch (Exception) { sRxErrors++; what = 0; ex = null; }
+                try { what = RxHbTravel(bm, bi, travelReaddition, out ex); }
+                catch (ResetException) { throw; }
+                catch (Exception) { RxCount(kRxHbErrors); what = 0; ex = null; }
                 if (what != 0)
                 {
                     try
                     {
                         BuffHeartBroken.BuffInstanceHeartBroken hb = (BuffHeartBroken.BuffInstanceHeartBroken)bi;
                         // EA's AddHeartBroken line (broadcaster on the ex); EA's re-add below then skips its own (AddBroadcaster false)
-                        if (what == 1) { hb.HeartBrokenBroadcaster = new ReactionBroadcaster(ex, BuffHeartBroken.HeartBrokenParams, BuffHeartBroken.HeartBrokenReaction); sRxHbEx++; }
-                        else sRxHbNone++;
+                        if (what == 1) { hb.HeartBrokenBroadcaster = new ReactionBroadcaster(ex, BuffHeartBroken.HeartBrokenParams, BuffHeartBroken.HeartBrokenReaction); RxCount(kRxHbEx); }
+                        else RxCount(kRxHbNone);
                         hb.AddBroadcaster = false;
                     }
-                    catch (Exception) { sRxErrors++; }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { RxCount(kRxHbErrors); }
                 }
                 AddOrig(bm, bi, travelReaddition);
             }
@@ -310,18 +351,53 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string RxSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
-        // 'status': hooks in place (8 on a full install) and, per fix, how often it acted this session: danger reactions
-        // on entry, Feeling Shy held back, fire panics skipped, dances kept, interview questions animated, mourner
-        // reactions skipped, travel broadcasters put on the ex / not made.
+        static readonly string[] sRxNames = { "vampiredangeronenter", "shycountfilter", "evilfirelaugh", "dancetargetexit", "interviewanims", "mournguard" };
+        static readonly int[] sRxBase = { kRxVamp, kRxShy, kRxFire, kRxDance, kRxInterview, kRxMourn };
+
+        // one fix's result line: "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>"
+        static string RxResult(string sw)
+        {
+            int[] c = PatchCounters();
+            string head = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
+            if (sw == "heartbrokentravel")
+                return head + "would " + kRxHbWould + "=" + c[kRxHbWould] + ", fixed " + kRxHbEx + "=" + c[kRxHbEx] + ", fixed none " + kRxHbNone + "=" + c[kRxHbNone]
+                    + ", errors " + kRxHbErrors + "=" + c[kRxHbErrors];
+            int i = Array.IndexOf(sRxNames, sw);
+            if (i < 0) return null;
+            int b = sRxBase[i];
+            return head + "would " + b + "=" + c[b] + ", fixed " + (b + 1) + "=" + c[b + 1] + ", errors " + (b + 2) + "=" + c[b + 2];
+        }
+
+        // 'status': hooks in place (8 on a full install) and, per fix, how often it acted this session (fixed counters):
+        // danger reactions on entry, Feeling Shy held back, fire panics skipped, dances kept, interview questions animated,
+        // mourner reactions skipped, travel broadcasters put on the ex / not made; errors summed over the fixes.
+        // 'result' (or 'result <sw>'): one line per fix (or that fix's line), also written to ts3native.log.
         public static string ReactionsCheck(string op)
         {
-            if (op != "status") return "reactions <status>";
+            if (op != null && op.StartsWith("result"))
+            {
+                string one = op.Length > 7 ? op.Substring(7).Trim() : "";
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                foreach (string sw in new string[] { "vampiredangeronenter", "shycountfilter", "evilfirelaugh", "dancetargetexit", "interviewanims", "mournguard", "heartbrokentravel" })
+                {
+                    if (one.Length > 0 && one != sw) continue;
+                    string line = RxResult(sw);
+                    DiagLine(line);
+                    if (sb.Length > 0) sb.Append(" | ");
+                    sb.Append(line);
+                }
+                return sb.Length == 0 ? "reactions: result <" + string.Join("|", sRxNames) + "|heartbrokentravel>" : sb.ToString();
+            }
+            if (op != "status") return "reactions <status|result [sw]>";
+            int[] c = PatchCounters();
+            int errors = c[kRxHbErrors];
+            for (int i = 0; i < sRxBase.Length; i++) errors += c[sRxBase[i] + 2];
             int hooks = EpSwapCount(typeof(RxVampHook)) + EpSwapCount(typeof(RxShyHook)) + EpSwapCount(typeof(RxFireHook)) + EpSwapCount(typeof(RxDanceHook))
                 + EpSwapCount(typeof(RxInterviewHook)) + EpSwapCount(typeof(RxMournHook)) + EpSwapCount(typeof(RxHbTravelHook));
             string missing = (sRxUpdSim == null ? " SimUpdate.mSim" : "") + (sRxShyCount == null ? " BuffFeelingShy.kFeelingShySimCount" : "") + (sRxMournDef == null ? " Urnstone+Mourn.Singleton" : "");
-            return "reactions: status hooks=" + hooks + "/8 vampiredangeronenter=" + sRxVamp + " shycountfilter=" + sRxShy + " evilfirelaugh=" + sRxFire
-                + " dancetargetexit=" + sRxDance + " interviewanims=" + sRxInterview + " mournguard=" + sRxMournN + " heartbrokentravel=" + sRxHbEx + "/" + sRxHbNone
-                + " errors=" + sRxErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+            return "reactions: status hooks=" + hooks + "/8 vampiredangeronenter=" + c[kRxVamp + 1] + " shycountfilter=" + c[kRxShy + 1] + " evilfirelaugh=" + c[kRxFire + 1]
+                + " dancetargetexit=" + c[kRxDance + 1] + " interviewanims=" + c[kRxInterview + 1] + " mournguard=" + c[kRxMourn + 1] + " heartbrokentravel=" + c[kRxHbEx] + "/" + c[kRxHbNone]
+                + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + RxSw("vampiredangeronenter") + RxSw("shycountfilter") + RxSw("evilfirelaugh") + RxSw("dancetargetexit") + RxSw("interviewanims")
                 + RxSw("mournguard") + RxSw("heartbrokentravel");
         }

@@ -1,0 +1,348 @@
+{
+  "note": "Forced repros of PR 1104 (docs/2029 reaction fixes), 2026-12-21: one job per fix, off then on at runtime; off = EA's path (would counter), on = the fix (fixed counter). dancetargetexit and mournguard have no forced repro (see docs/2029 Proof status). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vampiredangeronenter",
+      "note": "[est 8 min] vampiredangeronenter off then on (runtime switch, default off, hh twin on in the on arm): an NPC who gets Hunted (not Brave/Daredevil/Evil, no Hunted) + a non-friend NPC as the broadcaster; EA's VampireOnEnterCallback then VampireOnExitCallback. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vampiredangeronenter-force"
+      },
+      "timeoutMin": 18,
+      "fixesPackage": "build/ts3fixes-on-kVampireDangerOnEnter.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kVampireDangerOnEnter (switch read back at load: settings on line)",
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVampireDangerOnEnter(, |$)": 1,
+        "^ts3fixes: vampiredangeronenter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vampiredangeronenter result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vampiredangeronenter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVampireDangerOnEnter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVampireDangerOnEnter, kZzz",
+            "ts3fixes: settings on: kVampireDangerOnEnter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVampireDangerOnEnterHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vampiredangeronenter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampiredangeronenter result (switch off): would 22560=0, fixed 22561=0, errors 22562=0",
+            "ts3fixes: vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0",
+            "vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0"
+          ]
+        },
+        "^ts3fixes: vampiredangeronenter result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampiredangeronenter result (switch on): would 22560=1, fixed 22561=0, errors 22562=0",
+            "ts3fixes: vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0",
+            "vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0"
+          ]
+        },
+        "^ts3fixes: vampiredangeronenter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vampiredangeronenter result (switch on): would 22560=1, fixed 22561=1, errors 22562=0",
+            "ts3fixes: vampiredangeronenter result (switch off): would 22560=1, fixed 22561=0, errors 22562=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-shycountfilter",
+      "note": "[est 8 min] shycountfilter off then on (runtime switch, default off, hh twin on in the on arm): an NPC with the Shy trait whose non-friends nearby include babies, toddlers or Sims in another room; EA's SimUpdate.CalculateSimEnvironmentBuffs, kFeelingShySimCount = EA's unfiltered count. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "shycountfilter-force"
+      },
+      "timeoutMin": 18,
+      "fixesPackage": "build/ts3fixes-on-kShyCountFilter.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kShyCountFilter (switch read back at load: settings on line)",
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kShyCountFilter(, |$)": 1,
+        "^ts3fixes: shycountfilter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: shycountfilter result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: shycountfilter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kShyCountFilter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kShyCountFilter, kZzz",
+            "ts3fixes: settings on: kShyCountFilter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kShyCountFilterHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: shycountfilter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shycountfilter result (switch off): would 22563=0, fixed 22564=0, errors 22565=0",
+            "ts3fixes: shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0",
+            "shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0"
+          ]
+        },
+        "^ts3fixes: shycountfilter result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shycountfilter result (switch on): would 22563=1, fixed 22564=0, errors 22565=0",
+            "ts3fixes: shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0",
+            "shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0"
+          ]
+        },
+        "^ts3fixes: shycountfilter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=2"
+          ],
+          "noMatch": [
+            "ts3fixes: shycountfilter result (switch on): would 22563=1, fixed 22564=1, errors 22565=0",
+            "ts3fixes: shycountfilter result (switch off): would 22563=1, fixed 22564=0, errors 22565=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-evilfirelaugh",
+      "note": "[est 8 min] evilfirelaugh off then on (runtime switch, default on, hh twin on in the on arm): an Evil NPC away from home with Fiendishly Delighted; EA's FireSource.ShouldReactToFire. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "evilfirelaugh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: evilfirelaugh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: evilfirelaugh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: evilfirelaugh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: evilfirelaugh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0"
+          ],
+          "noMatch": [
+            "ts3fixes: evilfirelaugh result (switch off): would 22566=0, fixed 22567=0, errors 22568=0",
+            "ts3fixes: evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0",
+            "evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0"
+          ]
+        },
+        "^ts3fixes: evilfirelaugh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0"
+          ],
+          "noMatch": [
+            "ts3fixes: evilfirelaugh result (switch on): would 22566=1, fixed 22567=0, errors 22568=0",
+            "ts3fixes: evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0",
+            "evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0"
+          ]
+        },
+        "^ts3fixes: evilfirelaugh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=2"
+          ],
+          "noMatch": [
+            "ts3fixes: evilfirelaugh result (switch on): would 22566=1, fixed 22567=1, errors 22568=0",
+            "ts3fixes: evilfirelaugh result (switch off): would 22566=1, fixed 22567=0, errors 22568=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-heartbrokentravel",
+      "note": "[est 8 min] heartbrokentravel off then on (runtime switch, default on, hh twin on in the on arm): two NPCs: the heartbroken Sim and the ex; EA's BuffHeartBroken.OnAddition, travelReaddition true. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "heartbrokentravel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: heartbrokentravel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: heartbrokentravel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: heartbrokentravel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: heartbrokentravel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heartbrokentravel result (switch off): would 22578=0, fixed 22579=0, fixed none 22580=0, errors 22581=0",
+            "ts3fixes: heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0",
+            "heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+          ]
+        },
+        "^ts3fixes: heartbrokentravel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heartbrokentravel result (switch on): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0",
+            "ts3fixes: heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0",
+            "heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0"
+          ]
+        },
+        "^ts3fixes: heartbrokentravel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=2"
+          ],
+          "noMatch": [
+            "ts3fixes: heartbrokentravel result (switch on): would 22578=1, fixed 22579=1, fixed none 22580=0, errors 22581=0",
+            "ts3fixes: heartbrokentravel result (switch off): would 22578=1, fixed 22579=0, fixed none 22580=0, errors 22581=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-interviewanims",
+      "note": "[est 12 min] interviewanims off then on (runtime switch, default on, hh twin on in the on arm): two awake adult NPCs; EA's Sim.Interview pushed, first question polled. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "interviewanims-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: interviewanims result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: interviewanims result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: interviewanims result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: interviewanims result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: interviewanims result (switch off): would 22572=0, fixed 22573=0, errors 22574=0",
+            "ts3fixes: interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0",
+            "interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0"
+          ]
+        },
+        "^ts3fixes: interviewanims result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: interviewanims result (switch on): would 22572=1, fixed 22573=0, errors 22574=0",
+            "ts3fixes: interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0",
+            "interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0"
+          ]
+        },
+        "^ts3fixes: interviewanims result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=2"
+          ],
+          "noMatch": [
+            "ts3fixes: interviewanims result (switch on): would 22572=1, fixed 22573=1, errors 22574=0",
+            "ts3fixes: interviewanims result (switch off): would 22572=1, fixed 22573=0, errors 22574=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
