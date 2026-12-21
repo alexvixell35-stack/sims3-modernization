@@ -914,11 +914,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSteadyGigMiss value="True" />
     <kShowStageRelease value="True" />
     <kShowStageReleaseHh value="False" />
-    <kFireRescueCount value="False" />
-    <kFirePlaceSim value="False" />
-    <kFirePlaceSimHh value="False" />
-    <kFireRubbleReuse value="False" />
-    <kFireRubbleReuseHh value="False" />
+    <kFireRescueCount value="True" />
+    <kFirePlaceSim value="True" />
+    <kFirePlaceSimHh value="True" />
+    <kFireRubbleReuse value="True" />
+    <kFireRubbleReuseHh value="True" />
     <kFireJobGoal value="False" />
     <kFireJobGoalHh value="False" />
     <kNpcShowAutonomy value="True" />
