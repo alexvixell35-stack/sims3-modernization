@@ -256034,17 +256034,7 @@
       },
       {
         "cmd": "cas_close",
-        "waitS": 20,
-        "until": {
-          "cmd": "cas_state",
-          "all": [
-            {
-              "path": "state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "maxS": 180
-        },
+        "waitS": 40,
         "note": "leave CAS if a step failed inside it"
       },
       {
