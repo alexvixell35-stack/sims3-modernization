@@ -186347,6 +186347,9 @@
         },
         "mustMatch": "simblockmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
       },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": false }, "waitS": 1, "note": "hh arm: household autonomy off so the moved Sim stays idle" },
+      { "cmd": "cancel_interactions", "args": {}, "waitS": 2, "note": "hh arm: active Sim idle" },
+      { "cmd": "place_sim", "args": { "sim": "active", "x": 580, "z": 1533 }, "waitS": 3, "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)" },
       {
         "cmd": "replanmemo_force",
         "args": {
@@ -186386,6 +186389,9 @@
         },
         "mustMatch": "\"simblockmemohh\":true"
       },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": false }, "waitS": 1, "note": "hh arm: household autonomy off so the moved Sim stays idle" },
+      { "cmd": "cancel_interactions", "args": {}, "waitS": 2, "note": "hh arm: active Sim idle" },
+      { "cmd": "place_sim", "args": { "sim": "active", "x": 580, "z": 1533 }, "waitS": 3, "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)" },
       {
         "cmd": "replanmemo_force",
         "args": {
@@ -186425,7 +186431,8 @@
           "simblockmemohh": false
         },
         "mustMatch": "\"simblockmemo\":false"
-      }
+      },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": true }, "waitS": 1, "note": "household autonomy back on" }
     ],
     "cleanup": [
       {
@@ -186634,6 +186641,9 @@
         },
         "mustMatch": "replanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
       },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": false }, "waitS": 1, "note": "hh arm: household autonomy off so the moved Sim stays idle" },
+      { "cmd": "cancel_interactions", "args": {}, "waitS": 2, "note": "hh arm: active Sim idle" },
+      { "cmd": "place_sim", "args": { "sim": "active", "x": 580, "z": 1533 }, "waitS": 3, "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)" },
       {
         "cmd": "replanmemo_force",
         "args": {
@@ -186673,6 +186683,9 @@
         },
         "mustMatch": "\"replanmemohh\":true"
       },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": false }, "waitS": 1, "note": "hh arm: household autonomy off so the moved Sim stays idle" },
+      { "cmd": "cancel_interactions", "args": {}, "waitS": 2, "note": "hh arm: active Sim idle" },
+      { "cmd": "place_sim", "args": { "sim": "active", "x": 580, "z": 1533 }, "waitS": 3, "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)" },
       {
         "cmd": "replanmemo_force",
         "args": {
@@ -186712,7 +186725,8 @@
           "replanmemohh": false
         },
         "mustMatch": "\"replanmemo\":false"
-      }
+      },
+      { "cmd": "autonomy", "args": { "sim": "household", "enabled": true }, "waitS": 1, "note": "household autonomy back on" }
     ],
     "cleanup": [
       {
