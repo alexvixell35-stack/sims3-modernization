@@ -59,6 +59,11 @@ the owner type of each complemented blocker. If owners are live, the stuck is a 
 footprint (a separate lead: start-inside-footprint recovery after the 2-3 s grace). If an owner is gone,
 `ghostfootprint_removed` (8834) > 0 and the next plan of that Sim succeeds.
 
+Counters (2026-12-21): with the switch off an ownerless key now counts in `ghostfootprint_would` (27330); EA keeps the
+entry. `Ts3Fixes.Fixes.GhostFootprintCheck("result")` writes one `ghostfootprint result (switch on|off, hh on|off): would
+27330=n, fixed 8834=n, errors 8839=n, ...` line to ts3native.log. The exemption stays: the removal runs only in the CI-built
+native `[GhostFootprint]` sweep, and no agent step can make an ownerless entry. Built from code, not yet run in game.
+
 ## 6. Siblings (leads, not changed)
 
 Raw `GameObject.GetObject(mBlockerObjectId)` with no complement decode: ClipWait.cs `ClwAddObstacle`, PetRelax.cs (blocker

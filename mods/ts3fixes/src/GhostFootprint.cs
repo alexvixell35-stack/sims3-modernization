@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // else changes: no move, no reset, no order touched. A live owner is only logged. Household and selected Sims' failures
     // trigger the sweep only with ghostfootprinthh. Counters [8830] no-path Object blockers checked, [8831] owner live (key),
     // [8832] owner live (complement), [8833] sweeps asked, [8834] removed, [8835] nothing found, [8836] not now (job running,
-    // other thread), [8837] household skipped (hh off), [8838] no ts3native call (Enabled=0 or older build), [8839] errors.
+    // other thread), [8837] household skipped (hh off), [8838] no ts3native call (Enabled=0 or older build), [8839] errors,
+    // [27330] would: an ownerless key seen with ghostfootprint off (EA keeps the entry; a native-only owner counts here too).
     // Log "ghostfootprint: ...", capped at 10 a minute.
     public static partial class Fixes
     {
@@ -57,14 +58,15 @@ namespace Ts3Fixes
         static void GfpPlan(Sim sim, RoutePlanResult res)
         {
             if (res.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || res.mBlockerType != RouteBlockerType.Object
-                || res.mBlockerObjectId == 0 || !ShortcutOn("ghostfootprint")) return;
+                || res.mBlockerObjectId == 0) return;
             int[] c = PatchCounters();
             try
             {
                 ulong key = res.mBlockerObjectId;
-                c[8830]++;
                 bool comp;
-                GameObject owner = BlockerOwner(key, out comp);
+                GameObject owner = BlockerOwner(key, out comp);  // read-only (two object lookups), the same with the switch off
+                if (!ShortcutOn("ghostfootprint")) { if (owner == null) c[27330]++; return; }  // would: an ownerless key, EA's entry stays
+                c[8830]++;
                 if (owner != null) { c[comp ? 8832 : 8831]++; return; }
                 if (HouseholdExempt(sim) && !ShortcutOn("ghostfootprinthh")) { c[8837]++; return; }
                 if (sGfpNoNative) { c[8838]++; return; }
@@ -74,6 +76,7 @@ namespace Ts3Fixes
                 ulong lot = sim.LotCurrent != null ? sim.LotCurrent.LotId : 0;
                 int r;
                 try { r = GfpSweepCall(key, lot); }
+                catch (ResetException) { throw; }
                 catch (Exception) { sGfpNoNative = true; c[8838]++; GfpLog("no ts3native call ([GhostFootprint] Enabled=0 or an older build): off for this load"); return; }
                 if (r == -1) { c[8836]++; return; }  // the next failure asks again
                 sGfpTried[key] = now;
@@ -83,7 +86,21 @@ namespace Ts3Fixes
                 GfpLog((r == 1 ? "removed" : "nothing found for") + " ghost key 0x" + key.ToString("X") + " (owner 0x" + (~key).ToString("X")
                     + " gone too) on lot 0x" + lot.ToString("X") + ", " + sim.FullName + " at " + sim.Position + ", blocker at " + res.mBlockerLocation);
             }
+            catch (ResetException) { throw; }
             catch (Exception ex) { c[8839]++; GfpLog("error " + ex.GetType().Name); }
+        }
+
+        // reflect_call Ts3Fixes.Fixes.GhostFootprintCheck ["result"]: the counter line, also written to ts3native.log
+        public static string GhostFootprintCheck(string what)
+        {
+            if (what != "result") return "unknown check " + what + " (result)";
+            int[] c = PatchCounters();
+            string s = "ghostfootprint result (switch " + (ShortcutOn("ghostfootprint") ? "on" : "off") + ", hh " + (ShortcutOn("ghostfootprinthh") ? "on" : "off")
+                + "): would 27330=" + c[27330] + ", fixed 8834=" + c[8834] + ", errors 8839=" + c[8839] + ", checked 8830=" + c[8830]
+                + ", owner live 8831=" + c[8831] + ", owner live complement 8832=" + c[8832] + ", asked 8833=" + c[8833] + ", nothing found 8835=" + c[8835]
+                + ", not now 8836=" + c[8836] + ", hh skipped 8837=" + c[8837] + ", no native 8838=" + c[8838];
+            DiagLine(s);
+            return s;
         }
     }
 }

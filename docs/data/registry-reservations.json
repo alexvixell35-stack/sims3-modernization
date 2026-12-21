@@ -11810,6 +11810,26 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-8830",
+      "kind": "fixes",
+      "from": 8830,
+      "to": 8839,
+      "by": "repro-1221",
+      "what": "ghostfootprint counters 8830-8839 (GhostFootprint.cs, docs/660), in docs/registry.md but not reserved before",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-27330",
+      "kind": "fixes",
+      "from": 27330,
+      "to": 27339,
+      "by": "repro-1221",
+      "what": "#1033 repro block: 27330 ghostfootprint would (GhostFootprint.cs, docs/660), 27331-27339 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
