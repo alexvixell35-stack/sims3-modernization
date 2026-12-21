@@ -24,10 +24,12 @@ namespace Ts3Fixes
     // start). A pending holiday, a disabled season and the season-transition path stay EA's. No tuning value changes; nothing
     // teleported or faked; EA's saved fields are only left as they are. The hook goes in only when on at load.
     // Counters [13660] reschedules skipped (holiday already ran), [13661] running holidays kept, [13662] pending holidays moved
-    // into the past by a length change (marked), [13663] errors.
+    // into the past by a length change (marked), [13663] errors; [14550] would skip (holiday already ran, switch off at run
+    // time, EA rescheduled), [14551] would keep (running holiday, switch off, EA ended it). The would detection is the same
+    // read-only field reads as the on path (the event is rare: a season length change in Options).
     public static partial class Fixes
     {
-        const int kHslDone = 13660, kHslKept = 13661, kHslMovedPast = 13662, kHslErrors = 13663;
+        const int kHslDone = 13660, kHslKept = 13661, kHslMovedPast = 13662, kHslErrors = 13663, kHslWouldDone = 14550, kHslWouldKept = 14551;
         static readonly FieldInfo sHslHoliday = typeof(HolidayManager).GetField("mCurrentHoliday", kInstAll);
         static readonly FieldInfo sHslStart = typeof(HolidayManager).GetField("mStartDateTimeOfHoliday", kInstAll);
         static readonly FieldInfo sHslSeason = typeof(HolidayManager).GetField("mCurrentSeason", kInstAll);
@@ -43,9 +45,18 @@ namespace Ts3Fixes
         static bool HslStartValid(object hm) { return (DateAndTime)sHslStart.GetValue(hm) != DateAndTime.Invalid; }
 
         // Agent check: hooks, switch, EA's holiday state now, counters.
+        // "result": one log line with the would / fixed / errors counters (queue logRequire reads it from ts3native.log).
         public static string HolidaySeasonLenCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "holidayseasonlen result (switch " + (ShortcutOn("holidayseasonlen") ? "on" : "off") + "): would " + kHslWouldDone + "=" + c[kHslWouldDone]
+                    + ", would " + kHslWouldKept + "=" + c[kHslWouldKept] + ", fixed " + kHslDone + "=" + c[kHslDone] + ", fixed " + kHslKept + "=" + c[kHslKept]
+                    + ", errors " + kHslErrors + "=" + c[kHslErrors] + ", movedpast " + kHslMovedPast + "=" + c[kHslMovedPast];
+                DiagLine(line);
+                return line;
+            }
             string state = "none";
             try
             {
@@ -64,7 +75,7 @@ namespace Ts3Fixes
         {
             public ListenerAction ChangedHook(Event e)
             {
-                if (!ShortcutOn("holidayseasonlen")) return ChangedOrig(e);
+                bool on = ShortcutOn("holidayseasonlen");
                 bool pending = false;
                 long seasonStart = -1;
                 try
@@ -75,12 +86,19 @@ namespace Ts3Fixes
                     bool started = startValid && SimClock.CurrentTicks >= ((DateAndTime)sHslStart.GetValue(this)).Ticks;
                     int d = HolidaySeasonLenCore.Decide(true, GameStates.IsInWorld(), SeasonsManager.GetSeasonEnabled(cur), holidaySet, startValid, started,
                         (Season)sHslSeason.GetValue(this) == cur, sHslMovedPastSeason == seasonStart);
-                    if (d == HolidaySeasonLenCore.kKeepRunning) { PatchCounters()[kHslKept]++; return ListenerAction.Keep; }
-                    if (d == HolidaySeasonLenCore.kSkipDone) { PatchCounters()[kHslDone]++; return ListenerAction.Keep; }
+                    if (!on)
+                    {
+                        // switch flipped off after load: count what the fix would have done, EA's reschedule runs
+                        if (d == HolidaySeasonLenCore.kKeepRunning) PatchCounters()[kHslWouldKept]++;
+                        else if (d == HolidaySeasonLenCore.kSkipDone) PatchCounters()[kHslWouldDone]++;
+                    }
+                    else if (d == HolidaySeasonLenCore.kKeepRunning) { PatchCounters()[kHslKept]++; return ListenerAction.Keep; }
+                    else if (d == HolidaySeasonLenCore.kSkipDone) { PatchCounters()[kHslDone]++; return ListenerAction.Keep; }
                     pending = holidaySet && startValid && !started;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHslErrors]++; }
+                if (!on) return ChangedOrig(e);
                 ListenerAction r = ChangedOrig(e);
                 try
                 {
@@ -90,6 +108,7 @@ namespace Ts3Fixes
                         PatchCounters()[kHslMovedPast]++;
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHslErrors]++; }
                 return r;
             }

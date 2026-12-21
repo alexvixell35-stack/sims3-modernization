@@ -42,6 +42,11 @@ running holidays kept, 13662 pending holidays moved into the past by a length ch
 Invalid (counter 13660). (b) On the holiday after `OnGiveHolidayBuff`, change the length. Off: actors lose the holiday buff.
 On: they keep it (counter 13661).
 
+Case (a) is committed as repro `holidayseasonlen-force` (agent step `holidayseasonlen_force`), queue
+`tools/harness/queues/force-holidayseasonlen-1221.json`. Counters: would 14550 / 14551 (switch off at run time), fixed
+13660 / 13661, errors 13663; `HolidaySeasonLenCheck("result")` logs them in one line. Case (b) is not forced. Built from
+code, not yet run in game.
+
 ## Overlap
 
 `holidaydaycount` (#1224) touches only `HowManyDaysUntilAHoliday`; `trickortreatalarm` and `npcseasonalparty` touch the
