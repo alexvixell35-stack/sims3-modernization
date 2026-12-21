@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24480",
+      "kind": "fixes",
+      "from": 24480,
+      "to": 24519,
+      "by": "svc-build-1221",
+      "what": "giganorphan(hh) 24480 would (orphan gig timeout seen, switch off or household with giganorphanhh off: EA's body), 24481 fixed NPC (EA's Cleanup only), 24482 fixed household, 24483 errors; 24484-24519 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

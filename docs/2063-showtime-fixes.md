@@ -3,7 +3,8 @@
 2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). Run in game 2026-12-16 (below): PASS.
 
 Switch (default on, `...hh` twin on, EA bug so household performers too): `giganorphan`. Code: `mods/ts3fixes/src/ShowFix1215.cs`, rule in
-`ShowFix1215Core.cs`, self-check `tools/selftest/shwfix1215`, status op `ShowFix1215Check`. No counters, nothing saved.
+`ShowFix1215Core.cs`, self-check `tools/selftest/shwfix1215`, status op `ShowFix1215Check` (`status`, `result`). Nothing saved. Counters 24480 would (switch off),
+24481 fixed NPC, 24482 fixed household, 24483 errors.
 
 1. **Missed job of another Sim charged to every performer** [already fixed, nothing added]. `PerformanceCareer.SetAttributesForNewJob` adds
    `OnJobMissed` for `kOccupationJobMissed` with no Sim key and `OnJobMissed` never looks at the event, so any Sim's missed job (`Job.OnJobTimeout`,
@@ -23,3 +24,10 @@ Switch (default on, `...hh` twin on, EA bug so household performers too): `gigan
    Not done: removing the alarms at the failure point (the dropped gig is a local of `CreateGigFromSpec`, out of reach of a hook without replacing the method).
 
 **In game** (2026-12-16, local run bp-forced-fx-l50, Bridgeport, the full local build): `giganorphan` PASS. A booking failure is hard to make on demand, so the check builds the gig that `CreateGigFromSpec` drops: a `Gig` made without its constructor (no alarms), its specification naming a Singer's `SingerCareer` and a venue lot, held by no career. Then EA's `Gig.OnJobTimeout` (the gig's end alarm) runs on it, once with the switch off and once on, with a listener counting `kOccupationJobMissed`. Off: one missed-job event for the dropped gig. On: none; the hook ran EA's `Cleanup` only.
+
+## Forced repro
+
+Repro `giganorphan-force`, queue `tools/harness/queues/force-pr1152-1221.json`. The agent step `giganorphan_force` builds the dropped
+gig for an NPC performer and calls EA's `Gig.OnJobTimeout`, switch off then on. Off must send the missed-job event and count `would`
+24480; on must send none and count `fixed` 24481; errors 24483 stay 0. `ShowFix1215Check result` logs that line. Built from code,
+not yet run in game.

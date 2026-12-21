@@ -255753,5 +255753,198 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "giganorphan-force",
+    "bug": "PerformanceCareer.CreateGigFromSpec drops a Gig whose booking failed without its Cleanup; the constructor's timeout alarm stays and Gig.OnJobTimeout sends kOccupationJobMissed for it at the gig's end (docs/2063)",
+    "fix": "ts3fixes ShowFix1215.cs: giganorphan / giganorphanhh (default on), docs/2063",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CreateGigFromSpec runs new Gig(spec, audience) (SetTimeoutAlarm in the constructor) before CanScheduleGig / the venue-day check / the replacement dialog / Lot.ScheduleGig; each failure returns false with no Cleanup and no other path removes the alarm, so OnJobTimeout runs for a gig no career job list holds. With no task done PendingTasks is null and the performer is not on stage, so EA sends kOccupationJobMissed. The force step builds that dropped gig without its constructor (no real alarm), its Specification naming an NPC's PerformanceCareer (SingerCareer given with EA's AcquireOccupation if no NPC has one), and calls EA's OnJobTimeout through the hook with a kOccupationJobMissed listener. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24480 up; on fixed 24481 / 24482 up; errors 24483 = 0.",
+    "switches": [
+      "giganorphan",
+      "giganorphanhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giganorphan": false,
+          "giganorphanhh": false
+        },
+        "note": "arm off",
+        "mustMatch": "\"giganorphan\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC performer and a dropped gig"
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Gig.OnJobTimeout"
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm: verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giganorphan": true,
+          "giganorphanhh": true
+        },
+        "note": "arm on",
+        "mustMatch": "\"giganorphan\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC performer and a dropped gig"
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Gig.OnJobTimeout"
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm: verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giganorphan": true,
+          "giganorphanhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giganorphan": true,
+          "giganorphanhh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giganorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "leave the SingerCareer if setup gave one"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giganorphan force (switch off): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 1, orphan seen and EA's body kept 1, cleanup only 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giganorphan force (switch on): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 0, orphan seen and EA's body kept 0, cleanup only 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"giganorphan force (switch off): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 1, orphan seen and EA's body kept 1, cleanup only 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giganorphan force (switch on): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 0, orphan seen and EA's body kept 0, cleanup only 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giganorphan force (switch off): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 1, orphan seen and EA's body kept 1, cleanup only 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"giganorphan force (switch on): Ann Lee (SingerCareer), dropped gig timed out: missed-job events 0, orphan seen and EA's body kept 0, cleanup only 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"giganorphan\":false": {
+        "match": [
+          "{\"giganorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giganorphan\":true}"
+        ]
+      },
+      "\"giganorphan\":true": {
+        "match": [
+          "{\"giganorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"giganorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+        ],
+        "noMatch": [
+          "giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0",
+          "giganorphan result (switch off): would 24480=0, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0"
+        ],
+        "noMatch": [
+          "giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0",
+          "giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=2",
+          "giganorphan result (switch on): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+        ]
+      }
+    }
   }
 ]

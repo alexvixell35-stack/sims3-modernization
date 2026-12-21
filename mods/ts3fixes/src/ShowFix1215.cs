@@ -1,6 +1,7 @@
 using System;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -12,11 +13,12 @@ namespace Ts3Fixes
     //               then charges it to the performer's steady gig of that day) and for a passport Sim sends the host home.
     //               The "PullAudience" alarm of such a gig is gigpullaudience's (ShowtimeLogic.cs). Hook: Gig.OnJobTimeout of a
     //               gig that is none of its career's jobs (gigpullaudience's own liveness test) runs EA's Cleanup only.
-    // Numbers are statics read by ShowFix1215Check.
+    // Counters (block 24480-24519): [24480] would (an orphan gig timeout seen with the runtime switch off, or a household
+    // performer with giganorphanhh off: EA's body ran), [24481] fixed NPC (EA's Cleanup only), [24482] fixed household, [24483] errors.
     public static partial class Fixes
     {
         static int sSw15LogFrom = -1, sSw15LogTo = -1;
-        static int sSw15Skipped, sSw15Errors;
+        const int kSw15Would = 24480, kSw15Fixed = 24481, kSw15FixedHh = 24482, kSw15Errors = 24483;
 
         static void ApplyShowFix1215()
         {
@@ -31,26 +33,40 @@ namespace Ts3Fixes
             public void TimeoutHook()
             {
                 bool orphan = false;
+                int[] c = PatchCounters();
                 try
                 {
                     Sims3.Gameplay.Careers.Job gig = (object)this as Sims3.Gameplay.Careers.Job;
                     SimDescription owner = gig == null || gig.Occupation == null ? null : gig.Occupation.OwnerDescription;
-                    if (gig != null && ShortcutOn("giganorphan") && (ShortcutOn("giganorphanhh") || owner == null || !IsPlayerDesc(owner)))
+                    bool player = owner != null && IsPlayerDesc(owner);
+                    // GpLive is read-only and runs once per gig end, so it runs the same way with the switch off (would count).
+                    if (gig != null && ShowFix1215Core.Timeout(true, GpLive(gig)) == 1)
                     {
-                        orphan = ShowFix1215Core.Timeout(true, GpLive(gig)) == 1;
-                        if (orphan) { gig.Cleanup(); sSw15Skipped++; }
+                        if (!ShortcutOn("giganorphan") || (player && !ShortcutOn("giganorphanhh"))) c[kSw15Would]++;
+                        else { gig.Cleanup(); c[player ? kSw15FixedHh : kSw15Fixed]++; orphan = true; }
                     }
                 }
-                catch (Exception) { sSw15Errors++; orphan = false; }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[kSw15Errors]++; orphan = false; }
                 if (!orphan) TimeoutOrig();
             }
             public void TimeoutOrig() { } // receives Gig.OnJobTimeout's original body
         }
 
-        // 'status': swaps in place (1 on a full install), refused ones, how many orphan timeouts were cleaned up this session
+        // 'status': swaps in place (1 on a full install), refused ones, the counters.
+        // 'result': one line "giganorphan result (switch on|off): would 24480=, fixed 24481=, fixed hh 24482=, errors 24483="
+        //           (also to ts3native.log for the queue's logRequire).
         public static string ShowFix1215Check(string op)
         {
-            if (op != "status") return "showfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "giganorphan result (switch " + (ShortcutOn("giganorphan") ? "on" : "off") + "): would 24480=" + c[kSw15Would]
+                    + ", fixed 24481=" + c[kSw15Fixed] + ", fixed hh 24482=" + c[kSw15FixedHh] + ", errors 24483=" + c[kSw15Errors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "showfix1215 <status|result>";
             string missed = "not-applied";
             if (sSw15LogFrom >= 0 && sSw15LogTo >= sSw15LogFrom)
             {
@@ -64,7 +80,7 @@ namespace Ts3Fixes
                 missed = m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
             }
             return "showfix1215: status hooks=" + EpSwapCount(typeof(Sw15TimeoutHook)) + "/1 missed=" + missed
-                + " orphantimeouts=" + sSw15Skipped + " errors=" + sSw15Errors + " switches=" + (ShortcutOn("giganorphan") ? "1" : "0");
+                + " orphantimeouts=" + (c[kSw15Fixed] + c[kSw15FixedHh]) + " would=" + c[kSw15Would] + " errors=" + c[kSw15Errors] + " switches=" + (ShortcutOn("giganorphan") ? "1" : "0");
         }
     }
 }
