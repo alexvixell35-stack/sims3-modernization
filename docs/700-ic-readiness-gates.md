@@ -66,9 +66,17 @@ this branch 0 (exit 0). The roots before the fix [verified, scan on upstream/mai
   and older) answers no: AutShadow, autledger, envlistmemoexact's worker check and simdescindex's sim-thread test stay off (the
   shipped pair always matches).
 - Counters 8180-8183 (`kCounterSlots` 8190): [8180] code-38 asks answered no, [8181] yes (once per process), [8182] the
-  registered count (38 on 0.36.306+), [8183] EnvListExact prints refused without the [UnseenTable] ICs.
+  registered count (38 on 0.36.306+), [8183] EnvListExact prints refused without the [UnseenTable] ICs, [8184] errors caught
+  on the gated paths (`LedgerOpen`, `ExWorkerBusy`; ResetException passes through). `IcReadyCheck("result")` writes one
+  `icready result (no switch): refused 8180=.., ready 8181=.., count 8182=.., exprint refused 8183=.., errors 8184=..` log line.
 
 ## 4. Proof status
+
+No forced repro (2026-12-21): the refused case needs a ts3native without code 38 or an IC set not yet registered, so each arm
+needs its own CI-built asi (stallwatch-1205 for no, the PR's asi for yes), and the bug itself (an unregistered IC) crashes the
+game. There is no switch to flip in one load. In normal play on a matched pair: `icready_yes` 1, `icready_count` 38,
+`icready_no` only before the first Simulate tick, `icready_errors` 0. Counter 8184 and the result line are built from code,
+not yet run in game.
 
 Built from code; ts3fixes and ts3agent build; the scan reports 0 not gated. Native built by CI (PR #1009, run 47732311560).
 

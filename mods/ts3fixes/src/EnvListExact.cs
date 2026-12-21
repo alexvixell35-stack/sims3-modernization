@@ -165,7 +165,8 @@ namespace Ts3Fixes
                 if (sExWk == 0) { if (!AsIcReady(kAsIcAll)) return false; sExWk = ExShadowCfg(0) >= 1 ? 1 : -1; }
                 return sExWk > 0 && ExShadowCfg(4) == 0;
             }
-            catch (Exception) { sExWk = -1; return false; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCIcErr]++; sExWk = -1; return false; }
         }
 
         // docs/700: LotPrint is registered with the [UnseenTable] ICs (code 25); an unregistered IC crashes, a catch never sees it

@@ -515,7 +515,8 @@ namespace Ts3Fixes
                 }
                 return AutShadowNative.Config(5) == 1;
             }
-            catch (Exception) { sLedger = -1; AppliedLog().Add("AutLedger: no ts3native internal calls this load (off)"); return false; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCIcErr]++; sLedger = -1; AppliedLog().Add("AutLedger: ts3native internal call failed this load (off)"); return false; }
         }
 
         // ic-gate: called only when LedgerOpen() returned true (docs/700, tools/static/ic-guard-scan)
@@ -1529,10 +1530,22 @@ namespace Ts3Fixes
         // set at once (first Simulate tick, [MonoThread]'s slot stub) for the life of the process: the first yes reads the count
         // and keeps it, so later asks (the worker's too) are answered here. Before that every ask goes to ts3native (sim thread).
         // Counters: [8180] asks answered no (not registered yet, or a ts3native without code 38), [8181] yes (once per
-        // process), [8182] the registered count, [8183] EnvListExact prints refused (no [UnseenTable] ICs).
+        // process), [8182] the registered count, [8183] EnvListExact prints refused (no [UnseenTable] ICs), [8184] errors caught
+        // on the gated paths (LedgerOpen, ExWorkerBusy). IcReadyCheck("result") logs them.
         const int kAsIcAll = 1, kAsIcSimThread = 37;  // 37 = IsSimThread is in (ts3native 0.36.306+)
-        const int kCIcNo = 8180, kCIcYes = 8181, kCIcCount = 8182, kCIcExPrintNo = 8183;
+        const int kCIcNo = 8180, kCIcYes = 8181, kCIcCount = 8182, kCIcExPrintNo = 8183, kCIcErr = 8184;
         static int sAsIcN = -1;  // -1 = none registered yet, else the count
+        // No switch (safety gate): "refused" is the case the old code crashed on (an IC called before ts3native registered it).
+        public static object IcReadyCheck(string what)
+        {
+            if (what != "result") return "icready <result>";
+            int[] k = PatchCounters();
+            string line = "icready result (no switch): refused " + kCIcNo + "=" + k[kCIcNo] + ", ready " + kCIcYes + "=" + k[kCIcYes] + ", count " + kCIcCount + "="
+                + k[kCIcCount] + ", exprint refused " + kCIcExPrintNo + "=" + k[kCIcExPrintNo] + ", errors " + kCIcErr + "=" + k[kCIcErr];
+            DiagLine(line);
+            return line;
+        }
+
         internal static bool AsIcReady(int n)
         {
             if (sAsIcN < 0)
