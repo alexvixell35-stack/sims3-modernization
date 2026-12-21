@@ -695,6 +695,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
+                case "technophobegame": return EpJoin(EpJoin(EpLive(typeof(TpgGamesHook), 1), EpLive(typeof(TpgPokerHook), 1)), EpLive(typeof(TpgTabletHook), 1));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);
