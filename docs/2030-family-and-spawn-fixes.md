@@ -11,7 +11,8 @@ Switches, one pair per fix: `marrymovefunds`, `movesharegiver`, `inlawmarriedonl
 never acts when a household, selected or unknown-scope Sim, or the active household's money, is involved; the `hh`
 switch widens it. Code: `mods/ts3fixes/src/FamilyFix.cs`, rules in `FamilyFixCore.cs`, the two side-uncle hooks of
 uncleguard in `RelAlarmGuard.cs` call it. Self-check `tools/selftest/familyfix` (45 rows), repro `familyfix-check`,
-status op `FamilyFixCheck` (`status`, and the read-only `funds` probe, section 8). No counters, nothing saved, no save format change.
+status op `FamilyFixCheck` (`status`, `result`, and the read-only `funds` probe, section 8). Counters 22760-22770
+(would / fixed per fix, errors), nothing saved, no save format change.
 
 Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTransferredRich` 20000 (C# 50000 /
 100000), `GameEntryMovingModel.kMovePerPersonPrecentage` 0.3 (C# 0.1), `kMinMoneyTransferred` 0 (C# 1000),
@@ -190,6 +191,16 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
   - Expected: both `ok=true` with the fixes on. Section 1's case: `ea-src=3468 ea-tgt=31919 fix-src=49596
     fix-tgt=42451 ok=true | move ... fix-src=49596 fix-tgt=42451 ok=true`. EA's marriage line never conserves above
     the cap.
+
+- Forced repros (queue `tools/harness/queues/force-pr1109-1221.json`, one job each, switch off then on with its `hh`
+  twin): `marrymovefunds-force` and `movesharegiver-force` (agent steps build EA's marriage / ask-to-move-in model and
+  compare what the family loses with what the household gains), `inlawmarriedonly-force` (EA's `IsSiblingInLaw` on a
+  stand-alone tree where the sibling is only engaged), `newbornparentltr-force` (EA's `CreateNewborns`, a hospital
+  birth of two NPC parents; the babies are removed after). Counters: would 22760 / 22762 / 22764 / 22766, fixed 22761 /
+  22763 / 22765 / 22767, errors 22770; `FamilyFixCheck "result <switch>"` writes one line per fix to ts3native.log.
+  `paparazzizeroweight` has no forced repro: it needs every lot's celebrity weight at 0 at once (no celebrity and no
+  Sim on any community lot), which no short job can make; read `paparazzizeroweight_would` 22768 / `_fixed` 22769 in
+  normal play. Built from code, not yet run in game.
 
 ## 9. Still inferred
 

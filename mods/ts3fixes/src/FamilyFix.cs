@@ -19,8 +19,11 @@ namespace Ts3Fixes
     // Family-tie, moving-money and paparazzi fixes (docs/2030). Five EA defects, each behind a base switch (default on, never
     // a household, selected or unknown-scope Sim, nor the active household's money) and an `...hh` switch that widens it.
     // simler90's core has the same code in every place [verified, decompiled; his MakeSimStuff birth path sets no
-    // relationship]. Rules: FamilyFixCore.cs, tools/selftest/familyfix. No counters, nothing saved; the numbers are statics
-    // read by FamilyFixCheck.
+    // relationship]. Rules: FamilyFixCore.cs, tools/selftest/familyfix. Nothing saved.
+    // Counters (block 22760-22799): per fix a would slot (the bug case seen while the runtime switch is off: EA's answer
+    // kept; the detection is read-only and runs the same way on and off) and a fixed slot: [22760/22761] marrymovefunds,
+    // [22762/22763] movesharegiver, [22764/22765] inlawmarriedonly, [22766/22767] newbornparentltr, [22768/22769]
+    // paparazzizeroweight; [22770] errors of all five. FamilyFixCheck "status" / "result [<switch>]" read them.
     //
     // 1. marrymovefunds: the marriage move keeps Math.Min(FamilyFunds, kMaxMoneyTransferredNormal / Rich) as the NPC
     //    family's base and subtracts EA's transfer from it: a family with 30000 and three members ends with 0. For the
@@ -52,7 +55,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sFfmNewTarget = typeof(GameplayMovingModel).GetField("mNewTargetFunds", kInstAll);
         static bool sFfmPapOn;
         static float sFfmPapSum;
-        static int sFfmMarry, sFfmShare, sFfmInLaw, sFfmBirth, sFfmPap, sFfmErrors;
+        const int kFfmMarryWould = 22760, kFfmMarry = 22761, kFfmShareWould = 22762, kFfmShare = 22763, kFfmInLawWould = 22764,
+            kFfmInLaw = 22765, kFfmBirthWould = 22766, kFfmBirth = 22767, kFfmPapWould = 22768, kFfmPap = 22769, kFfmErrors = 22770;
 
         static string FfmMissing()
         {
@@ -98,13 +102,14 @@ namespace Ts3Fixes
         static bool FfmMarryReal(object m, Household src, Dictionary<ISimDescription, bool> srcList, bool srcActive, int eaBase, out int real)
         {
             real = eaBase;
-            if (src == null || !ShortcutOn("marrymovefunds")) return false;
+            if (src == null) return false;
             int funds = src.FamilyFunds;
             if (!FamilyFixCore.MarryBaseSwap((bool)sFfmMarriage.GetValue(m), (bool)sFfmForeign.GetValue(m), src == Household.NpcHousehold, funds, eaBase)) return false;
+            if (!ShortcutOn("marrymovefunds")) { PatchCounters()[kFfmMarryWould]++; return false; }  // runtime switch off: EA's capped base kept
             bool player = srcActive || Household.ActiveHousehold == null || src == Household.ActiveHousehold || FfmAnyPlayer(srcList);
             if (!FamilyFixCore.Applies(ShortcutOn("marrymovefunds"), ShortcutOn("marrymovefundshh"), player)) return false;
             real = funds;
-            sFfmMarry++;
+            PatchCounters()[kFfmMarry]++;
             return true;
         }
 
@@ -116,8 +121,7 @@ namespace Ts3Fixes
             Dictionary<ISimDescription, bool> tgtList, int srcFunds, int tgtFunds, bool srcActive)
         {
             if (src == null || srcList == null || tgtList == null) return ea;
-            bool share = ShortcutOn("movesharegiver"), marry = false;
-            if (!share && !ShortcutOn("marrymovefunds")) return ea;
+            bool share = ShortcutOn("movesharegiver"), marry = false;  // read-only detection below runs with it off too (would count)
             if (!(bool)sFfmMarriage.GetValue(m) && src == Household.ActiveHousehold) return ea;  // EA's CalculatePlayerFunds path
             Household tgt = tgtLot == null ? null : tgtLot.Household;
             float k = GameEntryMovingModel.kMovePerPersonPrecentage;
@@ -146,18 +150,19 @@ namespace Ts3Fixes
                     && FamilyFixCore.Applies(ShortcutOn("marrymovefunds"), ShortcutOn("marrymovefundshh"), true);
                 if (marry) funds = src.FamilyFunds;
             }
+            if (!marry && want == eaShare) return ea;
+            t = FamilyFixCore.Transfer(moved, want, funds, max, GameEntryMovingModel.kMinMoneyTransferred);
+            r = isSource ? srcFunds + t : tgtFunds + t;
+            if (r == ea) return ea;
             if (!marry)
             {
-                if (!share || want == eaShare) return ea;
+                if (!share) { PatchCounters()[kFfmShareWould]++; return ea; }  // runtime switch off: EA's share kept
                 bool player = srcActive || Household.ActiveHousehold == null || src == Household.ActiveHousehold || (tgt != null && tgt == Household.ActiveHousehold)
                     || FfmAnyPlayer(srcList) || FfmAnyPlayer(tgtList);
                 if (!FamilyFixCore.Applies(share, ShortcutOn("movesharegiverhh"), player)) return ea;
             }
-            t = FamilyFixCore.Transfer(moved, want, funds, max, GameEntryMovingModel.kMinMoneyTransferred);
-            r = isSource ? srcFunds + t : tgtFunds + t;
-            if (r == ea) return ea;
             (isSource ? sFfmNewSource : sFfmNewTarget).SetValue(m, r);
-            if (marry) sFfmMarry++; else sFfmShare++;
+            PatchCounters()[marry ? kFfmMarry : kFfmShare]++;
             return r;
         }
 
@@ -170,13 +175,13 @@ namespace Ts3Fixes
                 int eaBase = mSourceHouseholdFunds, real = 0, r = 0;
                 bool swap = false;
                 try { swap = isSource && FfmMarryReal(self, mSourceHousehold, mSourceSimList, mSourceHouseholdActive, eaBase, out real); }
-                catch (Exception) { sFfmErrors++; swap = false; }
+                catch (Exception) { PatchCounters()[kFfmErrors]++; swap = false; }
                 if (swap) mSourceHouseholdFunds = real;
                 try
                 {
                     r = FundsOrig(isSource);
                     try { r = FfmShareFix(self, isSource, r, mSourceHousehold, mTargetLot, mSourceSimList, mTargetSimList, mSourceHouseholdFunds, mTargetHouseholdFunds, mSourceHouseholdActive); }
-                    catch (Exception) { sFfmErrors++; }
+                    catch (Exception) { PatchCounters()[kFfmErrors]++; }
                     // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
                     try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
                     catch (Exception) { sMvfErrors++; }
@@ -220,15 +225,16 @@ namespace Ts3Fixes
         // kind 0-2: uncle (FfmUncle side), 3: sibling-in-law. Only EA's true answers are looked at again.
         internal static bool FfmInLaw(bool ea, Genealogy a, Genealogy b, int kind)
         {
-            if (!ea || a == null || b == null || !ShortcutOn("inlawmarriedonly")) return ea;
+            if (!ea || a == null || b == null) return ea;
             try
             {
                 if (kind == 3 ? FfmSiblingInLaw(a, b) : FfmUncle(a, b, kind)) return true;
-                if (!FamilyFixCore.Applies(ShortcutOn("inlawmarriedonly"), ShortcutOn("inlawmarriedonlyhh"), IsPlayerDesc(a.SimDescription) || IsPlayerDesc(b.SimDescription))) return true;
-                sFfmInLaw++;
+                if (!ShortcutOn("inlawmarriedonly")) { PatchCounters()[kFfmInLawWould]++; return true; }  // runtime switch off: EA's true kept
+                if (!FamilyFixCore.Applies(true, ShortcutOn("inlawmarriedonlyhh"), IsPlayerDesc(a.SimDescription) || IsPlayerDesc(b.SimDescription))) return true;
+                PatchCounters()[kFfmInLaw]++;
                 return false;
             }
-            catch (Exception) { sFfmErrors++; return ea; }
+            catch (Exception) { PatchCounters()[kFfmErrors]++; return ea; }
         }
 
         public static class FfmGenealogyHook
@@ -240,19 +246,21 @@ namespace Ts3Fixes
         }
 
         // ---- 4. newbornparentltr ---------------------------------------------------------------------------------------
-        static void FfmRaise(SimDescription parent, SimDescription baby)
+        static void FfmRaise(SimDescription parent, SimDescription baby, bool on)
         {
             if (parent == null || baby == null || parent == baby) return;
             Relationship r = Relationship.Get(parent, baby, false);
             int cur = r == null ? (int)LongTermRelationshipTypes.Undefined : (int)r.CurrentLTR;
             if (!FamilyFixCore.RaiseState(cur, (int)LongTermRelationshipTypes.Friend)) return;
+            if (!on) { PatchCounters()[kFfmBirthWould]++; return; }  // runtime switch off: EA's relationship kept
             LongTermRelationship.ForceIncreaseState(parent, baby, LongTermRelationshipTypes.Friend);  // EA's: liking from Friend's CAS default range
-            sFfmBirth++;
+            PatchCounters()[kFfmBirth]++;
         }
 
         static void FfmNewborns(Pregnancy p, List<Sim> born)
         {
-            if (p == null || born == null || born.Count == 0 || !ShortcutOn("newbornparentltr")) return;
+            if (p == null || born == null || born.Count == 0) return;
+            bool on = ShortcutOn("newbornparentltr");  // read-only detection runs with it off too (would count)
             Sim mom = p.Mom, dad = p.Dad;
             SimDescription momDesc = mom == null || mom.HasBeenDestroyed ? null : mom.SimDescription, dadDesc = null;
             if (dad != null && !dad.HasBeenDestroyed) dadDesc = dad.SimDescription;
@@ -263,12 +271,12 @@ namespace Ts3Fixes
             }
             bool player = momDesc == null || IsPlayerSim(mom) || (dadDesc != null && IsPlayerDesc(dadDesc));
             foreach (Sim baby in born) if (IsPlayerSim(baby)) player = true;
-            if (!FamilyFixCore.Applies(ShortcutOn("newbornparentltr"), ShortcutOn("newbornparentltrhh"), player)) return;
+            if (on && !FamilyFixCore.Applies(true, ShortcutOn("newbornparentltrhh"), player)) return;
             foreach (Sim baby in born)
             {
                 if (baby == null || baby.HasBeenDestroyed || baby.SimDescription == null) continue;
-                FfmRaise(momDesc, baby.SimDescription);
-                FfmRaise(dadDesc, baby.SimDescription);
+                FfmRaise(momDesc, baby.SimDescription, on);
+                FfmRaise(dadDesc, baby.SimDescription, on);
             }
         }
 
@@ -279,7 +287,7 @@ namespace Ts3Fixes
                 List<Sim> born = BirthOrig(bonusMoodPoints, interactive, homeBirth);
                 try { FfmNewborns((Pregnancy)(object)this, born); }
                 catch (ResetException) { throw; }
-                catch (Exception) { sFfmErrors++; }
+                catch (Exception) { PatchCounters()[kFfmErrors]++; }
                 return born;
             }
             public List<Sim> BirthOrig(float bonusMoodPoints, bool interactive, bool homeBirth) { return null; } // receives Pregnancy.CreateNewborns's original header
@@ -300,8 +308,9 @@ namespace Ts3Fixes
             }
             int choice = FamilyFixCore.PapChoice(total, hasCur, community == null ? 0 : community.Count);
             if (choice == FamilyFixCore.kPapEa) return ea;
-            if (!FamilyFixCore.Applies(ShortcutOn("paparazzizeroweight"), ShortcutOn("paparazzizeroweighthh"), IsPlayerSim(sim))) return ea;
-            sFfmPap++;
+            if (!ShortcutOn("paparazzizeroweight")) { PatchCounters()[kFfmPapWould]++; return ea; }  // runtime switch off: EA's first lot kept
+            if (!FamilyFixCore.Applies(true, ShortcutOn("paparazzizeroweighthh"), IsPlayerSim(sim))) return ea;
+            PatchCounters()[kFfmPap]++;
             return choice == FamilyFixCore.kPapStay ? cur : RandomUtil.GetRandomObjectFromList(community);
         }
 
@@ -309,13 +318,15 @@ namespace Ts3Fixes
         {
             public Lot PickHook()
             {
-                if (sFfmPapOn || !ShortcutOn("paparazzizeroweight")) return PickOrig();
+                if (sFfmPapOn) return PickOrig();  // the weight sum runs with the switch off too (would count); every 2 hours per paparazzo
                 Lot ea = null;
                 float total = 0f;
                 sFfmPapOn = true; sFfmPapSum = 0f;
                 try { ea = PickOrig(); }
                 finally { total = sFfmPapSum; sFfmPapOn = false; }
-                try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); } catch (Exception) { sFfmErrors++; return ea; }
+                try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kFfmErrors]++; return ea; }
             }
             public Lot PickOrig() { return null; } // receives RolePaparazzi.GetRandomHighCelebrityLevelLot's original header
 
@@ -429,25 +440,45 @@ namespace Ts3Fixes
         }
 
         // ---- check -----------------------------------------------------------------------------------------------------
+        // In counter-slot order: slot kFfmMarryWould + 2 * i is the would slot of kFfmNames[i], the next one its fixed slot.
+        static readonly string[] kFfmNames = { "marrymovefunds", "movesharegiver", "inlawmarriedonly", "newbornparentltr", "paparazzizeroweight" };
+
         static string FfmSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
         // 'status': hooks in place (8 on a full install, the 2 side-uncle swaps are uncleguard's) and, per fix, how often it
         // acted this session: source-funds calls on the real funds, transfers redone with the giver's share, in-law answers
         // turned false, parent relationships raised to Friend, paparazzo lots kept or moved to a community lot.
         // 'funds': the read-only probe above, one line.
+        // 'result [<switch>]': per fix "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 22770=n", also
+        // written to ts3native.log (the queue's logRequire reads it there).
         public static string FamilyFixCheck(string op)
         {
             if (op == "funds")
             {
                 try { return FfmFunds(); }
-                catch (Exception e) { sFfmErrors++; return "familyfix: funds error " + e.GetType().Name; }
+                catch (Exception e) { PatchCounters()[kFfmErrors]++; return "familyfix: funds error " + e.GetType().Name; }
             }
-            if (op != "status") return "familyfix <status|funds>";
+            int[] c = PatchCounters();
+            if (op == "result" || op.StartsWith("result "))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : "", all = "";
+                for (int i = 0; i < kFfmNames.Length; i++)
+                {
+                    if (only.Length > 0 && only != kFfmNames[i]) continue;
+                    int w = kFfmMarryWould + 2 * i, f = w + 1;
+                    string line = kFfmNames[i] + " result (switch " + (ShortcutOn(kFfmNames[i]) ? "on" : "off") + "): would " + w + "=" + c[w]
+                        + ", fixed " + f + "=" + c[f] + ", errors " + kFfmErrors + "=" + c[kFfmErrors];
+                    DiagLine(line);
+                    all += (all.Length > 0 ? "\n" : "") + line;
+                }
+                return all.Length > 0 ? all : "familyfix result [" + string.Join("|", kFfmNames) + "]";
+            }
+            if (op != "status") return "familyfix <status|funds|result [<switch>]>";
             int hooks = EpSwapCount(typeof(FfmFundsHook)) + EpSwapCount(typeof(FfmGenealogyHook)) + EpSwapCount(typeof(RagUncle))
                 + EpSwapCount(typeof(FfmBirthHook)) + EpSwapCount(typeof(FfmPapHook));
             string missing = FfmMissing();
-            return "familyfix: status hooks=" + hooks + "/8 marrymovefunds=" + sFfmMarry + " movesharegiver=" + sFfmShare + " inlawmarriedonly=" + sFfmInLaw
-                + " newbornparentltr=" + sFfmBirth + " paparazzizeroweight=" + sFfmPap + " errors=" + sFfmErrors
+            return "familyfix: status hooks=" + hooks + "/8 marrymovefunds=" + c[kFfmMarry] + " movesharegiver=" + c[kFfmShare] + " inlawmarriedonly=" + c[kFfmInLaw]
+                + " newbornparentltr=" + c[kFfmBirth] + " paparazzizeroweight=" + c[kFfmPap] + " errors=" + c[kFfmErrors]
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + FfmSw("marrymovefunds") + FfmSw("movesharegiver") + FfmSw("inlawmarriedonly") + FfmSw("newbornparentltr") + FfmSw("paparazzizeroweight");
         }
