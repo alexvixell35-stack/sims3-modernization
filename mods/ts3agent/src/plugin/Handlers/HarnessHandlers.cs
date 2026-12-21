@@ -27,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproInvPick(); // ReproInvPickHandlers.cs, repro-1221 invpickhide
             RegisterRare();
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544
