@@ -2,18 +2,27 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // statuearrowquit harness check (docs/2103). Read-only: nothing in the world changes.
+    // statuearrowquit harness check (docs/2103). run and result are read-only; quit runs the world-quit handler once.
     public static partial class Fixes
     {
         // StatueArrowQuitCheck run: the world-quit decision with controls, plus the live statics.
         //   off BROKEN = stale handles kept past a world quit; on FIXED = reset. Control: nothing set -> nothing done.
-        //   result  counters 10104-10106
+        //   result  one line "statuearrowquit result (switch on|off): would 23840=<n>, fixed 10104=<n>, nothing 10105=<n>, errors 10106=<n>",
+        //           also to ts3native.log
+        //   quit    the world-quit handler once, as World.OnWorldQuitEventHandler runs it (forced repro statuearrowquit-force)
         public static object StatueArrowQuitCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "statuearrowquit: reset 10104=" + c[10104] + ", nothing to reset 10105=" + c[10105] + ", errors 10106=" + c[10106];
-            if (what == "result") return counters;
-            if (what != "run") return "statuearrowquit <run|result>";
+            string counters = "statuearrowquit: reset 10104=" + c[10104] + ", nothing to reset 10105=" + c[10105] + ", errors 10106=" + c[10106] + ", would 23840=" + c[kSaqWould];
+            if (what == "result")
+            {
+                string line = "statuearrowquit result (switch " + (ShortcutOn("statuearrowquit") ? "on" : "off") + "): would " + kSaqWould + "=" + c[kSaqWould]
+                    + ", fixed 10104=" + c[10104] + ", nothing 10105=" + c[10105] + ", errors 10106=" + c[10106];
+                DiagLine(line);
+                return line;
+            }
+            if (what == "quit") { StatueArrowQuit(); return "statuearrowquit: world-quit handler ran; " + counters; }
+            if (what != "run") return "statuearrowquit <run|result|quit>";
             string missing = SaqMissing();
             if (missing.Length > 0) return "statuearrowquit check: members missing (" + missing + "); " + counters;
             bool on = ShortcutOn("statuearrowquit");

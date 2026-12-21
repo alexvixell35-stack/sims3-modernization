@@ -19,8 +19,9 @@ namespace Ts3Fixes
     // handles go back to kInvalidHandle and the indicator reference is dropped (its object goes with the world), so the
     // next push adds fresh alarms as EA does on a first push. No Sim, no save data.
     //
-    // Counters: [10104] stale handles reset at world quit, [10105] quits with nothing to reset, [10106] errors.
-    // Check: StatueArrowQuitChecks.cs.
+    // Counters: [10104] stale handles reset at world quit, [10105] quits with nothing to reset, [10106] errors,
+    // [23840] would (block fixes-23840): stale handles kept at a world quit with the switch off (read only, EA's state as is).
+    // Check: StatueArrowQuitChecks.cs (result line; quit runs this world-quit handler once for the forced repro).
     public static partial class Fixes
     {
         const BindingFlags kSaqAll = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -28,6 +29,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sSaqDispose = typeof(PushableStatue).GetField("sDirectionIndicatorDisposeAlarm", kSaqAll);
         static readonly FieldInfo sSaqIndicator = typeof(PushableStatue).GetField("sDirectionIndicator", kSaqAll);
         static bool sSaqHooked;
+        const int kSaqWould = 23840;
 
         internal static string SaqMissing()
         {
@@ -53,14 +55,18 @@ namespace Ts3Fixes
             return on && (fadeSet || disposeSet || indicatorSet);
         }
 
-        static void StatueArrowQuit()
+        internal static void StatueArrowQuit()
         {
             try
             {
-                if (!ShortcutOn("statuearrowquit")) return;
                 bool fade = (AlarmHandle)sSaqFade.GetValue(null) != AlarmHandle.kInvalidHandle;
                 bool dispose = (AlarmHandle)sSaqDispose.GetValue(null) != AlarmHandle.kInvalidHandle;
                 bool ind = sSaqIndicator.GetValue(null) != null;
+                if (!ShortcutOn("statuearrowquit"))
+                {
+                    if (SaqReset(true, fade, dispose, ind)) PatchCounters()[kSaqWould]++;  // EA keeps them past the quit
+                    return;
+                }
                 if (!SaqReset(true, fade, dispose, ind)) { PatchCounters()[10105]++; return; }
                 sSaqFade.SetValue(null, AlarmHandle.kInvalidHandle);
                 sSaqDispose.SetValue(null, AlarmHandle.kInvalidHandle);
