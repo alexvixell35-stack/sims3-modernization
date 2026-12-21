@@ -275,7 +275,10 @@ namespace Ts3Agent
                 sLsVampCalls = 0; sLsVampClose = 0;
                 try
                 {
-                    if (added && !sd.TraitManager.AddHiddenElement(TraitNames.SuperVampire)) throw new McpException("supervampelder_force: " + sd.FullName + " cannot take the SuperVampire trait");
+                    // SuperVampire is a lifetime reward trait (Category RewardMisc, so CasGroup is not None): EA's TraitManager.AddElement
+                    // refuses it as hidden (hidden ^ CasGroup == None), which failed p1221d. Rewards add it as a normal trait (hidden false;
+                    // the traits-maxed test skips rewards).
+                    if (added && !sd.TraitManager.AddElement(TraitNames.SuperVampire, false)) throw new McpException("supervampelder_force: " + sd.FullName + " cannot take the SuperVampire trait");
                     // past the elder minimum: EA's elder branch rolls the daily death chance; called until EA says close (max 400)
                     years.SetValue(st, mgr.SimDaysToAgingYears(st.MinimumElderLifeSpanInSimDays + 1f), null);
                     int[] c = LsCounters();
