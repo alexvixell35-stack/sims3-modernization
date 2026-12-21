@@ -19,11 +19,13 @@ namespace Ts3Fixes
     // brooms. A usable broom still wins first, as EA meant; the second pass is EA's own pick (most expensive usable vehicle).
     // It applies to every Sim: it picks a vehicle the Sim owns instead of a taxi, never redirects an order or skips anything.
     //
-    // Counters: [13330] second pass found a vehicle, [13331] second pass found none, [13332] errors.
+    // Counters: [13330] second pass found a vehicle, [13331] second pass found none, [13332] errors, [14100] would: switch off
+    // at runtime, EA answered null for a list with a broom and something else (the second pass would run; it is not run off:
+    // EA's pick with bAddPending marks the vehicle PendingUse, so whether it would find one is not counted).
     // Check: BroomPickUsableChecks.cs.
     public static partial class Fixes
     {
-        const int kBpuFound = 13330, kBpuNone = 13331, kBpuErrors = 13332;
+        const int kBpuFound = 13330, kBpuNone = 13331, kBpuErrors = 13332, kBpuWould = 14100;
 
         static void ApplyBroomPickUsable()
         {
@@ -46,12 +48,13 @@ namespace Ts3Fixes
             public IOwnableVehicle PickHook(List<IOwnableVehicle> vehicles, bool bAllowBikes, bool bAddPending, bool bIgnoreCanDrive, bool bAllowUFO, bool bAllowBoats)
             {
                 IOwnableVehicle r = PickOrig(vehicles, bAllowBikes, bAddPending, bIgnoreCanDrive, bAllowUFO, bAllowBoats);
-                if (r != null || vehicles == null || vehicles.Count < 2 || !ShortcutOn("broompickusable")) return r;
+                if (r != null || vehicles == null || vehicles.Count < 2) return r;
                 List<IOwnableVehicle> rest;
                 int[] c = PatchCounters();
                 try { rest = BpuWithoutBrooms(vehicles, delegate(IOwnableVehicle v) { return v is MagicBroom; }); }
                 catch (Exception) { c[kBpuErrors]++; return r; }
                 if (rest == null) return r;
+                if (!ShortcutOn("broompickusable")) { c[kBpuWould]++; return r; }
                 r = PickOrig(rest, bAllowBikes, bAddPending, bIgnoreCanDrive, bAllowUFO, bAllowBoats);
                 c[r != null ? kBpuFound : kBpuNone]++;
                 return r;

@@ -255753,5 +255753,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "broompickusable-force",
+    "bug": "Sim.GetBroomOrMostExpensiveUsableVehicle keeps only the brooms of the list when there is any broom; when none of them passes (a child's broom, a taken broom, any broom on a no-bikes ask) it answers null and the Sim's usable car or bike is never looked at, so the callers fall back to a taxi (docs/2526)",
+    "fix": "ts3fixes BroomPickUsable.cs (switch broompickusable, tuning kBroomPickUsable, default on): when EA's answer is null and the list held a broom and something else, EA's pick runs again without the brooms; counters 14100 would, 13330 fixed (found), 13332 errors, 13331 none",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the method filters the list to IsMagicBroom when any broom is there, then tests each candidate (bAllowBikes false rejects Bicycle and MagicBroom; CanUseVehicleRightNow: CanBeUsedBy, InUse, InteractionsDisabled, NPC world permission, PendingUse, owner lot == LotHome, inventory parent); there is no second loop and no fallback, the callers (GetOwnedAndUsableVehicle, GetMostExpensiveUsableParkedVehicle) then take a taxi. The step broompickusable_force makes EA's hidden adult broom and EA's Motive Mobile out of the world, owned by an NPC adult's home lot (setup fails unless EA's CanUseVehicleRightNow passes the van), and calls the private method with [broom, van] and bAllowBikes false (EA's no-bikes ask), then destroys both. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm broompickusable_would (14100) +1 and the pick none (taxi); on arm broompickusable_fixed (13330) +1 and the pick the van.",
+    "switches": [
+      "broompickusable"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broompickusable": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"broompickusable\":false"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's broom and van for an NPC adult"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's pick on [broom, van], no bikes"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: none (taxi)",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomPickUsableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose, EA ran",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broompickusable": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"broompickusable\":true"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a new broom and van"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's pick"
+      },
+      {
+        "cmd": "broompickusable_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the van",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomPickUsableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broompickusable": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "broompickusable": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"broompickusable\":false": {
+        "match": [
+          "{\"broompickusable\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"broompickusable\":true,\"x\":false}"
+        ]
+      },
+      "\"broompickusable\":true": {
+        "match": [
+          "{\"broompickusable\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"broompickusable\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"broompickusable force (switch off): an unusable broom and a usable van, the pick answered none (taxi), would +1, fixed +0, errors +0, none +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"broompickusable force (switch on): an unusable broom and a usable van, the pick answered the van, would +0, fixed +1, errors +0, none +0; verdict: FIXED\"}",
+          "{\"line\":\"broompickusable force (switch off): an unusable broom and a usable van, the pick answered the van, would +0, fixed +1, errors +0, none +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"broompickusable force (switch on): an unusable broom and a usable van, the pick answered the van, would +0, fixed +1, errors +0, none +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"broompickusable force (switch off): an unusable broom and a usable van, the pick answered none (taxi), would +1, fixed +0, errors +0, none +0; verdict: BROKEN\"}",
+          "{\"line\":\"broompickusable force (switch on): an unusable broom and a usable van, the pick answered none (taxi), would +1, fixed +0, errors +0, none +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "broompickusable result (switch off): would 14100=1, fixed 13330=0, errors 13332=0, none 13331=0",
+          "\"broompickusable result (switch off): would 14100=1, fixed 13330=0, errors 13332=0, none 13331=0\""
+        ],
+        "noMatch": [
+          "broompickusable result (switch off): would 14100=0, fixed 13330=0, errors 13332=0, none 13331=0",
+          "broompickusable result (switch on): would 14100=1, fixed 13330=2, errors 13332=0, none 13331=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "broompickusable result (switch on): would 14100=1, fixed 13330=2, errors 13332=0, none 13331=0",
+          "\"broompickusable result (switch on): would 14100=1, fixed 13330=2, errors 13332=0, none 13331=0\""
+        ],
+        "noMatch": [
+          "broompickusable result (switch on): would 14100=1, fixed 13330=0, errors 13332=0, none 13331=0",
+          "broompickusable result (switch on): would 14100=1, fixed 13330=2, errors 13332=1, none 13331=0",
+          "broompickusable result (switch off): would 14100=1, fixed 13330=0, errors 13332=0, none 13331=0"
+        ]
+      }
+    }
   }
 ]

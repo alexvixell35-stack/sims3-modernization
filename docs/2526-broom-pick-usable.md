@@ -20,12 +20,11 @@ Effect [inferred from code]: a household with a car on the driveway and a traini
 
 ## Proof status
 
-Not run in game. Offline rows in `BroomPickUsableCheck run`.
-
-Forced repro plan: on the active lot, put a household car in a parking space and a `ChildMagicBroom` in a broom stand. Clear an adult's preferred and reserved vehicles, then call `GetOwnedAndUsableVehicle(lot, false, true, false, true)`.
-- Off: null (the Sim would take a taxi).
-- On: the car; counter 13330 counts one.
-Natural check: "Visit Community Lot" from that lot, car or taxi.
+Forced repro `broompickusable-force`, queue `tools/harness/queues/force-broompickusable-1221.json` (Baseline-BP-Spring).
+Built 2026-12-21 from code, not yet run in game. The agent step `broompickusable_force` gives an NPC adult's lot EA's
+hidden broom and a usable van, then runs EA's pick with no bikes allowed. Off: no vehicle (a taxi), counter 14100 (would)
++1. On: the van, 13330 (fixed) +1, 13332 (errors) stays 0. `BroomPickUsableCheck("result")` logs the counter line.
+Natural check: "Visit Community Lot" from a lot with a child's broom and a car, car or taxi.
 
 ## Overlap
 
