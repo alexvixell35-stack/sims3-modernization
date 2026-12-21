@@ -508,7 +508,9 @@ namespace Ts3Fixes
                 Sims3.Gameplay.Inventory fridge = null;
                 bool pick = false;
                 try { fridge = FodButlerFridge(sim); } catch (Exception) { FodCount(kFodErrors); fridge = null; }
-                try { pick = FddPickOn(sim, ref fridge); } catch (Exception) { sFddErrors++; pick = false; }  // ingrpickfirst (FoodData.cs)
+                try { pick = FddPickOn((Recipe)(object)this, sim, ref fridge); }
+                catch (ResetException) { throw; }
+                catch (Exception) { FddCount("ingrpickfirst", kFddErr); pick = false; }  // ingrpickfirst (FoodData.cs)
                 if (fridge == null) return UseOrig(sim, ref chosenIngredients);
                 return FodUseUp((Recipe)(object)this, sim, fridge, pick, ref chosenIngredients);
             }

@@ -14122,6 +14122,16 @@
       "what": "food fixes (FoodFix.cs, docs/2044): 23200 errors; would/fixed pairs foodenhancekeep 23201-23202, menumavenbuff 23203-23204, naturalcooklearn 23205-23206, vegretchtest 23207-23210 (retch, meat topic), foodstandveg 23211-23212, culinarydiscount 23213-23214, nectarmealstack 23215-23216, restaurantcompanionmeal 23217-23218, favfoodrange 23219-23220, butlerfridge 23221-23222; 23223-23239 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-23360",
+      "kind": "fixes",
+      "from": 23360,
+      "to": 23399,
+      "by": "svc-build-1221",
+      "what": "food data fixes (FoodData.cs, docs/2049): would/fixed/errors triples icecreamveg 23360-23362, barcrepes 23363-23365, tofuprep 23366-23368, venuecostfix 23369-23371, banananectar 23372-23374, neverspoil 23375-23377, barfoodflags 23378-23380, adultonlytypo 23381-23383, ingrpickfirst 23384-23386, registeradultonly 23387-23389, putawaydestroy 23390-23392; 23393-23399 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

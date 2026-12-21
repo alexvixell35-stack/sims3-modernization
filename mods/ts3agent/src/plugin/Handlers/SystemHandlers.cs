@@ -31,6 +31,7 @@ namespace Ts3Agent
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterFoodDataProbe(); // FoodDataProbeHandlers.cs, repro fooddata-force-{off,on} (docs/2049)
+            RegisterForceFoodData(); // ForceFoodDataHandlers.cs, repros <sw>-force of the food data fixes (docs/2049)
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census

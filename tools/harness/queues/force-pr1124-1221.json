@@ -1,0 +1,759 @@
+{
+  "note": "Forced repros of PR 1124's food data fixes (2026-12-21, docs/2049): ten jobs, each one switch off then on at runtime. The eight data items re-run ts3fixes' world-load pass for one item after EA's shipped value is put back; ingrpickfirst cooks with a general slot before a specific one; registeradultonly lists a register for a teen. barfoodflags is default off (package pinned on); the rest default on (no pin). putawaydestroy has no forced job (EA animates the Sim first; fooddata-check arms it). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-icecreamveg",
+      "note": "[est 8 min] icecreamveg off then on (runtime switch, default on): EA's shipped value back on the first installed stand ice cream's mIsVegetarian, then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23360), on = fixed (fixed 23361).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "icecreamveg-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kIceCreamVeg(, |$)": 1,
+        "^ts3fixes: icecreamveg result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: icecreamveg result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: icecreamveg result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kIceCreamVeg(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kIceCreamVeg, kZzz",
+            "ts3fixes: settings on: kIceCreamVeg"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kIceCreamVegX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: icecreamveg result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: icecreamveg result (switch off): would 23360=1, fixed 23361=0, errors 23362=0"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamveg result (switch off): would 23360=0, fixed 23361=0, errors 23362=0",
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=0",
+            "icecreamveg result (switch off): would 23360=1, fixed 23361=0, errors 23362=0"
+          ]
+        },
+        "^ts3fixes: icecreamveg result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=0"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=0, errors 23362=0",
+            "ts3fixes: icecreamveg result (switch off): would 23360=1, fixed 23361=1, errors 23362=0",
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=3",
+            "icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=0"
+          ]
+        },
+        "^ts3fixes: icecreamveg result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=2"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamveg result (switch on): would 23360=1, fixed 23361=1, errors 23362=0",
+            "ts3fixes: icecreamveg result (switch off): would 23360=1, fixed 23361=0, errors 23362=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-barcrepes",
+      "note": "[est 8 min] barcrepes off then on (runtime switch, default on): EA's shipped value back on one bar menu's Crepe entry (renamed to EA's Crepes, or Crepes added), then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23363), on = fixed (fixed 23364).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "barcrepes-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBarCrepes(, |$)": 1,
+        "^ts3fixes: barcrepes result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: barcrepes result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: barcrepes result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBarCrepes(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBarCrepes, kZzz",
+            "ts3fixes: settings on: kBarCrepes"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBarCrepesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: barcrepes result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barcrepes result (switch off): would 23363=1, fixed 23364=0, errors 23365=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barcrepes result (switch off): would 23363=0, fixed 23364=0, errors 23365=0",
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=0",
+            "barcrepes result (switch off): would 23363=1, fixed 23364=0, errors 23365=0"
+          ]
+        },
+        "^ts3fixes: barcrepes result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=0, errors 23365=0",
+            "ts3fixes: barcrepes result (switch off): would 23363=1, fixed 23364=1, errors 23365=0",
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=3",
+            "barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=0"
+          ]
+        },
+        "^ts3fixes: barcrepes result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=2"
+          ],
+          "noMatch": [
+            "ts3fixes: barcrepes result (switch on): would 23363=1, fixed 23364=1, errors 23365=0",
+            "ts3fixes: barcrepes result (switch off): would 23363=1, fixed 23364=0, errors 23365=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-tofuprep",
+      "note": "[est 8 min] tofuprep off then on (runtime switch, default on): EA's shipped value back on TofuDog's recipe class and prep (set to HotDog's, as EA loads it), then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23366), on = fixed (fixed 23367).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tofuprep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTofuPrep(, |$)": 1,
+        "^ts3fixes: tofuprep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tofuprep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tofuprep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTofuPrep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTofuPrep, kZzz",
+            "ts3fixes: settings on: kTofuPrep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTofuPrepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tofuprep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tofuprep result (switch off): would 23366=1, fixed 23367=0, errors 23368=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tofuprep result (switch off): would 23366=0, fixed 23367=0, errors 23368=0",
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=0",
+            "tofuprep result (switch off): would 23366=1, fixed 23367=0, errors 23368=0"
+          ]
+        },
+        "^ts3fixes: tofuprep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=0, errors 23368=0",
+            "ts3fixes: tofuprep result (switch off): would 23366=1, fixed 23367=1, errors 23368=0",
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=3",
+            "tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=0"
+          ]
+        },
+        "^ts3fixes: tofuprep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tofuprep result (switch on): would 23366=1, fixed 23367=1, errors 23368=0",
+            "ts3fixes: tofuprep result (switch off): would 23366=1, fixed 23367=0, errors 23368=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-venuecostfix",
+      "note": "[est 8 min] venuecostfix off then on (runtime switch, default on): EA's shipped value back on the first installed of the six recipes' mVenueCost, then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23369), on = fixed (fixed 23370).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venuecostfix-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueCostFix(, |$)": 1,
+        "^ts3fixes: venuecostfix result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: venuecostfix result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venuecostfix result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueCostFix(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueCostFix, kZzz",
+            "ts3fixes: settings on: kVenueCostFix"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueCostFixX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: venuecostfix result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuecostfix result (switch off): would 23369=1, fixed 23370=0, errors 23371=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuecostfix result (switch off): would 23369=0, fixed 23370=0, errors 23371=0",
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=0",
+            "venuecostfix result (switch off): would 23369=1, fixed 23370=0, errors 23371=0"
+          ]
+        },
+        "^ts3fixes: venuecostfix result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=0, errors 23371=0",
+            "ts3fixes: venuecostfix result (switch off): would 23369=1, fixed 23370=1, errors 23371=0",
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=3",
+            "venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=0"
+          ]
+        },
+        "^ts3fixes: venuecostfix result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuecostfix result (switch on): would 23369=1, fixed 23370=1, errors 23371=0",
+            "ts3fixes: venuecostfix result (switch off): would 23369=1, fixed 23370=0, errors 23371=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-banananectar",
+      "note": "[est 8 min] banananectar off then on (runtime switch, default on): EA's shipped value back on Banana's IngredientData.NectarValue, then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23372), on = fixed (fixed 23373).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "banananectar-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBananaNectar(, |$)": 1,
+        "^ts3fixes: banananectar result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: banananectar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: banananectar result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBananaNectar(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBananaNectar, kZzz",
+            "ts3fixes: settings on: kBananaNectar"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBananaNectarX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: banananectar result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: banananectar result (switch off): would 23372=1, fixed 23373=0, errors 23374=0"
+          ],
+          "noMatch": [
+            "ts3fixes: banananectar result (switch off): would 23372=0, fixed 23373=0, errors 23374=0",
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=0",
+            "banananectar result (switch off): would 23372=1, fixed 23373=0, errors 23374=0"
+          ]
+        },
+        "^ts3fixes: banananectar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=0"
+          ],
+          "noMatch": [
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=0, errors 23374=0",
+            "ts3fixes: banananectar result (switch off): would 23372=1, fixed 23373=1, errors 23374=0",
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=3",
+            "banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=0"
+          ]
+        },
+        "^ts3fixes: banananectar result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=2"
+          ],
+          "noMatch": [
+            "ts3fixes: banananectar result (switch on): would 23372=1, fixed 23373=1, errors 23374=0",
+            "ts3fixes: banananectar result (switch off): would 23372=1, fixed 23373=0, errors 23374=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-neverspoil",
+      "note": "[est 8 min] neverspoil off then on (runtime switch, default on): EA's shipped value back on the first installed of the four foods' mCanSpoil, then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23375), on = fixed (fixed 23376).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "neverspoil-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNeverSpoil(, |$)": 1,
+        "^ts3fixes: neverspoil result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: neverspoil result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: neverspoil result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNeverSpoil(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNeverSpoil, kZzz",
+            "ts3fixes: settings on: kNeverSpoil"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNeverSpoilX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: neverspoil result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: neverspoil result (switch off): would 23375=1, fixed 23376=0, errors 23377=0"
+          ],
+          "noMatch": [
+            "ts3fixes: neverspoil result (switch off): would 23375=0, fixed 23376=0, errors 23377=0",
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=0",
+            "neverspoil result (switch off): would 23375=1, fixed 23376=0, errors 23377=0"
+          ]
+        },
+        "^ts3fixes: neverspoil result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=0"
+          ],
+          "noMatch": [
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=0, errors 23377=0",
+            "ts3fixes: neverspoil result (switch off): would 23375=1, fixed 23376=1, errors 23377=0",
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=3",
+            "neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=0"
+          ]
+        },
+        "^ts3fixes: neverspoil result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=2"
+          ],
+          "noMatch": [
+            "ts3fixes: neverspoil result (switch on): would 23375=1, fixed 23376=1, errors 23377=0",
+            "ts3fixes: neverspoil result (switch off): would 23375=1, fixed 23376=0, errors 23377=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-barfoodflags",
+      "note": "[est 8 min] barfoodflags off then on (runtime switch, default off): EA's shipped value back on one bar menu (a recipe with no single or group serving added to it), then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23378), on = fixed (fixed 23379).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "barfoodflags-force"
+      },
+      "timeoutMin": 18,
+      "fixesPackage": "build/ts3fixes-on-kBarFoodFlags.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kBarFoodFlags (barfoodflags drops bar menu entries at world load only when on at load; the repro's off arm flips it at runtime)",
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBarFoodFlags(, |$)": 1,
+        "^ts3fixes: barfoodflags result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: barfoodflags result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: barfoodflags result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBarFoodFlags(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBarFoodFlags, kZzz",
+            "ts3fixes: settings on: kBarFoodFlags"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBarFoodFlagsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: barfoodflags result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barfoodflags result (switch off): would 23378=1, fixed 23379=0, errors 23380=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barfoodflags result (switch off): would 23378=0, fixed 23379=0, errors 23380=0",
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=0",
+            "barfoodflags result (switch off): would 23378=1, fixed 23379=0, errors 23380=0"
+          ]
+        },
+        "^ts3fixes: barfoodflags result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=0, errors 23380=0",
+            "ts3fixes: barfoodflags result (switch off): would 23378=1, fixed 23379=1, errors 23380=0",
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=3",
+            "barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=0"
+          ]
+        },
+        "^ts3fixes: barfoodflags result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=2"
+          ],
+          "noMatch": [
+            "ts3fixes: barfoodflags result (switch on): would 23378=1, fixed 23379=1, errors 23380=0",
+            "ts3fixes: barfoodflags result (switch off): would 23378=1, fixed 23379=0, errors 23380=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-adultonlytypo",
+      "note": "[est 8 min] adultonlytypo off then on (runtime switch, default on): EA's shipped value back on the first installed of the three recipes' mAdultOnly, then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23381), on = fixed (fixed 23382).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "adultonlytypo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAdultOnlyTypo(, |$)": 1,
+        "^ts3fixes: adultonlytypo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: adultonlytypo result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: adultonlytypo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAdultOnlyTypo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAdultOnlyTypo, kZzz",
+            "ts3fixes: settings on: kAdultOnlyTypo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAdultOnlyTypoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: adultonlytypo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: adultonlytypo result (switch off): would 23381=1, fixed 23382=0, errors 23383=0"
+          ],
+          "noMatch": [
+            "ts3fixes: adultonlytypo result (switch off): would 23381=0, fixed 23382=0, errors 23383=0",
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=0",
+            "adultonlytypo result (switch off): would 23381=1, fixed 23382=0, errors 23383=0"
+          ]
+        },
+        "^ts3fixes: adultonlytypo result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=0"
+          ],
+          "noMatch": [
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=0, errors 23383=0",
+            "ts3fixes: adultonlytypo result (switch off): would 23381=1, fixed 23382=1, errors 23383=0",
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=3",
+            "adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=0"
+          ]
+        },
+        "^ts3fixes: adultonlytypo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=2"
+          ],
+          "noMatch": [
+            "ts3fixes: adultonlytypo result (switch on): would 23381=1, fixed 23382=1, errors 23383=0",
+            "ts3fixes: adultonlytypo result (switch off): would 23381=1, fixed 23382=0, errors 23383=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-ingrpickfirst",
+      "note": "[est 8 min] ingrpickfirst off then on (runtime switch, default on): EA's shipped value back on Case trace: UseUpIngredientsForOneServing (swapped by FoodFix.cs; ingrpickfirst rides it) builds the cook's and the fridge's cookable lists and calls CalculateCost -> BuildIngredientList, which walks the slots in order and takes the first matching item; a slot left empty is bought at the restocking markup, and nothing re-assigns items afterwards. Setup gives an NPC with a household fridge two items, S for a specific slot and G (the cheapest kind of an earlier general slot that S also matches, not matching S's slot), S first; EA puts S in the general slot and leaves G, the fixed pick puts S in its slot and G in the general one. Undo removes the items and restores funds., then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23384), on = fixed (fixed 23385).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ingrpickfirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kIngrPickFirst(, |$)": 1,
+        "^ts3fixes: ingrpickfirst result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ingrpickfirst result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ingrpickfirst result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kIngrPickFirst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kIngrPickFirst, kZzz",
+            "ts3fixes: settings on: kIngrPickFirst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kIngrPickFirstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ingrpickfirst result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ingrpickfirst result (switch off): would 23384=1, fixed 23385=0, errors 23386=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ingrpickfirst result (switch off): would 23384=0, fixed 23385=0, errors 23386=0",
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=0",
+            "ingrpickfirst result (switch off): would 23384=1, fixed 23385=0, errors 23386=0"
+          ]
+        },
+        "^ts3fixes: ingrpickfirst result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=0, errors 23386=0",
+            "ts3fixes: ingrpickfirst result (switch off): would 23384=1, fixed 23385=1, errors 23386=0",
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=3",
+            "ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=0"
+          ]
+        },
+        "^ts3fixes: ingrpickfirst result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ingrpickfirst result (switch on): would 23384=1, fixed 23385=1, errors 23386=0",
+            "ts3fixes: ingrpickfirst result (switch off): would 23384=1, fixed 23385=0, errors 23386=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-registeradultonly",
+      "note": "[est 8 min] registeradultonly off then on (runtime switch, default on): EA's shipped value back on Case trace: FoodStoreRegister.ItemDictionary adds every recipe available at the meal time with RegisterValue > 0 to prepared_food, testing only the vegetarian trait; no later step drops adult-only recipes for a young buyer (EA's fridge and snack list do). Setup checks an adult-only recipe sold at this meal time, picks a teen or child NPC and a FoodStoreRegister (in world, else created out of world from the catalogue, destroyed by undo); the trigger calls EA's ItemDictionary for the NPC and counts adult-only recipes in prepared_food., then ts3fixes' world-load pass for this item (Fixes.FoodDataApply); off = EA's outcome (would 23387), on = fixed (fixed 23388).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "registeradultonly-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRegisterAdultOnly(, |$)": 1,
+        "^ts3fixes: registeradultonly result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: registeradultonly result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: registeradultonly result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRegisterAdultOnly(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRegisterAdultOnly, kZzz",
+            "ts3fixes: settings on: kRegisterAdultOnly"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRegisterAdultOnlyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: registeradultonly result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: registeradultonly result (switch off): would 23387=1, fixed 23388=0, errors 23389=0"
+          ],
+          "noMatch": [
+            "ts3fixes: registeradultonly result (switch off): would 23387=0, fixed 23388=0, errors 23389=0",
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=0",
+            "registeradultonly result (switch off): would 23387=1, fixed 23388=0, errors 23389=0"
+          ]
+        },
+        "^ts3fixes: registeradultonly result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=0"
+          ],
+          "noMatch": [
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=0, errors 23389=0",
+            "ts3fixes: registeradultonly result (switch off): would 23387=1, fixed 23388=1, errors 23389=0",
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=3",
+            "registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=0"
+          ]
+        },
+        "^ts3fixes: registeradultonly result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=2"
+          ],
+          "noMatch": [
+            "ts3fixes: registeradultonly result (switch on): would 23387=1, fixed 23388=1, errors 23389=0",
+            "ts3fixes: registeradultonly result (switch off): would 23387=1, fixed 23388=0, errors 23389=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

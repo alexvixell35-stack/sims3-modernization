@@ -17,7 +17,10 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Food data and leftovers fixes (docs/2049). simler90's core has the same code [verified, decompiled]. Rules:
-    // FoodDataCore.cs, tools/selftest/fooddata. No counters, nothing saved; the numbers are statics read by FoodDataCheck.
+    // FoodDataCore.cs, tools/selftest/fooddata. Nothing saved. Counters (block 23360-23399): per fix i (kFddAll order) would
+    // 23360 + 3i (the case seen with the switch off, EA's value / code kept), fixed + 1, errors + 2 (that fix's catches).
+    // Data items count once per value per world load. FoodDataCheck("status" | "result"); forced repros:
+    // ForceFoodDataHandlers.cs in ts3agent (FoodDataApply(item) re-runs one item after its setup restored EA's value).
     //
     // Data items, one switch each (default on, no hh), applied at every world load (FoodDataWorldLoad, idempotent). A value
     // is changed only while it still equals EA's shipped bad value, so another mod's override wins:
@@ -50,10 +53,13 @@ namespace Ts3Fixes
         static readonly MethodInfo sFddTray = typeof(Recipe).GetMethod("LoadFoodTrayArrangement", kInstAll);
         static readonly MethodInfo sFddBoard = typeof(Recipe).GetMethod("LoadCuttingBoardPrepSteps", kInstAll);
         static readonly string[] kFddItems = { "icecreamveg", "barcrepes", "tofuprep", "venuecostfix", "banananectar", "neverspoil", "barfoodflags", "adultonlytypo" };
-        static readonly Dictionary<string, int[]> sFddCounts = new Dictionary<string, int[]>();  // per data item: fixed, skipped (changed by another mod), errors
+        static readonly string[] kFddAll = { "icecreamveg", "barcrepes", "tofuprep", "venuecostfix", "banananectar", "neverspoil", "barfoodflags", "adultonlytypo",
+            "ingrpickfirst", "registeradultonly", "putawaydestroy" };
+        const int kFddSlot0 = 23360, kFddWould = 0, kFddFixed = 1, kFddErr = 2;
+        static readonly Dictionary<string, int> sFddSkipped = new Dictionary<string, int>();  // per data item: values another mod changed (left alone)
+        static bool sFddOn;  // the data item being applied: its switch (off: would only)
         static readonly List<string> sFddMissing = new List<string>();
         static int sFddLogFrom = -1, sFddLogTo = -1;
-        static int sFddPick, sFddAdult, sFddPutAway, sFddErrors;
         static int sFddAdultDepth;  // registeradultonly: nested register calls that hide adult-only food
         static readonly List<object> sFddAdultNp = new List<object>();  // hidden recipes' data and their register cost
         static readonly List<int> sFddAdultCost = new List<int>();
@@ -70,13 +76,12 @@ namespace Ts3Fixes
             sFddLogTo = AppliedLog().Count;
         }
 
+        // ---- counters ---------------------------------------------------------------------------------------------
+        static int FddSlot(string fix, int k) { return kFddSlot0 + 3 * Array.IndexOf(kFddAll, fix) + k; }
+        static void FddCount(string fix, int k) { PatchCounters()[FddSlot(fix, k)]++; }
+        static void FddSkip(string item) { int n; sFddSkipped.TryGetValue(item, out n); sFddSkipped[item] = n + 1; }
+
         // ---- data items (world load) --------------------------------------------------------------------------------
-        static int[] FddCount(string item)
-        {
-            int[] c;
-            if (!sFddCounts.TryGetValue(item, out c)) sFddCounts[item] = c = new int[3];
-            return c;
-        }
 
         static void FddMiss(string what) { if (!sFddMissing.Contains(what)) sFddMissing.Add(what); }
 
@@ -84,10 +89,11 @@ namespace Ts3Fixes
         static void FddSet(string item, FieldInfo f, object target, object bad, object want)
         {
             int d = FoodDataCore.Decide(f.GetValue(target), bad, want);
-            if (d == FoodDataCore.kSkip) { FddCount(item)[1]++; return; }
+            if (d == FoodDataCore.kSkip) { FddSkip(item); return; }
             if (d != FoodDataCore.kFix) return;
+            if (!sFddOn) { FddCount(item, kFddWould); return; }  // EA's shipped value kept
             f.SetValue(target, want);
-            FddCount(item)[Equals(f.GetValue(target), want) ? 0 : 2]++;  // a refused write is an error
+            FddCount(item, Equals(f.GetValue(target), want) ? kFddFixed : kFddErr);  // a refused write is an error
         }
 
         static void FddRecipeField(string item, string field, string[] keys, object bad, object[] want)
@@ -114,35 +120,36 @@ namespace Ts3Fixes
                 if (!Recipe.NameToRecipeHash.TryGetValue(own, out r) || r == null) continue;
                 object np = sFddRecipe.GetValue(r);
                 int d = FoodDataCore.Decide(cls.GetValue(np), FoodDataCore.kTofuShippedClass[i], own);
-                if (d == FoodDataCore.kSkip) { FddCount("tofuprep")[1]++; continue; }
+                if (d == FoodDataCore.kSkip) { FddSkip("tofuprep"); continue; }
                 if (d != FoodDataCore.kFix) continue;
+                if (!sFddOn) { FddCount("tofuprep", kFddWould); continue; }  // the meat recipe's prep kept
                 // EA's constructor path (Recipe.LoadThisRecipesData) on the recipe's own file; the cooking process table is
                 // the same in both files, so mCookingProcessData stays
                 XmlDbData x = XmlDbData.ReadData(own);
                 if (x == null || x.Tables == null || !x.Tables.ContainsKey("FoodTray") || !x.Tables.ContainsKey("CuttingBoard")) { FddMiss(own + " prep file"); continue; }
                 object t = sFddTray.Invoke(r, new object[] { x }), b = sFddBoard.Invoke(r, new object[] { x });
-                if (t == null || b == null) { FddCount("tofuprep")[2]++; continue; }
+                if (t == null || b == null) { FddCount("tofuprep", kFddErr); continue; }
                 tray.SetValue(np, t);
                 board.SetValue(np, b);
                 cls.SetValue(np, own);
-                FddCount("tofuprep")[0]++;
+                FddCount("tofuprep", kFddFixed);
             }
             Recipe v;
             if (!Recipe.NameToRecipeHash.TryGetValue(FoodDataCore.kDimSumVeg, out v) || v == null) return;
             object vnp = sFddRecipe.GetValue(v);
-            int n = FddSwapProp(tray.GetValue(vnp) as Dictionary<Slot, string>);
+            int n = FddSwapProp(tray.GetValue(vnp) as Dictionary<Slot, string>, sFddOn);
             List<CuttingBoardPrepStep> steps = board.GetValue(vnp) as List<CuttingBoardPrepStep>;
-            if (steps != null) foreach (CuttingBoardPrepStep s in steps) if (s != null) n += FddSwapProp(s.PropLayout);
-            if (n > 0) FddCount("tofuprep")[0]++;
+            if (steps != null) foreach (CuttingBoardPrepStep s in steps) if (s != null) n += FddSwapProp(s.PropLayout, sFddOn);
+            if (n > 0) FddCount("tofuprep", sFddOn ? kFddFixed : kFddWould);
         }
 
-        // VegetarianDimSum's props only (its tray and board are its own objects, built from its own file)
-        static int FddSwapProp(Dictionary<Slot, string> d)
+        // VegetarianDimSum's props only (its tray and board are its own objects, built from its own file); swap false: count only
+        static int FddSwapProp(Dictionary<Slot, string> d, bool swap)
         {
             if (d == null) return 0;
             List<Slot> keys = new List<Slot>();
             foreach (KeyValuePair<Slot, string> e in d) if (e.Value == FoodDataCore.kDimSumFish) keys.Add(e.Key);
-            foreach (Slot k in keys) d[k] = FoodDataCore.kTofuProp;
+            if (swap) foreach (Slot k in keys) d[k] = FoodDataCore.kTofuProp;
             return keys.Count;
         }
 
@@ -162,26 +169,36 @@ namespace Ts3Fixes
                     {
                         string t = FoodDataCore.Twin(foods[i], Recipe.NameToRecipeHash.Keys);
                         if (t == null) continue;
-                        if (foods.Contains(t)) { FddCount(item)[1]++; continue; }
+                        if (foods.Contains(t)) { FddSkip(item); continue; }
+                        if (!sFddOn) { FddCount(item, kFddWould); continue; }  // the missing key kept
                         foods[i] = t;
-                        FddCount(item)[0]++;
+                        FddCount(item, kFddFixed);
                         continue;
                     }
                     Recipe r;
                     bool found = Recipe.NameToRecipeHash.TryGetValue(foods[i], out r) && r != null;
                     if (!FoodDataCore.DropNoServing(found, found && r.CanMakeSingleServing, found && r.CanMakeGroupServing)) continue;
+                    if (!sFddOn) { FddCount(item, kFddWould); continue; }  // EA's menu entry kept
                     foods.RemoveAt(i);
-                    FddCount(item)[0]++;
+                    FddCount(item, kFddFixed);
                 }
             }
         }
 
         internal static void FoodDataWorldLoad()
         {
-            try { FddAdultRestore(); } catch (Exception) { sFddErrors++; }  // a register call killed inside its dialog left adult-only food hidden
+            try { FddAdultRestore(); } catch (Exception) { FddCount("registeradultonly", kFddErr); }  // a register call killed inside its dialog left adult-only food hidden
+            FoodDataApply(null);
+        }
+
+        // The data items (only: one of them, for the forced repro; null: all). An item whose switch is off changes nothing
+        // and counts "would" per value still EA's shipped one (read-only, world load only).
+        static void FoodDataApply(string only)
+        {
             foreach (string item in kFddItems)
             {
-                if (!ShortcutOn(item)) continue;
+                if (only != null && item != only) continue;
+                sFddOn = ShortcutOn(item);
                 try
                 {
                     switch (item)
@@ -204,24 +221,34 @@ namespace Ts3Fixes
                         case "barfoodflags": FddBars(item, true); break;  // after barcrepes: a missing key is no food to drop
                     }
                 }
-                catch (Exception) { FddCount(item)[2]++; }
+                catch (Exception) { FddCount(item, kFddErr); }
             }
         }
 
         // ---- ingrpickfirst (called by FodFridgeHook.UseHook, FoodFix.cs) --------------------------------------------
         // Whether the fixed pick applies to this cook; fridge: butlerfridge's employer fridge, else EA's own (set here).
-        static bool FddPickOn(Sim sim, ref Sims3.Gameplay.Inventory fridge)
+        // Switch off (same scope): the pick is compared read-only and "would" counted when it differs; EA's cook runs.
+        static bool FddPickOn(Recipe recipe, Sim sim, ref Sims3.Gameplay.Inventory fridge)
         {
-            if (sim == null || !ShortcutOn("ingrpickfirst")) return false;
+            if (sim == null) return false;
             Household owner = fridge != null && sim.LotCurrent != null ? sim.LotCurrent.Household : sim.Household;
             if (!FoodFixCore.Applies(true, ShortcutOn("ingrpickfirsthh"), IsPlayerSim(sim) || owner == null || owner == Household.ActiveHousehold)) return false;
-            if (fridge != null) return true;
-            if (sim.Household == null || sim.Household.SharedFridgeInventory == null || sim.Household.SharedFridgeInventory.Inventory == null) return false;  // EA's own tests stay EA's
-            fridge = sim.Household.SharedFridgeInventory.Inventory;
+            Sims3.Gameplay.Inventory f = fridge;
+            if (f == null && (sim.Household == null || sim.Household.SharedFridgeInventory == null || sim.Household.SharedFridgeInventory.Inventory == null)) return false;  // EA's own tests stay EA's
+            if (f == null) f = sim.Household.SharedFridgeInventory.Inventory;
+            if (!ShortcutOn("ingrpickfirst"))
+            {
+                List<IngredientData> r;
+                int c;
+                if (recipe != null && sim.Inventory != null) FddPick(recipe, Recipe.GetCookableIngredients(sim.Inventory), Recipe.GetCookableIngredients(f), null, null, out r, out c);
+                return false;
+            }
+            fridge = f;
             return true;
         }
 
         // The fixed pick when it differs from EA's (false: EA's Recipe.CalculateCost runs). Lists filled only on true.
+        // toSim null: the switch is off; a differing pick counts "would" and returns false.
         static bool FddPick(Recipe recipe, List<Ingredient> fromSim, List<Ingredient> fromFridge, List<Ingredient> toSim, List<Ingredient> toFridge, out List<IngredientData> remaining, out int cost)
         {
             remaining = null;
@@ -252,16 +279,18 @@ namespace Ts3Fixes
                 }
                 int[] want = FoodDataCore.Pick(general, match, price, skip);
                 if (FoodDataCore.Same(want, FoodDataCore.EaPick(general, match, price))) return false;
+                if (toSim == null) { FddCount("ingrpickfirst", kFddWould); return false; }  // EA's first-match pick kept
                 List<IngredientData> left = new List<IngredientData>();
                 for (int s = 0; s < n; s++) if (want[s] < 0) left.Add(slots[s]);
                 int c = FddCost(left);
                 for (int s = 0; s < n; s++) if (want[s] >= 0) (want[s] < fromSim.Count ? toSim : toFridge).Add(items[want[s]]);
                 remaining = left;
                 cost = c;
-                sFddPick++;
+                FddCount("ingrpickfirst", kFddFixed);
                 return true;
             }
-            catch (Exception) { sFddErrors++; remaining = null; cost = 0; return false; }
+            catch (ResetException) { throw; }
+            catch (Exception) { FddCount("ingrpickfirst", kFddErr); remaining = null; cost = 0; return false; }
         }
 
         // EA's Recipe.CalculateCost after BuildIngredientList: the price of the slots left, plus the restocking markup
@@ -289,10 +318,15 @@ namespace Ts3Fixes
         // lists skip RegisterValue <= 0. Restored after the call (and at world load, should a call die in its dialog).
         static bool FddAdultBegin(Sim sim)
         {
-            if (sim == null || sim.SimDescription == null || sFddRegCost == null || sFddRecipe == null || !ShortcutOn("registeradultonly")) return false;
+            if (sim == null || sim.SimDescription == null || sFddRegCost == null || sFddRecipe == null) return false;
             SimDescription d = sim.SimDescription;
             if (!FoodDataCore.AdultOnlyBlocked(true, d.TeenOrBelow, d.IsPregnant)) return false;
             if (!FoodFixCore.Applies(true, ShortcutOn("registeradultonlyhh"), IsPlayerSim(sim))) return false;
+            if (!ShortcutOn("registeradultonly"))
+            {
+                foreach (Recipe r in Recipe.Recipes) if (r != null && r.AdultOnly && r.RegisterValue > 0) { FddCount("registeradultonly", kFddWould); break; }  // EA lists it
+                return false;
+            }
             if (sFddAdultDepth++ == 0)
             {
                 foreach (Recipe r in Recipe.Recipes)
@@ -304,7 +338,7 @@ namespace Ts3Fixes
                     sFddRegCost.SetValue(np, 0);
                 }
             }
-            if (sFddAdultNp.Count > 0) sFddAdult++;
+            if (sFddAdultNp.Count > 0) FddCount("registeradultonly", kFddFixed);
             return true;
         }
 
@@ -323,10 +357,12 @@ namespace Ts3Fixes
             public bool BuyHook(Sim sim, bool autonomous)
             {
                 bool on = false;
-                try { on = FddAdultBegin(sim); } catch (Exception) { sFddErrors++; try { FddAdultRestore(); } catch (Exception) { } on = false; }
+                try { on = FddAdultBegin(sim); }
+                catch (ResetException) { throw; }
+                catch (Exception) { FddCount("registeradultonly", kFddErr); try { FddAdultRestore(); } catch (Exception) { } on = false; }
                 if (!on) return BuyOrig(sim, autonomous);
                 try { return BuyOrig(sim, autonomous); }
-                finally { try { FddAdultEnd(); } catch (Exception) { sFddErrors++; } }
+                finally { try { FddAdultEnd(); } catch (Exception) { FddCount("registeradultonly", kFddErr); } }
             }
             public bool BuyOrig(Sim sim, bool autonomous) { return false; } // receives ShoppingRegister.BuyAndEatFood's original header
         }
@@ -336,10 +372,12 @@ namespace Ts3Fixes
             public Dictionary<string, List<StoreItem>> DictHook(Sim sim)
             {
                 bool on = false;
-                try { on = FddAdultBegin(sim); } catch (Exception) { sFddErrors++; try { FddAdultRestore(); } catch (Exception) { } on = false; }
+                try { on = FddAdultBegin(sim); }
+                catch (ResetException) { throw; }
+                catch (Exception) { FddCount("registeradultonly", kFddErr); try { FddAdultRestore(); } catch (Exception) { } on = false; }
                 if (!on) return DictOrig(sim);
                 try { return DictOrig(sim); }
-                finally { try { FddAdultEnd(); } catch (Exception) { sFddErrors++; } }
+                finally { try { FddAdultEnd(); } catch (Exception) { FddCount("registeradultonly", kFddErr); } }
             }
             public Dictionary<string, List<StoreItem>> DictOrig(Sim sim) { return null; } // receives FoodStoreRegister.ItemDictionary's original header
         }
@@ -350,11 +388,12 @@ namespace Ts3Fixes
         // the held leftovers down, as it does on a lot nobody owns.
         static bool FddKeepLeftovers(Fridge f, InteractionInstance instance)
         {
-            if (!ShortcutOn("putawaydestroy") || f.LotCurrent == null || f.LotCurrent.GetSharedFridgeInventory() != null) return false;
+            if (f.LotCurrent == null || f.LotCurrent.GetSharedFridgeInventory() != null) return false;
             Sim a = instance == null ? null : instance.InstanceActor;
             if (!FoodFixCore.Applies(true, ShortcutOn("putawaydestroyhh"), IsPlayerSim(a))) return false;
+            if (!ShortcutOn("putawaydestroy")) { FddCount("putawaydestroy", kFddWould); return false; }  // EA destroys them
             if (a != null) f.RemoveFromUseList(a);  // Run added it just before this call and adds it again on its retry
-            sFddPutAway++;
+            FddCount("putawaydestroy", kFddFixed);
             return true;
         }
 
@@ -363,7 +402,9 @@ namespace Ts3Fixes
             public bool PutHook(InteractionInstance instance, ServingContainer container)
             {
                 bool keep = false;
-                try { keep = FddKeepLeftovers((Fridge)(object)this, instance); } catch (Exception) { sFddErrors++; keep = false; }
+                try { keep = FddKeepLeftovers((Fridge)(object)this, instance); }
+                catch (ResetException) { throw; }
+                catch (Exception) { FddCount("putawaydestroy", kFddErr); keep = false; }
                 if (keep) return false;
                 return PutOrig(instance, container);
             }
@@ -388,20 +429,43 @@ namespace Ts3Fixes
         // UseUpIngredientsForOneServing swap ingrpickfirst rides on (FoodFix.cs), how often each code fix acted this
         // session (picks changed, register calls that hid adult-only food, leftovers kept), and per data item
         // fixed/skipped/errors since the game started (skipped: another mod changed the value).
+        // 'result': one line per fix "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>" (each
+        // also to ts3native.log with DiagLine, for the queue's logRequire); lines joined with " | ".
+        static string FddResult()
+        {
+            int[] c = PatchCounters();
+            List<string> l = new List<string>();
+            foreach (string sw in kFddAll)
+            {
+                int w = FddSlot(sw, kFddWould);
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + w + "=" + c[w] + ", fixed " + (w + 1) + "=" + c[w + 1]
+                    + ", errors " + (w + 2) + "=" + c[w + 2];
+                DiagLine(line);
+                l.Add(line);
+            }
+            return string.Join(" | ", l.ToArray());
+        }
+
         public static string FoodDataCheck(string op)
         {
-            if (op != "status") return "fooddata <status>";
+            if (op == "result") return FddResult();
+            if (op != "status") return "fooddata <status|result>";
+            int[] cn = PatchCounters();
+            int errors = 0;
+            foreach (string f in kFddAll) errors += cn[FddSlot(f, kFddErr)];
             int hooks = EpSwapCount(typeof(FddBuyHook)) + EpSwapCount(typeof(FddStoreHook)) + EpSwapCount(typeof(FddFridgeHook));
             string data = "";
             string sw = "";
             foreach (string item in kFddItems)
             {
-                int[] c = FddCount(item);
-                data += " " + item + "=" + c[0] + "/" + c[1] + "/" + c[2];
+                int skipped;
+                sFddSkipped.TryGetValue(item, out skipped);
+                data += " " + item + "=" + cn[FddSlot(item, kFddFixed)] + "/" + skipped + "/" + cn[FddSlot(item, kFddErr)];
                 sw += ShortcutOn(item) ? "1" : "0";
             }
             return "fooddata: status hooks=" + hooks + "/3 missed=" + FddMissed() + " use-hook=" + EpSwapCount(typeof(FodFridgeHook))
-                + " ingrpickfirst=" + sFddPick + " registeradultonly=" + sFddAdult + " putawaydestroy=" + sFddPutAway + data + " errors=" + sFddErrors
+                + " ingrpickfirst=" + cn[FddSlot("ingrpickfirst", kFddFixed)] + " registeradultonly=" + cn[FddSlot("registeradultonly", kFddFixed)]
+                + " putawaydestroy=" + cn[FddSlot("putawaydestroy", kFddFixed)] + data + " errors=" + errors
                 + " not-found=" + (sFddMissing.Count == 0 ? "none" : string.Join(",", sFddMissing.ToArray()).Replace(' ', '_'))
                 + " switches=" + sw + FodSw("ingrpickfirst") + FodSw("registeradultonly") + FodSw("putawaydestroy");
         }

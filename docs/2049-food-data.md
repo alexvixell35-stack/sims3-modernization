@@ -8,7 +8,8 @@ Stacked on docs/2044 (`FoodFix.cs`).
 Marks: **[verified]** = code or data read end to end; **[inferred]** = follows from it, not checked in game.
 
 Code: `mods/ts3fixes/src/FoodData.cs`, rules in `FoodDataCore.cs`, self-check `tools/selftest/fooddata` (47 rows), repro
-`fooddata-check`, status op `FoodDataCheck`. No counters, nothing saved, no save format change.
+`fooddata-check`, forced repros `<sw>-force`, ops `FoodDataCheck status|result`. Counters 23360-23392 (would / fixed /
+errors per fix), nothing saved, no save format change.
 
 | switch | default | kind | target |
 |---|---|---|---|
@@ -188,6 +189,12 @@ once, at startup). Code items: the base switch never acts for a household, selec
   data item fixed / skipped / errors, and the switches.
 - check-live-map maps `ingrpickfirst` to the three `ApplyFoodData` hooks (its `ShortcutOn` literal is in FoodData.cs);
   its live hook is `FodFridgeHook`, checked by `FoodFixCheck` (`hooks=12/12`).
+- Forced repros `<sw>-force` for ten fixes (all but `putawaydestroy`), queue `tools/harness/queues/force-pr1124-1221.json`,
+  agent step `<sw>_force` (ForceFoodDataHandlers.cs). A data item gets EA's shipped value back and the world-load pass
+  re-runs for that item; `ingrpickfirst` cooks with a general slot before a specific one; `registeradultonly` lists a
+  register for a teen. Proof: `FoodDataCheck result` lines in ts3native.log, would (off) and fixed (on) up, errors 0.
+  `putawaydestroy` needs a Sim animating at a fridge on an owned resort lot; its counters (23390-23392) show it in normal
+  play. Built from code, not yet run in game.
 
 ## 12. Still inferred
 
