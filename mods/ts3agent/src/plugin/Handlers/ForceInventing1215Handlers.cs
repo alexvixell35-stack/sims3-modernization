@@ -97,7 +97,11 @@ namespace Ts3Agent
                 if (tm == null || m == null || seam == null) throw new McpException("timemachinepast_force: TimeMachine, ExecutePastEvent or Fixes.Inv15PastRollForTest not found");
                 seam.SetValue(null, 0); // LoseGhost
                 sTmpBase = (int[])Inv15Counters().Clone(); // deltas of this one synchronous call only
-                try { sTmpOutcome = Convert.ToInt32(m.Invoke(tm, new object[] { sTmpSim })); }
+                // EA's return type is a private enum, so the delegate type is built here: Converter<Sim, TravelOutcomesPast>. Its own
+                // Invoke is called through reflection (target = the delegate, not the swapped method), then runs EA's method natively.
+                Type pastFnT = typeof(Converter<,>).MakeGenericType(typeof(Sim), m.ReturnType);
+                Delegate past = Delegate.CreateDelegate(pastFnT, tm, m);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                try { sTmpOutcome = Convert.ToInt32(pastFnT.GetMethod("Invoke").Invoke(past, new object[] { sTmpSim })); }
                 finally { seam.SetValue(null, -1); }
                 sTmpAfter = (int[])Inv15Counters().Clone();
                 Dictionary<string, object> t2 = Util.Obj();
