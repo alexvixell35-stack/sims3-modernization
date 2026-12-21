@@ -1,5 +1,431 @@
 [
   {
+    "id": "rewardoccultswap-forced",
+    "bug": "docs/2095: RewardsManager.GiveRewards, case AddOccult, calls RemoveAllOccultTypes() and only then AddOccultType, which can fail (CanAdd chain: stylee, proprietor, alien; vampire: ghost or pregnant): the Sim loses its occult and gets none",
+    "fix": "ts3fixes OccultGuards.cs: an AddOccult reward whose add must fail is dropped from a copy of the list EA reads; the Sim keeps its occult",
+    "save": "Baseline-BP (needs Supernatural for the witch, Late Night for the vampire)",
+    "note": "Agent step repro_occultguards op reward (ReproOccultGuardsHandlers.cs). Trace (decompiled): an instantiated NPC woman gets EA's AddOccultType(Witch) and EA's Pregnancy.Start (StartInternal sets SimDescription.Pregnancy), then EA's static RewardsManager.GiveRewards (hooked) with one RewardInfo {AddOccult, Vampire}: OgRewardList sees a Sim with another occult, AddWillFail(Vampire, pregnant) = true; off, 10017++ and EA removes the witch then CanBecomeVampire refuses the pregnant Sim (witch_after=false vampire_after=false); on, the reward is dropped (10016++), witch kept.",
+    "expect": "OFF: pregnant=true witch_after=false vampire_after=false, rewardoccultswap_would +1. ON: witch_after=true, rewardoccultswap_dropped +1, errors 0.",
+    "fixesRequire": "rewardoccultswap_would>=1,rewardoccultswap_dropped>=1,rewardoccultswap_errors<1",
+    "regexCases": {
+      "\"rewardoccultswap\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":false,\"rewardoccultswap_would\":0,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":0,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ]
+      },
+      "\"rewardoccultswap_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":false,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":false,\"rewardoccultswap_would\":0,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ]
+      },
+      "\"rewardoccultswap\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":false,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ]
+      },
+      "\"rewardoccultswap_dropped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":2,\"rewardoccultswap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":0,\"rewardoccultswap_errors\":0}"
+        ]
+      },
+      "\"rewardoccultswap_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":1,\"rewardoccultswap_errors\":0}",
+          "{\"rewardoccultswap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":1,\"rewardoccultswap_errors\":3}",
+          "{\"applied\":\"x\",\"rewardoccultswap\":true,\"rewardoccultswap_would\":1,\"rewardoccultswap_dropped\":1,\"rewardoccultswap_errors\":10}"
+        ]
+      },
+      "pregnant=true witch_after=false vampire_after=false": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"pregnant\":true,\"witch_after\":false,\"vampire_after\":false,\"line\":\"occultguards reward: Ann Bee pregnant=true witch_after=false vampire_after=false\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"pregnant\":true,\"witch_after\":true,\"vampire_after\":false,\"line\":\"occultguards reward: Ann Bee pregnant=true witch_after=true vampire_after=false\"}",
+          "{\"sim\":\"Ann Bee\",\"pregnant\":false,\"witch_after\":false,\"vampire_after\":false,\"line\":\"occultguards reward: Ann Bee pregnant=false witch_after=false vampire_after=false\"}"
+        ]
+      },
+      "pregnant=true witch_after=true vampire_after=false": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"pregnant\":true,\"witch_after\":true,\"vampire_after\":false,\"line\":\"occultguards reward: Ann Bee pregnant=true witch_after=true vampire_after=false\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"pregnant\":true,\"witch_after\":false,\"vampire_after\":false,\"line\":\"occultguards reward: Ann Bee pregnant=true witch_after=false vampire_after=false\"}",
+          "{\"sim\":\"Ann Bee\",\"pregnant\":true,\"witch_after\":true,\"vampire_after\":true,\"line\":\"occultguards reward: Ann Bee pregnant=true witch_after=true vampire_after=true\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": false
+        },
+        "mustMatch": "\"rewardoccultswap\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "reward"
+        },
+        "mustMatch": "pregnant=true witch_after=false vampire_after=false",
+        "note": "OFF: EA strips the witch and adds nothing"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"rewardoccultswap_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": true
+        },
+        "mustMatch": "\"rewardoccultswap\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "reward"
+        },
+        "mustMatch": "pregnant=true witch_after=true vampire_after=false",
+        "note": "ON: the reward is dropped, the witch stays"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"rewardoccultswap_dropped\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"rewardoccultswap_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "ghostreturnalarm-forced",
+    "bug": "docs/2095: Urnstone.CreateAlarmReturnToGrave puts the ghost's Return To Grave alarm on the global manager (MyGhost.AddAlarm) but the urn removes mGhostAlarm through its lot manager and GhostToSim never removes it: after a resurrection the alarm stays on the living Sim and fires up to 5 h later",
+    "fix": "ts3fixes OccultGuards.cs: before EA's GhostToSim, a held handle the global manager knows is removed through the Sim's RemoveAlarm and the field cleared",
+    "save": "Baseline-BP (any world; urnstones made by kill_sim)",
+    "note": "Agent step repro_occultguards op ghost (ReproOccultGuardsHandlers.cs). Trace (decompiled): EA's Urnstone.GhostSpawn(false) -> GhostSpawn(..., kGhostSpawnDuration) places the ghost and, not angry, calls CreateAlarmReturnToGrave: mGhostAlarm = MyGhost.AddAlarm(...) (global manager); EA's GhostToSim(ghost, false, false) (hooked): handle valid and GetTimeLeft > 0 so OccultGuardsCore.GhostAlarm(off) = kWould (10014++), EA leaves the alarm (alarm_left=true; the step then removes it); on, kFix removes it (10013++). The genie resurrect wish runs the same GhostSpawn then GhostToSim pair.",
+    "expect": "OFF: alarm_before=true alarm_left=true, ghostreturnalarm_would +1. ON: alarm_left=false, ghostreturnalarm_removed +1, errors 0.",
+    "fixesRequire": "ghostreturnalarm_would>=1,ghostreturnalarm_removed>=1,ghostreturnalarm_errors<1",
+    "regexCases": {
+      "\"ghostreturnalarm\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":false,\"ghostreturnalarm_would\":0,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":0,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ]
+      },
+      "\"ghostreturnalarm_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":false,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":false,\"ghostreturnalarm_would\":0,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ]
+      },
+      "\"ghostreturnalarm\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":false,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ]
+      },
+      "\"ghostreturnalarm_removed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":2,\"ghostreturnalarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":0,\"ghostreturnalarm_errors\":0}"
+        ]
+      },
+      "\"ghostreturnalarm_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":1,\"ghostreturnalarm_errors\":0}",
+          "{\"ghostreturnalarm_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":1,\"ghostreturnalarm_errors\":3}",
+          "{\"applied\":\"x\",\"ghostreturnalarm\":true,\"ghostreturnalarm_would\":1,\"ghostreturnalarm_removed\":1,\"ghostreturnalarm_errors\":10}"
+        ]
+      },
+      "alarm_before=true alarm_left=true": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":true,\"alarm_left\":true,\"line\":\"occultguards ghost: Ann Bee alarm_before=true alarm_left=true\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":true,\"alarm_left\":false,\"line\":\"occultguards ghost: Ann Bee alarm_before=true alarm_left=false\"}",
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":false,\"alarm_left\":false,\"line\":\"occultguards ghost: Ann Bee alarm_before=false alarm_left=false\"}"
+        ]
+      },
+      "alarm_before=true alarm_left=false": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":true,\"alarm_left\":false,\"line\":\"occultguards ghost: Ann Bee alarm_before=true alarm_left=false\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":true,\"alarm_left\":true,\"line\":\"occultguards ghost: Ann Bee alarm_before=true alarm_left=true\"}",
+          "{\"sim\":\"Ann Bee\",\"alarm_before\":false,\"alarm_left\":false,\"line\":\"occultguards ghost: Ann Bee alarm_before=false alarm_left=false\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": false
+        },
+        "mustMatch": "\"ghostreturnalarm\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 20,
+        "note": "Sims to kill: each dead one leaves an urnstone (EA's death path)"
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "waitS": 150,
+        "note": "two EA deaths finish (Grim Reaper) so two fresh urnstones exist, one per arm"
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "ghost"
+        },
+        "mustMatch": "alarm_before=true alarm_left=true",
+        "note": "OFF: EA leaves the Return To Grave alarm on the living Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ghostreturnalarm_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": true
+        },
+        "mustMatch": "\"ghostreturnalarm\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "ghost"
+        },
+        "mustMatch": "alarm_before=true alarm_left=false",
+        "note": "ON: the alarm is removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ghostreturnalarm_removed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ghostreturnalarm_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": true
+        }
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": "fairywingsnull-forced",
+    "bug": "docs/2095: OccultFairy.ShowHumanAndHideTrueForm calls mWings.Start() with no null test (its mirror HideHumanAndShowTrueForm has one); mWings is null after GrantWings took its StopWingEffect branch (no SupernaturalData): NullReferenceException, plumbbob stays hidden and the true-form prop stays",
+    "fix": "ts3fixes OccultGuards.cs: with mWings null, EA's steps run in EA's order with GrantWings() in place of mWings.Start()",
+    "save": "Baseline-BP (needs Supernatural for the fairy occult)",
+    "note": "Agent step repro_occultguards op fairy (ReproOccultGuardsHandlers.cs). Trace (decompiled): an instantiated NPC becomes a fairy with EA's AddOccultType(Fairy) (OnAddition sets mOwningSim); EA's SimDescription.RemoveSupernaturalData then EA's OccultFairy.GrantWings: SupernaturalData == null so the else branch StopWingEffect() sets mWings = null; EA's HideHumanAndShowTrueForm (null-tested) and EA's ShowHumanAndHideTrueForm (hooked): OccultGuardsCore.Wings(off, true) = kWould (10011++) and EA's body throws on mWings.Start(); on, kFix runs the guarded steps (10010++). The fairy is removed again after each call.",
+    "expect": "OFF: wings_null=true ea_threw=NullReferenceException, fairywingsnull_would +1. ON: ea_threw=none, fairywingsnull_guarded +1, errors 0.",
+    "fixesRequire": "fairywingsnull_would>=1,fairywingsnull_guarded>=1,fairywingsnull_errors<1",
+    "regexCases": {
+      "\"fairywingsnull\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"fairywingsnull\":false,\"fairywingsnull_would\":0,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":0,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ]
+      },
+      "\"fairywingsnull_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"fairywingsnull\":false,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fairywingsnull\":false,\"fairywingsnull_would\":0,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ]
+      },
+      "\"fairywingsnull\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fairywingsnull\":false,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ]
+      },
+      "\"fairywingsnull_guarded\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":2,\"fairywingsnull_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":0,\"fairywingsnull_errors\":0}"
+        ]
+      },
+      "\"fairywingsnull_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":1,\"fairywingsnull_errors\":0}",
+          "{\"fairywingsnull_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":1,\"fairywingsnull_errors\":3}",
+          "{\"applied\":\"x\",\"fairywingsnull\":true,\"fairywingsnull_would\":1,\"fairywingsnull_guarded\":1,\"fairywingsnull_errors\":10}"
+        ]
+      },
+      "wings_null=true ea_threw=NullReferenceException": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"wings_null\":true,\"ea_threw\":\"NullReferenceException\",\"line\":\"occultguards fairy: Ann Bee wings_null=true ea_threw=NullReferenceException\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"wings_null\":true,\"ea_threw\":\"none\",\"line\":\"occultguards fairy: Ann Bee wings_null=true ea_threw=none\"}",
+          "{\"sim\":\"Ann Bee\",\"wings_null\":false,\"ea_threw\":\"NullReferenceException\",\"line\":\"occultguards fairy: Ann Bee wings_null=false ea_threw=NullReferenceException\"}"
+        ]
+      },
+      "wings_null=true ea_threw=none": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"wings_null\":true,\"ea_threw\":\"none\",\"line\":\"occultguards fairy: Ann Bee wings_null=true ea_threw=none\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"wings_null\":true,\"ea_threw\":\"NullReferenceException\",\"line\":\"occultguards fairy: Ann Bee wings_null=true ea_threw=NullReferenceException\"}",
+          "{\"sim\":\"Ann Bee\",\"wings_null\":false,\"ea_threw\":\"none\",\"line\":\"occultguards fairy: Ann Bee wings_null=false ea_threw=none\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": false
+        },
+        "mustMatch": "\"fairywingsnull\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "fairy"
+        },
+        "mustMatch": "wings_null=true ea_threw=NullReferenceException",
+        "note": "OFF: EA's ShowHumanAndHideTrueForm throws on the null wings"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"fairywingsnull_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": true
+        },
+        "mustMatch": "\"fairywingsnull\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultguards",
+        "args": {
+          "op": "fairy"
+        },
+        "mustMatch": "wings_null=true ea_threw=none",
+        "note": "ON: guarded steps, no throw"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"fairywingsnull_guarded\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"fairywingsnull_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": true
+        }
+      }
+    ]
+  },
+  {
     "id": "rewind-s1-smoke-sv",
     "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
     "fix": "harness only (queue.ts rewindAt S1)",
