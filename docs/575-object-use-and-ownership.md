@@ -111,7 +111,7 @@ Read and left alone: `MoodLamp.mFairyUsingLamp` (a fairy reset mid-look also res
 
 **Fix (`busyflagreset`, `BusyFlagReset.cs`, default off):** after the object's `DoReset` (its own task is gone by then) and at world load (no task from before the save runs), the flag is cleared. For the litter box, the state machine is also disposed (after a reset; a saved one is only dropped) and the material set back to "Default". Objects only: no Sim is touched, and nothing changes while the task still runs. Counters [2714] litter boxes freed, [2715] stage lights freed, [2716] errors, [2717] fountains freed.
 
-**Repro `busyflag-live`:** places a `LitterBoxUber` and a `StageLightObject` on the far lot. `BusyFlagResetCheck start` runs EA's own `RunSelfCleanOneShotTask` and `StartSequence(true)` as one-shots on them, as a cat's use and Set Motion do. `reset` resets both objects while the animation plays, and `state` reads the flags back. The off arm runs first, then the on arm. The fountain has no live step (it is a store object, and the trigger needs a Sim reset mid-clean); `result` counts fountains with the flag set. `result` also counts the busy boxes and lights in the world, so a load of an old save shows whether the state occurs naturally.
+**Repro `busyflag-live`:** places a `LitterBoxUber` and a `StageLightObject` on the far lot. `BusyFlagResetCheck start` runs EA's own `RunSelfCleanOneShotTask` and `StartSequence(true)` as one-shots on them, as a cat's use and Set Motion do. `reset` resets both objects while the animation plays, and `state` reads the flags back. The off arm runs first, then the on arm. **Forced repro `busyflagreset-force`** (queue `tools/harness/queues/force-pr614-1221.json`, 2026-12-21): the same start and reset, then `read` gives `verdict: BROKEN` off and `verdict: FIXED` on. Counter [23140] would counts a stale flag seen with the switch off; `result` logs one `busyflagreset result (switch on|off)` line. Built from code, not yet run in game. The fountain has no live step (it is a store object, and the trigger needs a Sim reset mid-clean); `result` counts fountains with the flag set. `result` also counts the busy boxes and lights in the world, so a load of an old save shows whether the state occurs naturally.
 
 ## §9 dollhouseslots: a dollhouse frees its play slot twice, and a cut smash greys it out (added 2026-11-20)
 
@@ -134,6 +134,8 @@ Found by a review agent reading the toys folder, then checked by hand [verified 
 Objects only: no Sim is touched. Counters [2110] duplicate slots skipped or dropped, [2111] smash flags cleared, [2112] errors.
 
 **Repro `dollhouse-live`:** `state` first counts the dollhouses already in the save with more than 2 free slots, which carry the bug from earlier plays. Then a dollhouse is placed on the far lot, and `vacate` takes a play slot and frees it twice in Play.Run + Play.Cleanup order. With the switch off the list goes 2 -> 3, with it on 2 -> 2.
+
+**Forced repro `dollhouseslots-force`** (queue `tools/harness/queues/force-pr614-1221.json`, 2026-12-21): `vacate` answers `verdict: BROKEN` off and `verdict: FIXED` on. Counter [23141] would counts a second free (or a smash flag left set) seen with the switch off; `result` logs one `dollhouseslots result (switch on|off)` line. Built from code, not yet run in game.
 
 ## Loop-logic pass (standing rule)
 

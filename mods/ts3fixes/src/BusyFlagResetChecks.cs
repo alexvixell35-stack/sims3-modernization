@@ -21,14 +21,40 @@ namespace Ts3Fixes
             string miss = EpMiss("LitterBox.mIsCleaning", sBfLbCleaning, "LitterBox.mSelfCleanStateMachine", sBfLbSmc,
                 "StageLightObject.mTransitioning", sBfSlTrans, "ChocolateFountain.mBeingCleaned", sBfCfClean, "GameObject+ResetInformation", sBfResetInfo, "LitterBox.RunSelfCleanOneShotTask", sBfLbRun);
             string counters = B582Counters("busyflagreset", 2714, new[] { "litter boxes freed", "stage lights freed", "errors", "fountains freed" }, miss);
-            if (what == "result") return counters + "; " + BfState();
-            if (what == "start") return BfStart();
+            if (what == "result")
+            {
+                int[] k = PatchCounters();
+                string line = "busyflagreset result (switch " + (ShortcutOn("busyflagreset") ? "on" : "off") + "): would 23140=" + k[23140] + ", fixed 2714=" + k[2714]
+                    + ", fixed 2715=" + k[2715] + ", fixed 2717=" + k[2717] + ", errors 2716=" + k[2716];
+                DiagLine(line);
+                return line + "; " + counters + "; " + BfState();
+            }
+            if (what == "read") return BfRead();
+            if (what == "start") { sBfBase = (int[])PatchCounters().Clone(); return BfStart(); }
             if (what == "reset") return BfReset();
             if (what == "state") return BfState();
-            if (what != "run") return "busyflagreset <run|start|reset|state|result>";
+            if (what != "run") return "busyflagreset <run|start|reset|read|state|result>";
             bool on = ShortcutOn("busyflagreset");
             bool fixedNow = BfClear(on, true, true), controls = !BfClear(on, false, true) && !BfClear(on, true, false);
             return B582Line("busyflagreset", on, "stale flag cleared after reset / at load", fixedNow, "flag not set / task still running left to EA=" + controls, controls, miss, counters);
+        }
+
+        static int[] sBfBase;
+
+        // repro busyflagreset-force: after start + reset, the newest box and light. BROKEN = a flag still set with its task
+        // gone (EA's state); FIXED = both clear and our clear counted since "start"; NOBUG otherwise.
+        static string BfRead()
+        {
+            if (sBfLbCleaning == null || sBfLbSmc == null || sBfSlTrans == null) return "busyflagreset force: members missing; verdict: NOBUG";
+            LitterBox lb = BfNewestBox();
+            StageLightObject sl = BfNewestLight();
+            if (lb == null || sl == null || sBfBase == null) return "busyflagreset force: no litter box / stage light, or no start; verdict: NOBUG";
+            int[] k = PatchCounters();
+            bool stuck = (bool)sBfLbCleaning.GetValue(lb) || sBfLbSmc.GetValue(lb) != null || (bool)sBfSlTrans.GetValue(sl);
+            int would = k[23140] - sBfBase[23140], freed = k[2714] - sBfBase[2714] + k[2715] - sBfBase[2715], err = k[2716] - sBfBase[2716];
+            string verdict = err > 0 ? "NOBUG" : stuck ? "BROKEN" : freed > 0 ? "FIXED" : "NOBUG";
+            return "busyflagreset force (switch " + (ShortcutOn("busyflagreset") ? "on" : "off") + "): after a reset mid-animation " + BfState()
+                + "; since start: would " + would + ", freed " + freed + ", errors " + err + "; verdict: " + verdict;
         }
 
         static LitterBox BfNewestBox()

@@ -29,7 +29,8 @@ namespace Ts3Fixes
     //   use list), and at world load (no task from before the save runs), the flag is cleared; the litter box's state
     //   machine is disposed and its material set back to "Default" (the self-clean animation sets "InUse" at event 117
     //   and "Default" at 118). Objects only; no Sim is touched.
-    //   Counters [2714] litter boxes freed, [2715] stage lights freed, [2716] errors, [2717] fountains freed.
+    //   Counters [2714] litter boxes freed, [2715] stage lights freed, [2716] errors, [2717] fountains freed,
+    //   [23140] would (a stale flag seen after a reset or at load with the runtime switch off, left to EA).
     //   Checks: BusyFlagResetChecks.cs.
     public static partial class Fixes
     {
@@ -54,12 +55,22 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Store.Objects.ChocolateFountain), "DoReset", new Type[] { sBfResetInfo }, typeof(BfFountainHook), "ResetHook", "ResetOrig");
         }
 
+        // A stale flag (task gone) seen: true when the switch is on and it is cleared; with the runtime switch off it is
+        // counted as [23140] would (read-only detection, the same field reads as the on path) and left to EA.
+        static bool BfWould(bool flagSet)
+        {
+            if (!flagSet) return false;
+            if (BfClear(ShortcutOn("busyflagreset"), true, true)) return true;
+            PatchCounters()[23140]++;
+            return false;
+        }
+
         // One litter box: clears mIsCleaning and the self-clean state machine. True when something was stale.
         static bool BfFreeLitter(LitterBox lb, bool dispose)
         {
             bool cleaning = (bool)sBfLbCleaning.GetValue(lb);
             StateMachineClient smc = sBfLbSmc.GetValue(lb) as StateMachineClient;
-            if (!BfClear(ShortcutOn("busyflagreset"), cleaning || smc != null, true)) return false;
+            if (!BfWould(cleaning || smc != null)) return false;
             sBfLbSmc.SetValue(lb, null);
             sBfLbCleaning.SetValue(lb, false);
             if (dispose && smc != null) { try { smc.Dispose(); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[2716]++; } }
@@ -70,7 +81,7 @@ namespace Ts3Fixes
 
         static bool BfFreeLight(StageLightObject sl)
         {
-            if (!BfClear(ShortcutOn("busyflagreset"), (bool)sBfSlTrans.GetValue(sl), true)) return false;
+            if (!BfWould((bool)sBfSlTrans.GetValue(sl))) return false;
             sBfSlTrans.SetValue(sl, false);
             PatchCounters()[2715]++;
             return true;
@@ -78,7 +89,7 @@ namespace Ts3Fixes
 
         static bool BfFreeFountain(Sims3.Store.Objects.ChocolateFountain cf)
         {
-            if (!BfClear(ShortcutOn("busyflagreset"), (bool)sBfCfClean.GetValue(cf), true)) return false;
+            if (!BfWould((bool)sBfCfClean.GetValue(cf))) return false;
             sBfCfClean.SetValue(cf, false);
             PatchCounters()[2717]++;
             return true;
@@ -126,7 +137,7 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!ShortcutOn("busyflagreset")) return;
+                // No early return with the switch off: the scan only reads the flags then (counts [23140] would), once per load.
                 if (sBfLbCleaning != null && sBfLbSmc != null)
                     foreach (LitterBox lb in Sims3.Gameplay.Queries.GetObjects<LitterBox>())
                     {

@@ -9306,6 +9306,16 @@
       "what": "task seam + ModBudget inferences",
       "at": "2026-11-20T07:42:36.071Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\mod-seam-budget-1120"
+    },
+    {
+      "id": "fixes-23140",
+      "kind": "fixes",
+      "from": 23140,
+      "to": 23141,
+      "by": "repro-1221",
+      "what": "`fixes-23140` (repro-1221 block of PR #614): 23140 = busyflagreset would (BusyFlagReset.cs), 23141 = dollhouseslots would (DollHouseSlots.cs); stale flag / duplicate free seen with the runtime switch off, left to EA",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<contributor>"
     }
   ]
 }

@@ -14,7 +14,14 @@ namespace Ts3Fixes
         {
             string miss = EpMiss("DollHouse.mAvailablePlaySlots", sDhSlots, "DollHouse.mBeingSmashed", sDhSmashing, "DollHouse+Smash", sDhSmash);
             string counters = B582Counters("dollhouseslots", 2110, new[] { "duplicate slots skipped or dropped", "smash flags cleared", "errors" }, miss);
-            if (what == "result") return counters + "; " + DhState();
+            if (what == "result")
+            {
+                int[] k = PatchCounters();
+                string line = "dollhouseslots result (switch " + (ShortcutOn("dollhouseslots") ? "on" : "off") + "): would 23141=" + k[23141] + ", fixed 2110=" + k[2110]
+                    + ", fixed 2111=" + k[2111] + ", errors 2112=" + k[2112];
+                DiagLine(line);
+                return line + "; " + counters + "; " + DhState();
+            }
             if (what == "state") return DhState();
             if (what == "vacate") return DhVacateTwice();
             if (what != "run") return "dollhouseslots <run|vacate|state|result>";
@@ -47,8 +54,9 @@ namespace Ts3Fixes
             d.VacateSlot(Slot.RoutingSlot_2);   // Play.Cleanup
             int after = ((List<Slot>)sDhSlots.GetValue(d)).Count;
             sDhSlots.SetValue(d, saved);
-            return "dollhouse " + d.ObjectId.Value + ": took slot=" + took + ", free slots " + before + " -> " + after + " after Run + Cleanup"
-                + (after > before ? " (duplicate: BROKEN)" : " (no duplicate: FIXED)") + "; list restored";
+            return "dollhouseslots force (switch " + (ShortcutOn("dollhouseslots") ? "on" : "off") + "): dollhouse " + d.ObjectId.Value + ": took slot=" + took
+                + ", free slots " + before + " -> " + after + " after Run + Cleanup, list restored; verdict: "
+                + (!took ? "NOBUG" : after > before ? "BROKEN" : "FIXED");
         }
 
         static string DhState()

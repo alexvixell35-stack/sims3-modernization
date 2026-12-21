@@ -20,7 +20,8 @@ namespace Ts3Fixes
     //   Fix: VacateSlot does nothing when the slot is already free; after Smash.Run (normal end or reset) the flag is
     //   cleared (only one Sim can smash at a time); at world load, an idle dollhouse gets its two free slots back
     //   (duplicates dropped) and its smash flag cleared. Objects only; no Sim is touched.
-    //   Counters [2110] duplicate slots skipped or dropped, [2111] smash flags cleared, [2112] errors.
+    //   Counters [2110] duplicate slots skipped or dropped, [2111] smash flags cleared, [2112] errors, [23141] would (a second
+    //   free of a free slot, or a smash flag left set after Smash.Run, seen with the runtime switch off and left to EA).
     //   Checks: DollHouseSlotsChecks.cs.
     public static partial class Fixes
     {
@@ -59,7 +60,9 @@ namespace Ts3Fixes
                 try
                 {
                     List<Slot> list = sDhSlots == null ? null : sDhSlots.GetValue(this) as List<Slot>;
-                    if (list != null && DhSkipVacate(ShortcutOn("dollhouseslots"), slot != Slot.None, list.Contains(slot)))
+                    bool dup = list != null && DhSkipVacate(true, slot != Slot.None, list.Contains(slot));
+                    if (dup && !ShortcutOn("dollhouseslots")) PatchCounters()[23141]++; // would: EA adds the duplicate
+                    else if (dup)
                     {
                         PatchCounters()[2110]++;
                         return;
@@ -82,12 +85,14 @@ namespace Ts3Fixes
                     try
                     {
                         DollHouse d = ((Sims3.Gameplay.Interactions.InteractionInstance)(object)this).Target as DollHouse;
-                        if (d != null && sDhSmashing != null && ShortcutOn("dollhouseslots") && (bool)sDhSmashing.GetValue(d))
+                        if (d != null && sDhSmashing != null && (bool)sDhSmashing.GetValue(d) && !ShortcutOn("dollhouseslots")) PatchCounters()[23141]++; // would
+                        else if (d != null && sDhSmashing != null && (bool)sDhSmashing.GetValue(d))
                         {
                             sDhSmashing.SetValue(d, false);
                             PatchCounters()[2111]++;
                         }
                     }
+                    catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[2112]++; }
                 }
             }

@@ -861,6 +861,7 @@ namespace Ts3Fixes
         // [2685-2686] chestuselist (ObjectUseLogic.cs, docs/575 §5): Sims taken off / errors.
         // [2714-2717] busyflagreset (BusyFlagReset.cs, docs/575 §8): litter boxes freed / stage lights freed / errors / fountains freed.
         // [2110-2112] dollhouseslots (DollHouseSlots.cs, docs/575 §9): duplicate slots skipped or dropped / smash flags cleared / errors.
+        // [23140] busyflagreset would, [23141] dollhouseslots would (BusyFlagReset.cs / DollHouseSlots.cs, repro-1221 block of PR #614).
         // [2689-2690] resetinusefree (InUseLogic.cs, docs/576 §2): items freed / errors.
         // [2691-2692] putdowninuse (InUseLogic.cs, docs/576 §3): put-downs repaired / errors.
         // [2693-2695] autonomyinuseblock (AutonomyInUseBlock.cs, docs/577 §1): taken objects blocked / seen with switch off / errors.
@@ -1110,6 +1111,7 @@ namespace Ts3Fixes
         // [2685-2686] chestuselist (ObjectUseLogic.cs, docs/575 §5): Sims taken off / errors.
         // [2714-2717] busyflagreset (BusyFlagReset.cs, docs/575 §8): litter boxes freed / stage lights freed / errors / fountains freed.
         // [2110-2112] dollhouseslots (DollHouseSlots.cs, docs/575 §9): duplicate slots skipped or dropped / smash flags cleared / errors.
+        // [23140] busyflagreset would, [23141] dollhouseslots would (BusyFlagReset.cs / DollHouseSlots.cs, repro-1221 block of PR #614).
         // [2687-2688] swapdelegates (SwapDelegates.cs, docs/576 §1, ON): hook classes mapped / left alone (gauges, not counts).
         // [2689-2690] resetinusefree (InUseLogic.cs, docs/576 §2): items freed / errors.
         // [2691-2692] putdowninuse (InUseLogic.cs, docs/576 §3): put-downs repaired / errors.
@@ -1583,7 +1585,8 @@ namespace Ts3Fixes
         // the contributor block 4000-4199, docs/registry.md), so a new fix never needs the array resized by hand.
         // One size for every slot a fix may take (maintainer slots below 2000, contributor ranges up to 3999 since 2026-11-17, 16 KB,
         // docs/registry.md), so a new fix never needs the array resized by hand.
-        const int kCounterSlots = 4200;
+        // 23150: the repro-1221 would counters of PR #614 (23140-23149).
+        const int kCounterSlots = 23150;
         static int[] sCountersCache;
         static int[] PatchCounters()
         {
