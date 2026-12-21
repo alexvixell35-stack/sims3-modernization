@@ -14171,6 +14171,16 @@
       "what": "ageuplock 13474-13476 (13474 AgeUp lock kept, 13475 AgeDown lock kept, 13476 errors)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14230",
+      "kind": "fixes",
+      "from": 14230,
+      "to": 14239,
+      "by": "svc-build-1221",
+      "what": "ageuplock 14230-14239 (14230 would: switch off at runtime, EA's clear ran; 14231-14239 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

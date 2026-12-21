@@ -37,13 +37,15 @@ sets the flag again. Everything else in EA's Cleanup runs unchanged.
 | 13474 | AgeUp flag kept for another Sim mid-transition |
 | 13475 | AgeDown flag kept for another Sim mid-transition |
 | 13476 | errors (EA's result kept) |
+| 14230 | would: the same case with the switch off at runtime (EA's clear ran) |
 
 ## Proof status
 
-Not run in game. Offline: build and the source checks. Force test to run later: queue `AgeUp` on Sims A and B (both due),
-with B in a room with a `PrivacySituation` (or push a higher-priority interaction on B while it waits). Read the flag with
-`AgeUpLockCheck run` while A is still in `RunNonPersistable`: off it is false after B's Cleanup, on it stays true until
-A's Cleanup and 13474 counts 1.
+Forced repro `ageuplock-force`, queue `tools/harness/queues/force-ageuplock-1221.json` (one load, off arm then on arm).
+Agent step `ageuplock_force` builds the case with EA's own AgeUp objects: Sim A's AgeUp holds the flag mid-transition,
+then EA's Cleanup runs for Sim B's AgeUp that never got it. Off: verdict BROKEN and `ageuplock_would` (14230) counts.
+On: verdict FIXED and `ageuplock_fixed` (13474) counts; `ageuplock_errors` (13476) stays 0.
+Built from code, not yet run in game.
 
 ## Overlap
 

@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of ageuplock (PR 1304, docs/2548), built 2026-12-21 from code, not yet run in game. One load: off arm (EA clears the age-up flag a mid-transition Sim holds) then on arm (ageuplock keeps it). The switch is default ON, so the default ts3fixes package has the hook in; no proof package pin.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ageuplock",
+      "note": "[est 8 min] ageuplock-force: agent step ageuplock_force builds the case with EA's AgeUp objects, off then on; counters would 14230 / fixed 13474 / errors 13476 in ts3native.log",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ageuplock-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgeUpLock(, |$)": 1,
+        "^ts3fixes: ageuplock result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ageuplock result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ageuplock result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAgeUpLock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpLock",
+            "ts3fixes: settings on: kAgeUpDupInst, kAgeUpLock, kPlaypenFlags"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpLockX, kPlaypenFlags",
+            "ts3fixes: settings on: kPlaypenFlags"
+          ]
+        },
+        "^ts3fixes: ageuplock result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageuplock result (switch off): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageuplock result (switch off): would 14230=0, fixed 13474=0, fixed down 13475=0, errors 13476=0",
+            "ts3fixes: ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+          ]
+        },
+        "^ts3fixes: ageuplock result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageuplock result (switch on): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0",
+            "ts3fixes: ageuplock result (switch off): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+          ]
+        },
+        "^ts3fixes: ageuplock result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=1"
+          ],
+          "noMatch": [
+            "ts3fixes: ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0",
+            "ts3fixes: ageuplock result (switch off): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 5: mustMatch"
+          ],
+          "noMatch": [
+            "PASS ageuplock-force",
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

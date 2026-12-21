@@ -10,12 +10,18 @@ namespace Ts3Fixes
     {
         // AgeUpLockCheck run: rows for the pure decision (keep only with the switch on, the flag set and another instance
         //   mid-transition; StandardEntry is state 1), the members found, the live flags and the Sims mid-transition now.
-        //   result  counters 13474-13476
+        //   result  counters 13474-13476 + 14230, also written to ts3native.log (DiagLine) for the queue's logRequire
         public static object AgeUpLockCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "ageuplock: up kept 13474=" + c[13474] + ", down kept 13475=" + c[13475] + ", errors 13476=" + c[13476];
-            if (what == "result") return counters;
+            string counters = "ageuplock: up kept 13474=" + c[13474] + ", down kept 13475=" + c[13475] + ", errors 13476=" + c[13476] + ", would 14230=" + c[14230];
+            if (what == "result")
+            {
+                string line = "ageuplock result (switch " + (ShortcutOn("ageuplock") ? "on" : "off") + "): would 14230=" + c[kAulWould]
+                    + ", fixed 13474=" + c[kAulUp] + ", fixed down 13475=" + c[kAulDown] + ", errors 13476=" + c[kAulErrors];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "ageuplock <run|result>";
             bool on = ShortcutOn("ageuplock");
             bool rows = AulKeep(true, true, true) && !AulKeep(false, true, true) && !AulKeep(true, false, true) && !AulKeep(true, true, false)

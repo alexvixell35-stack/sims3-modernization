@@ -21,11 +21,13 @@ namespace Ts3Fixes
     // be), the flag is set again after EA's body. Nothing else of EA's Cleanup changes. When no other instance is
     // mid-transition EA's clear stands, so the flag can never stay stuck (the result is never worse than EA's).
     //
-    // Counters: [13474] AgeUp lock kept, [13475] AgeDown lock kept, [13476] errors (EA's result kept).
+    // Counters: [13474] AgeUp lock kept, [13475] AgeDown lock kept, [13476] errors (EA's result kept), [14230] would (switch off at
+    //   runtime with the hook in: the flag was set and another instance mid-transition, EA's clear ran; read-only check, only at an
+    //   AgeUp / AgeDown Cleanup, the same cost as the on path).
     // Check: Fixes.AgeUpLockCheck run|result (AgeUpLockChecks.cs).
     public static partial class Fixes
     {
-        const int kAulUp = 13474, kAulDown = 13475, kAulErrors = 13476;
+        const int kAulUp = 13474, kAulDown = 13475, kAulErrors = 13476, kAulWould = 14230;
         static readonly FieldInfo sAulUpFlag = typeof(AgeUp).GetField("ActiveAgingInteraction", kAnyAll);
         static readonly FieldInfo sAulDownFlag = typeof(AgeDown).GetField("ActiveAgingInteraction", kAnyAll);
         static readonly FieldInfo sAulState = typeof(InteractionInstance).GetField("mInteractionState", kAnyAll);
@@ -64,8 +66,10 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!ShortcutOn("ageuplock") || !(bool)flag.GetValue(null)) return false;
-                return AulKeep(true, true, AulOtherMid(me, t));
+                if (!(bool)flag.GetValue(null) || !AulOtherMid(me, t)) return false;
+                bool on = ShortcutOn("ageuplock");
+                if (!on) PatchCounters()[kAulWould]++;
+                return AulKeep(on, true, true);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kAulErrors]++; return false; }
@@ -74,6 +78,7 @@ namespace Ts3Fixes
         static void AulAfter(FieldInfo flag, int slot)
         {
             try { flag.SetValue(null, true); PatchCounters()[slot]++; }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kAulErrors]++; }
         }
 
