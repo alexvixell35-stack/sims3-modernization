@@ -55,6 +55,13 @@ namespace Ts3Fixes
         // EA's LongTermRelationship.ForceIncreaseState test: raise only a state below the target (enum order), never lower.
         public static bool RaiseState(int current, int target) { return current < target; }
 
+        // Raises one birth makes: the Sim who gives birth is raised once per baby when below Friend. The father's state is
+        // not read: EA sets no father relationship at a human birth, so the fix sets none either (Rodney 2026-12-19).
+        public static int BirthRaises(int motherState, int fatherState, int babies, int friend)
+        {
+            return babies > 0 && RaiseState(motherState, friend) ? babies : 0;
+        }
+
         // ---- 5. paparazzizeroweight ----
         public const int kPapEa = 0, kPapStay = 1, kPapCommunity = 2;
 

@@ -9,8 +9,8 @@ are those of the decompile of the game's Sims3GameplaySystems / Sims3GameplayObj
 Move In, the marriage move), GEMM = `GameEntryMovingModel` (its base class, Edit Town's model).
 
 Switches: `marrymovehomevalue`, `marrymoveinventory`, `boardingmovein`, `automovelotpick`, `privatelotcarpool`,
-`automoveinventory`, `kickoutofflot`, `movebiokeep`, each with an `...hh` switch except `automovelotpick` (NPC
-households only). All default on except `kickoutofflot` and `kickoutofflothh` (off, section 7). The base switch never
+`automoveinventory`, `kickoutofflot`, `movebiokeep`, each with an `...hh` switch (`automovelotpickhh` added by
+docs/2048). All default on except `kickoutofflot` and `kickoutofflothh` (off, section 7). The base switch never
 acts when a household, selected or unknown-scope Sim, or the active household's own move, is involved; the `hh` switch
 widens it. Most of these moves are the player's own, so in play the `hh` switches do the work. Code:
 `mods/ts3fixes/src/MoveFix.cs`, rules in `MoveFixCore.cs`; `marrymovehomevalue` sits in FamilyFix's
@@ -90,7 +90,7 @@ method; the hooks of Apply's callees act only while an Apply runs and only on th
 - Fix: the same loop (EA's `MakeLotMetricsDirty` and test) with the three exclusions; with no lot left the hook passes
   `bToBin`, EA's own outcome when its list is empty (the Sims leave off-screen). Callers: Apply's Move Out (:1252) and
   `DoMarriageMoveSituation` (:781).
-- Scope: the movers have left the active household by then; any player Sim in the list keeps EA's pick.
+- Scope: the movers have left the active household by then; a player Sim in the list needs `automovelotpickhh` (docs/2048, on).
 
 ## 5. `privatelotcarpool`: Move To This Lot keeps the carpools at the old house [verified code; the car at the old house inferred]
 

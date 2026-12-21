@@ -117,12 +117,12 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
 - Pets (`Pregnancy.cs:1144-1151`) give both parents 35-50 liking with each newborn.
 - simler90's core: `Pregnancy.CreateNewborns` calls `MakeSimStuff.MakeBabyIdenticalTwin`, which calls
   `Genetics.MakeDescendant` or `MakeDescendantIdenticalTwin`; none sets a relationship [verified, simler90Extras.dll].
-- Fix: after EA's `CreateNewborns` (:2188; home and hospital births), the mother and the father (a Sim in the world, or
-  a description that still has a household) go through EA's own `LongTermRelationship.ForceIncreaseState(parent,
+- Fix: after EA's `CreateNewborns` (:2188; home and hospital births), the Sim who gives birth (`Pregnancy.Mom`, any gender) goes through EA's own `LongTermRelationship.ForceIncreaseState(parent,
   baby, Friend)` (:627): raised when the state is below Friend (no relationship, Stranger, Acquaintance, Disliked,
   Distant Friend), never lowered. The liking is rolled in Friend's CAS default range, as EA's home birth does; the home
   birth's own mother line then runs as before.
-- Scope: mother, father or baby. Household births are the main case, so `newbornparentltrhh` (on) does most of the work.
+- Scope: mother or baby. Household births are the main case, so `newbornparentltrhh` (on) does most of the work.
+- Mother only, both switches on by default (Rodney 2026-12-19): EA makes the mother a Friend at a home birth (:903-904), so the hospital birth does the same. No human-birth code sets a father relationship (only pet litters, :1144-1151), and it would also make an estranged father a Friend, so the father is never touched. The male alien pregnancy is `AlienUtils.cs` `MaleHaveBabyHome.GetNewBorns`, not `CreateNewborns`: unchanged.
 - Not changed: `CreateNewbornsBeforePacking` (:2332, a birth while the family is away), the hospital's `MakeBaby`
   (`Hospital.cs:461`), the alien male pregnancy (`AlienUtils.cs:783`, its own `GetNewBorns`), adoption.
   `PetPregnancy` overrides `CreateNewborns` and is not touched.

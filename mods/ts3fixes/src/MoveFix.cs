@@ -17,7 +17,7 @@ namespace Ts3Fixes
 {
     // Household-move fixes (docs/2042). Seven EA defects in GameplayMovingModel, MovingSituation and RealEstateManager, each
     // behind a base switch (never a household, selected or unknown-scope Sim, nor the active household's move) and an `...hh`
-    // switch that widens it; automovelotpick acts on NPC households only and has no hh switch. simler90's core has the same
+    // switch that widens it (automovelotpickhh since docs/2048). simler90's core has the same
     // code in every place [verified, decompiled]. Rules: MoveFixCore.cs, tools/selftest/movefix. Nothing saved.
     // Counters (block 23080-23119): per fix a would slot (the bug case seen while the runtime switch is off: EA's behaviour
     // kept; the detection is read-only and runs the same way on and off) and a fixed slot: [23080/23081] marrymovehomevalue,
@@ -74,7 +74,7 @@ namespace Ts3Fixes
         static void ApplyMoveFix()
         {
             string missing = MvfMissing();
-            if (missing.Length == 0) Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MvfModelHook), "MoveApplyHook", "MoveApplyOrig");
+            if (missing.Length == 0) Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MvfModelHook), "ApplyHook", "MvfApplyOrig");
             else AppliedLog().Add("marrymoveinventory, boardingmovein, automoveinventory, kickoutofflot, movebiokeep: not found:" + missing);
             Patch(typeof(GameplayMovingModel), "TryInstantiateSim", new Type[] { typeof(SimDescription) }, typeof(MvfModelHook), "InstHook", "InstOrig");
             Patch(typeof(Household), "HandleLastSimsDeath", Type.EmptyTypes, typeof(MvfObjHook), "LastHook", "LastOrig");
@@ -163,7 +163,9 @@ namespace Ts3Fixes
         static void MvfPickLot(List<Sim> moving, ref Lot lot, ref bool toBin)
         {
             if (moving == null || moving.Count == 0) return;  // the lot scan runs with the switch off too (EA's own loop marks the same metrics dirty)
-            foreach (Sim s in moving) if (IsPlayerSim(s)) return;  // NPC households only
+            bool player = false;
+            foreach (Sim s in moving) if (IsPlayerSim(s)) { player = true; break; }
+            if (!FamilyFixCore.Applies(true, ShortcutOn("automovelotpickhh"), player)) return;  // household movers: automovelotpickhh (docs/2048)
             List<Lot> list = new List<Lot>();
             int ea = 0;
             foreach (Lot l in LotManager.AllLots)
@@ -179,6 +181,14 @@ namespace Ts3Fixes
             PatchCounters()[kMvfLot]++;
             if (list.Count > 0) lot = RandomUtil.GetRandomObjectFromList(list);
             else toBin = true;  // EA with an empty list: no lot, the Sims leave off-screen
+        }
+
+        // automovelotpick for these movers; automovelotpickhh when one is a household, selected or unknown-scope Sim (docs/2048)
+        static bool MvfLotPickOn(List<Sim> moving)
+        {
+            bool player = false;
+            if (moving != null) foreach (Sim s in moving) if (IsPlayerSim(s)) { player = true; break; }
+            return FamilyFixCore.Applies(ShortcutOn("automovelotpick"), ShortcutOn("automovelotpickhh"), player);
         }
 
         // ---- 5. privatelotcarpool --------------------------------------------------------------------------------------
@@ -210,9 +220,8 @@ namespace Ts3Fixes
         // No lot for the movers (EA leaves them off-screen and fades them out): EA's hand-over runs after all.
         static bool MvfAnyLot(List<Sim> moving)
         {
-            bool excl = ShortcutOn("automovelotpick");
+            bool excl = MvfLotPickOn(moving);
             int n = moving == null ? 0 : moving.Count;
-            if (moving != null) foreach (Sim s in moving) if (IsPlayerSim(s)) excl = false;
             foreach (Lot l in LotManager.AllLots)
             {
                 if (l.LotType != LotType.Residential || l.Household != null || !l.CanSupportPopulation(n)) continue;
@@ -251,19 +260,23 @@ namespace Ts3Fixes
         }
 
         // ---- 7. kickoutofflot ------------------------------------------------------------------------------------------
-        static void MvfKickOut(MvfCtx c)
+        // Returns the Sims EA's hand-over is called with (null: nothing to do); never sleeps, so the sleeping call is made by the caller
+        // with no object of ours on its frame (SaveHold, docs/1016 §20: MoveActiveSimsToNPCLot reaches SetState, a possible sleep).
+        static List<Sim> MvfKickPrep(MvfCtx c, out bool toBin)
         {
-            if (!c.KickOut || c.NpcLot) return;
-            if (!ShortcutOn("kickoutofflot")) { PatchCounters()[kMvfKickWould]++; return; }  // runtime switch off: EA starts no situation
-            if (c.Movers == null) return;  // switch turned on during this Apply: MvfBegin collected no movers
-            if (!FamilyFixCore.Applies(true, ShortcutOn("kickoutofflothh"), true)) return;  // the active household's own move
+            toBin = false;
+            if (!c.KickOut || c.NpcLot) return null;
+            if (!ShortcutOn("kickoutofflot")) { PatchCounters()[kMvfKickWould]++; return null; }  // runtime switch off: EA starts no situation
+            if (c.Movers == null) return null;  // switch turned on during this Apply: MvfBegin collected no movers
+            if (!FamilyFixCore.Applies(true, ShortcutOn("kickoutofflothh"), true)) return null;  // the active household's own move
             Household h = null;
             foreach (SimDescription sd in c.Movers) if (sd.Household != null && sd.Household != c.Src) { h = sd.Household; break; }
-            if (h == null) return;
+            if (h == null) return null;
             List<Sim> actors = new List<Sim>(h.AllActors);
-            if (actors.Count == 0) return;
+            if (actors.Count == 0) return null;
             PatchCounters()[kMvfKick]++;
-            MovingSituation.MoveActiveSimsToNPCLot(null, actors, actors, !c.AutoMove);  // EA's call (:1252) with every Sim
+            toBin = !c.AutoMove;
+            return actors;
         }
 
         // ---- 8. movebiokeep --------------------------------------------------------------------------------------------
@@ -276,26 +289,74 @@ namespace Ts3Fixes
             return true;
         }
 
+        // ---- save-safe frame of MvfModelHook.ApplyHook (SaveHold, docs/1016 §20): Apply sleeps, so the frame keeps a token, not the MvfCtx.
+        sealed class MvfSlot { public MvfCtx C, Prev; }
+
+        static long MvfApplyStart(object self, Household src, Dictionary<ISimDescription, bool> srcList, Dictionary<ISimDescription, bool> tgtList, Lot tgtLot,
+            bool autoMove, bool srcActive, bool sell)
+        {
+            MvfSlot k = new MvfSlot();
+            try { k.C = MvfBegin(self, src, srcList, tgtList, tgtLot, autoMove, srcActive, sell); }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; k.C = null; }
+            return SaveHold.Put(k);
+        }
+        static bool MvfApplyHas(long h) { MvfSlot k = SaveHold.Get<MvfSlot>(h); return k != null && k.C != null; }
+        static void MvfApplyEnter(long h)
+        {
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            if (k == null) return;
+            k.Prev = sMvfCtx;
+            if (k.C != null) sMvfCtx = k.C;
+        }
+        // finally path: restores the context (a token lost to a load: the context is gone with the old process state, clear it); a failed Apply drops the token
+        static void MvfApplyLeave(long h, bool ok)
+        {
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            sMvfCtx = k != null ? k.Prev : null;
+            if (!ok) SaveHold.Drop(h);
+        }
+        static List<Sim> MvfKickFromToken(long h, out bool toBin)
+        {
+            toBin = false;
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            return k != null && k.C != null ? MvfKickPrep(k.C, out toBin) : null;
+        }
+        // The token and MvfCtx stay in the helpers above: this frame holds only EA objects while EA's hand-over (it may sleep) runs.
+        static void MvfApplyKick(long h)
+        {
+            List<Sim> actors = null;
+            bool toBin = false;
+            try { actors = MvfKickFromToken(h, out toBin); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; actors = null; }
+            finally { SaveHold.Drop(h); }
+            if (actors == null) return;
+            try { MovingSituation.MoveActiveSimsToNPCLot(null, actors, actors, toBin); }  // EA's call (:1252) with every Sim
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; }
+        }
+
         // ---- hooks -----------------------------------------------------------------------------------------------------
         // Derives from EA's base class for its protected fields; `this` is the GameplayMovingModel.
         public class MvfModelHook : GameEntryMovingModel
         {
-            public void MoveApplyHook()
+            public void ApplyHook()
             {
                 object self = this;
-                MvfCtx prev = sMvfCtx, c = null;
-                try { c = MvfBegin(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot, mAutoMove, mSourceHouseholdActive, mSellHome && SourceIsActiveHousehold()); }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; c = null; }
-                try { if (c != null && mSellHome && SourceIsActiveHousehold() && MvfKeepBio(mTargetHouseholdDescription, mSourceHouseholdDescription)) mTargetHouseholdDescription = mSourceHouseholdDescription; }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; }
-                if (c != null) sMvfCtx = c;
-                try { MoveApplyOrig(); }
-                finally { sMvfCtx = prev; }
-                try { if (c != null) MvfKickOut(c); }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; }
+                long h = MvfApplyStart(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot, mAutoMove, mSourceHouseholdActive, mSellHome && SourceIsActiveHousehold());
+                bool ok = false;
+                try
+                {
+                    try { if (MvfApplyHas(h) && mSellHome && SourceIsActiveHousehold() && MvfKeepBio(mTargetHouseholdDescription, mSourceHouseholdDescription)) mTargetHouseholdDescription = mSourceHouseholdDescription; }
+                    catch (Exception) { PatchCounters()[kMvfErrors]++; }
+                    MvfApplyEnter(h);
+                    MvfApplyOrig();
+                    ok = true;
+                }
+                finally { MvfApplyLeave(h, ok); }
+                MvfApplyKick(h);
             }
-            public void MoveApplyOrig() { } // receives GameplayMovingModel.Apply's original header
+            public void MvfApplyOrig() { } // receives GameplayMovingModel.Apply's original header
 
             public void InstHook(SimDescription simDesc)
             {
@@ -397,7 +458,7 @@ namespace Ts3Fixes
             return "movefix: status hooks=" + hooks + "/8 marrymovehomevalue=" + c[kMvfHome] + " marrymoveinventory=" + c[kMvfInv] + " boardingmovein=" + c[kMvfBoard]
                 + " automovelotpick=" + c[kMvfLot] + " privatelotcarpool=" + c[kMvfCarpool] + " automoveinventory=" + c[kMvfKeepInv] + " keepinv-givenback=" + c[kMvfKeepBack] + " kickoutofflot=" + c[kMvfKick]
                 + " movebiokeep=" + c[kMvfBio] + " errors=" + c[kMvfErrors] + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
-                + " switches=" + MvfSw("marrymovehomevalue") + MvfSw("marrymoveinventory") + MvfSw("boardingmovein") + (ShortcutOn("automovelotpick") ? "1" : "0")
+                + " switches=" + MvfSw("marrymovehomevalue") + MvfSw("marrymoveinventory") + MvfSw("boardingmovein") + MvfSw("automovelotpick")
                 + MvfSw("privatelotcarpool") + MvfSw("automoveinventory") + MvfSw("kickoutofflot") + MvfSw("movebiokeep");
         }
     }

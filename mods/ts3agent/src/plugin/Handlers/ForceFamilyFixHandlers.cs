@@ -29,8 +29,9 @@ namespace Ts3Agent
     //                          the world): P parent of M and S, M married to A (EA's Marry), S engaged to B (EA's Engage); EA's
     //                          Genealogy.IsSiblingInLaw(A, B). BROKEN = true (an engaged partner counted as a spouse), FIXED = false.
     //   newbornparentltr_force EA's Pregnancy.CreateNewborns(0, false, false) (a hospital birth) on a fresh Pregnancy of an NPC
-    //                          mother and an NPC father; then each parent's long-term relationship with the baby. BROKEN = a
-    //                          parent below Friend; FIXED = both at Friend or above. {op: "undo"} removes the babies.
+    //                          mother and an NPC father; then each parent's long-term relationship with the baby. BROKEN = the
+    //                          mother below Friend; FIXED = the mother at Friend or above (the father is logged, not judged:
+    //                          EA sets no father relationship at a human birth, so the fix leaves him alone). {op: "undo"} removes the babies.
     public static partial class Handlers
     {
         static void RegisterForceFamilyFix()
@@ -233,10 +234,11 @@ namespace Ts3Agent
             return s.TraitManager != null && !s.TraitManager.HasElement(TraitNames.WishedForLargeFamily);  // EA's GetNumForBirth removes that trait
         }
 
-        static string FfxLtr(Sim parent, Sim baby)
+        static string FfxLtr(Sim parent, Sim baby, bool judged)
         {
             Relationship r = Relationship.Get(parent.SimDescription, baby.SimDescription, false);
             LongTermRelationshipTypes t = r == null ? LongTermRelationshipTypes.Undefined : r.CurrentLTR;
+            if (!judged) return t.ToString();
             if ((int)t < (int)LongTermRelationshipTypes.Friend) sFfxNbLow = true; else sFfxNbFriend = true;
             return t.ToString();
         }
@@ -304,7 +306,7 @@ namespace Ts3Agent
                 sFfxBabies.AddRange(born);
                 sFfxNbLow = false; sFfxNbFriend = false;
                 string facts = "hospital birth, " + born.Count + " baby;";
-                foreach (Sim b in born) facts += " mother-baby " + FfxLtr(sFfxMom, b) + ", father-baby " + FfxLtr(sFfxDad, b) + ";";
+                foreach (Sim b in born) facts +=  " mother-baby " + FfxLtr(sFfxMom, b, true) + ", father-baby " + FfxLtr(sFfxDad, b, false) + " (not judged);";
                 sFfxNbFacts = facts.TrimEnd(';');
                 Dictionary<string, object> t = Util.Obj();
                 t["babies"] = born.Count;
@@ -312,7 +314,7 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException("newbornparentltr_force: op setup|trigger|read|undo");
             if (sFfxNbFacts == null) throw new McpException("newbornparentltr_force: run op trigger before read");
-            return FfxRead("newbornparentltr", sFfxNbBase, sFfxNbAfter, sFfxNbFacts + " (Friend is EA's state for a parent)", sFfxNbLow, !sFfxNbLow && sFfxNbFriend);
+            return FfxRead("newbornparentltr", sFfxNbBase, sFfxNbAfter, sFfxNbFacts + " (Friend is EA's state for the mother)", sFfxNbLow, !sFfxNbLow && sFfxNbFriend);
         }
     }
 }
