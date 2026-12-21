@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2540",
+      "kind": "doc",
+      "from": 2540,
+      "to": 2540,
+      "by": "parties-1221",
+      "what": "kegleftover: NPC party end states skip OnOver",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13400",
+      "kind": "fixes",
+      "from": 13400,
+      "to": 13403,
+      "by": "parties-1221",
+      "what": "kegleftover 13400-13403 (end OnOver / props removed / repeats skipped / errors)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
