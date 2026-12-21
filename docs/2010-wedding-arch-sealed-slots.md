@@ -79,6 +79,11 @@ per-object code. Not covered: point and radial goals (no slot list), household S
   routefail jobs per wedding down from 4 to at most 1, no new stuck couple (sim-health). Also run
   `check slotsealmemo probe` once on a home lot to settle §1's open question.
 
+Counter audit (2026-12-21): `slotsealmemo_would` (21002) counts, with the switch off at runtime, a failed slot plan the
+memo would record; `SlotSealMemoCheck result` writes `slotsealmemo result (switch on|off): would 21002=n, fixed 9711=n, errors 9718=n, ...`
+to ts3native.log. The memos of `SearchStallMemos.cs` got would counters 21000 / 21001 and a result line too. No forced repro:
+the seal is one world's placement (still EXEMPT). Built from code, not yet run in game.
+
 ## 4. Check
 
 `check slotsealmemo` (path `Ts3Fixes.Fixes.SlotSealMemoCheck`): the rules as the game build sees them, switch, entries

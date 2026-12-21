@@ -41,7 +41,8 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kCpmHit = 8400, kCpmStored = 8401, kCpmRun = 8402, kCpmDiff = 8403, kCpmErr = 8404,
-            kMlmHit = 8405, kMlmStored = 8406, kMlmDiff = 8407, kMlmSetChanged = 8408, kMlmErr = 8409;
+            kMlmHit = 8405, kMlmStored = 8406, kMlmDiff = 8407, kMlmSetChanged = 8408, kMlmErr = 8409,
+            kCpmWould = 21000, kMlmWould = 21001;  // would: a repeat ask the memo would answer, runtime switch off (EA answered)
         const int kWmVerifyEvery = 8;
 
         // ---- shared: when a stored world answer may be used ------------------------------------------------------------
@@ -72,11 +73,17 @@ namespace Ts3Fixes
         static bool sCpmOff;
 
         // Called by CsRun for a rider on the pickup lot. once: the Run's answer (EA's check does not read the Sim), 0 unknown,
-        // 1 skip, 2 ride.
+        // 1 skip, 2 ride, 3 asked with the switch off (a later rider of the Run counts as would).
         static bool CpmSkip(CsSkipFn ea, Sim rider, Lot start, Lot dest, ref int once)
         {
-            if (sCpmOff || start == null || dest == null || !ShortcutOn("carpoolskipmemo")) return ea(rider, start, dest);
+            if (sCpmOff || start == null || dest == null) return ea(rider, start, dest);
             int[] c = PatchCounters();
+            if (!ShortcutOn("carpoolskipmemo"))
+            {
+                if (once != 0) c[kCpmWould]++; else once = 3;
+                return ea(rider, start, dest);
+            }
+            if (once == 3) once = 0;
             if (once != 0) { c[kCpmRun]++; return once == 1; }
             bool r;
             try { r = CpmAnswer(ea, rider, start, dest, c); }
@@ -161,14 +168,15 @@ namespace Ts3Fixes
                 if (o is UnchartedIslandMarker) { sMlm.Clear(); PatchCounters()[kMlmSetChanged]++; }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { sMlm.Clear(); }
+            catch (Exception) { sMlm.Clear(); PatchCounters()[kMlmErr]++; }
         }
 
         public static class MlmHook
         {
             public static bool HasHook(Lot lot)
             {
-                if (sMlmOff || lot == null || lot.IsWorldLot || !ShortcutOn("markerlotmemo")) return HasOrig(lot);
+                if (sMlmOff || lot == null || lot.IsWorldLot) return HasOrig(lot);
+                if (!ShortcutOn("markerlotmemo")) { MlmWould(lot); return HasOrig(lot); }
                 int[] c = PatchCounters();
                 try { return MlmAnswer(lot, c); }
                 catch (ResetException) { throw; }
@@ -210,6 +218,24 @@ namespace Ts3Fixes
             return r;
         }
 
+        // Switch off at runtime: a second ask for the same lot under the same world stamp is one the memo would answer
+        // (one stamp compare and one set lookup; the set is bounded and dropped with the stamp).
+        static readonly Dictionary<ulong, bool> sMlmSeenOff = new Dictionary<ulong, bool>();  // a set (HashSet needs System.Core, not referenced)
+        static long sMlmSeenStamp = -1;
+        static void MlmWould(Lot lot)
+        {
+            try
+            {
+                WmHook();
+                if (!WorldMemoMayUse()) return;
+                long stamp = WmStamp();
+                if (stamp != sMlmSeenStamp || sMlmSeenOff.Count >= 1024) { sMlmSeenOff.Clear(); sMlmSeenStamp = stamp; }
+                if (sMlmSeenOff.ContainsKey(lot.LotId)) PatchCounters()[kMlmWould]++; else sMlmSeenOff[lot.LotId] = true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMlmErr]++; }
+        }
+
         // A loaded class deriving from UnchartedIslandMarker: memo off (assemblies never unload: same count, same answer)
         static string MlmForeignClass()
         {
@@ -230,9 +256,22 @@ namespace Ts3Fixes
         }
 
         // reflect_call Ts3Fixes.Fixes.SearchStallMemoCheck result: the counters and state of both memos
+        // result: one line per memo, also to ts3native.log: "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, ...".
         public static object SearchStallMemoCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string lc = "carpoolskipmemo result (switch " + (ShortcutOn("carpoolskipmemo") ? "on" : "off") + "): would " + kCpmWould + "=" + c[kCpmWould]
+                    + ", fixed " + kCpmHit + "=" + c[kCpmHit] + ", fixed run " + kCpmRun + "=" + c[kCpmRun] + ", errors " + kCpmErr + "=" + c[kCpmErr]
+                    + ", differences " + kCpmDiff + "=" + c[kCpmDiff] + ", stored " + kCpmStored + "=" + c[kCpmStored];
+                string lm = "markerlotmemo result (switch " + (ShortcutOn("markerlotmemo") ? "on" : "off") + "): would " + kMlmWould + "=" + c[kMlmWould]
+                    + ", fixed " + kMlmHit + "=" + c[kMlmHit] + ", errors " + kMlmErr + "=" + c[kMlmErr] + ", differences " + kMlmDiff + "=" + c[kMlmDiff]
+                    + ", stored " + kMlmStored + "=" + c[kMlmStored] + ", marker events " + kMlmSetChanged + "=" + c[kMlmSetChanged];
+                DiagLine(lc);
+                DiagLine(lm);
+                return lc + " | " + lm;
+            }
             return "carpoolskipmemo " + (ShortcutOn("carpoolskipmemo") ? "on" : "off") + (sCpmOff ? " (off for the session)" : "")
                 + ": memo answers " + c[kCpmHit] + ", EA calls stored " + c[kCpmStored] + ", riders from the Run's first call " + c[kCpmRun]
                 + ", differences " + c[kCpmDiff] + ", errors " + c[kCpmErr] + ", pairs " + sCpm.Count

@@ -33,7 +33,8 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kSsmSlot = 9710, kSsmRecorded = 9710, kSsmAnswered = 9711, kSsmMsSaved = 9712, kSsmVerify = 9713, kSsmOpened = 9714,
-            kSsmStale = 9715, kSsmHousehold = 9716, kSsmOnSlot = 9717, kSsmErrors = 9718, kSsmNotRecorded = 9719;
+            kSsmStale = 9715, kSsmHousehold = 9716, kSsmOnSlot = 9717, kSsmErrors = 9718, kSsmNotRecorded = 9719,
+            kSsmWould = 21002;  // a plan the switch would record as sealed, runtime switch off (EA's plan kept, nothing stored)
         const int kSsmLogMax = 40;
 
         sealed class SsmEntry
@@ -162,7 +163,27 @@ namespace Ts3Fixes
             // Route.Plan, after the search (t0: SrcNowUs at the plan's start)
             void SsmAfter(RoutePlanResult r, uint t0)
             {
-                if (!ShortcutOn("slotsealmemo") || !WorldMemoMayUse()) return;
+                if (!WorldMemoMayUse()) return;
+                if (!ShortcutOn("slotsealmemo"))
+                {
+                    // Switch off at runtime: the same read-only record test, only for failed plans (the on path's cost there).
+                    if (r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination) return;
+                    try
+                    {
+                        Sim sim = SsmSim();
+                        if (sim == null) return;
+                        List<GameObject> objs = new List<GameObject>();
+                        List<uint> slots = new List<uint>();
+                        float nearest, dy;
+                        bool slotRoute = SsmSlots(sim, objs, slots, out nearest, out dy);
+                        int ms = unchecked((int)((SrcNowUs() - t0) / 1000));
+                        bool moving = r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle;
+                        if (SlotSealMemoCore.Record(true, moving, slotRoute, nearest, dy, ms) == SlotSealMemoCore.kRecYes) PatchCounters()[kSsmWould]++;
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kSsmErrors]++; }
+                    return;
+                }
                 bool ok = r.mType == RoutePlanResultType.Succeeded;
                 if (ok && sSsm.Count == 0) return;
                 int[] c = PatchCounters();
@@ -215,6 +236,16 @@ namespace Ts3Fixes
         // routing slots, strict and through objects, to tell an arch that cannot be planned to anywhere from one lot's placement.
         public static object SlotSealMemoCheck(string what)
         {
+            if (what == "result")
+            {
+                // also to ts3native.log (a queue's logRequire reads the log)
+                int[] k = PatchCounters();
+                string line = "slotsealmemo result (switch " + (ShortcutOn("slotsealmemo") ? "on" : "off") + "): would " + kSsmWould + "=" + k[kSsmWould]
+                    + ", fixed " + kSsmAnswered + "=" + k[kSsmAnswered] + ", errors " + kSsmErrors + "=" + k[kSsmErrors] + ", recorded " + kSsmRecorded + "=" + k[kSsmRecorded]
+                    + ", verify " + kSsmVerify + "=" + k[kSsmVerify] + ", opened " + kSsmOpened + "=" + k[kSsmOpened];
+                DiagLine(line);
+                return line;
+            }
             bool rec = SlotSealMemoCore.Record(true, false, true, 0.4f, 0f, 240) == SlotSealMemoCore.kRecYes;
             bool ctlFast = SlotSealMemoCore.Record(true, false, true, 0.4f, 0f, 0) == SlotSealMemoCore.kRecFast;
             bool ctlFar = SlotSealMemoCore.Record(true, false, true, 40f, 0f, 240) == SlotSealMemoCore.kRecFar;
