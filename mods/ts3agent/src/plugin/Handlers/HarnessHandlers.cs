@@ -27,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproHospitalCost(); // ReproHospitalCostHandlers.cs, repro hospitalexactcost-forced (docs/2105)
             RegisterRare();
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544

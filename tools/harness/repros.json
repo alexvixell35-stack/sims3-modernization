@@ -255834,5 +255834,253 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hospitalexactcost-forced",
+    "bug": "Hospital+GetFluShot (and GetTherapy / GetAllergyShot) Tests grey out only when FamilyFunds < cost, but InRabbitHole charges only when FamilyFunds > cost, so a Sim with exactly the cost is let in and then billed (UnpaidBills += cost, 'not enough Simoleons' notice) instead of paying (docs/2105)",
+    "fix": "ts3fixes HospitalExactCost.cs (switch hospitalexactcost, docs/2105): EA's InRabbitHole steps with the Tests' rule funds >= cost pay; counters 10059 fixed (exact-cost Sim charged), 10060 runs, 10061 errors, 10062 billed (below cost), 16108 would (switch off: EA billed an exact-cost Sim)",
+    "save": "Baseline-BP",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects Hospital+GetFluShot): Definition.Test refuses only in Spring/Summer when Seasons is on, or when FamilyFunds < kCostOfFluShot (200); funds == cost passes. InRabbitHole: StartStages, DoLoop; when the stage completes (StageComplete exit reason) it charges only if FamilyFunds > cost, else (not the future world) shows NotEnoughSimoleanssForFluShotTNS and adds the cost to UnpaidBills; no other branch. The step sets funds to exactly the cost before the push and again once the stage runs (inside the hospital), so at stage end funds == cost: EA bills (OFF arm would 16108: UnpaidBills +cost with funds still == cost), the fix charges (ON arm fixed 10059). Baseline-BP must not be in Spring/Summer with Seasons on (the push line names the season; a refused Test leaves the counters at 0 and the job FAILs). The package must load with hospitalexactcost on (releaseDefaults: default on). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: hospitalexactcost_would >= 1 (billed although funds == cost). on: hospitalexactcost_fixed >= 1 (charged). errors 0.",
+    "fixesRequire": "hospitalexactcost_would>=1,hospitalexactcost_fixed>=1,hospitalexactcost_errors<1",
+    "switches": [
+      "hospitalexactcost"
+    ],
+    "regexCases": {
+      "queued=True": {
+        "match": [
+          "{\"line\":\"hospitalexactcost repro push: sim=Ann Lee cost=200 funds=200 unpaid=0 season=Fall queued=True\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hospitalexactcost repro push: sim=Ann Lee cost=200 funds=200 unpaid=0 season=none queued=False\"}"
+        ]
+      },
+      "inside=True": {
+        "match": [
+          "{\"line\":\"hospitalexactcost repro: inside=True funds=200 unpaid=0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hospitalexactcost repro: inside=False funds=200 unpaid=0\"}"
+        ]
+      },
+      "pin: funds=(\\d+) cost=\\1\"": {
+        "match": [
+          "{\"line\":\"hospitalexactcost repro pin: funds=200 cost=200\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hospitalexactcost repro pin: funds=150 cost=200\"}",
+          "{\"line\":\"hospitalexactcost repro pin: funds=200 cost=2000\"}"
+        ]
+      },
+      "\"hospitalexactcost\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"hospitalexactcost\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"hospitalexactcost\":true}"
+        ]
+      },
+      "\"hospitalexactcost\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"hospitalexactcost\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"hospitalexactcost\":false}"
+        ]
+      },
+      "\"hospitalexactcost_would\":[1-9]": {
+        "match": [
+          "{\"hospitalexactcost_billed\":0,\"hospitalexactcost_would\":1}"
+        ],
+        "noMatch": [
+          "{\"hospitalexactcost_billed\":0,\"hospitalexactcost_would\":0}"
+        ]
+      },
+      "\"hospitalexactcost_fixed\":[1-9]": {
+        "match": [
+          "{\"hospitalexactcost_fixed\":1,\"hospitalexactcost_runs\":1}"
+        ],
+        "noMatch": [
+          "{\"hospitalexactcost_fixed\":0,\"hospitalexactcost_runs\":1}"
+        ]
+      },
+      "\"hospitalexactcost_errors\":0[,}]": {
+        "match": [
+          "{\"hospitalexactcost_errors\":0,\"hospitalexactcost_billed\":0}"
+        ],
+        "noMatch": [
+          "{\"hospitalexactcost_errors\":3,\"hospitalexactcost_billed\":0}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hospitalexactcost": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"hospitalexactcost\":false"
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "push"
+        },
+        "note": "off: EA's Get Flu Shot at the nearest hospital, player order, funds == cost",
+        "mustMatch": "queued=True"
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "state"
+        },
+        "note": "off: wait until the flu shot stage runs inside the hospital",
+        "until": {
+          "cmd": "repro_hospitalexactcost",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "inside=True"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 360
+        }
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "pin"
+        },
+        "note": "off: funds exactly the cost again while the stage runs",
+        "mustMatch": "pin: funds=(\\d+) cost=\\1\""
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: wait for the stage end (EA bills)",
+        "until": {
+          "cmd": "patches",
+          "args": {},
+          "all": [
+            {
+              "path": "hospitalexactcost_would",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"hospitalexactcost_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hospitalexactcost": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"hospitalexactcost\":true"
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "push"
+        },
+        "note": "on: EA's Get Flu Shot at the nearest hospital, player order, funds == cost",
+        "mustMatch": "queued=True"
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "state"
+        },
+        "note": "on: wait until the flu shot stage runs inside the hospital",
+        "until": {
+          "cmd": "repro_hospitalexactcost",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "inside=True"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 360
+        }
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "pin"
+        },
+        "note": "on: funds exactly the cost again while the stage runs",
+        "mustMatch": "pin: funds=(\\d+) cost=\\1\""
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: wait for the stage end (the fix charges)",
+        "until": {
+          "cmd": "patches",
+          "args": {},
+          "all": [
+            {
+              "path": "hospitalexactcost_fixed",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted",
+        "mustMatch": "\"hospitalexactcost_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"hospitalexactcost_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {}
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hospitalexactcost": true
+        }
+      }
+    ]
   }
 ]

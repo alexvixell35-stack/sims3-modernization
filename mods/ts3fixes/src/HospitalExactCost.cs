@@ -18,9 +18,10 @@ namespace Ts3Fixes
     // Fix: the hook runs the same steps as EA's InRabbitHole (therapy's confirm dialog, stage, commodity updates, the
     // stage-complete effect: end the midlife crisis / AllergyShot / Vaccinate) with the charge rule of the Tests:
     // funds >= cost pay. Every other case is EA's: less than the cost is billed with EA's notice, the future world is free.
-    // Swaps only when the switch is on at load; switch off at run time: EA's own body.
+    // Swaps only when the switch is on at load; switch off at run time: EA's own body, and an exact-cost Sim EA billed counts
+    // would [16108] (UnpaidBills rose by the cost, funds still equal it).
     // Counters: [10059] exact-cost Sims charged instead of billed, [10060] finished runs (on), [10061] errors (EA body ran),
-    // [10062] billed (funds below the cost). Check: HospitalExactCostCheck; self-check tools/selftest/hospitalexactcost.
+    // [10062] billed (funds below the cost), [16108] would (switch off: EA billed an exact-cost Sim). Check: HospitalExactCostCheck; self-check tools/selftest/hospitalexactcost.
     public static partial class Fixes
     {
         const int kHecTherapy = 0, kHecAllergy = 1, kHecFlu = 2;
@@ -46,7 +47,7 @@ namespace Ts3Fixes
         public static object HospitalExactCostCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "hospitalexactcost: charged 10059=" + c[10059] + ", runs 10060=" + c[10060] + ", errors 10061=" + c[10061] + ", billed 10062=" + c[10062];
+            string counters = "hospitalexactcost: charged 10059=" + c[10059] + ", runs 10060=" + c[10060] + ", errors 10061=" + c[10061] + ", billed 10062=" + c[10062] + ", would 16108=" + c[16108];
             if (what == "result") return counters;
             if (what != "run") return "hospitalexactcost <run|result>";
             bool on = ShortcutOn("hospitalexactcost");
@@ -111,24 +112,68 @@ namespace Ts3Fixes
             return flag;
         }
 
+        // Off path (read-only): EA's body ran; it billed an exact-cost Sim when UnpaidBills rose by the cost while the funds
+        // still equal the cost. pre = { UnpaidBills before, cost } or null.
+        static int[] HecPre(object self, int kind)
+        {
+            try
+            {
+                Sim actor = ((Interaction<Sim, Hospital>)self).Actor;
+                return actor == null ? null : new int[] { actor.UnpaidBills, (int)sHecCost[kind].GetValue(null) };
+            }
+            catch (Exception) { PatchCounters()[10061]++; return null; }
+        }
+
+        static void HecPost(object self, int[] pre)
+        {
+            if (pre == null) return;
+            try
+            {
+                Sim actor = ((Interaction<Sim, Hospital>)self).Actor;
+                if (actor != null && actor.UnpaidBills - pre[0] == pre[1] && actor.FamilyFunds == pre[1]) PatchCounters()[16108]++;
+            }
+            catch (Exception) { PatchCounters()[10061]++; }
+        }
+
         public class HecHook
         {
             public bool TherapyHook()
             {
-                bool? r = ShortcutOn("hospitalexactcost") ? HecRun((object)this, kHecTherapy) : null;
-                return r.HasValue ? r.Value : TherapyOrig();
+                if (ShortcutOn("hospitalexactcost"))
+                {
+                    bool? r = HecRun((object)this, kHecTherapy);
+                    return r.HasValue ? r.Value : TherapyOrig();
+                }
+                int[] pre = HecPre((object)this, kHecTherapy);
+                bool res = TherapyOrig();
+                HecPost((object)this, pre);
+                return res;
             }
             public bool TherapyOrig() { return false; } // receives Hospital+GetTherapy.InRabbitHole's original body
             public bool AllergyHook()
             {
-                bool? r = ShortcutOn("hospitalexactcost") ? HecRun((object)this, kHecAllergy) : null;
-                return r.HasValue ? r.Value : AllergyOrig();
+                if (ShortcutOn("hospitalexactcost"))
+                {
+                    bool? r = HecRun((object)this, kHecAllergy);
+                    return r.HasValue ? r.Value : AllergyOrig();
+                }
+                int[] pre = HecPre((object)this, kHecAllergy);
+                bool res = AllergyOrig();
+                HecPost((object)this, pre);
+                return res;
             }
             public bool AllergyOrig() { return false; } // receives Hospital+GetAllergyShot.InRabbitHole's original body
             public bool FluHook()
             {
-                bool? r = ShortcutOn("hospitalexactcost") ? HecRun((object)this, kHecFlu) : null;
-                return r.HasValue ? r.Value : FluOrig();
+                if (ShortcutOn("hospitalexactcost"))
+                {
+                    bool? r = HecRun((object)this, kHecFlu);
+                    return r.HasValue ? r.Value : FluOrig();
+                }
+                int[] pre = HecPre((object)this, kHecFlu);
+                bool res = FluOrig();
+                HecPost((object)this, pre);
+                return res;
             }
             public bool FluOrig() { return false; } // receives Hospital+GetFluShot.InRabbitHole's original body
         }
