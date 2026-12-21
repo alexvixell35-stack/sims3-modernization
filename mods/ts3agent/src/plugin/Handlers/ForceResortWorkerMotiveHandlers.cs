@@ -22,6 +22,7 @@ namespace Ts3Agent
     {
         static void RegisterForceResortWorkerMotive() { Dispatcher.Register("resortworkermotive_force", ForceResortWorkerMotive); }
 
+        delegate void RwmfVoidFn();  // EA's protected Working.CleanUp called like Situation.Exit / SetState call it, so the swapped hook runs
         const int kRwmfWould = 14530, kRwmfFixed = 13640, kRwmfErrors = 13641;
         static Sim sRwmfSim;
         static CommodityKind sRwmfOrig;
@@ -78,7 +79,7 @@ namespace Ts3Agent
                 if (sRwmfTriggered) throw new McpException("resortworkermotive_force trigger: already triggered, run setup again");
                 MethodInfo cu = typeof(ResortWorkerSituation.Working).GetMethod("CleanUp", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (cu == null) throw new McpException("resortworkermotive_force trigger: Working.CleanUp not found");
-                cu.Invoke(sRwmfChild, null);  // the swapped body when the hook is in
+                ((RwmfVoidFn)Delegate.CreateDelegate(typeof(RwmfVoidFn), sRwmfChild, cu))();  // bind-ok: Working's own protected override (concrete); MethodInfo.Invoke on the swapped body throws TargetException
                 sRwmfTriggered = true;
                 r["line"] = "resortworkermotive force trigger: EA's Working.CleanUp ran for " + sRwmfSim.FullName;
                 return r;
