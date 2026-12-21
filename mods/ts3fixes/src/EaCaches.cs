@@ -76,9 +76,15 @@ namespace Ts3Fixes
     // Only the exact null case changes; nothing to exempt (no active household exists then).
     // Counters [8730] zombie spawns skipped, [8731] death-event tests answered, [8732] fish tanks fed, [8733] calls
     // skipped, [8734] errors, [8735] game-day rider lists answered empty; 8736-8739 spare.
+    // Would counters (switch off, EA's path ran on the case): [27290] agingscan (EA's cake scan with no save lock held),
+    // [27291] startdup (duplicate left in place), [27292] activeactornull (no active / selected Sim at a guarded site).
+    // Check: EaCachesCheck(sw, run|result) (result also writes "<sw> result (switch on|off): would ..." to the log).
+    // Forced repros agingscan-force, startdup-force, activeactornull-force (queue force-pr1029-1221).
     public static partial class Fixes
     {
         const int kEac = 8720;
+        // would counters (switch off, EA's path ran on the case the fix changes): agingscan / startdup / activeactornull
+        const int kEacWould = 27290;
         const BindingFlags kEacAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // ---- agingscan ----
@@ -100,12 +106,16 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 int v;
+                bool would = false;
                 try
                 {
                     if (!ReferenceEquals(sAsWorld, AlarmManager.Global)) { sAsWorld = AlarmManager.Global; sAsVerified = sAsStale = false; }
                     IList locks = sAsLocks.GetValue(Sims3.SimIFace.Gameflow.Singleton) as IList;
-                    v = EaCachesCore.AgingDecide(ShortcutOn("agingscan"), locks == null || locks.Count == 0, sAsVerified, sAsStale);
+                    bool on = ShortcutOn("agingscan"), empty = locks == null || locks.Count == 0;
+                    v = EaCachesCore.AgingDecide(on, empty, sAsVerified, sAsStale);
+                    would = !on && empty;  // off: EA's world scan with no save lock held (the on path skips it once verified)
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { c[kEac + 4]++; v = EaCachesCore.kAgeEa; }
                 if (v == EaCachesCore.kAgeFalse) { c[kEac]++; return false; }
                 bool ea = AgingOrig();
@@ -115,6 +125,7 @@ namespace Ts3Fixes
                     if (ea) { sAsStale = true; c[kEac + 3]++; DiagLine("agingscan: a cake is flagged aging with no save lock held; EA's scan kept for this world"); }
                     else sAsVerified = true;
                 }
+                else if (would) c[kEacWould]++;
                 else c[kEac + 1]++;
                 return ea;
             }
@@ -221,7 +232,8 @@ namespace Ts3Fixes
 
         static SdSnap SdBefore(GameObject o)
         {
-            if (!ShortcutOn("startdup")) return null;
+            // read-only snapshot also with the switch off (the hooks run at load only, for these 7 types): SdAfter then counts
+            // the duplicates EA added as "would" and leaves them
             try
             {
                 SdSnap s = new SdSnap();
@@ -229,6 +241,7 @@ namespace Ts3Fixes
                 s.Reactions = SdReactions(o);
                 return s;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kEac + 8]++; return null; }
         }
 
@@ -239,7 +252,8 @@ namespace Ts3Fixes
             if (s == null) return null;
             int[] c = PatchCounters();
             ReactionBroadcaster keptForHeld = null;
-            int was = c[kEac + 5] + c[kEac + 6];
+            bool on = ShortcutOn("startdup");
+            int was = c[kEac + 5] + c[kEac + 6] + c[kEacWould + 1];
             try
             {
                 if (s.Alarms.Count > 0)
@@ -257,6 +271,7 @@ namespace Ts3Fixes
                     }
                     foreach (int i in EaCachesCore.AddedDuplicates(before, after, added))
                     {
+                        if (!on) { c[kEacWould + 1]++; continue; }
                         // keep EA's fresh alarm, remove one older alarm with the same callback
                         for (int j = 0; j < s.Alarms.Count; j++)
                         {
@@ -278,6 +293,7 @@ namespace Ts3Fixes
                     foreach (ReactionBroadcaster b in now) { after.Add(SdReactionKey(b)); added.Add(!s.Reactions.Contains(b)); }
                     foreach (int i in EaCachesCore.AddedDuplicates(before, after, added))
                     {
+                        if (!on) { c[kEacWould + 1]++; continue; }
                         ReactionBroadcaster fresh = now[i], kept = null;
                         foreach (ReactionBroadcaster b in s.Reactions) if (SdReactionKey(b) == after[i]) { kept = b; break; }
                         if (kept == null) continue;
@@ -290,8 +306,9 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kEac + 8]++; }
-            if (c[kEac + 5] + c[kEac + 6] != was)
-                DiagLine("startdup: " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + ": totals alarms removed " + c[kEac + 5] + ", broadcasters disposed " + c[kEac + 6]);
+            if (c[kEac + 5] + c[kEac + 6] + c[kEacWould + 1] != was)
+                DiagLine("startdup: " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + ": totals alarms removed " + c[kEac + 5] + ", broadcasters disposed " + c[kEac + 6]
+                    + ", left (switch off) " + c[kEacWould + 1]);
             return keptForHeld;
         }
 
@@ -319,10 +336,11 @@ namespace Ts3Fixes
         {
             if (s == null) return;
             ReactionBroadcaster held = null;
-            try { held = field.GetValue(o) as ReactionBroadcaster; } catch (Exception) { PatchCounters()[kEac + 8]++; }
+            try { held = field.GetValue(o) as ReactionBroadcaster; } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kEac + 8]++; }
             ReactionBroadcaster kept = SdAfter(o, s, held);
             if (kept == null) return;
             try { field.SetValue(o, kept); PatchCounters()[kEac + 7]++; }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kEac + 8]++; }
         }
 
@@ -371,7 +389,13 @@ namespace Ts3Fixes
             TunedLog("kActiveActorNull", ok, "activeactornull hooks (PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall, ProSports game-day riders)");
         }
 
-        static bool AanOn() { return ShortcutOn("activeactornull"); }
+        // true = take the fix's no-Sim answer; with the switch off the case is counted as "would" and EA's body runs
+        static bool AanOn()
+        {
+            if (ShortcutOn("activeactornull")) return true;
+            PatchCounters()[kEacWould + 2]++;
+            return false;
+        }
 
         public class AanHook
         {
@@ -391,6 +415,7 @@ namespace Ts3Fixes
                     return EaCachesCore.DeathEventNoSelected(deadSim != null, deadSim != null && deadSim.Household != null && deadSim.Household.IsActive,
                         deadSim != null && deadSim.LotCurrent == LotManager.ActiveLot);
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kEac + 14]++; return false; }
             }
             public static bool DeathOrig(Sim deadSim) { return false; }  // receives GrimReaperSituation.ShouldDoDeathEvent
@@ -426,16 +451,41 @@ namespace Ts3Fixes
             public void FeedHook()
             {
                 Lot lot = LotCurrent;
-                if (Sim.ActiveActor == null && lot != null && AanOn() && EaCachesCore.FeedNoActive(lot.IsActive))
+                if (Sim.ActiveActor == null && lot != null && EaCachesCore.FeedNoActive(lot.IsActive) && AanOn())
                 {
                     PatchCounters()[kEac + 12]++;
                     try { sAanFeed.Invoke(this, new object[] { false }); }  // EA's branch: feed all fish, no effects
+                    catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kEac + 14]++; }
                     return;
                 }
                 FeedOrig();
             }
             public void FeedOrig() { }  // receives FishTank.OnShouldFeedAutonomously
+        }
+
+        // EaCachesCheck(sw, "result"): one line per switch, also written to the log (queue logRequire reads ts3native.log):
+        // "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, ...". "run": the same without the log line.
+        public static string EaCachesCheck(string sw, string what)
+        {
+            int[] c = PatchCounters();
+            string line;
+            if (sw == "agingscan")
+                line = "would " + kEacWould + "=" + c[kEacWould] + ", fixed " + kEac + "=" + c[kEac] + ", errors " + (kEac + 4) + "=" + c[kEac + 4]
+                    + ", ea scan (lock held) " + (kEac + 1) + "=" + c[kEac + 1] + ", verify " + (kEac + 2) + "=" + c[kEac + 2] + ", stale " + (kEac + 3) + "=" + c[kEac + 3];
+            else if (sw == "startdup")
+                line = "would " + (kEacWould + 1) + "=" + c[kEacWould + 1] + ", fixed " + (kEac + 5) + ".." + (kEac + 6) + "=" + (c[kEac + 5] + c[kEac + 6])
+                    + ", errors " + (kEac + 8) + "=" + c[kEac + 8] + ", alarms removed " + (kEac + 5) + "=" + c[kEac + 5] + ", broadcasters disposed " + (kEac + 6) + "=" + c[kEac + 6]
+                    + ", field repointed " + (kEac + 7) + "=" + c[kEac + 7];
+            else if (sw == "activeactornull")
+                line = "would " + (kEacWould + 2) + "=" + c[kEacWould + 2] + ", fixed " + (kEac + 10) + ".." + (kEac + 15) + "=" + (c[kEac + 10] + c[kEac + 11] + c[kEac + 12] + c[kEac + 13] + c[kEac + 15])
+                    + ", errors " + (kEac + 14) + "=" + c[kEac + 14] + ", zombie " + (kEac + 10) + "=" + c[kEac + 10] + ", death " + (kEac + 11) + "=" + c[kEac + 11]
+                    + ", fish " + (kEac + 12) + "=" + c[kEac + 12] + ", call " + (kEac + 13) + "=" + c[kEac + 13] + ", riders " + (kEac + 15) + "=" + c[kEac + 15];
+            else return "EaCachesCheck <agingscan|startdup|activeactornull> <run|result>";
+            line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): " + line;
+            if (what == "result") DiagLine(line);
+            else if (what != "run") return "EaCachesCheck <agingscan|startdup|activeactornull> <run|result>";
+            return line;
         }
     }
 }

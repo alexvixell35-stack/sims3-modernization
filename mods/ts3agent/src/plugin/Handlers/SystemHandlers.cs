@@ -27,6 +27,7 @@ namespace Ts3Agent
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
+            RegisterForceEaCaches(); // ForceEaCachesHandlers.cs, repros agingscan-force / startdup-force / activeactornull-force (docs/746)
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851

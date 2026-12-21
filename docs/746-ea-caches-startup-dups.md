@@ -112,7 +112,16 @@ the ring receiver as target, so the seated guest is stood up before `Run`); guar
 ## 7. Tests
 
 Offline: `node tools/selftest/eacaches/run.ts` (rules in `EaCachesCore.cs`), build, swap-stack-audit, fix-repro-check
-(exempt: no live-mode repro), registry check.
+(each switch has a forced repro now), registry check.
+
+Forced repros (2026-12-21, built from code, not yet run in game): `agingscan-force`, `startdup-force` and
+`activeactornull-force` in `tools/harness/repros.json`, queue `tools/harness/queues/force-pr1029-1221.json` (one job each,
+Baseline-SV-Spring; agingscan pins a package built with `--on kAgingScan`). The agent steps `agingscan_force`,
+`startdup_force` and `activeactornull_force` (ForceEaCachesHandlers.cs) make the case: two reads of the aging getter with no
+save lock; an out-of-world FireSource whose `mReactToFire` is nulled before `OnStartup` runs again; EA's zombie, death-event
+and notification-call methods run with no selected Sim. Each arm checks `EaCachesCheck(sw, "result")`, which logs
+`<sw> result (switch on|off): would ..., fixed ..., errors ...`. The new "would" counters (switch off, EA's path ran) are
+27290 agingscan, 27291 startdup, 27292 activeactornull.
 
 In game, nothing run. Proof jobs (package built with `build-fixes.ts --on <switch>`, hooks install at load):
 - startdup (Deck, spool job, no timing): a world with a stadium, a solar panel, a pool and a reward fridge. Load, save,

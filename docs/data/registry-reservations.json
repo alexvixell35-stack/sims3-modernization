@@ -11820,6 +11820,16 @@
       "what": "agingscan / startdup / activeactornull, docs/746",
       "at": "2026-12-09T20:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-eacaches"
+    },
+    {
+      "id": "fixes-27290",
+      "kind": "fixes",
+      "from": 27290,
+      "to": 27299,
+      "by": "repro-1221",
+      "what": "agingscan / startdup / activeactornull would counters (27290-27292), docs/746",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-rp-1029"
     }
   ]
 }
