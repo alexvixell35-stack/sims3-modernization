@@ -75,7 +75,7 @@ namespace Ts3Fixes
                 if (first || m != mode || f != family)
                 {
                     string mn = m == -1 ? "FamilyPicker" : m == -2 ? "?" : m == -3 ? "none" : ((InWorldState.SubState)m).ToString(), fn = f != null ? f.Name : "none";
-                    if (m != mode) { try { CasTimeMode(first ? null : modeName, mn); } catch (Exception) { } }
+                    if (m != mode) { try { CasTimeMode(first ? null : modeName, mn); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[27352]++; } }
                     DiagLine("action: mode " + modeName + " -> " + mn + ", family " + familyName + " -> " + fn + " at +" + (System.Environment.TickCount - t0) / 1000 + " s, holds " + UfHolds().Count + ", ui tasks " + Sims3.UI.UIManager.TaskCount + (sTaskQuiet != 0 ? " (" + sTaskQuiet + " changes in a world not logged)" : "") + (first ? " (task count hook " + sTaskHookState + ")" : ""));
                     mode = m;
                     family = f;
@@ -86,7 +86,7 @@ namespace Ts3Fixes
                 }
                 try { PlayStuckCheck(); } catch (Exception) { }
                 try { TaskStuckCheck(); } catch (Exception) { }
-                if (sCasAt != 0 && sCasReadyAt == 0) { try { CasTimeFrame(); } catch (Exception) { sCasReadyAt = -1; } }
+                if (sCasAt != 0 && sCasReadyAt == 0) { try { CasTimeFrame(); } catch (ResetException) { throw; } catch (Exception) { sCasReadyAt = -1; PatchCounters()[27352]++; } }
                 Simulator.Sleep(0);
             }
         }
@@ -104,7 +104,8 @@ namespace Ts3Fixes
         // CAS timing (switch castime, default off; lines only while the play tracker writes, [UserDiag] on): "play: cas enter",
         // "play: cas ready +N.N s" once CAS's own load screen (Sims3.UI.CAS.LoadScreen, shown by CASFullModeState.Startup) has
         // come and gone, "play: cas exit +N.N s". No hook: ActionWatch's mode compare, plus one static read a frame between
-        // enter and ready.
+        // enter and ready. Counters (diagnostic, no fix: no would/fixed): [27350] cas enter lines, [27351] cas ready lines,
+        // [27352] errors (a throw in the enter/exit compare or the ready read), [27353] cas exit lines.
         static int sCasAt, sCasReadyAt;  // TickCount of the enter (0 = not in CAS) and of ready (0 = not yet, -1 = given up)
         static bool sCasLoadSeen;
         static string sCasMode;
@@ -117,6 +118,7 @@ namespace Ts3Fixes
                 DiagLine("play: cas exit +" + (unchecked(now - sCasAt) / 100) / 10.0 + " s in " + sCasMode + " ("
                     + (sCasReadyAt > 0 ? "ready at +" + (unchecked(sCasReadyAt - sCasAt) / 100) / 10.0 + " s" : "ready not seen") + ") -> " + to);
                 sCasAt = 0;
+                PatchCounters()[27353]++;
             }
             if (sCasAt != 0 || !IsCasMode(to) || !ShortcutOn("castime")) return;
             sCasAt = System.Environment.TickCount;
@@ -125,6 +127,18 @@ namespace Ts3Fixes
             sCasLoadSeen = false;
             sCasMode = to;
             DiagLine("play: cas enter " + to + " from " + (from ?? "load"));
+            PatchCounters()[27350]++;
+        }
+
+        // reflect_call Ts3Fixes.Fixes.CasTimeCheck ["result"]: the castime counter line, also written to ts3native.log
+        public static string CasTimeCheck(string what)
+        {
+            if (what != "result") return "unknown check " + what + " (result)";
+            int[] c = PatchCounters();
+            string s = "castime result (switch " + (ShortcutOn("castime") ? "on" : "off") + ", diagnostic): enter 27350=" + c[27350]
+                + ", ready 27351=" + c[27351] + ", exit 27353=" + c[27353] + ", errors 27352=" + c[27352];
+            DiagLine(s);
+            return s;
         }
         static void CasTimeFrame()
         {
@@ -134,6 +148,7 @@ namespace Ts3Fixes
             {
                 sCasReadyAt = now == 0 ? 1 : now;
                 DiagLine("play: cas ready +" + (unchecked(now - sCasAt) / 100) / 10.0 + " s (load screen gone)");
+                PatchCounters()[27351]++;
             }
             else if (unchecked(now - sCasAt) > 120000) sCasReadyAt = -1;  // no load screen in 2 min (a mode without one): stop looking
         }

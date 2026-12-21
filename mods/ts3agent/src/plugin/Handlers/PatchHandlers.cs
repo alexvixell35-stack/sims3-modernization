@@ -643,6 +643,7 @@ namespace Ts3Agent
                 for (int i = 0; i < sc.Length; i++) r[sc[i]] = c[957 + i];
             }
             if (c.Length > 987) { r["autoff_env_pick_overdue"] = c[985]; r["autoff_env_asked_expired"] = c[986]; r["autoff_env_never_asked"] = c[987]; } // AutOffload.cs env pickup loss (docs/208 §11)
+            if (c.Length > 27353) { r["castime_enter"] = c[27350]; r["castime_ready"] = c[27351]; r["castime_errors"] = c[27352]; r["castime_exit"] = c[27353]; } // PlayTrace.cs (docs/188)
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {

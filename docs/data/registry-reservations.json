@@ -11810,6 +11810,16 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-27350",
+      "kind": "fixes",
+      "from": 27350,
+      "to": 27359,
+      "by": "repro-1221",
+      "what": "#1035 repro block: castime (PlayTrace.cs, docs/188) 27350 enter, 27351 ready, 27352 errors, 27353 exit, 27354-27359 spare",
+      "at": "2026-12-21T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
