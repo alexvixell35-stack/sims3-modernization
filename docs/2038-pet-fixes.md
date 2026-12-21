@@ -9,8 +9,8 @@ Switches (all default on except `horsethrowriderhh`, §1), one pair per fix: `ho
 `horsesleepspot`, `shoostrayroute`, `littledoggreet`, `littledoggrowl`, `litterboxnausea`, `feedtreatskittish`,
 `lazyracing`, each with an `...hh` switch. The base switch never acts when a household, selected or unknown-scope Sim
 or pet is involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/PetFix.cs`, rules in
-`PetFixCore.cs`, self-check `tools/selftest/petfix` (53 rows), repro `petfix-check`, status op `PetFixCheck`. No
-counters, nothing of ours saved. §1 and §9 change EA's own saved state the way EA's code does (see there).
+`PetFixCore.cs`, self-check `tools/selftest/petfix` (53 rows), repro `petfix-check`, status op `PetFixCheck`. Counters
+22920-22959 (§10), nothing of ours saved. §1 and §9 change EA's own saved state the way EA's code does (see there).
 
 Numbers below are the shipped tuning XML (the C# defaults differ for several of them).
 
@@ -148,6 +148,13 @@ Numbers below are the shipped tuning XML (the C# defaults differ for several of 
   errors=0 not-found=none`.
 - `PetFixCheck status`: per fix, how often it acted this session; `saddle-swapped` is the number of Mount runs holding
   the swapped saddle value right now (0 when idle).
+- Counters 22920-22950, per fix `would` (switch off, EA's buggy path ran), `fixed`, `errors` (names `<switch>_would` etc. in
+  the counter dump): throw 22920-22923, mount 22924-22926, sleep spot 22927-22930, shoo 22931-22933, greet 22934-22936,
+  growl 22937-22939 and 22950, litter 22940-22942, treat 22943-22945, lazy 22946-22949. `PetFixCheck result` (or
+  `result <switch>`) returns and logs one `<switch> result (switch on|off): would ..., fixed ..., errors ...` line each.
+- Forced repro `lazyracing-force` (queue `tools/harness/queues/force-pr1113-1221.json`): agent step `lazyracing_force`
+  makes an NPC Lazy horse at one share and runs EA's `AddElement(Racing)`, off then on. Off must count `would` 22946, on
+  `fixed` 22947, errors 0. The other eight switches have no forced repro yet. Built from code, not yet run in game.
 
 ## 11. Still inferred
 

@@ -233312,5 +233312,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lazyracing-force",
+    "bug": "EA takes the Lazy share (1 - LazyPetRacingSkillMultiplier) off a horse's Racing gain modifier twice: once in the trait path (TraitManager, on adding Lazy) and again in Racing.OnSkillAddition, so a Lazy horse gains Racing at x0 with the shipped tuning (docs/2038)",
+    "fix": "ts3fixes PetFix.cs: lazyracing (+hh, default on), docs/2038",
+    "save": "Baseline-BP-Spring (Pets loaded; any world)",
+    "note": "Case trace: Racing.OnSkillAddition subtracts 1 - LazyPetRacingSkillMultiplier when the owner has LazyHorse (and adds the Fast share for FastPet), then runs Skill.OnSkillAddition; SkillManager.AddElement(Racing) is the only caller and the trait path already took the share when Lazy was added, so no other branch undoes it. The force step makes an NPC horse description (GeneticsPet.MakeRandomPet, own household, not instantiated), Lazy and not Fast, without Racing, modifier set to exactly minus one share (the state the trait path leaves), then runs EA's AddElement(Racing); a fresh horse per arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (modifier at minus two shares). on: 'verdict: FIXED' (minus one share). errors 0. Counters: off would 22946 up; on fixed 22947 up; errors 22948 = 0.",
+    "switches": [
+      "lazyracing",
+      "lazyracinghh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lazyracing": false
+        },
+        "mustMatch": "\"lazyracing\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a fresh NPC Lazy horse (not Fast), no Racing skill, Racing gain modifier at minus one Lazy share"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SkillManager.AddElement(Racing) -> Racing.OnSkillAddition"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: dispose the horse"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFixCheck",
+          "args": [
+            "result lazyracing"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lazyracing": true,
+          "lazyracinghh": true
+        },
+        "mustMatch": "\"lazyracing\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a fresh NPC Lazy horse (not Fast), no Racing skill, Racing gain modifier at minus one Lazy share"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SkillManager.AddElement(Racing) -> Racing.OnSkillAddition"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: dispose the horse"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFixCheck",
+          "args": [
+            "result lazyracing"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lazyracing": true,
+          "lazyracinghh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lazyracing": true,
+          "lazyracinghh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "lazyracing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "dispose the horse if one is left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lazyracing force (switch off): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.80 (share 0.40); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22946\":1,\"fixed_22947\":0,\"errors_22948\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lazyracing force (switch on): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.40 (share 0.40); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22946\":0,\"fixed_22947\":1,\"errors_22948\":0}",
+          "{\"line\":\"lazyracing force (switch off): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.40 (share 0.40); would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22946\":0,\"fixed_22947\":0,\"errors_22948\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lazyracing force (switch on): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.40 (share 0.40); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_22946\":0,\"fixed_22947\":1,\"errors_22948\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lazyracing force (switch off): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.80 (share 0.40); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_22946\":1,\"fixed_22947\":0,\"errors_22948\":0}",
+          "{\"line\":\"lazyracing force (switch on): Lazy horse after EA's Racing.OnSkillAddition: Racing gain modifier -0.80 (share 0.40); would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_22946\":0,\"fixed_22947\":0,\"errors_22948\":0}"
+        ]
+      },
+      "\"lazyracing\":false": {
+        "match": [
+          "{\"lazyracing\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lazyracing\":true}"
+        ]
+      },
+      "\"lazyracing\":true": {
+        "match": [
+          "{\"lazyracing\":true,\"lazyracinghh\":true}"
+        ],
+        "noMatch": [
+          "{\"lazyracing\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lazyracing result (switch off): would 22946=1, fixed 22947=0, errors 22948=0, repaired at load 22949=0"
+        ],
+        "noMatch": [
+          "lazyracing result (switch on): would 22946=0, fixed 22947=1, errors 22948=0, repaired at load 22949=0",
+          "lazyracing result (switch off): would 22946=0, fixed 22947=0, errors 22948=0, repaired at load 22949=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lazyracing result (switch on): would 22946=1, fixed 22947=1, errors 22948=0, repaired at load 22949=0"
+        ],
+        "noMatch": [
+          "lazyracing result (switch off): would 22946=1, fixed 22947=0, errors 22948=0, repaired at load 22949=0",
+          "lazyracing result (switch on): would 22946=1, fixed 22947=1, errors 22948=2, repaired at load 22949=0",
+          "lazyracing result (switch on): would 22946=1, fixed 22947=0, errors 22948=0, repaired at load 22949=0"
+        ]
+      }
+    }
   }
 ]
