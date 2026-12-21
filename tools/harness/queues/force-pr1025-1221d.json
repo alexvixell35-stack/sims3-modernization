@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1025: reachmemo-dish; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reachmemo-dish",
+      "note": "[est 6 min] reachmemo-dish: gate: 'CASE every sink unreachable'. off: EA probes >= 5 (one per pass), would >= 4, remembered >= 1, skipped hh 0. on: EA probes 1 (the first pass), skipped hh >= 4, remembered 1. not kept 0 (else the probe's type is outside kMaskDish: rea",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "reachmemo-dish"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
