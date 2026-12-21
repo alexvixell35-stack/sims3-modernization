@@ -255753,5 +255753,221 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "weddingstatecleanup-force",
+    "bug": "WeddingCeremony.RouteToWeddingArch.CleanUp and GatherRound.CleanUp skip base.CleanUp(): the ended state keeps its forced interactions in Situation.mInteractions with their callbacks set (a late arch-route failure still runs the dead state's OnRouteFailed and ends the wedding) and stays on ObjectGroupsPostLoad (docs/2544)",
+    "fix": "ts3fixes WeddingStateCleanup.cs weddingstatecleanup (default ON): after EA's CleanUp of the two states, run the two skipped base steps (ClearSituationSpecificInteractions, ObjectGroupsPostLoad -= PostLoad). Counters 14210 would, 13440 fixed, 13441 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: WeddingCeremony's ctor finds no arch (CallOut) or an arch (RouteToWeddingArch); either way the agent then takes EA's TimeToGatherRound step (SetState new GatherRound), whose Init forces GatherRoundInteraction on each audience member on the giver's lot (IsAudienceMemberValidToPushInteractions), adding it to mInteractions. Exit() (EA's cancel path) runs GatherRound.CleanUp, which has no base.CleanUp() and no other path clears that list, so off the ended state keeps 1 entry; on the hook empties it. Setup fails the job (McpException) when fewer than 3 NPCs are picked, a Sim is off the lot after the teleport, or GatherRound forced nothing. Three townie NPCs (picked:1 giver, picked:2 receiver, picked:3 audience); agent command weddingstatecleanup_force (ForceWeddingStateCleanupHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm would 14210 >= 1; on arm fixed 13440 >= 1, errors 13441 = 0.",
+    "switches": [
+      "weddingstatecleanup"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "count": 3,
+          "age": "youngadult,adult",
+          "townies": true
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "three townie NPCs: giver, receiver, audience"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingstatecleanup": false
+        },
+        "waitS": 1,
+        "note": "arm off, read back",
+        "mustMatch": "\"weddingstatecleanup\":false"
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: the three picked NPCs teleported onto the active household's home lot, motives up, autonomy off; counters noted",
+        "waitS": 3
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's path: new WeddingCeremony (CallOut, or RouteToWeddingArch with an arch), SetState GatherRound (forces GatherRoundInteraction on the audience), Exit: GatherRound.CleanUp runs",
+        "waitS": 2
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off: the ended GatherRound still lists its forced interaction",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingStateCleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would counted, line written to ts3native.log",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingstatecleanup": true
+        },
+        "waitS": 1,
+        "note": "arm on, read back",
+        "mustMatch": "\"weddingstatecleanup\":true"
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: the three picked NPCs teleported onto the active household's home lot, motives up, autonomy off; counters noted",
+        "waitS": 3
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's path: new WeddingCeremony (CallOut, or RouteToWeddingArch with an arch), SetState GatherRound (forces GatherRoundInteraction on the audience), Exit: GatherRound.CleanUp runs",
+        "waitS": 2
+      },
+      {
+        "cmd": "weddingstatecleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on: the ended GatherRound lists nothing",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingStateCleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed counted, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingstatecleanup": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingstatecleanup": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:2",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:3",
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"weddingstatecleanup\":false": {
+        "match": [
+          "{\"applied\":[],\"weddingstatecleanup\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"weddingstatecleanup\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"weddingstatecleanup\":true": {
+        "match": [
+          "{\"applied\":[],\"weddingstatecleanup\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"weddingstatecleanup\":false,\"savestackmap\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"weddingstatecleanup force (switch off): GatherRound ended with 1 of 1 forced interactions still listed; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"weddingstatecleanup force (switch on): GatherRound ended with 0 of 1 forced interactions still listed; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"weddingstatecleanup force (switch off): GatherRound ended with 0 of 1 forced interactions still listed; would +1, fixed +0, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"weddingstatecleanup force (switch on): GatherRound ended with 0 of 1 forced interactions still listed; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"weddingstatecleanup force (switch off): GatherRound ended with 1 of 1 forced interactions still listed; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"weddingstatecleanup force (switch on): GatherRound ended with 1 of 1 forced interactions still listed; would +0, fixed +1, errors +0; verdict: BROKEN\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "\"weddingstatecleanup result (switch off): would 14210=1, fixed 13440=0, errors 13441=0\""
+        ],
+        "noMatch": [
+          "\"weddingstatecleanup result (switch off): would 14210=0, fixed 13440=0, errors 13441=0\"",
+          "\"weddingstatecleanup result (switch on): would 14210=1, fixed 13440=1, errors 13441=0\""
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "\"weddingstatecleanup result (switch on): would 14210=1, fixed 13440=1, errors 13441=0\""
+        ],
+        "noMatch": [
+          "\"weddingstatecleanup result (switch on): would 14210=1, fixed 13440=1, errors 13441=2\"",
+          "\"weddingstatecleanup result (switch on): would 14210=1, fixed 13440=0, errors 13441=0\"",
+          "\"weddingstatecleanup result (switch off): would 14210=1, fixed 13440=0, errors 13441=0\""
+        ]
+      }
+    }
   }
 ]

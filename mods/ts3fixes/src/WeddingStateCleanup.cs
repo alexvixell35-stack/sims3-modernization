@@ -28,10 +28,12 @@ namespace Ts3Fixes
     // fix on the replaced state's callbacks are cleared at that point and its sWaReplaced list is no longer reached; both
     // switches stay independent and either order is safe.
     //
-    // Counters: [13440] state cleanups completed, [13441] errors. Check: WeddingStateCleanupChecks.cs.
+    // Counters: [13440] state cleanups completed (fixed), [13441] errors, [14210] would: a state ended with forced interactions
+    // still listed while the switch was off (EA's skipped clear left them, read-only check). Check: WeddingStateCleanupChecks.cs.
     public static partial class Fixes
     {
-        const int kWscDone = 13440, kWscErrors = 13441;
+        const int kWscDone = 13440, kWscErrors = 13441, kWscWould = 14210;
+        static readonly FieldInfo sWscList = typeof(Situation).GetField("mInteractions", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly MethodInfo sWscClear = typeof(Situation).GetMethod("ClearSituationSpecificInteractions", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         static void ApplyWeddingStateCleanup()
@@ -42,12 +44,19 @@ namespace Ts3Fixes
             Patch(typeof(WeddingCeremony.GatherRound), "CleanUp", typeof(WscGatherHook), "CleanUpHook", "CleanUpOrig");
         }
 
-        // The two base steps EA's override skipped (see the header).
-        static void WscBaseTail(Situation s)
+        // After EA's CleanUp of one of the two states: switch on, the two base steps EA's override skipped (see the header);
+        // switch off, EA's result is kept and [14210] counts a state that ended with forced interactions still listed
+        // (read-only: the count of Situation.mInteractions, the list the base clear would have emptied).
+        static void WscAfterCleanUp(Situation s)
         {
             int[] c = PatchCounters();
             try
             {
+                if (!ShortcutOn("weddingstatecleanup"))
+                {
+                    if (WscForcedLeft(s) > 0) c[kWscWould]++;
+                    return;
+                }
                 sWscClear.Invoke(s, null);
                 LoadSaveManager.ObjectGroupsPostLoad -= s.PostLoad;
                 c[kWscDone]++;
@@ -56,12 +65,20 @@ namespace Ts3Fixes
             catch (Exception) { c[kWscErrors]++; }
         }
 
+        // Situation.mInteractions count of s (0 if the field is missing); read-only.
+        static int WscForcedLeft(Situation s)
+        {
+            if (sWscList == null || s == null) return 0;
+            System.Collections.ICollection l = sWscList.GetValue(s) as System.Collections.ICollection;
+            return l == null ? 0 : l.Count;
+        }
+
         public class WscRouteHook
         {
             public void CleanUpHook()
             {
                 CleanUpOrig();
-                if (ShortcutOn("weddingstatecleanup")) WscBaseTail((Situation)(object)this);
+                WscAfterCleanUp((Situation)(object)this);
             }
             public void CleanUpOrig() { } // receives WeddingCeremony.RouteToWeddingArch.CleanUp's original body
         }
@@ -71,7 +88,7 @@ namespace Ts3Fixes
             public void CleanUpHook()
             {
                 CleanUpOrig();
-                if (ShortcutOn("weddingstatecleanup")) WscBaseTail((Situation)(object)this);
+                WscAfterCleanUp((Situation)(object)this);
             }
             public void CleanUpOrig() { } // receives WeddingCeremony.GatherRound.CleanUp's original body
         }

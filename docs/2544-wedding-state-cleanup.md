@@ -42,14 +42,18 @@ the arch state is current, as in EA.
 
 | Slot | Meaning |
 |------|---------|
-| 13440 | state cleanups completed (base steps run) |
+| 13440 | fixed: state cleanups completed (base steps run) |
 | 13441 | errors |
+| 14210 | would: switch off, a state ended with forced interactions still listed (read-only check of `mInteractions`) |
+
+`Fixes.WeddingStateCleanupCheck result` returns and logs one line:
+`weddingstatecleanup result (switch on|off): would 14210=n, fixed 13440=n, errors 13441=n`.
 
 ## Proof status
 
-Not run in game. Offline: build and the repo self-checks. Forced repro to run later: extend the `wedding-arch-keep-check`
-repro: after the ceremony leaves `RouteToWeddingArch`, invoke the old state's `OnRouteFailed(sim, 0)` through the
-interaction's stored failure callback (`InteractionObjectPair` of the partner's arch interaction). Off: the callback is still
-set and the ceremony exits; on: the callback is null, the ceremony stays in its state, 13440 counts 1 per state left.
+Built from code, not yet run in game. Forced repro `weddingstatecleanup-force`, queue
+`tools/harness/queues/force-weddingstatecleanup-1221.json`. Three townie NPCs start a wedding; the agent step
+`weddingstatecleanup_force` moves it to `GatherRound` and exits it. Off: the ended state still lists its forced
+interaction (verdict BROKEN, would 14210 counts). On: the list is empty (verdict FIXED, fixed 13440 counts, errors 13441 stay 0).
 
 Unbounded worlds: per-wedding work only; nothing tied to world size.

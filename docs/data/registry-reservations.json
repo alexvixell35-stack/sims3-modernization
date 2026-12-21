@@ -14171,6 +14171,16 @@
       "what": "weddingstatecleanup 13440-13441 (state cleanups completed / errors)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14210",
+      "kind": "fixes",
+      "from": 14210,
+      "to": 14219,
+      "by": "svc-build-1221",
+      "what": "weddingstatecleanup 14210 would (switch off, forced interactions left on the ended state); 14211-14219 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
