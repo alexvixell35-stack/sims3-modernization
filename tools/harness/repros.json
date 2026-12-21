@@ -233270,5 +233270,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "designerfunds-force",
+    "bug": "Interior Designer renovation over budget: ChangeBalance already took the overspend from the family funds (mDebitToFamilyFunds), then Renovation.AvailableFunds and the World funds query return mBalance + FamilyFunds, so the overspend is subtracted twice (docs/2047)",
+    "fix": "ts3fixes MoneyFix1214.cs: designerfunds (default on, EA bug; no hh pair), docs/2047",
+    "save": "Baseline-BP-Spring (any world with an NPC household holding at least 500 funds)",
+    "note": "Case trace: with kAllowPlayerToUseFamilyFundsToGoOverBudget (ships True) ChangeBalance(delta) past the budget charges the family min(mBalance + delta, 0) - mDebitToFamilyFunds and stores mDebitToFamilyFunds = mBalance + delta; AvailableFunds then returns mBalance + FamilyFunds with no other branch, so the debit counts twice. The force step makes a Renovation with EA's private constructor, worker an NPC with family funds F, mBalance = mDebitToFamilyFunds = -500 (what ChangeBalance leaves after 1500 spent of a 1000 budget) and reads AvailableFunds: off = F - 500 (would 23400), on = F (fixed 23401). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23400 up; on fixed 23401 up; errors 23403 = 0.",
+    "switches": [
+      "designerfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": false
+        },
+        "mustMatch": "\"designerfunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyFix1214Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": true
+        },
+        "mustMatch": "\"designerfunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "designerfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyFix1214Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"designerfunds force (switch off): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 19500 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 1, fixed 0, errors 0; verdict: BROKEN\",\"would_23400\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"designerfunds force (switch on): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 20000 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 0, fixed 1, errors 0; verdict: FIXED\",\"would_23400\":0}",
+          "{\"line\":\"designerfunds force (switch off): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 19500 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 1, fixed 0, errors 0; verdict: NOBUG\",\"would_23400\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"designerfunds force (switch on): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 20000 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 0, fixed 1, errors 0; verdict: FIXED\",\"would_23400\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"designerfunds force (switch off): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 19500 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 1, fixed 0, errors 0; verdict: BROKEN\",\"would_23400\":1}",
+          "{\"line\":\"designerfunds force (switch on): renovation 500 over budget (already debited 500), family funds 20000, AvailableFunds 20000 (EA counts the debit twice: 19500, once: 20000); EA's readout kept 0, fixed 1, errors 0; verdict: NOBUG\",\"would_23400\":0}"
+        ]
+      },
+      "\"designerfunds\":false": {
+        "match": [
+          "{\"designerfunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"designerfunds\":true}"
+        ]
+      },
+      "\"designerfunds\":true": {
+        "match": [
+          "{\"designerfunds\":true}"
+        ],
+        "noMatch": [
+          "{\"designerfunds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "designerfunds result (switch off): would 23400=1, fixed 23401=0, fixed lock 23402=0, errors 23403=0"
+        ],
+        "noMatch": [
+          "designerfunds result (switch on): would 23400=1, fixed 23401=1, fixed lock 23402=0, errors 23403=0",
+          "designerfunds result (switch off): would 23400=0, fixed 23401=0, fixed lock 23402=0, errors 23403=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "designerfunds result (switch on): would 23400=1, fixed 23401=1, fixed lock 23402=0, errors 23403=0"
+        ],
+        "noMatch": [
+          "designerfunds result (switch off): would 23400=1, fixed 23401=0, fixed lock 23402=0, errors 23403=0",
+          "designerfunds result (switch on): would 23400=1, fixed 23401=0, fixed lock 23402=0, errors 23403=0",
+          "designerfunds result (switch on): would 23400=1, fixed 23401=1, fixed lock 23402=0, errors 23403=2"
+        ]
+      }
+    }
   }
 ]
