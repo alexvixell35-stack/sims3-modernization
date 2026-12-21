@@ -183,6 +183,7 @@ tools/selftest/rhquery/run.ts SLOW
 tools/selftest/routerelax/run.ts
 tools/selftest/savecleanup/run.ts
 tools/selftest/savercount/run.ts
+tools/selftest/schoolparent/run.ts
 tools/selftest/screenfit/run.ts
 tools/selftest/seasonimposter/run.ts
 tools/selftest/seatclash/run.ts
