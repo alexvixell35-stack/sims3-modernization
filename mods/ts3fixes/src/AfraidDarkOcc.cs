@@ -53,7 +53,7 @@ namespace Ts3Fixes
             public bool ShouldAddHook(BuffManager bm, MoodAxis axisEffected, int moodValue)
             {
                 bool r = ShouldAddOrig(bm, axisEffected, moodValue);
-                if (!r) return r;
+                if (!r || !ShortcutOn("afraiddarkocc")) return r;
                 try
                 {
                     Sim a = bm != null ? bm.Actor : null;
