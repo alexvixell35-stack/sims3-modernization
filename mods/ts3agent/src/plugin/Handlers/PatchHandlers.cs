@@ -197,6 +197,7 @@ namespace Ts3Agent
             if (c.Length > 53) r["savecleanup_snapshots"] = c[53]; // old memory pictures removed by the snapshot cap (docs/14 7b)
             if (c.Length > 55) { r["portaladaptor_unsubscribes"] = c[54]; r["savecleanup_route_callbacks"] = c[55]; } // route adaptor leak on ocean/houseboat portals (docs/09 section 5)
             if (c.Length > 58) { r["asyncroute_started"] = c[56]; r["asyncroute_yields"] = c[57]; r["asyncroute_pollcap"] = c[58]; } // async route plans (docs/18, ts3native [RouteAsync])
+            if (c.Length > 5709) { r["reachskip_would"] = c[5704]; r["reachskip_fixed"] = c[5700]; r["reachskiphh_fixed"] = c[5701]; r["reachskip_errors"] = c[5451]; r["reachcensus_predicted"] = c[5442]; r["reachcensus_right_locked"] = c[5446]; r["reachcensus_wrong"] = c[5447]; } // ReachCensus.cs (docs/904)
             if (c.Length > 5123) { r["castfill_fills"] = c[5120]; r["castfill_tiles"] = c[5121]; r["castfill_yields"] = c[5122]; r["castfill_names_skipped"] = c[5123]; }
             if (c.Length > 61) { r["casgrid_fills"] = c[59]; r["casmemo_hits"] = c[60]; r["casmemo_lookups"] = c[61]; } // CAS hair/makeup incremental fills, hair preset cache (docs/21)
             if (c.Length > 64) { r["spatialcache_hits"] = c[62]; r["spatialcache_misses"] = c[63]; r["spatialcache_clears"] = c[64]; } // lot object query cache: hits, native lot walks, clears on object destroy (docs/20)

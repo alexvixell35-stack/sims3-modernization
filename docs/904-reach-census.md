@@ -239,7 +239,11 @@ teleports. `reachskip` covers NPCs and `reachskiphh` covers household and select
 
 Counters 5700-5704: skipped / skipped household / refused but a player order (planned) / refused but no live interaction
 (planned) / refused, scope off. Check: `ReachCensusCheck result` (with `reachcensus` on, skipped plans get their own
-column). Repro: `reachskip-locked-rooms`.
+column). Repro: `reachskip-force` (queue `force-pr889-1221`).
+Forced proof (2026-12-21): repro `reachskip-force`, queue `tools/harness/queues/force-pr889-1221.json`. The toilet-room doors
+are locked, and household autonomy runs with low Bladder, once with the skip off and once with it on. Off logs
+`reachskip result (switch off): would 5704=N`; on logs `fixed 5700=N (household 5701=N)` and `errors 5451=0`.
+Built from code, not yet run in game.
 
 ### 7.1 Off / on [measured]
 

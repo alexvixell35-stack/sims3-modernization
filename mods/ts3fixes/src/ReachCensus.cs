@@ -255,7 +255,9 @@ namespace Ts3Fixes
                                 + ((kind & 2) != 0 ? ", lot dest" : (kind & 1) != 0 ? ", radial" : ", dest rooms") + (fromMemo ? ", route ia" : "") + ") from room " + start + (cur == lot ? "" : " (outside)") + ", lot 0x" + lot.LotId.ToString("X");
                     }
                 }
-                if (p.Verdict == ReachCacheCore.kRefuse && sRskOn && RskAct(sim, ia, fromMemo, p, c)) return true;
+                // RskAct also runs with only reachcensus on (read-only up to its scope test): a refusal the skip would have
+                // taken counts as would [5704] with the skip switch off at runtime, and EA plans as before
+                if (p.Verdict == ReachCacheCore.kRefuse && (sRskOn || sRccOn) && RskAct(sim, ia, fromMemo, p, c)) return true;
                 if (!sRccOn) return false;
                 p.T0 = SrcNowUs();
                 if (sRccPend.Count >= 64) sRccPend.Clear();
@@ -443,7 +445,7 @@ namespace Ts3Fixes
             return sb.ToString();
         }
 
-        // reflect_call Ts3Fixes.Fixes.ReachCensusCheck: result (totals + caller table) | reset
+        // reflect_call Ts3Fixes.Fixes.ReachCensusCheck: result (reachskip result line, logged; totals + caller table) | verdict | reset
         public static object ReachCensusCheck(string what)
         {
             if (what == "reset")
@@ -454,7 +456,32 @@ namespace Ts3Fixes
                 for (int i = 5700; i <= 5709; i++) c[i] = 0;
                 return "reachcensus: reset";
             }
-            return "reachcensus (switch " + (ShortcutOn("reachcensus") ? "on" : "off") + "): " + RccTable(80);
+            if (what == "verdict") return RskVerdict();
+            string res = RskResult();
+            if (what == "result") DiagLine(res);
+            return res + " | " + RccTotals() + " | reachcensus (switch " + (ShortcutOn("reachcensus") ? "on" : "off") + "): " + RccTable(80);
+        }
+
+        static string RskSwitch() { return ShortcutOn("reachskip") || ShortcutOn("reachskiphh") ? "on" : "off"; }
+
+        // the result line (queue logRequire reads it from ts3native.log): would = refusals planned anyway with the skip's
+        // scope off [5704], fixed = skipped [5700] (household [5701]), errors [5451]
+        static string RskResult()
+        {
+            int[] c = PatchCounters();
+            return "reachskip result (switch " + RskSwitch() + "): would 5704=" + c[5704] + ", fixed 5700=" + c[5700] + " (household 5701=" + c[5701]
+                + "), errors 5451=" + c[5451] + ", predicted 5442=" + c[5442] + ", right locked 5446=" + c[5446] + ", WRONG 5447=" + c[5447]
+                + ", doors 5708=" + c[5708] + ", pairs left out 5706=" + c[5706];
+        }
+
+        // the forced repro's read step (counters since 'reset'): BROKEN = refused plans were planned anyway and EA's plan
+        // failed locked; FIXED = refused plans were skipped and no refusal was wrong
+        static string RskVerdict()
+        {
+            int[] c = PatchCounters();
+            string v = c[5700] > 0 && c[5447] == 0 ? "FIXED" : c[5704] > 0 && c[5446] > 0 ? "BROKEN" : "NOBUG";
+            return "reachskip force (switch " + RskSwitch() + "): refused " + c[5442] + ", planned anyway " + c[5704] + ", EA's plan failed locked "
+                + c[5446] + ", skipped " + c[5700] + " (household " + c[5701] + "), WRONG " + c[5447] + "; verdict: " + v;
         }
     }
 }
