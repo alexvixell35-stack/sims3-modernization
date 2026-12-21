@@ -9,6 +9,7 @@ using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.Gardening;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -60,15 +61,24 @@ namespace Ts3Fixes
                 PatchCounters()[9900]++;
                 return true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[9902]++; return false; }
         }
 
         // Agent check (repro seateatstand-check): hooks in place, switch and counters. The stand-up itself needs a Sim seated
-        // on a sofa with a fruit in its inventory (docs/2077 §3).
+        // on a sofa with a fruit in its inventory (docs/2077 §3; forced by the agent step seateatstand_force).
+        // "result": one line "seateatstand result (switch on|off): would 9901=, fixed 9900=, errors 9902=" (also to ts3native.log).
         public static string SeatEatStandCheck(string what)
         {
-            int hooks = EpSwapCount(typeof(SesIngredientHook)) + EpSwapCount(typeof(SesPlantableHook)) + EpSwapCount(typeof(SesAppleHook));
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "seateatstand result (switch " + (ShortcutOn("seateatstand") ? "on" : "off") + "): would 9901=" + c[9901]
+                    + ", fixed 9900=" + c[9900] + ", errors 9902=" + c[9902];
+                DiagLine(line);
+                return line;
+            }
+            int hooks = EpSwapCount(typeof(SesIngredientHook)) + EpSwapCount(typeof(SesPlantableHook)) + EpSwapCount(typeof(SesAppleHook));
             return "seateatstand " + what + ": hooks=" + hooks + "/3 switch=" + (ShortcutOn("seateatstand") ? 1 : 0)
                 + " stood=" + c[9900] + " would=" + c[9901] + " errors=" + c[9902];
         }

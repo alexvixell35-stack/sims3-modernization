@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro seateatstand-force (2026-12-21): runtime switch off then on, default package (kSeatEatStand is on by default). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-seateatstand",
+      "note": "[est 8 min] seateatstand off then on (default on): the active Sim sits on a sofa and eats a raw Apple from its inventory with EA's Eat; off = EA's seated dining eat (would 9901), on = stands first (fixed 9900).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "seateatstand-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSeatEatStand(, |$)": 1,
+        "^ts3fixes: seateatstand result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: seateatstand result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: seateatstand result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSeatEatStand(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSeatEatStand, kZzz",
+            "ts3fixes: settings on: kSeatEatStand"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSeatEatStandX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: seateatstand result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seateatstand result (switch off): would 9901=1, fixed 9900=0, errors 9902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seateatstand result (switch off): would 9901=0, fixed 9900=0, errors 9902=0",
+            "ts3fixes: seateatstand result (switch on): would 9901=1, fixed 9900=1, errors 9902=0",
+            "seateatstand result (switch off): would 9901=1, fixed 9900=0, errors 9902=0"
+          ]
+        },
+        "^ts3fixes: seateatstand result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seateatstand result (switch on): would 9901=1, fixed 9900=1, errors 9902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seateatstand result (switch on): would 9901=2, fixed 9900=0, errors 9902=0",
+            "ts3fixes: seateatstand result (switch off): would 9901=1, fixed 9900=0, errors 9902=0",
+            "seateatstand result (switch on): would 9901=1, fixed 9900=1, errors 9902=0"
+          ]
+        },
+        "^ts3fixes: seateatstand result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seateatstand result (switch on): would 9901=1, fixed 9900=1, errors 9902=1"
+          ],
+          "noMatch": [
+            "ts3fixes: seateatstand result (switch on): would 9901=1, fixed 9900=1, errors 9902=0",
+            "ts3fixes: seateatstand result (switch off): would 9901=1, fixed 9900=0, errors 9902=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -41,3 +41,8 @@ Counters: [9900] stood up, [9901] would stand (switch off), [9902] errors (EA's 
 - Repro `seateatstand-check`: hooks 3/3 and the switch read back (`Fixes.SeatEatStandCheck`). The live case needs a Sim
   seated on a sofa with a fruit in its inventory: Eat from the inventory, off = seated eat and the slide, on = the Sim
   stands, eats standing, [9900] +1.
+- Forced repro `seateatstand-force`, queue `tools/harness/queues/force-pr1167-1221.json`. The agent step
+  `seateatstand_force` seats the active Sim on a sofa of its lot with EA's Sit, puts one raw Apple in its inventory and
+  queues EA's Eat on it. Off: would 9901 goes up. On: fixed 9900 goes up. Errors 9902 stay 0.
+  `SeatEatStandCheck("result")` writes one line to ts3native.log; the counter dump names `seateatstand_would`,
+  `seateatstand_fixed`, `seateatstand_errors`. Built from code, not yet run in game.
