@@ -228474,5 +228474,229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "slotwait-force",
+    "bug": "In the obstacle stand-and-wait a Sim standing on a slot route's planned end (a parent on the crib's routing slot, ~1 m from the crib's centre) is never seen as at the destination: standwaitfix scans 0.6 m round Route.GetApproximateOriginalDestination (the object's centre), so the Sim on the slot is neither pushed nor seen and the people-free pass walks the waiter onto it (docs/2008)",
+    "fix": "ts3fixes SlotWait.cs: slotwait / slotwaithh (default off), docs/2008",
+    "save": "Baseline-BP-Spring (any world: an NPC with an object in 30 m that has a RoutingSlot_0 about 1 m from its centre, and a second NPC)",
+    "note": "Case trace: Crib.Hold routes with RouteToSlot(crib, RoutingSlot_0/1); on an obstacle, ObstacleEncounteredRouteInterruptAction replans and our StandAndWaitCycleHandler hook (standwaitfix, default on) runs SwfBlockers: the plan's blocker (None for a slot route with a Sim on the slot: FailedBecauseNoDestinationSpecified), Sims within 0.6 m of GetApproximateOriginalDestination (the object's centre), then SlwBlockers (Sims within 0.6 m of the plan end kept at the wait's start) and Sims on the waiter. Off, SlwBlockers only counts would and the Sim on the slot is not a blocker at the destination; EA has no other fallback in this wait (DestinationObstructedRouteInterruptAction only runs for a plan made with the slot already taken). In-game staging of a real obstacle replan at a crib failed in 4 loads (a Sim on the slot before the walk gives the destination-obstructed wait), so the force plans EA's slot route, puts the second NPC on its end and runs the wait's own begin + blocker scan once, as the cycle hook does. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 9673 up; on fixed (used) 9672 up; errors 9675 = 0.",
+    "switches": [
+      "slotwait",
+      "slotwaithh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 14
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "afternoon, NPCs out on lots"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotwait": false,
+          "slotwaithh": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"slotwait\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force setup"
+          ]
+        },
+        "mustMatch": "force: setup \\w",
+        "note": "off arm: an NPC waiter, an object in 30 m (a crib first) whose slot route ends > 0.75 m from its centre, a second NPC",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force trigger"
+          ]
+        },
+        "mustMatch": "force: triggered",
+        "note": "off arm: EA PlanToSlot, the second NPC put on the plan end, the obstacle wait state begun (SlwBegin) and its blocker scan (SwfBlockers) run once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotwait": true,
+          "slotwaithh": true
+        },
+        "waitS": 1,
+        "note": "arm on (hh twin too)",
+        "mustMatch": "\"slotwait\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force setup"
+          ]
+        },
+        "mustMatch": "force: setup \\w",
+        "note": "on arm: an NPC waiter, an object in 30 m (a crib first) whose slot route ends > 0.75 m from its centre, a second NPC",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force trigger"
+          ]
+        },
+        "mustMatch": "force: triggered",
+        "note": "on arm: EA PlanToSlot, the second NPC put on the plan end, the obstacle wait state begun (SlwBegin) and its blocker scan (SwfBlockers) run once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "force read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotwait": false,
+          "slotwaithh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slotwait": false,
+          "slotwaithh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "force: setup \\w": {
+        "match": [
+          "slotwait force: setup Ann Lee to Crib, Bob Ray on its slot"
+        ],
+        "noMatch": [
+          "slotwait force: SETUP FAILED: no second NPC to stand on the slot"
+        ]
+      },
+      "force: triggered": {
+        "match": [
+          "slotwait force: triggered Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 1"
+        ],
+        "noMatch": [
+          "slotwait force: TRIGGER FAILED: run force setup first"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "slotwait force (switch off): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 0; Sim on the slot seen at the destination 0, would 9673 +1, fixed 9672 +0, errors 9675 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "slotwait force (switch on): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 1; Sim on the slot seen at the destination 1, would 9673 +0, fixed 9672 +1, errors 9675 +0; verdict: FIXED",
+          "slotwait force (switch off): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 0; Sim on the slot seen at the destination 0, would 9673 +1, fixed 9672 +0, errors 9675 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "slotwait force (switch on): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 1; Sim on the slot seen at the destination 1, would 9673 +0, fixed 9672 +1, errors 9675 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "slotwait force (switch off): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 0; Sim on the slot seen at the destination 0, would 9673 +1, fixed 9672 +0, errors 9675 +0; verdict: BROKEN",
+          "slotwait force (switch on): Ann Lee to Crib slot (end 1.0 m from the goal), Bob Ray on the end; blockers 1; Sim on the slot seen at the destination 1, would 9673 +0, fixed 9672 +1, errors 9675 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slotwait result (switch off): would 9673=1, fixed 9672=0, errors 9675=0, cases 9670=1, crib 9671=0, exempt 9674=0, slotwaithh off"
+        ],
+        "noMatch": [
+          "slotwait result (switch on): would 9673=1, fixed 9672=1, errors 9675=0, cases 9670=2, crib 9671=0, exempt 9674=0, slotwaithh on",
+          "slotwait result (switch off): would 9673=0, fixed 9672=0, errors 9675=0, cases 9670=1, crib 9671=0, exempt 9674=0, slotwaithh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slotwait result (switch on): would 9673=1, fixed 9672=1, errors 9675=0, cases 9670=2, crib 9671=0, exempt 9674=0, slotwaithh on"
+        ],
+        "noMatch": [
+          "slotwait result (switch off): would 9673=1, fixed 9672=0, errors 9675=0, cases 9670=1, crib 9671=0, exempt 9674=0, slotwaithh off",
+          "slotwait result (switch on): would 9673=1, fixed 9672=1, errors 9675=2, cases 9670=2, crib 9671=0, exempt 9674=0, slotwaithh on",
+          "slotwait result (switch on): would 9673=1, fixed 9672=0, errors 9675=0, cases 9670=1, crib 9671=0, exempt 9674=0, slotwaithh on"
+        ]
+      },
+      "\"slotwait\":false": {
+        "match": [
+          "{\"slotwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"slotwait\":true}"
+        ]
+      },
+      "\"slotwait\":true": {
+        "match": [
+          "{\"slotwait\":true}"
+        ],
+        "noMatch": [
+          "{\"slotwait\":false}"
+        ]
+      }
+    }
   }
 ]

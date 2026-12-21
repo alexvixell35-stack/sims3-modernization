@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.SimIFace;
@@ -103,6 +105,97 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSlwErrors]++; }
             return n;
+        }
+
+        // SlotWaitCheck "result": one line "slotwait result (switch on|off): would 9673=, fixed 9672=, errors 9675=, cases 9670=,
+        // crib 9671=, exempt 9674=, slotwaithh on|off" (also to ts3native.log).
+        // Test only (repro slotwait-force): "force setup" picks an NPC waiter, an object within 30 m (a crib first) whose
+        // routing-slot plan ends more than 0.75 m from its centre, and a second NPC. "force trigger" plans the waiter's route
+        // with EA's Route.PlanToSlot, sets the second NPC on the plan's end, begins a fresh obstacle-wait state with SlwBegin
+        // and runs the blocker scan (SlwBlockers) once, as StandWait does at a blocked cycle. "force read": the verdict line
+        // with the trigger's counter deltas (BROKEN = would, nothing at the destination; FIXED = the Sim on the slot counted).
+        static Sim sSlwFW, sSlwFB;
+        static GameObject sSlwFObj;
+        static int[] sSlwFBase, sSlwFAfter;
+        static string sSlwFText = "";
+        static int sSlwFBlk;
+        static readonly List<ulong> sSlwFUsed = new List<ulong>();
+
+        public static string SlotWaitCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "force setup") return SlwForceSetup();
+            if (what == "force trigger") return SlwForceTrigger();
+            if (what == "force read")
+            {
+                if (sSlwFAfter == null) return "slotwait force: READ FAILED: run force trigger first";
+                int would = sSlwFAfter[kSlwWould] - sSlwFBase[kSlwWould], used = sSlwFAfter[kSlwUsed] - sSlwFBase[kSlwUsed], err = sSlwFAfter[kSlwErrors] - sSlwFBase[kSlwErrors];
+                string v = err > 0 ? "NOBUG" : would > 0 && used == 0 && sSlwFBlk == 0 ? "BROKEN" : used > 0 && would == 0 && sSlwFBlk > 0 ? "FIXED" : "NOBUG";
+                return "slotwait force (switch " + (ShortcutOn("slotwait") ? "on" : "off") + "): " + sSlwFText + "; blockers " + sSlwFBlk
+                    + "; Sim on the slot seen at the destination " + (used > 0 ? 1 : 0) + ", would 9673 +" + would + ", fixed 9672 +" + used + ", errors 9675 +" + err + "; verdict: " + v;
+            }
+            string line = "slotwait result (switch " + (ShortcutOn("slotwait") ? "on" : "off") + "): would 9673=" + c[kSlwWould] + ", fixed 9672=" + c[kSlwUsed]
+                + ", errors 9675=" + c[kSlwErrors] + ", cases 9670=" + c[kSlwCases] + ", crib 9671=" + c[kSlwCrib] + ", exempt 9674=" + c[kSlwExempt]
+                + ", slotwaithh " + (ShortcutOn("slotwaithh") ? "on" : "off");
+            if (what == "result") DiagLine(line);
+            return line;
+        }
+
+        static bool SlwFNpc(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.TeenOrAbove
+                && !IsPlayerSim(s) && s.Parent == null && !s.SimInRabbitHolePosture && !sSlwFUsed.Contains(s.ObjectId.Value);
+        }
+
+        static string SlwForceSetup()
+        {
+            sSlwFW = sSlwFB = null; sSlwFObj = null; sSlwFAfter = null; sSlwFBlk = 0; sSlwFText = "";
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!SlwFNpc(s)) continue;
+                GameObject best = null;
+                foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(s.Position, 30f))
+                {
+                    if (o == null || o is Sim || o.HasBeenDestroyed || !o.InWorld) continue;
+                    Slot[] rs = o.GetRoutingSlots();
+                    if (rs == null || rs.Length == 0) continue;
+                    if (best == null || (o is Crib && !(best is Crib))) best = o;
+                    if (best is Crib) break;
+                }
+                if (best == null) continue;
+                sSlwFW = s; sSlwFObj = best;
+                break;
+            }
+            if (sSlwFW == null) return "slotwait force: SETUP FAILED: no NPC with an object with routing slots within 30 m";
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != sSlwFW && SlwFNpc(s)) { sSlwFB = s; break; }
+            if (sSlwFB == null) return "slotwait force: SETUP FAILED: no second NPC to stand on the slot";
+            sSlwFUsed.Add(sSlwFW.ObjectId.Value);
+            sSlwFUsed.Add(sSlwFB.ObjectId.Value);
+            return "slotwait force: setup " + sSlwFW.FullName + " to " + sSlwFObj.GetType().Name + ", " + sSlwFB.FullName + " on its slot";
+        }
+
+        static string SlwForceTrigger()
+        {
+            Sim w = sSlwFW, b = sSlwFB;
+            GameObject o = sSlwFObj;
+            if (w == null || b == null || o == null || w.HasBeenDestroyed || b.HasBeenDestroyed || o.HasBeenDestroyed) return "slotwait force: TRIGGER FAILED: run force setup first";
+            Route r = w.CreateRoute();
+            r.PlanToSlot(o, o.GetRoutingSlots());
+            Vector3 e;
+            if (!r.PlanResult.Succeeded() || !r.GetDestPoint(out e)) return "slotwait force: TRIGGER FAILED: EA's PlanToSlot to " + o.GetType().Name + " failed";
+            float far = (e - o.Position).Length();
+            if (far <= 0.75f) return "slotwait force: TRIGGER FAILED: the slot plan ends " + far.ToString("0.00") + " m from the centre of " + o.GetType().Name;
+            b.InteractionQueue.CancelAllInteractions();
+            b.SetPosition(e);
+            SwfState st = new SwfState();  // a fresh wait state, not put in the live table
+            int[] c = PatchCounters();
+            sSlwFBase = (int[])c.Clone();
+            SlwBegin(st, r);
+            sSlwFBlk = SlwBlockers(st, w, r, o.Position, 0);
+            sSlwFAfter = (int[])c.Clone();
+            sSlwFText = w.FullName + " to " + o.GetType().Name + " slot (end " + far.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m from the goal), " + b.FullName + " on the end";
+            return "slotwait force: triggered " + sSlwFText + "; blockers " + sSlwFBlk;
         }
 
         static string SlwLine(SwfState st)

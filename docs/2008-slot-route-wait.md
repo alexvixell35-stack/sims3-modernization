@@ -61,3 +61,11 @@ wait, not this one, and forced crib set-ups never produced an obstacle replan. J
 - on arm (`--on kSlotWait,kSlotWaitHh`): 9672 >= 1, 9675 = 0; crib-walk standwait lines with `pushed` > 0 where the
   occupant was pushable; no crib-walk wait ending `pass` with a Sim on the slot; fewer crib-walk `timeout` ends and fewer
   `NoDestinationSpecified` replans to the crib per sim-hour than the off arm.
+
+## Forced repro and counters (2026-12-21)
+
+Repro `slotwait-force`, queue `tools/harness/queues/force-pr1071-1221.json` (package built with `--on kSlotWait`).
+`SlotWaitCheck "force setup|trigger|read"` plans an NPC's route with EA's `Route.PlanToSlot`, sets a second NPC on the
+plan's end, begins a fresh wait state (`SlwBegin`) and runs the blocker scan (`SlwBlockers`) once. Off: the Sim on the slot
+is not seen (would 9673). On: it counts as at the destination (fixed 9672). `SlotWaitCheck "result"` logs one line with
+would / fixed / errors (9675). Built from code, not yet run in game.
