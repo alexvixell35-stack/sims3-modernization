@@ -105,8 +105,20 @@ namespace Ts3Fixes
             try
             {
                 if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || r == null) return;
-                Vector3 p = sim.Position, goal = r.GetApproximateOriginalDestination();
+                Vector3 goal = r.GetApproximateOriginalDestination();
                 if (goal == Vector3.Invalid || goal == Vector3.Origin) goal = r.PlanResult.mDestination;
+                DssMarkAt(sim, goal, c);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kDssErrors]++; }
+        }
+
+        // The mark rule of DssWalkEnded: a Sim standing in a door's portal at least kShort from the walk's goal.
+        static void DssMarkAt(Sim sim, Vector3 goal, int[] c)
+        {
+            try
+            {
+                Vector3 p = sim.Position;
                 float goalDist = goal == Vector3.Invalid || goal == Vector3.Origin ? -1f : DssNear(p, goal);
                 if (goalDist == float.MaxValue) goalDist = 99f;  // a goal on another floor: far short of it
                 if (!(goalDist >= DoorStopStepCore.kShort)) return;
@@ -246,7 +258,15 @@ namespace Ts3Fixes
         // DoorStopStepCheck run: counters and the last line (read-only). where:First Last: is that Sim in a door's portal now.
         public static object DoorStopStepCheck(string what)
         {
-            if (what == "result" || string.IsNullOrEmpty(what)) return DssCounters() + "; last: " + (sDssLast.Length > 0 ? sDssLast : "none");
+            if (what == "result" || string.IsNullOrEmpty(what))
+            {
+                int[] rc = PatchCounters();
+                string line = "doorstopstep result (switch " + (ShortcutOn("doorstopstep") ? "on" : "off")
+                    + "): would 9683=" + rc[kDssWould] + ", fixed 9681=" + rc[kDssStepPhone] + ", fixed idle 9682=" + rc[kDssStepIdle] + ", errors " + kDssErrors + "=" + rc[kDssErrors]
+                    + ", marked 9680=" + rc[kDssMarked] + ", hh " + (ShortcutOn("doorstopstephh") ? "on" : "off");
+                if (what == "result") DiagLine(line);
+                return line + "; " + DssCounters() + "; last: " + (sDssLast.Length > 0 ? sDssLast : "none");
+            }
             if (what.StartsWith("where:", StringComparison.Ordinal))
             {
                 string name = what.Substring(6);
@@ -262,6 +282,8 @@ namespace Ts3Fixes
             }
             if (what.StartsWith("stage:", StringComparison.Ordinal)) return DssStage(what.Substring(6));
             if (what == "cut") return DssCut();
+            if (what == "plant") return DssPlant();
+            if (what == "verdict") return DssVerdict();
             if (what == "call") return DssCall();
             return "doorstopstep check: result | where:First Last | stage:First Last | cut | call";
         }
@@ -301,6 +323,7 @@ namespace Ts3Fixes
             sDssStSim = w.ObjectId.Value;
             sDssStGoal = goal;
             sDssStDoor = door;
+            sDssStMid = (near + far) * 0.5f;
             sDssStCut = "";
             sDssDue.Remove(w.ObjectId.Value);
             sDssStepAt.Remove(w.ObjectId.Value);
@@ -358,6 +381,44 @@ namespace Ts3Fixes
             sDssStCut = "cut: watching";
             Simulator.AddObject(new DssCutTask());
             return "cut: GoHere queued for " + w.FullName + " to " + V(sDssStGoal) + ", cancel armed for the portal of " + sDssStDoor.GetType().Name;
+        }
+
+        // plant (repro doorstopstep-force, replaces cut): a player's cancel cannot stop a walk inside a portal (EA finishes the
+        // door), so the Sim is set on the middle of the staged door's lane and the walk-ended rule (DssMarkAt, the one
+        // BuRouteHook.RouteEnded runs for a walk that answered false) is run with the staged goal. Remembers the counters.
+        static Vector3 sDssStMid = Vector3.Invalid;
+        static int[] sDssStBase;
+        static string DssPlant()
+        {
+            Sim w = DssStSim();
+            if (w == null || !BuValid(sDssStGoal) || !BuValid(sDssStMid)) return "plant: stage first";
+            w.InteractionQueue.CancelAllInteractions();
+            w.SetPosition(sDssStMid);
+            int[] c = PatchCounters();
+            sDssStBase = (int[])c.Clone();
+            DssMarkAt(w, sDssStGoal, c);
+            Vector3 a, b;
+            GameObject door = DssPortal(w.Position, out a, out b);
+            string line = "plant: " + w.FullName + " at " + V(w.Position) + (door != null ? " in the portal of " + door.GetType().Name : " not in a door's portal")
+                + ", marked " + sDssDue.ContainsKey(w.ObjectId.Value);
+            DssLine("repro " + line);
+            return line;
+        }
+
+        // verdict: the counter deltas since plant. BROKEN = the off path counted (would) and nothing stepped; FIXED = the Sim stepped
+        // out at the phone use or idle and the off path did not count.
+        static string DssVerdict()
+        {
+            Sim w = DssStSim();
+            if (w == null || sDssStBase == null) return "verdict: plant first";
+            int[] c = PatchCounters();
+            int would = c[kDssWould] - sDssStBase[kDssWould], stepped = c[kDssStepPhone] - sDssStBase[kDssStepPhone] + c[kDssStepIdle] - sDssStBase[kDssStepIdle];
+            int err = c[kDssErrors] - sDssStBase[kDssErrors];
+            Vector3 a, b;
+            bool inPortal = DssPortal(w.Position, out a, out b) != null;
+            string v = err > 0 ? "NOBUG" : would > 0 && stepped == 0 ? "BROKEN" : stepped > 0 && would == 0 ? "FIXED" : "NOBUG";
+            return "doorstopstep force (switch " + (ShortcutOn("doorstopstep") ? "on" : "off") + "): " + w.FullName + " now " + (inPortal ? "in" : "out of")
+                + " the portal; would +" + would + ", stepped +" + stepped + ", errors +" + err + "; verdict: " + v;
         }
 
         static string DssCall()

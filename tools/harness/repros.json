@@ -225298,9 +225298,105 @@
       "doorstopstep",
       "doorstopstephh"
     ],
-    "note": "UNVERIFIED (2026-12-12, written from code, not yet run). Stage: an inner door between two rooms (the same layout as laneplanclip-force on the fork); Ben's Go Here through it as the player's order, cancelled by a polling task (TEST-ONLY aid, DoorStopStepCheck cut) the moment he is inside the portal; then a player-directed CallChat on his cell phone. Off arm: doorstopstep set off after load (compare mode): 'would step' and Ben calls in the portal. On arm: he steps out of the portal first. HOLLOW, not FAIL, when the cancel lets him finish the door (where: not marked).",
-    "expect": "off: 'doorstopstep: off: would step off: Ben Doorstop (household, CallChat ...) in the portal of ...', would >= 1, Ben in the portal. on: 'doorstopstep: stepped off (the player's order runs after it): Ben Doorstop ...', stepped at a phone use >= 1 (household >= 1, player's orders >= 1), Ben out of the portal; errors 0.",
-    "regexCases": {},
+    "note": "Case trace: the fix marks a Sim whose walk answered false inside a door's portal at least 0.5 m short of its goal (BuRouteHook.RouteEnded), then acts at PhoneCell.RouteToPhone or the next LoopIdle: off = would (9683), on = a short walk out of the portal (9681/9682). EA has no other path that moves a Sim off a door spot before the call routes. Run doorstopstep1212 (2026-12-12) was HOLLOW: a player's cancel never stops a walk inside a portal (EA finishes the door), so the stage now plants Ben on the door lane's middle and runs the same mark rule with the staged goal. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 9683 up; on stepped at a phone use 9681 (or idle 9682) up; errors 9689 = 0.",
+    "regexCases": {
+      "plant: .* in the portal of .*marked True": {
+        "match": [
+          "plant: Ben Doorstop at 1191.7,49.1,1188.1 in the portal of DoorSingleCountry, marked True"
+        ],
+        "noMatch": [
+          "plant: Ben Doorstop at 1191.7,49.1,1188.1 not in a door's portal, marked False",
+          "plant: stage first"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "doorstopstep force (switch off): Ben Doorstop now in the portal; would +1, stepped +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "doorstopstep force (switch on): Ben Doorstop now out of the portal; would +0, stepped +1, errors +0; verdict: FIXED",
+          "doorstopstep force (switch off): Ben Doorstop now in the portal; would +1, stepped +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "doorstopstep force (switch on): Ben Doorstop now out of the portal; would +0, stepped +1, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "doorstopstep force (switch off): Ben Doorstop now in the portal; would +1, stepped +0, errors +0; verdict: BROKEN",
+          "doorstopstep force (switch on): Ben Doorstop now out of the portal; would +0, stepped +1, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "doorstopstep result (switch off): would 9683=1, fixed 9681=0, fixed idle 9682=0, errors 9689=0, marked 9680=1, hh on; doorstopstep (switch off, ...)"
+        ],
+        "noMatch": [
+          "doorstopstep result (switch on): would 9683=1, fixed 9681=1, fixed idle 9682=0, errors 9689=0, marked 9680=2, hh on; doorstopstep (switch on, ...)",
+          "doorstopstep result (switch off): would 9683=0, fixed 9681=0, fixed idle 9682=0, errors 9689=0, marked 9680=1, hh on; doorstopstep (switch off, ...)"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "doorstopstep result (switch on): would 9683=1, fixed 9681=1, fixed idle 9682=0, errors 9689=0, marked 9680=2, hh on; doorstopstep (switch on, ...)"
+        ],
+        "noMatch": [
+          "doorstopstep result (switch off): would 9683=1, fixed 9681=0, fixed idle 9682=0, errors 9689=0, marked 9680=1, hh on; doorstopstep (switch off, ...)",
+          "doorstopstep result (switch on): would 9683=1, fixed 9681=1, fixed idle 9682=0, errors 9689=2, marked 9680=2, hh on; doorstopstep (switch on, ...)",
+          "doorstopstep result (switch on): would 9683=1, fixed 9681=0, fixed idle 9682=0, errors 9689=0, marked 9680=2, hh on; doorstopstep (switch on, ...)"
+        ]
+      },
+      "on at load yes": {
+        "match": [
+          "doorstopstep (switch on, household on, on at load yes): marked 0"
+        ],
+        "noMatch": [
+          "doorstopstep (switch on, household on, on at load no): marked 0"
+        ]
+      },
+      "\"off_by_m\":0(\\.\\d+)?[,}]": {
+        "match": [
+          "{\"off_by_m\":0,\"sim\":\"Ben Doorstop\"}",
+          "{\"off_by_m\":0.12}"
+        ],
+        "noMatch": [
+          "{\"off_by_m\":1.5}"
+        ]
+      },
+      "stage: Ben Doorstop at .* before ": {
+        "match": [
+          "stage: Ben Doorstop at 1191.6,49.1,1185.6 before DoorSingleCountry at 1191.7,49.1,1187.6 (lane x), goal y"
+        ],
+        "noMatch": [
+          "stage: Sim not found"
+        ]
+      },
+      "call: CallChat queued": {
+        "match": [
+          "call: CallChat queued for Ben Doorstop"
+        ],
+        "noMatch": [
+          "call: no phone"
+        ]
+      },
+      "\"doorstopstep\":false": {
+        "match": [
+          "{\"doorstopstep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doorstopstep\":true}"
+        ]
+      },
+      "\"doorstopstep\":true": {
+        "match": [
+          "{\"doorstopstep\":true}"
+        ],
+        "noMatch": [
+          "{\"doorstopstep\":false}"
+        ]
+      }
+    },
     "cleanup": [
       {
         "cmd": "patches",
@@ -225480,7 +225576,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "off: switches (the package loaded doorstopstep on: compare mode when set off)"
+        "note": "off: switches (the package loaded doorstopstep on: compare mode when set off)",
+        "mustMatch": "\"doorstopstep\":false"
       },
       {
         "cmd": "cancel_interactions",
@@ -225533,28 +225630,15 @@
         "args": {
           "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
           "args": [
-            "cut"
+            "plant"
           ]
         },
+        "mustMatch": "plant: .* in the portal of .*marked True",
+        "note": "off arm: Ben set on the middle of the staged door lane, the walk-ended mark rule run with the staged goal (a player cancel cannot stop a walk inside a portal: run doorstopstep1212 was HOLLOW for that)",
         "max": 1500,
-        "waitS": 15,
-        "mustMatch": "cut: GoHere queued",
-        "note": "off: Go Here past the door as the player's order, the player's cancel once Ben is inside the portal"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
-          "args": [
-            "where:Ben Doorstop"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "in the portal of .*marked True",
+        "waitS": 1,
         "setup": true,
-        "hollow": "the cancel did not stop Ben inside the portal (he finished the door first or was never in it): the stage, not the fix",
-        "note": "off: Ben stopped in the portal and was marked (the walk end the fix reads)"
+        "hollow": "Ben is not in the portal after the plant (lane middle off the portal)"
       },
       {
         "cmd": "reflect_call",
@@ -225569,7 +225653,19 @@
         "mustMatch": "call: CallChat queued",
         "setup": true,
         "hollow": "EA refused every CallChat for Ben (relationship, hour or phone)",
-        "note": "off: a cell phone call queued for Ben where he stands (player-directed CallChat)"
+        "note": "off arm: player-directed CallChat; EA's PhoneCell.RouteToPhone runs the fix's check first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict (counter deltas since plant)",
+        "max": 1500
       },
       {
         "cmd": "reflect_call",
@@ -225579,10 +225675,10 @@
             "result"
           ]
         },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)",
         "max": 4000,
-        "waitS": 1,
-        "mustMatch": "off: would step [1-9]",
-        "note": "off: the counters"
+        "waitS": 1
       },
       {
         "cmd": "reflect_call",
@@ -225594,8 +225690,7 @@
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "in the portal of",
-        "note": "off: where Ben took the call"
+        "note": "off arm: where Ben stands now (info; EA may move a caller off the door spot itself)"
       },
       {
         "cmd": "patches",
@@ -225610,7 +225705,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "on: switches (the package loaded doorstopstep on: compare mode when set off)"
+        "note": "on: switches (the package loaded doorstopstep on: compare mode when set off)",
+        "mustMatch": "\"doorstopstep\":true"
       },
       {
         "cmd": "cancel_interactions",
@@ -225663,28 +225759,15 @@
         "args": {
           "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
           "args": [
-            "cut"
+            "plant"
           ]
         },
+        "mustMatch": "plant: .* in the portal of .*marked True",
+        "note": "on arm: Ben set on the middle of the staged door lane, the walk-ended mark rule run with the staged goal (a player cancel cannot stop a walk inside a portal: run doorstopstep1212 was HOLLOW for that)",
         "max": 1500,
-        "waitS": 15,
-        "mustMatch": "cut: GoHere queued",
-        "note": "on: Go Here past the door as the player's order, the player's cancel once Ben is inside the portal"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
-          "args": [
-            "where:Ben Doorstop"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "in the portal of .*marked True",
+        "waitS": 1,
         "setup": true,
-        "hollow": "the cancel did not stop Ben inside the portal (he finished the door first or was never in it): the stage, not the fix",
-        "note": "on: Ben stopped in the portal and was marked (the walk end the fix reads)"
+        "hollow": "Ben is not in the portal after the plant (lane middle off the portal)"
       },
       {
         "cmd": "reflect_call",
@@ -225699,7 +225782,19 @@
         "mustMatch": "call: CallChat queued",
         "setup": true,
         "hollow": "EA refused every CallChat for Ben (relationship, hour or phone)",
-        "note": "on: a cell phone call queued for Ben where he stands (player-directed CallChat)"
+        "note": "on arm: player-directed CallChat; EA's PhoneCell.RouteToPhone runs the fix's check first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict (counter deltas since plant)",
+        "max": 1500
       },
       {
         "cmd": "reflect_call",
@@ -225709,10 +225804,10 @@
             "result"
           ]
         },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)",
         "max": 4000,
-        "waitS": 1,
-        "mustMatch": "stepped at a phone use [1-9]\\d* .*\\(household [1-9]\\d*, player's orders [1-9]",
-        "note": "on: the counters"
+        "waitS": 1
       },
       {
         "cmd": "reflect_call",
@@ -225724,21 +225819,7 @@
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "not in a door's portal",
-        "note": "on: where Ben took the call"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "mustMatch": "errors 0",
-        "note": "end: doorstopstep errors 0"
+        "note": "on arm: where Ben stands now (info; EA may move a caller off the door spot itself)"
       }
     ]
   },

@@ -60,3 +60,11 @@ started beside the door, and the door would have stayed open.
   - The run is HOLLOW when the cancel lets him finish the door (`where:` not marked).
   - Its switch steps also set the fork's lane switches (laneidlenudge, laneplanclip) off; on main those names are
     unknown and the steps change nothing.
+
+## Forced repro, reworked (2026-12-21)
+
+Run doorstopstep1212 was HOLLOW: a player's cancel never stops a walk inside a portal, because EA finishes the door first.
+Repro `doorstopstep-force` now plants Ben on the middle of the staged door lane and runs the fix's own walk-ended mark rule
+with the staged goal (`DoorStopStepCheck "plant"`), then queues the CallChat. `"verdict"` reads the counter deltas:
+off = would 9683 (BROKEN), on = stepped 9681/9682 (FIXED). Queue `tools/harness/queues/force-pr1072-1221.json`.
+`DoorStopStepCheck "result"` now starts with the standard line and writes it to ts3native.log. Built from code, not yet run in game.
