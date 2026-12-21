@@ -3,6 +3,7 @@ using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
+using Sims3.SimIFace;
 using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
@@ -21,7 +22,8 @@ namespace Ts3Fixes
     // work runs EA's body unchanged. No chance, reward or timing changes for a career the Sim holds.
     // Hooks are installed only when the package has kCEventStale True. Neither delegate body is changed for held careers.
     // Counters: [7040] stale alarms dropped, [7041] would (switch off), [7042] errors, [7043] event alarm handles cleared with it.
-    // Check: CEventStaleCheck.
+    // Check: CEventStaleCheck run|census|result (result also writes "ceventstale result (switch on|off): would 7041=n, fixed 7040=n,
+    // errors 7042=n, ..." to the log). Forced repro ceventstale-force (agent step ceventstale_force).
     public static partial class Fixes
     {
         const int kCesDropped = 7040, kCesWould = 7041, kCesErrors = 7042, kCesOther = 7043;
@@ -54,7 +56,7 @@ namespace Ts3Fixes
             public void Hook()
             {
                 bool drop = false;
-                try { drop = CesBefore((CareerEventManager)(object)this); } catch (Exception) { PatchCounters()[kCesErrors]++; }
+                try { drop = CesBefore((CareerEventManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kCesErrors]++; }
                 if (!drop) Orig();
             }
             public void Orig() { }  // receives CareerEventManager.RunEventDelegate's original body
@@ -65,7 +67,7 @@ namespace Ts3Fixes
             public void Hook()
             {
                 bool drop = false;
-                try { drop = CesBefore((CareerEventManager)(object)this); } catch (Exception) { PatchCounters()[kCesErrors]++; }
+                try { drop = CesBefore((CareerEventManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kCesErrors]++; }
                 if (!drop) Orig();
             }
             public void Orig() { }  // receives CareerEventManager.SureShotEventDelegate's original body
@@ -116,7 +118,16 @@ namespace Ts3Fixes
             string live = Instantiator.kCEventStale ? EpJoin(EpLive(typeof(CesRunHook), 1), EpLive(typeof(CesSureHook), 1)) : "hooks not installed (package has kCEventStale False)";
             string counters = "ceventstale: dropped 7040=" + c[kCesDropped] + ", would 7041=" + c[kCesWould] + ", errors 7042=" + c[kCesErrors] + ", alarm handles cleared 7043=" + c[kCesOther]
                 + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): "would" = a stale alarm fired with the switch off (EA's body
+                // ran), "fixed" = a stale alarm dropped with the manager's other event alarm
+                string line = "ceventstale result (switch " + (ShortcutOn("ceventstale") ? "on" : "off") + "): would " + kCesWould + "=" + c[kCesWould]
+                    + ", fixed " + kCesDropped + "=" + c[kCesDropped] + ", errors " + kCesErrors + "=" + c[kCesErrors] + ", alarm handles cleared " + kCesOther + "=" + c[kCesOther]
+                    + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
+                DiagLine(line);
+                return line;
+            }
             if (what == "census")
             {
                 if (missing.Length != 0) return counters;

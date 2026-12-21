@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
+using Sims3.SimIFace;
 using Sims3.Gameplay.Opportunities;
 
 namespace Ts3Fixes
@@ -20,7 +21,9 @@ namespace Ts3Fixes
     // had its CareerLoc set to null and is still assigned), the opportunity is kept if it is one of the remaining
     // career's event opportunities (or in its parent / follow-up chain) and not one of the leaving career's. Every other
     // cancel runs EA's body. The hook is installed only when the package has kSchoolOppKeep True.
-    // Counters: [7050] opportunities kept, [7051] would (switch off), [7052] errors. Check: SchoolOppKeepCheck.
+    // Counters: [7050] opportunities kept, [7051] would (switch off), [7052] errors. Check: SchoolOppKeepCheck run|census|result
+    // (result also writes "schooloppkeep result (switch on|off): would 7051=n, fixed 7050=n, errors 7052=n" to the log). Forced repro
+    // schooloppkeep-force (agent step schooloppkeep_force).
     public static partial class Fixes
     {
         const int kSokKept = 7050, kSokWould = 7051, kSokErrors = 7052;
@@ -37,7 +40,7 @@ namespace Ts3Fixes
             public bool Hook(OpportunityCategory cat)
             {
                 bool keep = false;
-                try { keep = SokKeep((OpportunityManager)(object)this, cat); } catch (Exception) { PatchCounters()[kSokErrors]++; }
+                try { keep = SokKeep((OpportunityManager)(object)this, cat); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSokErrors]++; }
                 if (keep) return false;  // EA's "nothing cancelled"
                 return Orig(cat);
             }
@@ -110,7 +113,15 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             string live = Instantiator.kSchoolOppKeep ? EpLive(typeof(SokHook), 1) : "hook not installed (package has kSchoolOppKeep False)";
             string counters = "schooloppkeep: kept 7050=" + c[kSokKept] + ", would 7051=" + c[kSokWould] + ", errors 7052=" + c[kSokErrors] + (live.Length != 0 ? "; " + live : "");
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): "would" = the school's opportunity cancelled by a job leave with
+                // the switch off, "fixed" = kept
+                string line = "schooloppkeep result (switch " + (ShortcutOn("schooloppkeep") ? "on" : "off") + "): would " + kSokWould + "=" + c[kSokWould]
+                    + ", fixed " + kSokKept + "=" + c[kSokKept] + ", errors " + kSokErrors + "=" + c[kSokErrors] + (live.Length != 0 ? "; " + live : "");
+                DiagLine(line);
+                return line;
+            }
             if (what == "census")
             {
                 int both = 0, withOpp = 0, schoolOwned = 0;

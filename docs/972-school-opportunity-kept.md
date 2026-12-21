@@ -40,7 +40,16 @@ package has `kSchoolOppKeep` True.
 | 7051 | would have kept (switch off at run time) |
 | 7052 | errors |
 
-## 4. Siblings
+## 4. Forced repro (2026-12-21)
+
+Repro `schooloppkeep-force`, queue `tools/harness/queues/force-pr933-1221.json` (job `force-schooloppkeep`). The repro makes a
+household with a teen and makes it active. Agent step `schooloppkeep_force` gives the teen a part-time job, starts one of
+the school's event opportunities and runs EA's `LeaveJob` (quit). Off: the school opportunity is cancelled (`verdict:
+BROKEN`, `schooloppkeep_would` 7051). On: it keeps running (`verdict: FIXED`, `schooloppkeep_fixed` 7050).
+`SchoolOppKeepCheck result` logs `schooloppkeep result (switch on|off): would 7051=n, fixed 7050=n, errors 7052=n`. Built
+from code, not yet run in game.
+
+## 5. Siblings
 
 Rule `opp-category-cancel-no-owner-test` (`tools/static/career-event-siblings.semgrep.yml`): a category slot cancelled
 with no test of the active opportunity. Same file set as docs/969: 4 hits, plus 1 by grep in the part of `Sim.cs`

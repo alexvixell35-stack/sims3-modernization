@@ -43,7 +43,16 @@ runs EA's body unchanged: no chance, reward or timing changes. Hooks are install
 | 7042 | errors |
 | 7043 | event alarm handles cleared with a drop |
 
-## 4. Siblings
+## 4. Forced repro (2026-12-21)
+
+Repro `ceventstale-force`, queue `tools/harness/queues/force-pr933-1221.json` (job `force-ceventstale`). Agent step
+`ceventstale_force` arms both event alarms of a household Sim's career as `RollForEvent` does, runs EA's `LeaveJob` (quit),
+then runs `RunEventDelegate` as the alarm would. Off: the left career's sure-shot alarm stays armed (`verdict: BROKEN`,
+`ceventstale_would` 7041). On: both alarms are dropped (`verdict: FIXED`, `ceventstale_fixed` 7040). `CEventStaleCheck
+result` logs `ceventstale result (switch on|off): would 7041=n, fixed 7040=n, errors 7042=n, ...`. The NullReferenceException
+branch (school left during class) is not forced. Built from code, not yet run in game.
+
+## 5. Siblings
 
 - Rule `careerloc-behind-isatwork-only` (`tools/static/career-event-siblings.semgrep.yml`): `CareerLoc` read behind an
   `IsAtWork` test with no null test. Over Sims3GameplaySystems, Sims3GameplayObjects, Sims3StoreObjects, UI and `mods/`
