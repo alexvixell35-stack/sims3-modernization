@@ -56,6 +56,7 @@ namespace Ts3Agent
             RegisterHouseholds();
             RegisterStartPaths();
             RegisterFixedWork();
+            RegisterReproBlogRelisten(); // ReproBlogRelistenHandlers.cs, docs/2116 forced repro
             Dispatcher.Register("patch_test", PatchTest);
             Dispatcher.Register("method_handle", MethodHandle);
             Dispatcher.Register("patch_test_cold", PatchTestCold);
