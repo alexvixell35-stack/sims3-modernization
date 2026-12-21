@@ -54,7 +54,7 @@ namespace Ts3Fixes
 
         static void TccWorldLoad(object sender, EventArgs e)
         {
-            if (sTccDone) return;
+            if (sTccDone || !ShortcutOn("tunecctor")) return;
             sTccDone = true;
             try { TccRebuildAll(); }
             catch (Exception) { PatchCounters()[kTccErrors]++; }
