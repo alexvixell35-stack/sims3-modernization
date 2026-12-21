@@ -54,6 +54,11 @@ namespace Ts3Fixes
                 Sims3.Gameplay.Interactions.InteractionInstance ia = sim.CurrentInteraction;
                 if (ia != null && ia.Target is Sims3.Gameplay.Core.Lot && ((Sims3.Gameplay.Core.Lot)ia.Target).LotId == gl)
                     return unchecked(gl * 1000003UL) ^ 0xFFFFFFFFUL;  // the whole lot: the cell key of x and z in [-4, 0), off every world
+                return DgCell(gl, goal);
+            }
+
+            static ulong DgCell(ulong gl, Vector3 goal)
+            {
                 uint cx = unchecked((uint)(int)Math.Floor(goal.x / 4f)) & 0xFFFF, cz = unchecked((uint)(int)Math.Floor(goal.z / 4f)) & 0xFFFF;
                 ulong k = unchecked(gl * 1000003UL) ^ (((ulong)cx << 16) | cz);
                 return k != 0 ? k : 1;
@@ -116,7 +121,8 @@ namespace Ts3Fixes
                     if (sim == null || !DgScope(sim, out player)) return;
                     ulong st = DgStart(start), gl = DgGoal(sim, goal, st);
                     if (!DeadGoalCore.Worth(true, gl, ms)) return;
-                    sDg.Remember(gl, st, IaOpts(this), FollowerAgeGenderSpecies, System.Environment.TickCount, ms, r);
+                    ulong cell = DgCell(IaLot(goal), goal);  // a whole-lot key answers only after two cells of the lot failed (DeadGoalCore)
+                    sDg.Remember(gl, st, IaOpts(this), FollowerAgeGenderSpecies, System.Environment.TickCount, ms, r, cell != gl ? cell : 0);
                     PatchCounters()[kDgRemembered]++;
                 }
                 catch (ResetException) { throw; }

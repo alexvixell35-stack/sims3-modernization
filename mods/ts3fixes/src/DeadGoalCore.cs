@@ -5,6 +5,9 @@ namespace Ts3Fixes
     // deadgoal's memo (DeadGoal.cs), game-independent (tools/selftest/deadgoal): goal lot -> the starts whose plan to it failed
     // with an empty path, per route options and age/species flags. A start is a lot id, or a 32 m street cell (DeadGoal.cs).
     // Answer: this start failed within kWindowMs, or kAnyStarts different starts did (the goal is out of reach from anywhere).
+    // A whole-lot goal (cell != 0 at Remember: the 4 m cell of the failed goal point) answers only once failures at two
+    // different cells of that lot are in: EA's lot routes fall back from one spot to others (GoHome: PlanRouteIntoLot's door
+    // or mailbox, then PlanToLot's entry points), and one unreachable spot (a fenced front door) is not an unreachable lot.
     public sealed class DeadGoalCore
     {
         public const int kWindowMs = 120000, kMaxGoals = 128, kMaxStarts = 4, kMinMs = 100, kAnyStarts = 3;
@@ -17,6 +20,8 @@ namespace Ts3Fixes
             public readonly int[] At = new int[kMaxStarts];
             public int N, Ms;
             public object Result;
+            public ulong Cell;          // whole-lot goal: the first failed cell (0 = a cell goal)
+            public bool Spread;         // whole-lot goal: a second, different cell failed too (kept for the entry's life)
         }
 
         readonly Dictionary<ulong, List<E>> mGoals = new Dictionary<ulong, List<E>>();
@@ -46,9 +51,10 @@ namespace Ts3Fixes
             return e;
         }
 
-        public void Remember(ulong goal, ulong start, ulong opts, uint ags, int now, int ms, object result)
+        public void Remember(ulong goal, ulong start, ulong opts, uint ags, int now, int ms, object result, ulong cell = 0)
         {
             E e = Find(goal, opts, ags, true);
+            if (cell != 0) { if (e.Cell == 0) e.Cell = cell; else if (e.Cell != cell) e.Spread = true; }
             int slot = -1;
             for (int i = 0; i < e.N; i++) if (e.Starts[i] == start) { slot = i; break; }
             if (slot < 0)
@@ -66,7 +72,7 @@ namespace Ts3Fixes
         {
             result = null; ms = 0; anyStart = false;
             E e = Find(goal, opts, ags, false);
-            if (e == null) return false;
+            if (e == null || (e.Cell != 0 && !e.Spread)) return false;
             int fresh = 0;
             bool mine = false;
             for (int i = 0; i < e.N; i++)

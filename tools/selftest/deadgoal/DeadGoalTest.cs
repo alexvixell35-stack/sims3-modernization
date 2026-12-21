@@ -24,6 +24,12 @@ static class DeadGoalTest
         Check(!m.Answer(7, 1, 4, 9, 2000, out o, out ms, out any) && !m.Answer(7, 1, 3, 8, 2000, out o, out ms, out any), "other options or age/species: planned again");
         Check(!m.Answer(8, 1, 3, 9, 2000, out o, out ms, out any), "another goal: planned again");
         Check(!m.Answer(7, 1, 3, 9, 1000 + DeadGoalCore.kWindowMs, out o, out ms, out any), "window over: planned again");
+        // whole-lot goal: one failed spot (a fenced front door) is not an unreachable lot; a second, different spot is
+        m.Remember(70, 1, 3, 9, 1000, 300, "l", 501);
+        m.Remember(70, 1, 3, 9, 1100, 300, "l", 501);
+        Check(!m.Answer(70, 1, 3, 9, 2000, out o, out ms, out any), "whole lot, one cell failed (twice): planned again");
+        m.Remember(70, 1, 3, 9, 1200, 300, "l", 502);
+        Check(m.Answer(70, 1, 3, 9, 2000, out o, out ms, out any) && !any, "whole lot, two cells failed: answered");
         Check(!m.Answer(7, 1, 3, 9, 500, out o, out ms, out any), "a clock before the entry is not fresh");
         m.Remember(7, 2, 3, 9, 3000, 800, "r2");
         Check(!m.Answer(7, 5, 3, 9, 4000, out o, out ms, out any), "two starts failed: a third start still plans");
