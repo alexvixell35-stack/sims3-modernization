@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.SimIFace;
 using Sims3.UI.Hud;
 
 namespace Ts3Fixes
@@ -15,10 +16,14 @@ namespace Ts3Fixes
     //                    when it refuses (no buff, no curse); OnRemoval skips the occult add + transformation when it refuses now (a
     //                    pregnancy that began after the bite), the buff is still removed by Buff.OnRemoval as in EA.
     // The bite social's own test (SocialTest.TestSimIsAWerewolfAndCanBite) is left alone: the buff refusing is enough.
-    // Numbers are statics read by WerewolfFix1215Check.
+    // Counters (PatchCounters, block 24240-24279): [24240] would (bite buff for a Sim CanBecomeWerewolf refuses, runtime switch off or
+    // household Sim with werewolfbiteelighh off: EA's ShouldAdd answer kept), [24241] buff refused (NPC), [24242] buff refused (household
+    // Sim), [24243] errors, [24244] turn skipped at the buff's end, [24245] would turn at the buff's end (switch off). The detection
+    // (EA's CanBecomeWerewolf, read-only) runs the same way on and off.
     public static partial class Fixes
     {
-        static int sWwLogFrom = -1, sWwLogTo = -1, sWwRefused, sWwSkipped, sWwErrors;
+        const int kWwWould = 24240, kWwNpc = 24241, kWwHh = 24242, kWwErrors = 24243, kWwSkipped = 24244, kWwWouldTurn = 24245;
+        static int sWwLogFrom = -1, sWwLogTo = -1;
 
         static void ApplyWerewolfFix1215()
         {
@@ -28,10 +33,12 @@ namespace Ts3Fixes
             sWwLogTo = AppliedLog().Count;
         }
 
-        static bool Ww15On(Sim actor)
+        // True when the switches let the fix act for this Sim (household Sims need the hh twin too).
+        static bool Ww15On(Sim actor, out bool hh)
         {
+            hh = actor != null && IsPlayerDesc(actor.SimDescription);
             if (!ShortcutOn("werewolfbiteelig")) return false;
-            return ShortcutOn("werewolfbiteelighh") || actor == null || !IsPlayerDesc(actor.SimDescription);
+            return !hh || ShortcutOn("werewolfbiteelighh");
         }
 
         // Derives from Buff so `base.OnRemoval` is EA's Buff.OnRemoval (non-virtual call); at run time `this` is the BuffOnceBittenTwiceShy.
@@ -43,29 +50,40 @@ namespace Ts3Fixes
             {
                 bool r = AddOrig(bm, axisEffected, moodValue);
                 if (!r) return false;
+                int[] c = PatchCounters();
                 try
                 {
-                    if (Ww15On(bm.Actor) && !WerewolfFix1215Core.ShouldAdd(true, true, OccultWerewolf.CanBecomeWerewolf(bm.Actor.SimDescription, false)))
+                    if (!WerewolfFix1215Core.ShouldAdd(true, true, OccultWerewolf.CanBecomeWerewolf(bm.Actor.SimDescription, false)))
                     {
-                        sWwRefused++;
+                        bool hh;
+                        if (!Ww15On(bm.Actor, out hh)) { c[kWwWould]++; return r; } // EA's answer kept
+                        c[hh ? kWwHh : kWwNpc]++;
                         return false;
                     }
                 }
-                catch (Exception) { sWwErrors++; }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[kWwErrors]++; }
                 return r;
             }
             public bool AddOrig(BuffManager bm, MoodAxis axisEffected, int moodValue) { return false; } // BuffOnceBittenTwiceShy.ShouldAdd
 
             public void RemHook(BuffManager bm, BuffInstance bi)
             {
+                int[] c = PatchCounters();
                 bool skip = false;
                 try
                 {
-                    if (Ww15On(bm.Actor) && !OccultWerewolf.CanBecomeWerewolf(bm.Actor.SimDescription, false)) skip = true;
+                    if (!OccultWerewolf.CanBecomeWerewolf(bm.Actor.SimDescription, false))
+                    {
+                        bool hh;
+                        if (Ww15On(bm.Actor, out hh)) skip = true;
+                        else c[kWwWouldTurn]++;
+                    }
                 }
-                catch (Exception) { sWwErrors++; skip = false; }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[kWwErrors]++; skip = false; }
                 if (!skip) { RemOrig(bm, bi); return; }
-                sWwSkipped++;
+                c[kWwSkipped]++;
                 base.OnRemoval(bm, bi);  // EA's body minus the occult add and ForceTransformation
             }
             public void RemOrig(BuffManager bm, BuffInstance bi) { } // BuffOnceBittenTwiceShy.OnRemoval
@@ -84,13 +102,23 @@ namespace Ts3Fixes
             return m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
         }
 
-        // 'status': swaps in place (2 on a full install), refused ones, how often the fix acted
+        // 'status': swaps in place (2 on a full install), refused ones, the counters.
+        // 'result': one line "werewolfbiteelig result (switch on|off): would 24240=, fixed 24241=, fixed hh 24242=, errors 24243=, turn skipped 24244=, would turn 24245="
+        //           (also to ts3native.log for the queue's logRequire).
         public static string WerewolfFix1215Check(string op)
         {
-            if (op != "status") return "werewolffix1215 <status>";
+            int[] c = PatchCounters();
+            string counts = "would 24240=" + c[kWwWould] + ", fixed 24241=" + c[kWwNpc] + ", fixed hh 24242=" + c[kWwHh] + ", errors 24243=" + c[kWwErrors]
+                + ", turn skipped 24244=" + c[kWwSkipped] + ", would turn 24245=" + c[kWwWouldTurn];
+            if (op == "result")
+            {
+                string line = "werewolfbiteelig result (switch " + (ShortcutOn("werewolfbiteelig") ? "on" : "off") + "): " + counts;
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "werewolffix1215 <status|result>";
             return "werewolffix1215: status hooks=" + EpSwapCount(typeof(Ww15Hook)) + "/2 missed=" + Ww15Missed()
-                + " refused=" + sWwRefused + " skippedTurns=" + sWwSkipped + " errors=" + sWwErrors
-                + " switches=" + (ShortcutOn("werewolfbiteelig") ? "1" : "0");
+                + " " + counts + " switches=" + (ShortcutOn("werewolfbiteelig") ? "1" : "0");
         }
     }
 }
