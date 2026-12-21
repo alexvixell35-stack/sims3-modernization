@@ -19,7 +19,8 @@ namespace Ts3Fixes
     // Fix: before EA's RemoveStudent, an AcademicCareer that EA's loop will touch and whose Coworkers is null gets an empty
     // list (what SetUpStudent makes when it has a classmate). Then EA's own code runs unchanged. The leaving student's scope
     // picks the switch: studentleave for NPC students, studentleavehh for household / selected Sims (and unknown scope).
-    // Counters [10750] lists given, [10751] leaves that needed one, [10752] errors (EA's RemoveStudent ran as is).
+    // Counters [10750] lists given, [10751] leaves that needed one, [10752] errors (EA's RemoveStudent ran as is), [16153]
+    // would-fix: leaves that would have needed one with the Sim's switch off (read-only scan).
     public static partial class Fixes
     {
         static void ApplyStudentLeave()
@@ -38,18 +39,22 @@ namespace Ts3Fixes
             try
             {
                 if (career == null || career.DegreeInformation == null || AcademicCareer.sAcademicSims == null) return;
-                if (!StudentLeaveCore.Active(ShortcutOn("studentleave"), ShortcutOn("studentleavehh"), SlvHousehold(career.OwnerDescription))) return;
+                // off for this Sim's scope: the same read-only scan counts would-fix [16153] and EA's code runs as is
+                bool act = StudentLeaveCore.Active(ShortcutOn("studentleave"), ShortcutOn("studentleavehh"), SlvHousehold(career.OwnerDescription));
                 uint guid = career.DegreeInformation.DegreeGuid;
                 int given = 0;
+                bool would = false;
                 foreach (ulong id in new List<ulong>(AcademicCareer.sAcademicSims))
                 {
                     SimDescription d = SimDescription.Find(id);
                     AcademicCareer c = d != null ? d.Occupation as AcademicCareer : null;
                     bool same = c != null && c.DegreeInformation != null && c.DegreeInformation.DegreeGuid == guid;
                     if (!StudentLeaveCore.NeedsList(c != null, same, c != null && c.Coworkers == null)) continue;
+                    if (!act) { would = true; continue; }
                     c.Coworkers = new List<SimDescription>();
                     given++;
                 }
+                if (!act) { if (would) PatchCounters()[16153]++; return; }
                 if (given == 0) return;
                 PatchCounters()[10750] += given;
                 PatchCounters()[10751]++;
@@ -63,13 +68,13 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "studentleave " + what + ": hooks=" + EpSwapCount(typeof(SlvHook)) + "/1 switch=" + (ShortcutOn("studentleave") ? 1 : 0) + " hh=" + (ShortcutOn("studentleavehh") ? 1 : 0)
-                + " lists=" + c[10750] + " leaves=" + c[10751] + " errors=" + c[10752];
+                + " lists=" + c[10750] + " leaves=" + c[10751] + " would=" + c[16153] + " errors=" + c[10752];
         }
 
         // Swapped onto AcademicCareer.RemoveStudent (over courselistener's ClHook): `this` is EA's career.
         public class SlvHook
         {
-            public void LeaveHook() { if (ShortcutOn("studentleave") || ShortcutOn("studentleavehh")) SlvFill((AcademicCareer)(object)this); LeaveOrig(); }
+            public void LeaveHook() { SlvFill((AcademicCareer)(object)this); LeaveOrig(); }
             public void LeaveOrig() { } // receives AcademicCareer.RemoveStudent (as swapped by courselistener, then EA's body)
         }
     }
