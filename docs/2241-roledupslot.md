@@ -1,7 +1,7 @@
 # 2241 roledupslot: one Sim per role giver (extra consignment merchants)
 
 Status: built from code (2026-12-20), offline rule self-check, **not yet run in game**. Switches `roledupslot` and
-`roledupslothh`, both default off. Code: `mods/ts3fixes/src/RoleDupSlot.cs`, rule `RoleDupSlotCore.cs`, hook
+`roledupslothh`, both default ON since 2026-12-21. Code: `mods/ts3fixes/src/RoleDupSlot.cs`, rule `RoleDupSlotCore.cs`, hook
 `RoleNullPurgeHook.VerifyHook` (shared with `rolenullpurge`). Counters 12380-12385.
 
 ## Report
@@ -67,3 +67,5 @@ played without hh), [12383] skipped (Sim holds another Role), [12384] released S
 - `FillInWorldRole` servobot branch: it tests `HasActiveRole` where the other branch tests `AssignedRole`.
 - `DestroyAllRoleBotsBeforeSwitchingWorlds`: it clears `AssignedRole` without `RemoveSimFromRole`.
 - Rule `tools/static/role-slot-clear.astgrep.yml` finds direct clears of `CurrentRole` / `AssignedRole`.
+
+**Default ON (2026-12-21).** `roledupslot`, `roledupslothh` now default to ON (`kRoleDupSlot`, `kRoleDupSlotHh` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

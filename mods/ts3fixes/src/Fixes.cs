@@ -3479,8 +3479,8 @@ namespace Ts3Fixes
                 case "venuepickfast": return Instantiator.kVenuePickFast;
                 case "fireworkswatchlate": return Instantiator.kFireworksWatchLate;
                 case "rolenullpurge": return Instantiator.kRoleNullPurge;
-                case "roledupslot": return Instantiator.kRoleDupSlot;  // RoleDupSlot.cs (docs/2241): extra Roles naming one role giver released, off
-                case "roledupslothh": return Instantiator.kRoleDupSlotHh;  // RoleDupSlot.cs: roledupslot for Sims of played households too, off
+                case "roledupslot": return Instantiator.kRoleDupSlot;  // RoleDupSlot.cs (docs/2241): extra Roles naming one role giver released, ON (EA intent, 2026-12-21)
+                case "roledupslothh": return Instantiator.kRoleDupSlotHh;  // RoleDupSlot.cs: roledupslot for Sims of played households too, ON (EA intent, 2026-12-21)
                 case "errortraploop": return Instantiator.kErrorTrapLoop;
                 case "fightstaycap": return Instantiator.kFightStayCap;
                 case "loopidlebridge": return Instantiator.kLoopIdleBridge;

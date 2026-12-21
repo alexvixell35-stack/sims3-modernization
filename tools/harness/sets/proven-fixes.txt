@@ -324,6 +324,4 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
-# roledupslot / roledupslothh (docs/2241), default off, built from code, not yet run in game (rule self-check tools/selftest/roledupslot):
-#   roledupslot
-#   roledupslothh
+# roledupslot / roledupslothh (docs/2241), default off, built from code, not yet run in game (rule self-check tools/selftest/roledupslot) -- moved to default ON 2026-12-21 (EA intent), so no longer listed: roledupslot -- moved to default ON 2026-12-21 (EA intent), so no longer listed: roledupslothh
