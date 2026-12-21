@@ -255753,5 +255753,249 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "kissretry-forced",
+    "bug": "KissingBooth+AttendToKissingBooth.Run's walk retry loop is inverted (loops while the route succeeds), so the attendant gives up after the first failed walk instead of the 3 tries EA's counter means (docs/2346)",
+    "fix": "ts3fixes KissRetry.cs: kissretry (+hh), docs/2346",
+    "save": "Baseline-BP (home lot; Seasons installed for the kissing booth, the job FAILs at buy_object otherwise)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects KissingBooth): AttendToKissingBooth.Definition.Test for a selectable Sim wants mSelectableSimAttendingBooth null, the booth's gender (EA's SetBoothGender, set by repro_kissbooth) and 10:00-18:00 (clock_hour 12). Run sets mSelectableSimAttendingBooth, disables the footprint, then do { num--; flag2 = RouteToSlot(RoutingSlot_1); if (!flag2) Sleep(90) } while (flag2 && num > 0): with the selected Sim boxed in by eight fridges (box_in) the first route fails, the loop ends, EA restores the field and footprint and returns false with no exit reason, not in the booth posture and no attendant: KrRouteFailShape true. Off (both switches): kissretry_would 16321 +1, EA's false kept. On: the selected Sim is household, kissretryhh runs EA's Run again (2 more tries, each fails in the box): kissretry_retrieshh 12706 +2. box_in runs once (OFF arm); each arm buys a fresh booth. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: kissretry_would >= 1, EA's behaviour kept; ON arm: kissretry_retrieshh >= 1; kissretry_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "kissretry_would>=1,kissretry_retrieshh>=1,kissretry_errors<1",
+    "regexCases": {
+      "\"kissretry\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"kissretry\":false,\"kissretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"kissretry\":true,\"kissretry_errors\":0}"
+        ]
+      },
+      "\"match\":true": {
+        "match": [
+          "{\"booth\":\"Kissing Booth\",\"sim\":\"A B\",\"female\":true,\"match\":true}"
+        ],
+        "noMatch": [
+          "{\"booth\":\"Kissing Booth\",\"sim\":\"A B\",\"female\":true,\"match\":false}"
+        ]
+      },
+      "\"kissretry_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"kissretry_would\":1,\"kissretry_errors\":0}",
+          "{\"kissretry_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"kissretry_would\":0,\"kissretry_errors\":0}"
+        ]
+      },
+      "\"kissretry\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"kissretry\":true,\"kissretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"kissretry\":false,\"kissretry_errors\":0}"
+        ]
+      },
+      "\"kissretry_retrieshh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"kissretry_retrieshh\":1,\"kissretry_errors\":0}",
+          "{\"kissretry_retrieshh\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"kissretry_retrieshh\":0,\"kissretry_errors\":0}"
+        ]
+      },
+      "\"kissretry_errors\":0[,}]": {
+        "match": [
+          "{\"kissretry_retrieshh\":1,\"kissretry_errors\":0,\"x\":1}",
+          "{\"kissretry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"kissretry_retrieshh\":1,\"kissretry_errors\":3}",
+          "{\"kissretry_errors\":10}"
+        ]
+      },
+      "\"boxed\":true": {
+        "match": [
+          "{\"boxed\":true,\"plan\":\"fail\"}"
+        ],
+        "noMatch": [
+          "{\"boxed\":false,\"plan\":\"ok\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissretry": false,
+          "kissretryhh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"kissretry\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday: a selectable Sim may attend the booth 10:00-18:00"
+      },
+      {
+        "cmd": "box_in",
+        "args": {},
+        "waitS": 2,
+        "max": 900,
+        "mustMatch": "\"boxed\":true",
+        "note": "OFF arm: eight fridges round the selected Sim, every walk to the booth fails (kept for the ON arm)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "KissingBooth",
+          "free": true,
+          "must_place": true,
+          "label": "kbooth"
+        },
+        "waitS": 2,
+        "note": "OFF arm: a fresh kissing booth on the home lot (Seasons)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_kissbooth",
+        "args": {
+          "target": "@label:kbooth"
+        },
+        "note": "OFF arm: EA's SetBoothGender to the selected Sim's gender",
+        "mustMatch": "\"match\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:kbooth",
+          "interaction": "def:attendtokissingbooth"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90,
+          "sameMaxS": 85,
+          "hollow": "the attend never ended"
+        },
+        "note": "OFF arm: the selected Sim attends the booth through the pie menu; its walk fails in the box",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"kissretry_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissretry": true,
+          "kissretryhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"kissretry\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "KissingBooth",
+          "free": true,
+          "must_place": true,
+          "label": "kbooth"
+        },
+        "waitS": 2,
+        "note": "ON arm: a fresh kissing booth on the home lot (Seasons) (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_kissbooth",
+        "args": {
+          "target": "@label:kbooth"
+        },
+        "note": "ON arm: EA's SetBoothGender to the selected Sim's gender (fresh state)",
+        "mustMatch": "\"match\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:kbooth",
+          "interaction": "def:attendtokissingbooth"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90,
+          "sameMaxS": 85,
+          "hollow": "the attend never ended"
+        },
+        "note": "ON arm: the selected Sim attends the booth through the pie menu; its walk fails in the box (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"kissretry_retrieshh\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"kissretry_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissretry": false,
+          "kissretryhh": false
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]

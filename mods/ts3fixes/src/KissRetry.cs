@@ -24,11 +24,12 @@ namespace Ts3Fixes
     // selected and unknown-scope Sims need kissretryhh.
     //
     // Counters: [12705] retries (non-household), [12706] retries (household), [12707] Runs that succeeded on a retry,
-    // [12708] household left to EA (kissretryhh off), [12709] errors.
+    // [12708] household left to EA (kissretryhh off), [12709] errors, [16321] would-fix: EA's failed-route false seen with both
+    // switches off (counted only, EA's result kept; repro-1221).
     // Check: KissRetryChecks.cs.
     public static partial class Fixes
     {
-        const int kKrNpc = 12705, kKrHh = 12706, kKrWon = 12707, kKrHhLeft = 12708, kKrErrors = 12709, kKrTries = 3;  // EA's num = 3
+        const int kKrNpc = 12705, kKrHh = 12706, kKrWon = 12707, kKrHhLeft = 12708, kKrErrors = 12709, kKrWould = 16321, kKrTries = 3;  // EA's num = 3
 
         static void ApplyKissRetry()
         {
@@ -59,10 +60,17 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!KrOn()) return RunOrig();
                 InteractionInstance ii = (InteractionInstance)(object)this;
                 bool r = RunOrig();
                 int[] c = PatchCounters();
+                if (!KrOn())
+                {
+                    if (r) return r;
+                    try { if (KrRouteFailShape(ii.InstanceActor as Sim, ii.Target as KissingBooth)) c[kKrWould]++; }  // would-fix: read-only
+                    catch (ResetException) { throw; }
+                    catch (Exception) { c[kKrErrors]++; }
+                    return r;
+                }
                 for (int tries = 1; !r; tries++)
                 {
                     int d;
