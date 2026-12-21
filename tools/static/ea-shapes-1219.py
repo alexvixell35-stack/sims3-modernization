@@ -39,6 +39,13 @@ Round 5 (angles-C 1221):
   claim-then-partial-release    `X.F = Actor;` then early returns where some release `X.F = null` and one does not:
                                 the claim stays and the object's Test refuses every Sim (SkeeBall PlaySkeeBall.Run
                                 WaitForTurn return, docs/2310)
+Round 6 (angles-D 1221):
+  reset-unsafe-flag             `Target.F = true;` (F named like *Being*/*Using*/*ing) in a Run, a Test in the file refuses on
+                                `target.F`, and no Cleanup / DoReset / OnReset / finally in the file sets it back: a reset or
+                                exception mid-Run keeps the saved flag and the object is refused for good (ChocolateFountain
+                                CleanOut, docs/2325)
+  inverted-retry-loop           `do { n--; ok = X(); if (!ok) Sleep(..); } while (ok && n > 0);`: loops on success, gives
+                                up on the first failure (KissingBooth AttendToKissingBooth.Run route retry)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1198,6 +1205,54 @@ def claim_release(path, lines, spans, hits):
                              f'{m.group(1)} claimed at line {i + 1}; {released} early return(s) release it, this one does not'))
 
 
+FLAG_SET = re.compile(r'^\s*(?:base\.|this\.)?Target\.(m?\w*(?:Being|Using|InUse|ing)\w*)\s*=\s*true\s*;')
+RESETISH = re.compile(r'\b(?:Cleanup|DoReset|OnReset|ResetToDefault|OnSimReset|Dispose|OnExitPosture)\s*\(')
+
+
+def reset_unsafe_flag(path, lines, spans, hits):
+    """reset-unsafe-flag: a Run sets `Target.F = true;`, a Test in the file refuses on `target.F`, and nothing that runs on
+    an abnormal end (Cleanup / DoReset / OnReset / a finally block) sets it back. A Sim reset or exception mid-Run keeps
+    the flag (saved with the object) and the object is refused for good (ChocolateFountain CleanOut, docs/2325)."""
+    text = '\n'.join(lines)
+    for a, b in spans:
+        if not re.search(r'\bRun\w*\s*\(', lines[a]):
+            continue
+        for i in range(a, b + 1):
+            m = FLAG_SET.match(lines[i])
+            if not m:
+                continue
+            f = m.group(1)
+            if not re.search(r'\btarget\.' + f + r'\b', text):
+                continue
+            clr = re.compile(r'\b' + f + r'\s*=\s*false\s*;')
+            safe = False
+            for c, d in spans:
+                body = lines[c:d + 1]
+                if RESETISH.search(lines[c]) and any(clr.search(x) for x in body):
+                    safe = True
+                if c <= i <= d and any(x.strip() == 'finally' for x in lines[i:d]) and any(clr.search(x) for x in lines[i:d]):
+                    safe = True
+            if not safe:
+                hits.append(('reset-unsafe-flag', 3, path, i + 1,
+                             f'Target.{f} set in a Run, refused on in a Test, not cleared by Cleanup/reset/finally'))
+
+
+RETRY_WHILE = re.compile(r'^\s*(?:\}\s*)?while\s*\(\s*(\w+)\s*&&\s*(\w+)\s*>\s*0\s*\)\s*;')
+
+
+def inverted_retry(path, lines, spans, hits):
+    """inverted-retry-loop: a do/while retry whose body sleeps when `ok` is false, but whose condition loops while `ok`
+    is true: it repeats the call on success and gives up on the first failure (KissingBooth route retry)."""
+    for i, l in enumerate(lines):
+        m = RETRY_WHILE.match(l)
+        if not m:
+            continue
+        ok = m.group(1)
+        body = '\n'.join(lines[max(0, i - 15):i])
+        if re.search(r'if\s*\(\s*!' + ok + r'\s*\)', body) and 'Sleep' in body:
+            hits.append(('inverted-retry-loop', 3, path, i + 1, f'do/while retries while {ok} is true; the body sleeps when it is false'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1239,6 +1294,8 @@ def main(argv):
         alias_write(p, lines, sp, hits)
         elapsed_decrement(p, lines, sp, hits)
         claim_release(p, lines, sp, hits)
+        reset_unsafe_flag(p, lines, sp, hits)
+        inverted_retry(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
