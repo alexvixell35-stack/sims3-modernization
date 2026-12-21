@@ -65,6 +65,7 @@ const TARGET_VARS: Record<string, string> = {
   'GameSpeed78.cs:sAzTimer': 'AlarmManager+Timer', 'SpawnerMapTag79.cs:sMtkVisType': 'Sims3.UI.MapTagController+MapTagVisibilityUpdate', 'HitchCause.cs:simReset': 'mod:Overwatch', 'HitchCause.cs:inst': 'mod:Overwatch', 'HitchCause.cs:cp': 'mod:Overwatch', 'HitchCause.cs:place': 'mod:Overwatch', 'OverwatchSpread.cs:sOwType': 'mod:Overwatch', 'OverwatchSpread.cs:alarmBase': 'mod:Overwatch', 'OverwatchStuck.cs:simEx': 'mod:Overwatch', 'OverwatchStuck.cs:simTypes': 'mod:Overwatch',
   'SelectListenKeep.cs:vt': 'Sims3.Gameplay.UI.VisitorTracker',
   'SimFestKeep.cs:sSfPresent': 'ShowStage+EmceePresentSimFestAward', 'JoyrideCostume.cs:jd': 'GoForJoyride+Definition',
+  'SituWatch.cs:sSwMedPanic': 'Sims3.Gameplay.Situations.MedicalEmergencySituation+StartPanic',
   'SituWatch.cs:sSwWwPrepare': 'Sims3.Gameplay.Situations.WelcomeWagonSituation+Prepare', 'SituWatch.cs:sSwTeenTalk': 'Sims3.Gameplay.Situations.PoliceBreakTeenPartySituation+TalkToTeen', 'SituWatch.cs:sSwKegTalk': 'Sims3.Gameplay.Situations.PoliceBreakJuiceKeggerPartySituation+TalkToStudent',
   'JoyrideCostume.cs:rd': 'RouteAndGetToCostumeForJoyride+Definition', 'SyncWaitLog.cs:si': 'SocialInteraction',
   'WeddingArchKeep.cs:sWaSlotRoute': 'WeddingArch+RouteToWeddingArchSlot', 'BoardingRefund.cs:sBsCarState': 'BoardingSchoolPickUpSituation+CreateCarAndRoute',

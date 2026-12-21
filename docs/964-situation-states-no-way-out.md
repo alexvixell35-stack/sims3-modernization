@@ -87,3 +87,8 @@ with an empty body). `tools/static/situ-stuck-scan.py <dir>` runs rule 1 and cla
   `Prepare` states (`situwatch_wagons_dead_door` = how many held a destroyed door, `situwatch_wagons_empty` = how many had
   no wagoner left), 0 errors. NRaas ErrorTrap may exit them first when it performs its dereference; then the counters
   stay 0 and the job says nothing either way (run it once without ErrorTrap, or read ErrorTrap's mode). Forced repros for 3.2-3.4 need agent steps that do not exist yet (fix-repro-check EXEMPT).
+
+## Row 7 (2026-12-21): medicalstuck
+
+A medical emergency stuck in `MedicalEmergencySituation+StartPanic` (push dropped or victim reset; the static
+`sEmergencyInProgress` then blocks every later emergency) is the watch's row 7, default ON, counter 13540. See docs/2564.

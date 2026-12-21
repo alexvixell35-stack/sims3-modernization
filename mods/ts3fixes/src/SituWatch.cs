@@ -54,6 +54,15 @@ namespace Ts3Fixes
     // [6384] cop left (kegger), [6385] watches armed, [6386] armed at world load, [6387] idle ticks, [6388] errors,
     // [6389] time traveler teleported away, [6390] of the wagons exited, ones with no wagoner left (EA's empty-Wagon rule),
     // [6391] of the wagons exited, ones holding a destroyed mFrontDoor (diagnostic).
+    //  - medicalstuck (row 7, docs/2564, ON by default: a stuck-NPC cleanup through EA's own exit): MedicalEmergencySituation
+    //    +StartPanic.Init cancels the victim's queue and force-pushes StartPanic.MedicalEmergency with no callbacks and no alarm.
+    //    mRunning (and with it the 1-minute GetSickAgainAlarm re-push) is set only inside MedicalEmergency.Run (Start()), and
+    //    GetSickAgainAlarm's own re-push sets mRunning = false before the new push runs. When that push is cancelled or the
+    //    victim is reset first (the alarm is DeleteOnReset), nothing moves the situation on: the victim keeps the role and
+    //    the panic broadcaster, and the static sEmergencyInProgress (cleared only in CleanUp) blocks every later medical
+    //    emergency until the world reloads. Watch: victim NPC, mRunning false and no MedicalEmergency queued or running for
+    //    kNeedTicks ticks -> EA's Exit (CleanUp). mRunning true counts as pending (the doctor can still treat: EA's social
+    //    test needs Running). The Init hook goes in from ApplyTuned only when medicalstuck is on at load. [13540] exited.
     public static partial class Fixes
     {
         internal const float kSituWatchMinutes = 3f;
@@ -61,6 +70,8 @@ namespace Ts3Fixes
         static readonly Type sSwTeenTalk = typeof(PoliceBreakTeenPartySituation).GetNestedType("TalkToTeen", BindingFlags.NonPublic);
         static readonly FieldInfo sSwWwDoor = sSwWwPrepare == null ? null : sSwWwPrepare.GetField("mFrontDoor", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly Type sSwKegTalk = typeof(PoliceBreakJuiceKeggerPartySituation).GetNestedType("TalkToStudent", BindingFlags.NonPublic);
+        static readonly Type sSwMedPanic = typeof(MedicalEmergencySituation).GetNestedType("StartPanic", BindingFlags.NonPublic);
+        static InteractionDefinition sSwMedDef;  // StartPanic.MedicalEmergency.Singleton
         static int sSwMinute = -1, sSwLogged;
 
         static void ApplySituWatch()
@@ -75,6 +86,23 @@ namespace Ts3Fixes
             if (sSwKegTalk != null) Patch(sSwKegTalk, "Init", typeof(SwCopKegHook), "InitHook", "InitOrig");
             else AppliedLog().Add("situwatch: PoliceBreakJuiceKeggerPartySituation+TalkToStudent not found, not patched");
             Patch(typeof(TimeTravelerSituation.TriggerLeave), "Init", typeof(SwTtLeaveHook), "InitHook", "InitOrig");
+        }
+
+        // medicalstuck (docs/2564): tuning-gated, from ApplyTuned
+        static void ApplyMedicalStuck()
+        {
+            if (!ShortcutOn("medicalstuck")) return;
+            Type me = sSwMedPanic == null ? null : sSwMedPanic.GetNestedType("MedicalEmergency", BindingFlags.Public | BindingFlags.NonPublic);
+            FieldInfo f = me == null ? null : me.GetField("Singleton", BindingFlags.Public | BindingFlags.Static);
+            sSwMedDef = f == null ? null : f.GetValue(null) as InteractionDefinition;
+            if (sSwMedDef == null) { AppliedLog().Add("situwatch: MedicalEmergencySituation+StartPanic / MedicalEmergency not found, medicalstuck not patched"); return; }
+            Patch(sSwMedPanic, "Init", typeof(SwMedHook), "InitHook", "InitOrig");
+        }
+
+        // Pure (also used by the check): is the medical emergency stuck? A queued or running MedicalEmergency, or mRunning, is pending.
+        internal static int SwMedPending(bool running, bool emergencyQueued)
+        {
+            return (running ? 1 : 0) + (emergencyQueued ? 1 : 0);
         }
 
         static void SwLog(string s)
@@ -96,6 +124,7 @@ namespace Ts3Fixes
             if (t == sSwTeenTalk && sSwTeenTalk != null) return ShortcutOn("copbreakleave") ? 4 : 0;
             if (t == sSwKegTalk && sSwKegTalk != null) return ShortcutOn("copbreakleave") ? 5 : 0;
             if (t == typeof(TimeTravelerSituation.TriggerLeave)) return ShortcutOn("timetravelleave") ? 6 : 0;
+            if (t == sSwMedPanic && sSwMedPanic != null) return sSwMedDef != null && ShortcutOn("medicalstuck") ? 7 : 0;
             return 0;
         }
 
@@ -115,6 +144,7 @@ namespace Ts3Fixes
                 case 4: return SwSimGone(((PoliceBreakTeenPartySituation)parent).Cop);
                 case 5: return SwSimGone(((PoliceBreakJuiceKeggerPartySituation)parent).Cop);
                 case 6: return SwSimGone(((TimeTravelerSituation)parent).Worker);
+                case 7: return SwSimGone(((MedicalEmergencySituation)parent).Victim);
             }
             return true;
         }
@@ -132,6 +162,7 @@ namespace Ts3Fixes
                 case 4: { Sim s = ((PoliceBreakTeenPartySituation)parent).Cop; return !SwSimGone(s) && IsPlayerSim(s); }
                 case 5: { Sim s = ((PoliceBreakJuiceKeggerPartySituation)parent).Cop; return !SwSimGone(s) && IsPlayerSim(s); }
                 case 6: { Sim s = ((TimeTravelerSituation)parent).Worker; return !SwSimGone(s) && IsPlayerSim(s); }
+                case 7: { Sim s = ((MedicalEmergencySituation)parent).Victim; return !SwSimGone(s) && IsPlayerSim(s); }
             }
             return true;
         }
@@ -168,7 +199,12 @@ namespace Ts3Fixes
                 int kind = SwKind(state);
                 if (kind == 0) return; // switch turned off: the watch ends
                 bool gone = SwActorsGone(kind, parent);
-                int pending = gone ? 0 : PxPending(state);
+                int pending = gone ? 0 : kind == 7 ? 0 : PxPending(state);
+                if (kind == 7 && !gone)
+                {
+                    MedicalEmergencySituation med = (MedicalEmergencySituation)parent;
+                    pending = SwMedPending(med.Running, med.Victim.InteractionQueue.HasInteractionOfType(sSwMedDef));
+                }
                 if (kind == 4) pending += SwSocialPending(((PoliceBreakTeenPartySituation)parent).Cop);
                 if (kind == 5) pending += SwSocialPending(((PoliceBreakJuiceKeggerPartySituation)parent).Cop);
                 int d = SituWatchCore.Decide(parent.SituationExited, parent.Child == state, gone, kind == 1, pending, idle);
@@ -209,6 +245,11 @@ namespace Ts3Fixes
                         SwLog("cop found nobody to lecture (" + (kind == 4 ? "teen party" : "juice kegger") + "), rides off (EA BreakUpPartyFinished)");
                         if (m != null) m.Invoke(state, new object[] { cop, 0f });
                         else { c[6388]++; parent.Exit(); }
+                        break;
+                    case 7:
+                        c[13540]++;
+                        SwLog("medical emergency never started or was dropped (victim reset or push cancelled), exited (EA Exit)");
+                        parent.Exit();
                         break;
                     case 6:
                         c[6389]++;
@@ -289,6 +330,16 @@ namespace Ts3Fixes
                 try { object st = this; SwStart(parent, (Situation)st); } catch (Exception) { PatchCounters()[6388]++; }
             }
             public void InitOrig(PoliceBreakJuiceKeggerPartySituation parent) { } // receives PoliceBreakJuiceKeggerPartySituation+TalkToStudent.Init's original body
+        }
+
+        public class SwMedHook
+        {
+            public void InitHook(MedicalEmergencySituation parent)
+            {
+                InitOrig(parent);
+                try { object st = this; SwStart(parent, (Situation)st); } catch (Exception) { PatchCounters()[6388]++; }
+            }
+            public void InitOrig(MedicalEmergencySituation parent) { } // receives MedicalEmergencySituation+StartPanic.Init's original body
         }
 
         public class SwTtLeaveHook

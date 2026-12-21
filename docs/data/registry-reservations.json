@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2564",
+      "kind": "doc",
+      "from": 2564,
+      "to": 2564,
+      "by": "build-1221",
+      "what": "medicalstuck: medical emergency stuck in StartPanic",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13540",
+      "kind": "fixes",
+      "from": 13540,
+      "to": 13540,
+      "by": "build-1221",
+      "what": "medicalstuck 13540",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
