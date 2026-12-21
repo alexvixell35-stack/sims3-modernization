@@ -723,6 +723,7 @@ namespace Ts3Agent
                 if (c.Length > 1262) r["envlistexact_standdown"] = c[1262];
             }
             if (c.Length > 447) { r["venuememo_tuning_hits"] = c[440]; r["venuememo_tuning_misses"] = c[441]; r["venuememo_tuning_mismatches"] = c[442]; r["venuememo_clears"] = c[443]; r["venuememo_scores"] = c[444]; r["venuememo_passed"] = c[445]; r["venuememo_score_mismatches"] = c[446]; r["venuememo_score_checks"] = c[447]; } // VenueMemo.cs (docs/122 section 14.24)
+            if (c.Length > 14300) { r["socialteen_would"] = c[14300]; r["socialteen_fixed"] = c[13300]; r["socialteen_aging"] = c[13301]; r["socialteen_leave"] = c[13302]; r["socialteen_errors"] = c[13303]; } // SocialTeen.cs
             if (c.Length > 533) // WakePark.cs (docs/211): unseen wake-ups by class (seen/unseen x high/low LOD), park and poll
             {
                 string[] k4 = { "_seen_hi", "_seen_lo", "_unseen_hi", "_unseen_lo" }, kr = { "_full_seen", "_full_unseen", "_bcast_seen", "_bcast_unseen" };

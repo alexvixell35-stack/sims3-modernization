@@ -14171,6 +14171,16 @@
       "what": "socialteen 13300-13309 (kept home / aging given back / visits to leave / errors; 13304-13309 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14300",
+      "kind": "fixes",
+      "from": 14300,
+      "to": 14309,
+      "by": "svc-build-1221",
+      "what": "socialteen 14300-14309 (would (switch off: Sims no longer children that EA keeps on the social worker's collect list); 14301-14309 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

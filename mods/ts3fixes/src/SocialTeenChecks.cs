@@ -10,12 +10,18 @@ namespace Ts3Fixes
     {
         // SocialTeenCheck run: rows for the drop and answer rules; live: social worker child-abuse visits now and the humans in
         //   their collect lists who are no longer children (EA would take them).
-        //   result  counters 13300-13303
+        //   result  one line (also written to ts3native.log): would 14300, fixed 13300, errors 13303, aging 13301, leave 13302
         public static object SocialTeenCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "socialteen: kept home 13300=" + c[13300] + ", aging given back 13301=" + c[13301] + ", visits to leave 13302=" + c[13302] + ", errors 13303=" + c[13303];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "socialteen result (switch " + (ShortcutOn("socialteen") ? "on" : "off") + "): would 14300=" + c[14300]
+                    + ", fixed 13300=" + c[13300] + ", errors 13303=" + c[13303] + ", aging given back 13301=" + c[13301] + ", visits to leave 13302=" + c[13302];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "socialteen <run|result>";
             bool on = ShortcutOn("socialteen");
             bool rows = StDrop(true, false) && !StDrop(true, true) && !StDrop(false, false)

@@ -27,11 +27,12 @@ namespace Ts3Fixes
     // moved by us and no player order is touched.
     //
     // Counters: [13300] aged-up Sims kept home, [13301] given back to AgingManager, [13302] visits turned to Leave because
-    // nobody was left to collect, [13303] errors.
+    // nobody was left to collect, [13303] errors, [14300] would: with the switch off, Sims EA keeps on the collect list
+    // though they are no longer children (read-only count; EA's answer and lists stay).
     // Check: SocialTeenChecks.cs.
     public static partial class Fixes
     {
-        const int kStKept = 13300, kStAging = 13301, kStNone = 13302, kStErrors = 13303;
+        const int kStKept = 13300, kStAging = 13301, kStNone = 13302, kStErrors = 13303, kStWould = 14300;
 
         static readonly FieldInfo sStCollect = typeof(SocialWorkerChildAbuseSituation).GetField("mSimsToCollect", kInstAll);
         static readonly FieldInfo sStKids = typeof(SocialWorkerChildAbuseSituation).GetField("mTakeHousholdKids", kInstAll);
@@ -72,12 +73,21 @@ namespace Ts3Fixes
             public bool VerifyHook()
             {
                 bool ea = VerifyOrig();
-                if (!ShortcutOn("socialteen")) return ea;
                 try
                 {
                     SocialWorkerChildAbuseSituation sw = (SocialWorkerChildAbuseSituation)(object)this;
                     List<Sim> l = sStCollect.GetValue(sw) as List<Sim>;
                     if (l == null) return ea;
+                    if (!ShortcutOn("socialteen"))
+                    {
+                        // read-only: count the Sims EA keeps on the collect list though they are no longer children (would)
+                        foreach (Sim s in l)
+                        {
+                            SimDescription d = s != null ? s.SimDescription : null;
+                            if (d != null && StDrop(d.IsHuman, d.ChildOrBelow)) PatchCounters()[kStWould]++;
+                        }
+                        return ea;
+                    }
                     bool removed = false;
                     for (int i = l.Count - 1; i >= 0; i--)
                     {

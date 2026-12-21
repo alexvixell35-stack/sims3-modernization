@@ -39,6 +39,11 @@ Played household with two children, one of them neglected:
 3. Advance past arrival. Off arm: the teen's SimDescription ends up in the new household (or his Sim destroyed). On
    arm: the teen stays home, counter 13300 = 1, 13301 = 1.
 
+Committed proof: repro `socialteen-force`, queue `tools/harness/queues/force-socialteen-1221.json`.
+The agent step `socialteen_force` starts EA's targeted social-worker visit for an NPC child and an NPC teen, then
+runs EA's `VerifyChildren`. Counters: would 14300 (switch off, teen kept on the collect list), fixed 13300 (13301
+aging back, 13302 leave), errors 13303. Built from code, not yet run in game.
+
 ## Notes
 
 - Related: `takenaging` (docs/2514) gives the Sims that are taken back to AgingManager when the visit ends.
