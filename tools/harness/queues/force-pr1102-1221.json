@@ -1,0 +1,451 @@
+{
+  "note": "Forced repros of PR 1102 (TraitScan.cs, docs/2027), 2026-12-21: one job per switch, runtime switch off then on (all default on, no package pin); off = EA's result (would counter), on = the fix acted (fixed counter). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traitinheritweight",
+      "note": "[est 8 min] traitinheritweight off then on (runtime switch, default on): EA's SelectGeneticTrait x200 on a throwaway Sim; off = negative trait drawn at the positive's weight (would 22482), on = decode order (fixed 22481).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitinheritweight-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitInheritWeight(, |$)": 1,
+        "^ts3fixes: traitinheritweight result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitinheritweight result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitinheritweight result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitInheritWeight(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitInheritWeight, kZzz",
+            "ts3fixes: settings on: kTraitInheritWeight"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitInheritWeightX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitinheritweight result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitinheritweight result (switch off): would 22482=1, fixed 22481=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitinheritweight result (switch off): would 22482=0, fixed 22481=0, errors 22480=0",
+            "ts3fixes: traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0",
+            "traitinheritweight result (switch off): would 22482=1, fixed 22481=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitinheritweight result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitinheritweight result (switch on): would 22482=1, fixed 22481=0, errors 22480=0",
+            "ts3fixes: traitinheritweight result (switch off): would 22482=1, fixed 22481=1, errors 22480=0",
+            "traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitinheritweight result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0",
+            "ts3fixes: traitinheritweight result (switch off): would 22482=1, fixed 22481=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitrandomweight",
+      "note": "[est 8 min] traitrandomweight off then on (runtime switch, default on): EA's Genetics.AssignTraits x30 on a throwaway Sim; off = none of the 11 weight-0 traits rolled (would 22484), on = rolled at the median weight (fixed 22483).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitrandomweight-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitRandomWeight(, |$)": 1,
+        "^ts3fixes: traitrandomweight result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitrandomweight result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitrandomweight result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitRandomWeight(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitRandomWeight, kZzz",
+            "ts3fixes: settings on: kTraitRandomWeight"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitRandomWeightX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitrandomweight result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrandomweight result (switch off): would 22484=1, fixed 22483=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrandomweight result (switch off): would 22484=0, fixed 22483=0, errors 22480=0",
+            "ts3fixes: traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0",
+            "traitrandomweight result (switch off): would 22484=1, fixed 22483=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitrandomweight result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrandomweight result (switch on): would 22484=1, fixed 22483=0, errors 22480=0",
+            "ts3fixes: traitrandomweight result (switch off): would 22484=1, fixed 22483=1, errors 22480=0",
+            "traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitrandomweight result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0",
+            "ts3fixes: traitrandomweight result (switch off): would 22484=1, fixed 22483=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lovestoswimscuba",
+      "note": "[est 8 min] lovestoswimscuba off then on (runtime switch, default on): add then remove Loves to Swim on a throwaway Sim; off = scuba gain stays (would 22487), on = taken back (fixed 22486).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "lovestoswimscuba-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLovesToSwimScuba(, |$)": 1,
+        "^ts3fixes: lovestoswimscuba result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lovestoswimscuba result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lovestoswimscuba result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLovesToSwimScuba(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLovesToSwimScuba, kZzz",
+            "ts3fixes: settings on: kLovesToSwimScuba"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLovesToSwimScubaX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lovestoswimscuba result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovestoswimscuba result (switch off): would 22487=1, fixed 22486=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimscuba result (switch off): would 22487=0, fixed 22486=0, errors 22480=0",
+            "ts3fixes: lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0",
+            "lovestoswimscuba result (switch off): would 22487=1, fixed 22486=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: lovestoswimscuba result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimscuba result (switch on): would 22487=1, fixed 22486=0, errors 22480=0",
+            "ts3fixes: lovestoswimscuba result (switch off): would 22487=1, fixed 22486=1, errors 22480=0",
+            "lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: lovestoswimscuba result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0",
+            "ts3fixes: lovestoswimscuba result (switch off): would 22487=1, fixed 22486=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitrollconflicts",
+      "note": "[est 8 min] traitrollconflicts off then on (runtime switch, default on): AddRandomTrait on a throwaway Sim with Good; off = Mean Spirited added (would 22489), on = refused as a conflict (fixed 22488).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitrollconflicts-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitRollConflicts(, |$)": 1,
+        "^ts3fixes: traitrollconflicts result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitrollconflicts result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitrollconflicts result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitRollConflicts(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitRollConflicts, kZzz",
+            "ts3fixes: settings on: kTraitRollConflicts"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitRollConflictsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitrollconflicts result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrollconflicts result (switch off): would 22489=1, fixed 22488=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrollconflicts result (switch off): would 22489=0, fixed 22488=0, errors 22480=0",
+            "ts3fixes: traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0",
+            "traitrollconflicts result (switch off): would 22489=1, fixed 22488=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitrollconflicts result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrollconflicts result (switch on): would 22489=1, fixed 22488=0, errors 22480=0",
+            "ts3fixes: traitrollconflicts result (switch off): would 22489=1, fixed 22488=1, errors 22480=0",
+            "traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: traitrollconflicts result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0",
+            "ts3fixes: traitrollconflicts result (switch off): would 22489=1, fixed 22488=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-couchpotatojog",
+      "note": "[est 8 min] couchpotatojog off then on (runtime switch, default on): EA's JogHere test for an NPC Couch Potato below the WorkOut mood gate; off = passes (would 22491), on = refused (fixed 22490).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "couchpotatojog-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCouchPotatoJog(, |$)": 1,
+        "^ts3fixes: couchpotatojog result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: couchpotatojog result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: couchpotatojog result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCouchPotatoJog(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCouchPotatoJog, kZzz",
+            "ts3fixes: settings on: kCouchPotatoJog"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCouchPotatoJogX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: couchpotatojog result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couchpotatojog result (switch off): would 22491=1, fixed 22490=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couchpotatojog result (switch off): would 22491=0, fixed 22490=0, errors 22480=0",
+            "ts3fixes: couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0",
+            "couchpotatojog result (switch off): would 22491=1, fixed 22490=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: couchpotatojog result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couchpotatojog result (switch on): would 22491=1, fixed 22490=0, errors 22480=0",
+            "ts3fixes: couchpotatojog result (switch off): would 22491=1, fixed 22490=1, errors 22480=0",
+            "couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: couchpotatojog result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0",
+            "ts3fixes: couchpotatojog result (switch off): would 22491=1, fixed 22490=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-hydrophobicpetpuddle",
+      "note": "[est 8 min] hydrophobicpetpuddle off then on (runtime switch, default on): EA's PlayInPuddle test for an NPC Hydrophobic pet; off = passes (would 22493), on = refused (fixed 22492).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hydrophobicpetpuddle-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHydrophobicPetPuddle(, |$)": 1,
+        "^ts3fixes: hydrophobicpetpuddle result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hydrophobicpetpuddle result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hydrophobicpetpuddle result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHydrophobicPetPuddle(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHydrophobicPetPuddle, kZzz",
+            "ts3fixes: settings on: kHydrophobicPetPuddle"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHydrophobicPetPuddleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hydrophobicpetpuddle result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=0, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hydrophobicpetpuddle result (switch off): would 22493=0, fixed 22492=0, errors 22480=0",
+            "ts3fixes: hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0",
+            "hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=0, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: hydrophobicpetpuddle result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=0, errors 22480=0",
+            "ts3fixes: hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=1, errors 22480=0",
+            "hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0"
+          ]
+        },
+        "^ts3fixes: hydrophobicpetpuddle result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0",
+            "ts3fixes: hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=0, errors 22480=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

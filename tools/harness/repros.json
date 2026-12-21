@@ -233295,5 +233295,1249 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "couchpotatojog-force",
+    "bug": "AthleticGameObject.WorkOut refuses a Couch Potato below kCouchPotatoMoodForWorkOut; Go Jogging and Jog Here have no such gate (docs/2027 #5)",
+    "fix": "ts3fixes TraitScan.cs: couchpotatojog (+ couchpotatojoghh), default on, docs/2027",
+    "save": "Baseline-BP-Spring (any world with an NPC teen or older)",
+    "note": "Case trace: Terrain.JogHere.Definition.Test refuses only a Fatigued Sim or a vampire that may not run fast; the full Test adds pool / swim / child checks only; no mood or trait test exists on the path. The force step picks an NPC teen or older (not fatigued) with Couch Potato (added with EA's AddElement when none has it), raises EA's WorkOut gate tunable kCouchPotatoMoodForWorkOut above the Sim's mood for the step (restored by undo) and calls EA's typed JogHere Definition.Test (user-directed). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22491 up; on fixed 22490 up; errors 22480 = 0.",
+    "switches": [
+      "couchpotatojog",
+      "couchpotatojoghh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couchpotatojog": false
+        },
+        "mustMatch": "\"couchpotatojog\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC with Couch Potato, mood below the WorkOut gate"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's Terrain.JogHere Definition.Test"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result couchpotatojog"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couchpotatojog": true,
+          "couchpotatojoghh": true
+        },
+        "mustMatch": "\"couchpotatojog\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: same arm for every scope)"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC with Couch Potato, mood below the WorkOut gate"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's Terrain.JogHere Definition.Test"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result couchpotatojog"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couchpotatojog": true,
+          "couchpotatojoghh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "couchpotatojog": true,
+          "couchpotatojoghh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "couchpotatojog_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"couchpotatojog force (switch off): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"couchpotatojog force (switch on): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = False, tooltip set; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"couchpotatojog force (switch off): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = True; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"couchpotatojog force (switch on): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = False, tooltip set; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"couchpotatojog force (switch off): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"couchpotatojog force (switch on): Ann Lee (Couch Potato, mood 20 below the WorkOut gate 21): EA's JogHere test, autonomous False = False, tooltip set; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "couchpotatojog result (switch off): would 22491=1, fixed 22490=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "couchpotatojog result (switch off): would 22491=0, fixed 22490=0, errors 22480=0",
+          "couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "couchpotatojog result (switch on): would 22491=1, fixed 22490=0, errors 22480=0",
+          "couchpotatojog result (switch on): would 22491=1, fixed 22490=1, errors 22480=2",
+          "couchpotatojog result (switch off): would 22491=1, fixed 22490=1, errors 22480=0"
+        ]
+      },
+      "\"couchpotatojog\":false": {
+        "match": [
+          "{\"couchpotatojog\":false}"
+        ],
+        "noMatch": [
+          "{\"couchpotatojog\":true}"
+        ]
+      },
+      "\"couchpotatojog\":true": {
+        "match": [
+          "{\"couchpotatojog\":true,\"couchpotatojoghh\":true}"
+        ],
+        "noMatch": [
+          "{\"couchpotatojog\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hydrophobicpetpuddle-force",
+    "bug": "Both PlayInPuddle tests refuse an autonomous Neat pet but not a Hydrophobic one, so Hydrophobic dogs play in puddles (docs/2027 #6)",
+    "fix": "ts3fixes TraitScan.cs: hydrophobicpetpuddle (+ hydrophobicpetpuddlehh), default on, docs/2027",
+    "save": "Baseline-BP-Spring (Pets installed; a dog is made in a townie home when the world has no cat or dog)",
+    "note": "Case trace: Terrain.PlayInPuddle.Definition.Test returns false only for an autonomous NeatPet, then PetPuddleInteractionDefinition.Test returns true; the hit-point puddle check is in the parameter Test, not a trait test, so nothing else refuses a Hydrophobic pet. The force step picks an NPC cat or dog (not Neat) with Hydrophobic (added with EA's AddElement when missing; a new dog in a townie home when the world has none) and calls EA's typed PlayInPuddle Definition.Test, autonomous. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22493 up; on fixed 22492 up; errors 22480 = 0.",
+    "switches": [
+      "hydrophobicpetpuddle",
+      "hydrophobicpetpuddlehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicpetpuddle": false
+        },
+        "mustMatch": "\"hydrophobicpetpuddle\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC cat or dog with Hydrophobic"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's Terrain.PlayInPuddle Definition.Test, autonomous"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result hydrophobicpetpuddle"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicpetpuddle": true,
+          "hydrophobicpetpuddlehh": true
+        },
+        "mustMatch": "\"hydrophobicpetpuddle\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: same arm for every scope)"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC cat or dog with Hydrophobic"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's Terrain.PlayInPuddle Definition.Test, autonomous"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result hydrophobicpetpuddle"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicpetpuddle": true,
+          "hydrophobicpetpuddlehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicpetpuddle": true,
+          "hydrophobicpetpuddlehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "hydrophobicpetpuddle_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hydrophobicpetpuddle force (switch off): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicpetpuddle force (switch on): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hydrophobicpetpuddle force (switch off): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = True; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hydrophobicpetpuddle force (switch on): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicpetpuddle force (switch off): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hydrophobicpetpuddle force (switch on): Rex (Hydrophobic pet): EA's PlayInPuddle test, autonomous True = False; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "hydrophobicpetpuddle result (switch off): would 22493=0, fixed 22492=0, errors 22480=0",
+          "hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=0, errors 22480=0",
+          "hydrophobicpetpuddle result (switch on): would 22493=1, fixed 22492=1, errors 22480=2",
+          "hydrophobicpetpuddle result (switch off): would 22493=1, fixed 22492=1, errors 22480=0"
+        ]
+      },
+      "\"hydrophobicpetpuddle\":false": {
+        "match": [
+          "{\"hydrophobicpetpuddle\":false}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicpetpuddle\":true}"
+        ]
+      },
+      "\"hydrophobicpetpuddle\":true": {
+        "match": [
+          "{\"hydrophobicpetpuddle\":true,\"hydrophobicpetpuddlehh\":true}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicpetpuddle\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lovestoswimscuba-force",
+    "bug": "TraitManager.AddTraitSkillGainModifiers adds the Loves to Swim scuba gain, RemoveTraitSkillGainModifiers has no case for it, so the gain stays after the trait is gone (docs/2027 #3)",
+    "fix": "ts3fixes TraitScan.cs: lovestoswimscuba (+ lovestoswimscubahh), default on, docs/2027",
+    "save": "Baseline-IP-Spring (Island Paradise: Loves to Swim and Scuba Diving)",
+    "note": "Case trace: TraitManager.AddElement -> AddTraitEffects -> AddTraitSkillGainModifiers adds kLovesToSwimScubaDivingSkillMultiplier - 1 to the ScubaDiving gain; RemoveElement -> RemoveTraitEffects -> RemoveTraitSkillGainModifiers has no LovesToSwim case and nothing else touches that modifier. The force step adds then removes Loves to Swim with those EA methods on a throwaway young adult and reads the scuba gain modifier before, with and after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22487 up; on fixed 22486 up; errors 22480 = 0.",
+    "switches": [
+      "lovestoswimscuba",
+      "lovestoswimscubahh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimscuba": false
+        },
+        "mustMatch": "\"lovestoswimscuba\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's TraitManager.AddElement then RemoveElement of Loves to Swim"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result lovestoswimscuba"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimscuba": true,
+          "lovestoswimscubahh": true
+        },
+        "mustMatch": "\"lovestoswimscuba\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: the throwaway Sim has no household, unknown scope counts as household)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's TraitManager.AddElement then RemoveElement of Loves to Swim"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result lovestoswimscuba"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimscuba": true,
+          "lovestoswimscubahh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimscuba": true,
+          "lovestoswimscubahh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "lovestoswimscuba_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lovestoswimscuba force (switch off): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0.5 after it was removed; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovestoswimscuba force (switch on): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0 after it was removed; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"lovestoswimscuba force (switch off): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0.5 after it was removed; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lovestoswimscuba force (switch on): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0 after it was removed; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovestoswimscuba force (switch off): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0.5 after it was removed; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"lovestoswimscuba force (switch on): scuba gain modifier 0 before, 0.5 with Loves to Swim, 0 after it was removed; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lovestoswimscuba result (switch off): would 22487=1, fixed 22486=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "lovestoswimscuba result (switch off): would 22487=0, fixed 22486=0, errors 22480=0",
+          "lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "lovestoswimscuba result (switch on): would 22487=1, fixed 22486=0, errors 22480=0",
+          "lovestoswimscuba result (switch on): would 22487=1, fixed 22486=1, errors 22480=2",
+          "lovestoswimscuba result (switch off): would 22487=1, fixed 22486=1, errors 22480=0"
+        ]
+      },
+      "\"lovestoswimscuba\":false": {
+        "match": [
+          "{\"lovestoswimscuba\":false}"
+        ],
+        "noMatch": [
+          "{\"lovestoswimscuba\":true}"
+        ]
+      },
+      "\"lovestoswimscuba\":true": {
+        "match": [
+          "{\"lovestoswimscuba\":true,\"lovestoswimscubahh\":true}"
+        ],
+        "noMatch": [
+          "{\"lovestoswimscuba\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitinheritweight-force",
+    "bug": "Genetics.SelectGeneticTrait's grandparent and parent branches build the weight list positives first but decode it negatives first, so an inherited trait is drawn with another trait's weight (docs/2027 #1)",
+    "fix": "ts3fixes TraitScan.cs: traitinheritweight (+ traitinheritweighthh), default on, docs/2027",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: InheritTraits calls SelectGeneticTrait with a roll in 0-100; below kInheritGrandparentTrait (25) and with foundNeg false it adds the grandparent positive weights then the negative ones, and decodes an index below negCount as the negative list; only when a pick fails (the trait is already on the baby) does it loop and rebuild, and the random branch after it is reached only when both lists are empty. The force step calls EA's SelectGeneticTrait (reflection, the hooked method) 200 times on a throwaway young adult (Genetics.MakeSim) with one positive trait (highest weight) and one negative (lowest weight) in the grandparent lists, traitSource 0, traits cleared between calls, and compares the negative share with both orders. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22482 up; on fixed 22481 up; errors 22480 = 0.",
+    "switches": [
+      "traitinheritweight",
+      "traitinheritweighthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": false
+        },
+        "mustMatch": "\"traitinheritweight\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's Genetics.SelectGeneticTrait x200, grandparent branch, one positive + one negative trait"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitinheritweight"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": true,
+          "traitinheritweighthh": true
+        },
+        "mustMatch": "\"traitinheritweight\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: the throwaway Sim has no household, unknown scope counts as household)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's Genetics.SelectGeneticTrait x200, grandparent branch, one positive + one negative trait"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitinheritweight"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": true,
+          "traitinheritweighthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": true,
+          "traitinheritweighthh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitinheritweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"traitinheritweight force (switch off): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 190/200 = 0.95 (EA's misread 0.95, own weight 0.05); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitinheritweight force (switch on): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 9/200 = 0.05 (EA's misread 0.95, own weight 0.05); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"traitinheritweight force (switch off): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 190/200 = 0.95 (EA's misread 0.95, own weight 0.05); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"traitinheritweight force (switch on): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 9/200 = 0.05 (EA's misread 0.95, own weight 0.05); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitinheritweight force (switch off): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 190/200 = 0.95 (EA's misread 0.95, own weight 0.05); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"traitinheritweight force (switch on): grandparent branch x200, + Good (weight 20) / - Insane (weight 1): negative drawn 9/200 = 0.05 (EA's misread 0.95, own weight 0.05); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitinheritweight result (switch off): would 22482=1, fixed 22481=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitinheritweight result (switch off): would 22482=0, fixed 22481=0, errors 22480=0",
+          "traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitinheritweight result (switch on): would 22482=1, fixed 22481=0, errors 22480=0",
+          "traitinheritweight result (switch on): would 22482=1, fixed 22481=1, errors 22480=2",
+          "traitinheritweight result (switch off): would 22482=1, fixed 22481=1, errors 22480=0"
+        ]
+      },
+      "\"traitinheritweight\":false": {
+        "match": [
+          "{\"traitinheritweight\":false}"
+        ],
+        "noMatch": [
+          "{\"traitinheritweight\":true}"
+        ]
+      },
+      "\"traitinheritweight\":true": {
+        "match": [
+          "{\"traitinheritweight\":true,\"traitinheritweighthh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitinheritweight\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitrandomweight-force",
+    "bug": "11 visible traits ship RandomWeight 0 (the XML default) and are never picked by the game's own trait rolls (docs/2027 #2)",
+    "fix": "ts3fixes TraitScan.cs: traitrandomweight, default on, docs/2027",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: Genetics.AssignTraits (interactive false) builds the remaining / negative lists from every CanBeLearnedRandomly trait and InheritTraits draws from them with RandomUtil.GetWeightedIndex over Trait.RandomWeight; a weight 0 entry is never drawn and there is no other path that adds a random trait there. The force step calls EA's Genetics.AssignTraits 30 times on a throwaway young adult (traits cleared between rolls) and counts how many rolled traits are among the 11. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22484 up; on fixed 22483 up; errors 22480 = 0.",
+    "switches": [
+      "traitrandomweight"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrandomweight": false
+        },
+        "mustMatch": "\"traitrandomweight\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's Genetics.AssignTraits x30"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitrandomweight"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrandomweight": true
+        },
+        "mustMatch": "\"traitrandomweight\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: throwaway young adult (Genetics.MakeSim)"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's Genetics.AssignTraits x30"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitrandomweight"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrandomweight": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrandomweight": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitrandomweight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"traitrandomweight force (switch off): Genetics.AssignTraits x30: 120 traits rolled, 0 of them from the 11 RandomWeight-0 traits (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitrandomweight force (switch on): Genetics.AssignTraits x30: 120 traits rolled, 19 of them from the 11 RandomWeight-0 traits (Shy,Dramatic); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"traitrandomweight force (switch off): Genetics.AssignTraits x30: 120 traits rolled, 0 of them from the 11 RandomWeight-0 traits (none); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"traitrandomweight force (switch on): Genetics.AssignTraits x30: 120 traits rolled, 19 of them from the 11 RandomWeight-0 traits (Shy,Dramatic); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitrandomweight force (switch off): Genetics.AssignTraits x30: 120 traits rolled, 0 of them from the 11 RandomWeight-0 traits (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"traitrandomweight force (switch on): Genetics.AssignTraits x30: 120 traits rolled, 19 of them from the 11 RandomWeight-0 traits (Shy,Dramatic); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitrandomweight result (switch off): would 22484=1, fixed 22483=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitrandomweight result (switch off): would 22484=0, fixed 22483=0, errors 22480=0",
+          "traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitrandomweight result (switch on): would 22484=1, fixed 22483=0, errors 22480=0",
+          "traitrandomweight result (switch on): would 22484=1, fixed 22483=1, errors 22480=2",
+          "traitrandomweight result (switch off): would 22484=1, fixed 22483=1, errors 22480=0"
+        ]
+      },
+      "\"traitrandomweight\":false": {
+        "match": [
+          "{\"traitrandomweight\":false}"
+        ],
+        "noMatch": [
+          "{\"traitrandomweight\":true}"
+        ]
+      },
+      "\"traitrandomweight\":true": {
+        "match": [
+          "{\"traitrandomweight\":true}"
+        ],
+        "noMatch": [
+          "{\"traitrandomweight\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitrollconflicts-force",
+    "bug": "Good / Mean Spirited (and four pet / season pairs) share no conflict set, so the game's own trait rolls can give a Sim both (docs/2027 #4)",
+    "fix": "ts3fixes TraitScan.cs: traitrollconflicts (+ traitrollconflictshh), default on, docs/2027",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: TraitManager.AddRandomTrait takes random visible traits valid for the age and skips one only when IsConflictingTrait finds a shared conflict set; Good and Mean Spirited share none, so a Sim with Good can be given Mean Spirited, and AddElement checks nothing more. The force step gives a throwaway young adult Good and calls EA's AddRandomTrait(1) until Mean Spirited is asked (counter moved; at most 600 rolls), removing the other trait after each roll. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22489 up; on fixed 22488 up; errors 22480 = 0.",
+    "switches": [
+      "traitrollconflicts",
+      "traitrollconflictshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrollconflicts": false
+        },
+        "mustMatch": "\"traitrollconflicts\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: throwaway young adult with Good"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's TraitManager.AddRandomTrait(1) until Mean Spirited is asked"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitrollconflicts"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrollconflicts": true,
+          "traitrollconflictshh": true
+        },
+        "mustMatch": "\"traitrollconflicts\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: the throwaway Sim has no household, unknown scope counts as household)"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: throwaway young adult with Good"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's TraitManager.AddRandomTrait(1) until Mean Spirited is asked"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "result traitrollconflicts"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrollconflicts": true,
+          "traitrollconflictshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitrollconflicts": true,
+          "traitrollconflictshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitrollconflicts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"traitrollconflicts force (switch off): Sim with Good, AddRandomTrait(1) x57: Mean Spirited asked, added next to Good; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitrollconflicts force (switch on): Sim with Good, AddRandomTrait(1) x44: Mean Spirited asked, not added; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"traitrollconflicts force (switch off): Sim with Good, AddRandomTrait(1) x57: Mean Spirited asked, added next to Good; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"traitrollconflicts force (switch on): Sim with Good, AddRandomTrait(1) x44: Mean Spirited asked, not added; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitrollconflicts force (switch off): Sim with Good, AddRandomTrait(1) x57: Mean Spirited asked, added next to Good; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"traitrollconflicts force (switch on): Sim with Good, AddRandomTrait(1) x44: Mean Spirited asked, not added; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitrollconflicts result (switch off): would 22489=1, fixed 22488=0, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitrollconflicts result (switch off): would 22489=0, fixed 22488=0, errors 22480=0",
+          "traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=0"
+        ],
+        "noMatch": [
+          "traitrollconflicts result (switch on): would 22489=1, fixed 22488=0, errors 22480=0",
+          "traitrollconflicts result (switch on): would 22489=1, fixed 22488=1, errors 22480=2",
+          "traitrollconflicts result (switch off): would 22489=1, fixed 22488=1, errors 22480=0"
+        ]
+      },
+      "\"traitrollconflicts\":false": {
+        "match": [
+          "{\"traitrollconflicts\":false}"
+        ],
+        "noMatch": [
+          "{\"traitrollconflicts\":true}"
+        ]
+      },
+      "\"traitrollconflicts\":true": {
+        "match": [
+          "{\"traitrollconflicts\":true,\"traitrollconflictshh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitrollconflicts\":false}"
+        ]
+      }
+    }
   }
 ]
