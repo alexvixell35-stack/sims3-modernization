@@ -10,7 +10,7 @@ selected or unknown-scope Sim is involved; the `hh` switch widens it to them (ea
 own path). Most of these code paths only ever see household Sims (boarding-school students, selectable students, the
 active household's children), so in practice the `hh` switch is the one that matters. Code:
 `mods/ts3fixes/src/SchoolParent.cs`, rules in `SchoolParentCore.cs`, self-check `tools/selftest/schoolparent`
-(43 rows), repro `schoolparent-check`, status op `SchoolParentCheck`. No counters, nothing saved.
+(47 rows), repro `schoolparent-check`, status op `SchoolParentCheck`. No counters, nothing saved.
 
 Numbers below are the shipped tuning (the C# defaults differ for some of them).
 
@@ -75,6 +75,13 @@ Numbers below are the shipped tuning (the C# defaults differ for some of them).
 - Fix: the alarm runs as a copy of EA's method with that one check run on `simDescription6`, in EA's own form (no
   relationship, or liking at or above 15: the mirror of branch 1's parent test). Every other line is EA's, the
   alarm helpers and statics through reflection.
+- Branch 1 also pairs pets [verified, decompiled; not seen in game]: its only age test on the other "child" is
+  `otherSimDescription.Child`, an age flag that a puppy, kitten or foal also has (`IsPuppy` is `Age == Child`), and
+  `Relationship.GetRelationships` returns pet relationships too. For a neighbour's puppy whose genealogy parent is the
+  dog living with it, the dog passes the parent tests (our parent has no relationship with it: EA's `null` case), so the
+  pair is (dog, our parent): the dog is instantiated with its `.Child` genealogy children and "<dog> wants to bring the
+  kids over" rings our parent. Branch 2 is safe: `CurrentMembers.SimDescriptionList` holds humans only. The copy keeps
+  branch 1 to human children (`SchoolParentCore.PlayDateChild`), counted as `pet-skipped` in `SchoolParentCheck`.
 - Scope: every pair starts from an active-household child, so only the `hh` switch lets it act.
 
 ## 5. `schoolwarnreset`: the failing and honor-roll notices come once per school [verified code, intent inferred]
@@ -110,7 +117,7 @@ Numbers below are the shipped tuning (the C# defaults differ for some of them).
 
 ## Check
 
-- `node tools/selftest/schoolparent/run.ts`: 43 rows, EA's formulas as mutants (a full trait set gets nothing; 30
-  points left vanish; five recital offers in five days; the play date pairs; one notice for two spells).
+- `node tools/selftest/schoolparent/run.ts`: 47 rows, EA's formulas as mutants (a full trait set gets nothing; 30
+  points left vanish; five recital offers in five days; the play date pairs; one notice for two spells; a puppy paired as the play-date child).
 - In game: repro `schoolparent-check` arms the six pairs and reads `SchoolParentCheck status` (hooks=6/6, errors=0,
   not-found=none). No step forces a case.

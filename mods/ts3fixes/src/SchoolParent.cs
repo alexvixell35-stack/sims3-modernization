@@ -35,7 +35,9 @@ namespace Ts3Fixes
     //    For a child with an offered recital, EA's method is run as a copy with that test added.
     // 4. playdatepair: PlayDateManager.OnDailyPlayDateCheckAlarm's second branch (the parents like each other) checks our
     //    child against the other PARENT; the other child is never checked. The alarm runs as a copy of EA's method with
-    //    the check on the other child (EA's own rule: no relationship, or liking at the threshold).
+    //    the check on the other child (EA's own rule: no relationship, or liking at the threshold). The first branch
+    //    (the children like each other) tests only `.Child`, which a puppy, kitten or foal also is: the copy keeps it to
+    //    human children, so a pet and its pet parent are never paired as the "child" and the visiting "parent".
     // 5. schoolwarnreset: School.RegularWorkDayEndAlarmHandler sets mReceivedFailingWarning / mReceivedHonorRollTNS and
     //    nothing clears them: the failing notice (and the parents' Worry About Grades topic) and the honor-roll notice come
     //    once per school. After EA's handler a flag is cleared once EA's own test for it no longer holds.
@@ -56,7 +58,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sScpPdVisitors = typeof(PlayDateManager).GetField("mPlayDateVisitors", kStaticAll);
         static readonly FieldInfo sScpFailWarned = typeof(School).GetField("mReceivedFailingWarning", kInstAll);
         static readonly FieldInfo sScpHonorShown = typeof(School).GetField("mReceivedHonorRollTNS", kInstAll);
-        static int sScpBoarding, sScpBoardingBack, sScpForgive, sScpRecital, sScpPlayDateRuns, sScpPlayDate, sScpWarnFail, sScpWarnHonor, sScpDream, sScpErrors;
+        static int sScpBoarding, sScpBoardingBack, sScpForgive, sScpRecital, sScpPlayDateRuns, sScpPlayDate, sScpPlayDatePet, sScpWarnFail, sScpWarnHonor, sScpDream, sScpErrors;
 
         static void ApplySchoolParent()
         {
@@ -270,7 +272,8 @@ namespace Ts3Fixes
         }
 
         // EA's PlayDateManager.OnDailyPlayDateCheckAlarm (PlayDateManager.cs:147-265), line for line, with the second
-        // branch's child check run on the other child (EA: on the other parent, otherSimDescription2).
+        // branch's child check run on the other child (EA: on the other parent, otherSimDescription2), and the first
+        // branch kept to human children (EA: any `.Child`, pets included).
         static void ScpPlayDateRun()
         {
             List<Pair<SimDescription, SimDescription>> lazyList = null;
@@ -288,6 +291,7 @@ namespace Ts3Fixes
                     SimDescription otherSimDescription = relationship.GetOtherSimDescription(simDescription);
                     Household household = otherSimDescription.Household;
                     if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || otherSimDescription.IsDead) continue;
+                    if (!SchoolParentCore.PlayDateChild(otherSimDescription.Child, otherSimDescription.IsHuman)) { sScpPlayDatePet++; continue; }  // EA pairs a puppy, kitten or foal here
                     foreach (Genealogy parent in otherSimDescription.Genealogy.Parents)
                     {
                         SimDescription simDescription2 = parent.SimDescription;
@@ -423,7 +427,7 @@ namespace Ts3Fixes
 
         // 'status': hooks in place (6 on a full install) and, per fix, how often it acted this session: boarding-school
         // swaps made (and trait put back), forgiveness stamps, recital re-offers skipped, play-date alarms run as the copy
-        // (and child checks whose answer differs from EA's), failing / honor-roll notices re-armed, dream managers returned.
+        // (and child checks whose answer differs from EA's, and pet "children" skipped in the first branch), failing / honor-roll notices re-armed, dream managers returned.
         public static string SchoolParentCheck(string op)
         {
             if (op != "status") return "schoolparent <status>";
@@ -436,7 +440,7 @@ namespace Ts3Fixes
                 + (sScpPdLot == null ? " mPlayDateLot" : "") + (sScpPdVisitors == null ? " mPlayDateVisitors" : "")
                 + (sScpFailWarned == null ? " mReceivedFailingWarning" : "") + (sScpHonorShown == null ? " mReceivedHonorRollTNS" : "");
             return "schoolparent: status hooks=" + hooks + "/6 boardingtraitswap=" + sScpBoarding + " put-back=" + sScpBoardingBack + " forgivedecay=" + sScpForgive
-                + " recitalreoffer=" + sScpRecital + " playdate-runs=" + sScpPlayDateRuns + " playdatepair=" + sScpPlayDate
+                + " recitalreoffer=" + sScpRecital + " playdate-runs=" + sScpPlayDateRuns + " playdatepair=" + sScpPlayDate + " pet-skipped=" + sScpPlayDatePet
                 + " schoolwarnreset=" + sScpWarnFail + "/" + sScpWarnHonor + " dreammanagerfirst=" + sScpDream + " errors=" + sScpErrors
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + ScpSw("boardingtraitswap") + ScpSw("forgivedecay") + ScpSw("recitalreoffer") + ScpSw("playdatepair")

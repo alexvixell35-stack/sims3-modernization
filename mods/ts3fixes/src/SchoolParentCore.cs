@@ -48,6 +48,10 @@ namespace Ts3Fixes
             return !hasRelationship || !(liking < threshold);
         }
 
+        // The other child of the first branch: EA tests only `.Child` (an age flag a puppy, kitten or foal also has); the fix
+        // also asks for a human, as the second branch gets from CurrentMembers (humans only).
+        public static bool PlayDateChild(bool child, bool human) { return child && human; }
+
         // ---- 5. schoolwarnreset ----
         // The failing notice re-arms once EA's own failing test (Performance <= GradeThresholdF) no longer holds.
         public static bool RearmFailing(bool warned, float performance, float thresholdF) { return warned && !(performance <= thresholdF); }

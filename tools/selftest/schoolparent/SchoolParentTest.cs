@@ -118,6 +118,11 @@ static class SchoolParentTest
         bool eaLike = SchoolParentCore.LikingOk(true, -20f, 15f);  // our child dislikes the other parent
         bool fxLike = SchoolParentCore.LikingOk(true, 40f, 15f);   // but likes the other child
         Check(!eaLike && fxLike, "mutant (EA): friends at 40 get none because the child dislikes the other parent");
+        Check(SchoolParentCore.PlayDateChild(true, true), "a human child of another household: a play-date child");
+        Check(!SchoolParentCore.PlayDateChild(true, false), "a puppy, kitten or foal (age Child, not human): not a play-date child");
+        Check(!SchoolParentCore.PlayDateChild(false, true), "a human teen: not a play-date child");
+        bool eaPet = true;  // EA's branch-1 test on a puppy: `.Child` only
+        Check(eaPet && !SchoolParentCore.PlayDateChild(true, false), "mutant (EA): a neighbour's puppy passes EA's `.Child` test and its dog parent rings");
 
         // 5. schoolwarnreset (shipped tuning: F at -90 or below, 3 days with an A)
         float[] perf = { -95f, -95f, -50f, -95f, -92f };
