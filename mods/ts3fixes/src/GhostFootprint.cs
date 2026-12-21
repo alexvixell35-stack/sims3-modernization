@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // else changes: no move, no reset, no order touched. A live owner is only logged. Household and selected Sims' failures
     // trigger the sweep only with ghostfootprinthh. Counters [8830] no-path Object blockers checked, [8831] owner live (key),
     // [8832] owner live (complement), [8833] sweeps asked, [8834] removed, [8835] nothing found, [8836] not now (job running,
-    // other thread), [8837] household skipped (hh off), [8838] no ts3native call (Enabled=0 or older build), [8839] errors.
+    // other thread), [8837] household skipped (hh off), [8838] no ts3native call (Enabled=0 or older build), [8839] errors,
+    // [16338] would sweep (switch off: a no-path Object blocker whose owner is gone under the key and its complement).
     // Log "ghostfootprint: ...", capped at 10 a minute.
     public static partial class Fixes
     {
@@ -59,11 +60,16 @@ namespace Ts3Fixes
         static void GfpPlan(Sim sim, RoutePlanResult res)
         {
             if (res.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || res.mBlockerType != RouteBlockerType.Object
-                || res.mBlockerObjectId == 0 || !ShortcutOn("ghostfootprint")) return;
+                || res.mBlockerObjectId == 0) return;
             int[] c = PatchCounters();
             try
             {
                 ulong key = res.mBlockerObjectId;
+                if (!ShortcutOn("ghostfootprint"))
+                {
+                    if (BlockerOwner(key) == null) c[16338]++;  // would-fix: the same owner lookup with the switch off, no sweep asked
+                    return;
+                }
                 c[8830]++;
                 bool comp;
                 GameObject owner = BlockerOwner(key, out comp);
