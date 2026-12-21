@@ -255825,7 +255825,10 @@
         "args": {
           "sims": [
             "active"
-          ]
+          ],
+          "x": 0,
+          "z": 0,
+          "teleport": false
         },
         "setup": true,
         "waitS": 3,
