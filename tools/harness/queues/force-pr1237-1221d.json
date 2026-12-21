@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1237: age-up-recheck; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-age-up-recheck",
+      "note": "[est 6 min] age-up-recheck: off: 'verdict: BROKEN'. on (both switches): 'verdict: FIXED'.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "age-up-recheck"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
