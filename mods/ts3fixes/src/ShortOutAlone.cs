@@ -19,11 +19,12 @@ namespace Ts3Fixes
     // set the same field to EA's kTimeOutLengthIfAlone. EA's value is read at use; nothing else changes.
     // Applies to all Sims (a buff timeout is not a teleport, a fake or a save change; CLAUDE.md, docs/1024).
     //
-    // Counters: [13500] alone timeout applied (NPC), [13501] applied (household or selected Sim), [13502] errors.
+    // Counters: [13500] alone timeout applied (NPC), [13501] applied (household or selected Sim), [13502] errors,
+    //   [14360] would: switch off at run time (hook in), a Sim alone but for pets kept EA's long timeout (same read-only test).
     // Check: ShortOutAloneChecks.cs.
     public static partial class Fixes
     {
-        const int kSoaNpc = 13500, kSoaHh = 13501, kSoaErrors = 13502;
+        const int kSoaNpc = 13500, kSoaHh = 13501, kSoaErrors = 13502, kSoaWould = 14360;
 
         static void ApplyShortOutAlone()
         {
@@ -52,8 +53,10 @@ namespace Ts3Fixes
                 {
                     Sim a = bm == null ? null : bm.Actor;
                     Household h = a == null ? null : a.Household;
-                    if (h == null || bi == null || !ShortcutOn("shortoutalone")) return;
+                    if (h == null || bi == null) return;
                     if (!SoaAlone(h.NumMembers, SoaPets(h))) return;
+                    // Read-only test above (household counts); OnAddition runs only when ShortOut is added.
+                    if (!ShortcutOn("shortoutalone")) { PatchCounters()[kSoaWould]++; return; }
                     bi.mTimeoutCount = BuffShortOut.kTimeOutLengthIfAlone;
                     PatchCounters()[IsPlayerSim(a) ? kSoaHh : kSoaNpc]++;
                 }

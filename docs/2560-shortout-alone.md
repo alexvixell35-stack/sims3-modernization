@@ -36,9 +36,12 @@ alone timeout (`NumMembers != 1`), the household has pets, and `NumMembers` minu
 | 13500 | alone timeout applied, NPC |
 | 13501 | alone timeout applied, household or selected Sim |
 | 13502 | errors (EA's timeout kept) |
+| 14360 | would: switch off at run time (hook in), a Sim alone but for pets kept EA's long timeout |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `ShortOutAloneCheck`. Forced repro to run later: a household with one
-SimBot and one adult cat; add `BuffNames.ShortOut` to the SimBot and read the buff's `mTimeoutCount`. Off: 240. On: 60,
-and 13500 or 13501 counts up. Control: a SimBot with no pet gives 60 in both arms (EA's own test).
+Built 2026-12-21 from code, not yet run in game. Forced repro `shortoutalone-force`, queue
+`tools/harness/queues/force-shortoutalone-1221.json`. The agent step `shortoutalone_force` adds ShortOut to the only human
+of a household with a pet (a pet borrowed for the one call when no such household exists) and reads the timeout.
+Off: 240 min, would 14360 counts. On: 60 min, fixed 13500/13501 count. Errors 13502 stay 0.
+

@@ -255753,5 +255753,173 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "shortoutalone-force",
+    "bug": "BuffShortOut.OnAddition gives EA's short alone timeout (kTimeOutLengthIfAlone, 60 min) only when Household.NumMembers == 1, and NumMembers counts pets: a SimBot alone with a pet waits the long XML timeout (240 min) although nobody can repair it",
+    "fix": "ts3fixes shortoutalone (ShortOutAlone.cs, docs/2560, default on): after EA's OnAddition, a household of one human plus pets gets the alone timeout",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffShortOut.OnAddition is the only place the timeout is chosen; it tests actor.Household.NumMembers == 1 (mMembers.Count, humans and pets) and otherwise keeps the XML timeout; the only other way out is a housemate's RepairFrankenstein, which a household of one human and pets cannot push, so no fallback shortens it. The force step adds ShortOut through BuffManager.AddElement to the only human of a non-active household with a pet (or a single human with a pet description, not in the world, borrowed from another townie household by EA's Household.RemoveTemporary / AddTemporary for the one call), reads mTimeoutCount and removes the buff again (EA's ShortOutRemoval). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14360 >= 1; on: fixed npc 13500 or hh 13501 >= 1; errors 13502 = 0.",
+    "switches": [
+      "shortoutalone"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ]
+        },
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortoutalone": false
+        },
+        "mustMatch": "\\\"shortoutalone\\\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "setup"
+        }
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA's path, switch off"
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortOutAloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortoutalone": true
+        },
+        "mustMatch": "\\\"shortoutalone\\\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "setup"
+        }
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA's path, switch on"
+      },
+      {
+        "cmd": "shortoutalone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortOutAloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (npc|hh) \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortoutalone": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shortoutalone": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\\\"shortoutalone\\\":false": {
+        "match": [
+          "{\"switches\":{\"shortoutalone\":false}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"shortoutalone\":true}}"
+        ]
+      },
+      "\\\"shortoutalone\\\":true": {
+        "match": [
+          "{\"switches\":{\"shortoutalone\":true}}"
+        ],
+        "noMatch": [
+          "{\"switches\":{\"shortoutalone\":false}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"would_delta\":1,\"fixed_npc_delta\":0,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch off): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 240 min (alone 60); would 14360 +1, fixed_npc 13500 +0, fixed_hh 13501 +0, errors 13502 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"would_delta\":0,\"fixed_npc_delta\":1,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch on): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 60 min (alone 60); would 14360 +0, fixed_npc 13500 +1, fixed_hh 13501 +0, errors 13502 +0; verdict: FIXED\"}",
+          "{\"would_delta\":1,\"fixed_npc_delta\":0,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch off): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 240 min (alone 60); would 14360 +1, fixed_npc 13500 +0, fixed_hh 13501 +0, errors 13502 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"would_delta\":0,\"fixed_npc_delta\":1,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch on): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 60 min (alone 60); would 14360 +0, fixed_npc 13500 +1, fixed_hh 13501 +0, errors 13502 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"would_delta\":1,\"fixed_npc_delta\":0,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch off): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 240 min (alone 60); would 14360 +1, fixed_npc 13500 +0, fixed_hh 13501 +0, errors 13502 +0; verdict: BROKEN\"}",
+          "{\"would_delta\":0,\"fixed_npc_delta\":1,\"fixed_hh_delta\":0,\"errors_delta\":0,\"line\":\"shortoutalone force (switch on): Jo Bo alone but for borrowed pet Rex Bo: ShortOut timeout 60 min (alone 60); would 14360 +0, fixed_npc 13500 +1, fixed_hh 13501 +0, errors 13502 +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shortoutalone result (switch off): would 14360=1, fixed npc 13500=0, fixed hh 13501=0, errors 13502=0"
+        ],
+        "noMatch": [
+          "shortoutalone result (switch off): would 14360=0, fixed npc 13500=0, fixed hh 13501=0, errors 13502=0",
+          "shortoutalone result (switch on): would 14360=1, fixed npc 13500=1, fixed hh 13501=0, errors 13502=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (npc|hh) \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shortoutalone result (switch on): would 14360=1, fixed npc 13500=1, fixed hh 13501=0, errors 13502=0"
+        ],
+        "noMatch": [
+          "shortoutalone result (switch on): would 14360=1, fixed npc 13500=0, fixed hh 13501=0, errors 13502=0",
+          "shortoutalone result (switch on): would 14360=1, fixed npc 13500=1, fixed hh 13501=0, errors 13502=1",
+          "shortoutalone result (switch off): would 14360=1, fixed npc 13500=0, fixed hh 13501=0, errors 13502=0"
+        ]
+      }
+    }
   }
 ]
