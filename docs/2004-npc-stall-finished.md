@@ -57,3 +57,11 @@ on and many other fixes on), on Isla Paradiso and Sunset Valley: 9620 held 1-2 p
 9620 on every run (each held stall left the head through EA's own exit, no cut needed), 9622 = 0, 9621 = 0, no errors. Stalls of
 3 h+ stayed at the low level the earlier combo sets already had (IP 3 / 7 / 8, SV 1 / 3 / 4 / 0 against 35 and 55 on the
 release baseline); that drop came with the earlier sets, so it is not this switch's.
+
+## Forced repro (2026-12-21)
+
+Repro `npcstallfinished-force`, queue `tools/harness/queues/force-pr1067-1221.json` (package built with `--on kNpcStallFinished`).
+It picks an NPC whose head npcstallend would cut, backdates only npcstallend's own track past the limit, sets EA's Finished
+flag with `Sim.AddExitReason` and runs npcstallend's pass for that Sim. Off: the cut lands in EA's exit (would 9621).
+On: the cut is held (fixed 9620). `NpcStallFinishedCheck "result"` logs one line with would / fixed / errors (4103, shared
+with npcstallend). Built from code, not yet run in game.

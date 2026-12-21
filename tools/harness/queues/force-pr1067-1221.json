@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro npcstallfinished-force (2026-12-21): runtime switch off then on, package built with kNpcStallFinished on. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcstallfinished",
+      "note": "[est 8 min] npcstallfinished off then on (npcstallend on): an NPC's npcstallend track backdated past the limit with EA's Finished flag set; off = cut into EA's exit (would 9621), on = held (fixed 9620).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kNpcStallFinished.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kNpcStallFinished (hook installs only when on at load)",
+      "run": {
+        "repro": "npcstallfinished-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcStallFinished(, |$)": 1,
+        "^ts3fixes: npcstallfinished result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npcstallfinished result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcstallfinished result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcStallFinished(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcStallFinished, kZzz",
+            "ts3fixes: settings on: kNpcStallFinished"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNpcStallFinishedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: npcstallfinished result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcstallfinished result (switch off): would 9621=0, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+            "ts3fixes: npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+            "npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+          ]
+        },
+        "^ts3fixes: npcstallfinished result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcstallfinished result (switch on): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+            "ts3fixes: npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+            "npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+          ]
+        },
+        "^ts3fixes: npcstallfinished result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=2, cut after hold 9622=0, left head 9623=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+            "ts3fixes: npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

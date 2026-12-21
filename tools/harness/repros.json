@@ -228474,5 +228474,225 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "npcstallfinished-force",
+    "bug": "npcstallend counts its 3 sim-hours from the first pass that saw the head, so it cuts an NPC that EA already ended (ExitReason.Finished set, Sim in the exit steps) 0.1-0.2 sim-h before EA's own exit would finish (docs/2004)",
+    "fix": "ts3fixes NpcStallEnd.cs: npcstallfinished (default off, with npcstallend on), docs/2004",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC that has a head interaction)",
+    "note": "Case trace: NseSim cuts when the same head stayed within 1 m past kNpcStallEndHours and Decide says kEnd (not household, not busy, not an allowed kind); FinishedVerdict then reads the Finished bit of Sim.ExitReason: off = kFinWould (cut into EA's exit, 9621), on with the flag seen less than the limit ago = kFinHold (9620, no cut). There is no other fallback: the cut is the only action. The force backdates only npcstallend's own track (Since) and sets the flag with EA's Sim.AddExitReason, then runs npcstallend's own per-Sim pass once. A fresh NPC per arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 9621 up (cut into EA's exit); on fixed 9620 (held) up; errors 4103 (npcstallend's shared) = 0.",
+    "switches": [
+      "npcstallfinished",
+      "npcstallend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 14
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "afternoon, NPCs out and doing things"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallfinished": false
+        },
+        "waitS": 1,
+        "note": "arm off (npcstallend stays on)",
+        "mustMatch": "\"npcstallfinished\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force setup"
+          ]
+        },
+        "mustMatch": "force: setup \\w",
+        "note": "off arm: an NPC whose head interaction npcstallend would cut (not household, not busy, not an allowed kind)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force trigger"
+          ]
+        },
+        "mustMatch": "force: triggered",
+        "note": "off arm: track backdated past kNpcStallEndHours, EA Sim.AddExitReason(Finished), npcstallend pass for that Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallfinished": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"npcstallfinished\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force setup"
+          ]
+        },
+        "mustMatch": "force: setup \\w",
+        "note": "on arm: an NPC whose head interaction npcstallend would cut (not household, not busy, not an allowed kind)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force trigger"
+          ]
+        },
+        "mustMatch": "force: triggered",
+        "note": "on arm: track backdated past kNpcStallEndHours, EA Sim.AddExitReason(Finished), npcstallend pass for that Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "force read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcStallFinishedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallfinished": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallfinished": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "force: setup \\w": {
+        "match": [
+          "npcstallfinished force: setup Ann Lee head Sims3.Gameplay.Objects.Seating.Sit"
+        ],
+        "noMatch": [
+          "npcstallfinished force: SETUP FAILED: no idle-kind NPC with a head interaction npcstallend would cut"
+        ]
+      },
+      "force: triggered": {
+        "match": [
+          "npcstallfinished force: triggered Ann Lee"
+        ],
+        "noMatch": [
+          "npcstallfinished force: TRIGGER FAILED: run force setup first"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "npcstallfinished force (switch off): Ann Lee head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 1, would 9621 +1, held 9620 +0, errors 4103 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "npcstallfinished force (switch on): Bob Ray head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 0, would 9621 +0, held 9620 +1, errors 4103 +0; verdict: FIXED",
+          "npcstallfinished force (switch off): Ann Lee head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 1, would 9621 +1, held 9620 +0, errors 4103 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "npcstallfinished force (switch on): Bob Ray head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 0, would 9621 +0, held 9620 +1, errors 4103 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "npcstallfinished force (switch off): Ann Lee head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 1, would 9621 +1, held 9620 +0, errors 4103 +0; verdict: BROKEN",
+          "npcstallfinished force (switch on): Bob Ray head Sims3.Gameplay.Objects.Seating.Sit still 3.5 sim-h with EA's Finished flag set; cut into EA's exit 0, would 9621 +0, held 9620 +1, errors 4103 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+        ],
+        "noMatch": [
+          "npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+          "npcstallfinished result (switch off): would 9621=0, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+        ],
+        "noMatch": [
+          "npcstallfinished result (switch off): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0",
+          "npcstallfinished result (switch on): would 9621=1, fixed 9620=1, errors 4103=2, cut after hold 9622=0, left head 9623=0",
+          "npcstallfinished result (switch on): would 9621=1, fixed 9620=0, errors 4103=0, cut after hold 9622=0, left head 9623=0"
+        ]
+      },
+      "\"npcstallfinished\":false": {
+        "match": [
+          "{\"npcstallfinished\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcstallfinished\":true}"
+        ]
+      },
+      "\"npcstallfinished\":true": {
+        "match": [
+          "{\"npcstallfinished\":true}"
+        ],
+        "noMatch": [
+          "{\"npcstallfinished\":false}"
+        ]
+      }
+    }
   }
 ]

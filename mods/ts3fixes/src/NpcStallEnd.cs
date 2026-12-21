@@ -175,5 +175,81 @@ namespace Ts3Fixes
             catch (Exception) { }
             return head.GetType().FullName;
         }
+
+        // ---- check (docs/2004) ----
+        // NpcStallFinishedCheck "result": one line "npcstallfinished result (switch on|off): would 9621=, fixed 9620=, errors 4103=,
+        //   cut after hold 9622=, left head 9623=" (errors are npcstallend's shared 4103; also to ts3native.log).
+        // Test only (repro npcstallfinished-force): "force setup" picks an NPC (not household, not exempt, not busy) whose head
+        //   interaction npcstallend would cut, and remembers the counters. "force trigger" backdates that Sim's npcstallend track
+        //   past kNpcStallEndHours (same head, same spot), sets EA's ExitReason.Finished with EA's Sim.AddExitReason (the loop
+        //   ended, the Sim is in its exit steps) and runs npcstallend's own pass for that Sim once. "force read": the verdict
+        //   line "npcstallfinished force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the trigger's counter deltas.
+        static Sim sNsfForceSim;
+        static int[] sNsfForceBase, sNsfForceAfter;
+        static string sNsfForceHead;
+        static bool sNsfForceCut;
+        static readonly List<ulong> sNsfForceUsed = new List<ulong>();
+
+        public static string NpcStallFinishedCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "npcstallfinished result (switch " + (ShortcutOn("npcstallfinished") ? "on" : "off") + "): would 9621=" + c[kNsf + 1]
+                    + ", fixed 9620=" + c[kNsf] + ", errors 4103=" + c[kNse + 3] + ", cut after hold 9622=" + c[kNsf + 2] + ", left head 9623=" + c[kNsf + 3];
+                DiagLine(line);
+                return line;
+            }
+            double limit = NpcStallEndCore.Limit(Instantiator.kNpcStallEndHours);
+            if (what == "force setup")
+            {
+                if (!ShortcutOn("npcstallend")) return "npcstallfinished force: SETUP FAILED: npcstallend is off";
+                sNsfForceSim = null; sNsfForceAfter = null; sNsfForceHead = null; sNsfForceCut = false;
+                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                {
+                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.InteractionQueue == null || sNsfForceUsed.Contains(s.ObjectId.Value)) continue;
+                    if (HouseholdExempt(s) || IsPlayerSim(s) || sNseOutfitWait.ContainsKey(s.ObjectId.Value)) continue;
+                    SimDescription d = s.SimDescription;
+                    if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) continue;
+                    InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+                    if (head == null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) continue;
+                    string def = NseDefName(head);
+                    if (NpcStallEndCore.Decide(false, limit + 1, limit, NpcStallEndCore.Kind(def), false, false, false) != NpcStallEndCore.kEnd) continue;
+                    sNsfForceSim = s; sNsfForceHead = def;
+                    break;
+                }
+                if (sNsfForceSim == null) return "npcstallfinished force: SETUP FAILED: no idle-kind NPC with a head interaction npcstallend would cut";
+                sNsfForceUsed.Add(sNsfForceSim.ObjectId.Value);
+                sNsfForceBase = (int[])c.Clone();
+                return "npcstallfinished force: setup " + sNsfForceSim.FullName + " head " + sNsfForceHead;
+            }
+            if (what == "force trigger")
+            {
+                Sim s = sNsfForceSim;
+                if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return "npcstallfinished force: TRIGGER FAILED: run force setup first";
+                InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+                if (head == null) return "npcstallfinished force: TRIGGER FAILED: the Sim's head interaction ended before the trigger";
+                long now = SimClock.CurrentTicks;
+                long back = SimClock.ConvertToTicks((float)(limit + 0.5), TimeUnit.Hours);
+                sNse[s.ObjectId.Value] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now - back };
+                s.AddExitReason(ExitReason.Finished);  // EA's own flag: the loop ended, the Sim is in the exit steps
+                sNsfForceBase = (int[])c.Clone();
+                NseSim(s, now, limit, c);
+                sNsfForceAfter = (int[])c.Clone();
+                sNsfForceCut = sNsfForceAfter[kNse] > sNsfForceBase[kNse];
+                return "npcstallfinished force: triggered " + s.FullName;
+            }
+            if (what == "force read")
+            {
+                if (sNsfForceAfter == null || sNsfForceBase == null) return "npcstallfinished force: READ FAILED: run force trigger first";
+                int would = sNsfForceAfter[kNsf + 1] - sNsfForceBase[kNsf + 1], held = sNsfForceAfter[kNsf] - sNsfForceBase[kNsf];
+                int err = sNsfForceAfter[kNse + 3] - sNsfForceBase[kNse + 3];
+                string verdict = err > 0 ? "NOBUG" : sNsfForceCut && would > 0 && held == 0 ? "BROKEN" : !sNsfForceCut && held > 0 && would == 0 ? "FIXED" : "NOBUG";
+                return "npcstallfinished force (switch " + (ShortcutOn("npcstallfinished") ? "on" : "off") + "): " + sNsfForceSim.FullName + " head "
+                    + sNsfForceHead + " still " + (limit + 0.5).ToString("0.0") + " sim-h with EA's Finished flag set; cut into EA's exit " + (sNsfForceCut ? 1 : 0)
+                    + ", would 9621 +" + would + ", held 9620 +" + held + ", errors 4103 +" + err + "; verdict: " + verdict;
+            }
+            return "npcstallfinished: result | force setup | force trigger | force read";
+        }
     }
 }
