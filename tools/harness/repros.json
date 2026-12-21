@@ -186247,5 +186247,313 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "boatgone-force",
+    "bug": "A Sim left seated (SittingInBoat) in a destroyed boat cannot get out: Boat.RouteBoatToLandOnWayToPosition throws a NullReferenceException on the dead boat's null route, and every other way out works through the same boat (docs/974 §2)",
+    "fix": "ts3fixes BoatGone.cs / BoatGoneCore.cs: boatgone (NPCs) / boatgonehh (household, selected) default off: at BoatRouteNullHook, a Sim seated in a destroyed boat is unparented, stood up and reset; the call returns false",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace (decompiled Boat.cs): GetOutOfBoat.Run calls the private Boat.RouteBoatToLandOnWayToPosition(Sim, Vector3), whose first line route = boat.CreateRoute() is null on a destroyed boat (no RoutingComponent), so route.SetOption2 throws; EA's other exits (Boat.GetOut, SittingInBoat.OnReset -> Vehicle.GetOut) run through the same dead boat, so no fallback frees the Sim. The force step builds exactly that state: one of EA's NPC boats (Boat.kMedatorInstancesForNPCBoatGeneration, EP10) made out of world, the Sim put in its SittingInBoat posture, the boat destroyed, then EA's method run through reflection (it is hooked, so the fix sees it). boatroutenull (default off) is not flipped: off, EA throws; on, it returns False with the Sim still seated, BROKEN either way. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with boatgonehh off (BROKEN, exempt), household with boatgonehh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. boatgone_would >= 1, boatgone_fixed >= 2 (npc + household), boatgone_exempt >= 1 (household with boatgonehh off)",
+    "switches": [
+      "boatgone",
+      "boatgonehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime, Sims about; the force step picks idle Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgone": false,
+          "boatgonehh": false
+        },
+        "mustMatch": "\"boatgone\":false",
+        "note": "off arm: EA path (boatroutenull is off by default, so EA's NullReferenceException shows; with it on the call returns False and the Sim still stays seated: BROKEN either way)"
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgone": true
+        },
+        "mustMatch": "\"boatgone\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 5,
+        "note": "let the previous arm's reset finish"
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 5,
+        "note": "let the previous arm's reset finish"
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*exempt \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgonehh": true
+        },
+        "mustMatch": "\"boatgonehh\":true"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 5,
+        "note": "let the previous arm's reset finish"
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "boatgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgone": false,
+          "boatgonehh": false
+        },
+        "mustMatch": "\"boatgone\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatgone": false,
+          "boatgonehh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"boatgone\":false": {
+        "match": [
+          "{\"applied\":1,\"boatgone\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"boatgone\":true}"
+        ]
+      },
+      "\"boatgone\":true": {
+        "match": [
+          "{\"applied\":1,\"boatgone\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"boatgone\":false}"
+        ]
+      },
+      "\"boatgonehh\":true": {
+        "match": [
+          "{\"applied\":1,\"boatgonehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"boatgonehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
+          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN",
+          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "boatgone force (switch on): hh on, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
+          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "boatgone force (switch on): hh on, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN",
+          "boatgone force (switch on): hh on, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatgone result (switch off): would 6501=1, fixed 6500=0, errors 6503=0, exempt 6502=0, seen 6504=1; hh off"
+        ],
+        "noMatch": [
+          "boatgone result (switch off): would 6501=0, fixed 6500=0, errors 6503=0, exempt 6502=0, seen 6504=0; hh off",
+          "boatgone result (switch on): would 6501=1, fixed 6500=0, errors 6503=0, exempt 6502=0, seen 6504=1; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=1, errors 6503=0, exempt 6502=0, seen 6504=2; hh off"
+        ],
+        "noMatch": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=0, errors 6503=0, exempt 6502=0, seen 6504=1; hh off",
+          "boatgone result (switch on): would 6501=1, fixed 6500=1, errors 6503=1, exempt 6502=0, seen 6504=2; hh off"
+        ]
+      },
+      "\\(switch on\\): .*exempt \\d+=[1-9]": {
+        "match": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=1, errors 6503=0, exempt 6502=1, seen 6504=3; hh off"
+        ],
+        "noMatch": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=1, errors 6503=0, exempt 6502=0, seen 6504=2; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=2, errors 6503=0, exempt 6502=1, seen 6504=4; hh on"
+        ],
+        "noMatch": [
+          "boatgone result (switch on): would 6501=1, fixed 6500=1, errors 6503=0, exempt 6502=1, seen 6504=3; hh on",
+          "boatgone result (switch on): would 6501=1, fixed 6500=2, errors 6503=0, exempt 6502=1, seen 6504=4; hh off",
+          "boatgone result (switch on): would 6501=1, fixed 6500=2, errors 6503=2, exempt 6502=1, seen 6504=4; hh on"
+        ]
+      }
+    }
   }
 ]

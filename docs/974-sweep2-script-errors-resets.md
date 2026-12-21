@@ -66,8 +66,11 @@ is never touched, and a boat that only lost its RoutingComponent keeps boatroute
 - Off = compare mode: a `boatgone: ... would free and reset` line is written.
 - Counters: 6500 freed, 6501 would, 6502 exempt, 6503 errors, 6504 seen. Check: `BoatGoneCheck run|result`.
 - Self-check: `node tools/selftest/boatgone/run.ts` (7/7).
-- Proof status: **built from code + log evidence (2 natural hits), not yet run in game.** No forced repro exists yet; one
-  needs a Sim seated in a boat that is destroyed under it.
+- Proof status: **built from code + log evidence (2 natural hits), not yet run in game.**
+- Forced repro `boatgone-force` (queue `tools/harness/queues/force-pr919-1221.json`, Baseline-IP-Spring). The agent step
+  `boatgone_force` seats a Sim in a new EA boat, destroys the boat and runs EA's `RouteBoatToLandOnWayToPosition`.
+  Four arms: NPC off, NPC on, household with boatgonehh off, household with boatgonehh on. Counters `boatgone_would`,
+  `boatgone_fixed`, `boatgone_exempt`, `boatgone_errors`; `BoatGoneCheck result` logs them. Built from code, not yet run in game.
 
 Siblings: rule `sweep2-seated-vehicle-route-unchecked` (`tools/static/sweep2-siblings.semgrep.yml`) checks for a seat vehicle
 read from `<x>.Container as Boat|Vehicle|Car...` and then used for `CreateRoute()` with no alive check. Run over the

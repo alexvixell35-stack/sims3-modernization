@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // AttemptToPutInSafeLocation then puts it on land. The call returns false (EA's "no way to land"). No live boat is
     // touched; a boat that only lost its RoutingComponent keeps boatroutenull's answer.
     // Scope: boatgone = NPCs, boatgonehh = household, selected and unknown-scope Sims too. Off = compare mode (would).
-    // Counters 6500-6504: freed / would (off) / exempt (household) / errors / seen. Check: BoatGoneCheck run|result.
+    // Counters 6500-6504: freed / would (off) / exempt (household) / errors / seen. Check: BoatGoneCheck run|result (result also
+    // writes "boatgone result (switch on|off): would 6501=n, fixed 6500=n, errors 6503=n, ..." to the log). Forced repro boatgone-force.
     // No new swap: BoatRouteNullHook (already patched for boatroutenull) calls it.
     public static partial class Fixes
     {
@@ -46,8 +47,8 @@ namespace Ts3Fixes
                 string who = a.FullName + " (" + (hh ? "household" : "npc") + ") seated in destroyed " + b.GetType().Name;
                 if (d == BoatGoneCore.kWould) { c[kBgWould]++; sBgLast = who + ": would free and reset"; VlLog("boatgone", "boatgone: " + sBgLast); return false; }
                 if (d == BoatGoneCore.kExempt) { c[kBgExempt]++; sBgLast = who + ": exempt (household without boatgonehh)"; VlLog("boatgone", "boatgone: " + sBgLast); return false; }
-                try { a.UnParent(); } catch (ResetException) { throw; } catch (Exception) { }
-                try { a.Posture = a.Standing; } catch (ResetException) { throw; } catch (Exception) { }
+                try { a.UnParent(); } catch (ResetException) { throw; } catch (Exception) { c[kBgErrors]++; }
+                try { a.Posture = a.Standing; } catch (ResetException) { throw; } catch (Exception) { c[kBgErrors]++; }
                 a.SetObjectToReset();
                 c[kBgFreed]++;
                 sBgLast = who + ": freed and reset";
@@ -63,7 +64,16 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             string counters = "boatgone: seen " + c[kBgSeen] + "; on: freed " + c[kBgFreed] + ", exempt " + c[kBgExempt] + "; off: would " + c[kBgWould] + "; errors " + c[kBgErrors];
-            if (what == "result") return counters + (sBgLast.Length > 0 ? "; last: " + sBgLast : "");
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log); "would" = seen with boatgone off (EA's path ran),
+                // "fixed" = freed and reset, "exempt" = household Sim seen with boatgone on and boatgonehh off (EA's path ran)
+                string line = "boatgone result (switch " + (ShortcutOn("boatgone") ? "on" : "off") + "): would " + kBgWould + "=" + c[kBgWould]
+                    + ", fixed " + kBgFreed + "=" + c[kBgFreed] + ", errors " + kBgErrors + "=" + c[kBgErrors] + ", exempt " + kBgExempt + "=" + c[kBgExempt]
+                    + ", seen " + kBgSeen + "=" + c[kBgSeen] + "; hh " + (ShortcutOn("boatgonehh") ? "on" : "off") + (sBgLast.Length > 0 ? "; last: " + sBgLast : "");
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "boatgone <run|result>";
             bool ok = BoatGoneCore.Decide(true, true, true, false, false) == BoatGoneCore.kFree
                 && BoatGoneCore.Decide(true, false, true, false, false) == BoatGoneCore.kNone
