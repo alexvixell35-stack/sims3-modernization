@@ -255753,5 +255753,178 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spellchance-forced",
+    "bug": "MagicWand.SuccessChance adds kMoonPhaseSuccessRateModifier[phase] (0-1 scale, 0.25 at full moon) to a 0-100 chance that callers roll with RandomChance, so the full-moon bonus is a quarter of one percent (docs/2229)",
+    "fix": "ts3fixes SpellChance.cs: spellchance / spellchancehh add the moon entry times (MoonScale - 1) after EA's SuccessChance (and roll Upgrade on its own level)",
+    "save": "any world with Supernatural (witches, moon phases); Baseline-BP",
+    "note": "Case trace: SuccessChance(Sim, SpellType, int) (swapped) returns EA's chance, then ScDelta reads the moon row at World.GetLunarPhase(); at full moon the entry is non-zero, so Delta != 0 and the scope switch decides (the selected witch is of the active household: spellchancehh). Setup: make_occult Witch on the active Sim, Spellcasting 10, repro_spellchance moon sets the full moon (SetLunarPhase 0 / ForceLunarPhase). Each arm: repro_spellchance check calls EA's SuccessChance on the witch's wand (compiled). Off: would 12253; on: moon 12250. The Upgrade half (MagicallyUpgrade with Ice Blast's level) is not forced here. Ported from the 12-20 test op f1220 sp. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: spellchance_would >= 1 (EA's behaviour kept, would-fix counted); on: spellchance_moon >= 1; spellchance_errors 0",
+    "fixesRequire": "spellchance_would>=1,spellchance_moon>=1,spellchance_errors<1",
+    "switches": [
+      "spellchance",
+      "spellchancehh"
+    ],
+    "regexCases": {
+      "\"spellchance\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"spellchance\":false,\"spellchance_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"spellchance\":true,\"spellchance_would\":0}"
+        ]
+      },
+      "\"spellchance\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"spellchance\":true,\"spellchance_moon\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"spellchance\":false,\"spellchance_moon\":0}"
+        ]
+      },
+      "\"spellchance_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"spellchance\":false,\"spellchance_would\":1,\"spellchance_errors\":0}",
+          "{\"applied\":\"ok\",\"spellchance_would\":12,\"spellchance_moon\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"spellchance\":false,\"spellchance_would\":0,\"spellchance_errors\":0}"
+        ]
+      },
+      "\"spellchance_moon\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"spellchance\":true,\"spellchance_moon\":2,\"spellchance_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"spellchance\":true,\"spellchance_moon\":0,\"spellchance_errors\":0}",
+          "{\"applied\":\"ok\",\"spellchance_moonx\":3}"
+        ]
+      },
+      "\"spellchance_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"spellchance_moon\":2,\"spellchance_errors\":0}",
+          "{\"applied\":\"ok\",\"spellchance_errors\":0,\"spellchance_moon\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"spellchance_moon\":2,\"spellchance_errors\":1}",
+          "{\"applied\":\"ok\",\"spellchance_moon\":2,\"spellchance_errors\":10}"
+        ]
+      },
+      "\"phase\":0[,}]": {
+        "match": [
+          "{\"phase\":0}"
+        ],
+        "noMatch": [
+          "{\"phase\":4}",
+          "{\"phase\":0.5}"
+        ]
+      },
+      "\"moon_entry\":0\\.[0-9]*[1-9]": {
+        "match": [
+          "{\"phase\":0,\"moon_entry\":0.25,\"chance\":105.25}"
+        ],
+        "noMatch": [
+          "{\"phase\":3,\"moon_entry\":0,\"chance\":105}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "make_occult",
+        "args": {
+          "sim": "active",
+          "type": "Witch"
+        },
+        "waitS": 5,
+        "note": "the active Sim becomes a witch"
+      },
+      {
+        "cmd": "set_skill",
+        "args": {
+          "sim": "active",
+          "skill": "Spellcasting",
+          "level": 10
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "repro_spellchance",
+        "args": {
+          "op": "moon"
+        },
+        "waitS": 2,
+        "mustMatch": "\"phase\":0[,}]",
+        "note": "full moon"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellchance": false,
+          "spellchancehh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"spellchance\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_spellchance",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 1,
+        "note": "off: EA's SuccessChance on the witch's wand at full moon"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"spellchance_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellchance": true,
+          "spellchancehh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"spellchance\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_spellchance",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 1,
+        "note": "on: EA's SuccessChance on the witch's wand at full moon",
+        "mustMatch": "\"moon_entry\":0\\.[0-9]*[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"spellchance_moon\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"spellchance_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spellchance": true,
+          "spellchancehh": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
   }
 ]
