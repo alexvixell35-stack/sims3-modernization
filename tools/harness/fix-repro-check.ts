@@ -25,8 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  petlock: 'skips lot trips that already failed locked for a stranded pet (docs/694): measured on the s960 route-storm setup, not a repros.json repro yet',
-  petlockhh: 'household gate of petlock (docs/694); not run in game yet',
+  petlock: 'skips lot trips that already failed locked for a stranded pet (docs/694): not forced (repro-1221): the case needs an owned puppy or kitten on an upper floor whose only way down is stairs (Stairs.IsAllowedThrough refuses it), and no agent step builds stairs or a second floor (build_layout is single-level), nor does a baseline save hold such a pet; measured on the s960 route-storm setup. Normal play: recorded 5240 counts each locked trip of a stranded pet (SV storm 15-700 locked plans a run, 2-5 pets), would 5242 with the switch off, refused 5241 on, errors 5246 stays 0; dumped as petlock_* by the agent',
+  petlockhh: 'household gate of petlock (docs/694): not forced, same missing stairs layout as petlock; household pets count in the same 5240-5246 (would 5242 when petlockhh is off)',
   petlocklog: DIAG,
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
