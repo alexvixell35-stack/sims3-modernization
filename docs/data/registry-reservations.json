@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2548",
+      "kind": "doc",
+      "from": 2548,
+      "to": 2548,
+      "by": "birthdays-1221",
+      "what": "ageuplock: AgeUp/AgeDown.Cleanup keeps the age-transition flag another instance holds",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13474",
+      "kind": "fixes",
+      "from": 13474,
+      "to": 13476,
+      "by": "birthdays-1221",
+      "what": "ageuplock 13474-13476 (13474 AgeUp lock kept, 13475 AgeDown lock kept, 13476 errors)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
