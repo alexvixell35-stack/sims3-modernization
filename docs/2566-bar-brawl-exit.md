@@ -46,11 +46,12 @@ own next step at the end of `Run`:
 | 13560 | leaked brawl ended (no cop: EA's Exit) |
 | 13561 | leaked brawl ended with a cop sent off |
 | 13562 | errors |
+| 14420 | would: the master's cleanup left a live brawl outside PoliceLecture (switch off) |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `BarBrawlExitCheck`. Forced repro to run later: on a bar lot (EP3), start
-a brawl between two NPCs (`BarBrawlSituation.Create`), then cancel the target's `StartBrawl` before it syncs, or reset the
-initiator during the loop. Off: `BarBrawlExitCheck run` keeps listing a brawl with the jig gone 1 sim-hour later. On: the
-situation is gone within a sim-minute and 13560 counts up. With 9 reacting Sims forced first, 13561 counts up and the
-cop drives off.
+Built from code, not yet run in game. Forced repro `barbrawlexit-force`, queue
+`tools/harness/queues/force-barbrawlexit-1221.json`: agent step `barbrawlexit_force` starts EA's brawl between two NPCs
+(`BarBrawlSituation.Create`) and cancels the target's `StartBrawl` before it syncs. Off: the brawl stays listed with the
+jig gone, `barbrawlexit_would` (14420) counts. On: the brawl exits, `barbrawlexit_fixed` (13560) counts,
+`barbrawlexit_errors` (13562) stays 0. The cop case (13561) is not forced.

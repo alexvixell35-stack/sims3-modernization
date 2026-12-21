@@ -8,12 +8,18 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         // BarBrawlExitCheck run: rows of the move-on rule, the EA members the hook needs, and a live count of brawl situations
-        //   whose jig is gone (a leaked brawl). result: counters 13560-13562.
+        //   whose jig is gone (a leaked brawl). result: counters 14420, 13560-13562 (also written to the log).
         public static object BarBrawlExitCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "barbrawlexit: ended no cop 13560=" + c[13560] + ", ended cop sent off 13561=" + c[13561] + ", errors 13562=" + c[13562];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "barbrawlexit result (switch " + (ShortcutOn("barbrawlexit") ? "on" : "off") + "): would 14420=" + c[14420]
+                    + ", fixed 13560=" + c[13560] + ", errors 13562=" + c[13562] + ", fixed with cop 13561=" + c[13561];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "barbrawlexit <run|result>";
             bool on = ShortcutOn("barbrawlexit");
             bool rows = BbxMoveOn(true, true, true, false, false) && !BbxMoveOn(false, true, true, false, false) && !BbxMoveOn(true, false, true, false, false)

@@ -25,11 +25,12 @@ namespace Ts3Fixes
     // No buffs or outcomes are given (EA's RunExitBehavior runs only for a brawl that finished). No teleport, fake or save
     // change; no Sim is moved by us (CLAUDE.md, docs/1024).
     //
-    // Counters: [13560] leaked brawl ended (no cop), [13561] ended with a cop sent off, [13562] errors.
+    // Counters: [13560] leaked brawl ended (no cop), [13561] ended with a cop sent off, [13562] errors, [14420] would (switch
+    // off: the master's cleanup left a live brawl outside PoliceLecture).
     // Check: BarBrawlExitChecks.cs.
     public static partial class Fixes
     {
-        const int kBbxNoCop = 13560, kBbxCop = 13561, kBbxErrors = 13562;
+        const int kBbxNoCop = 13560, kBbxCop = 13561, kBbxErrors = 13562, kBbxWould = 14420;
         static readonly Type sBbxStart = typeof(BarBrawlSituation).GetNestedType("StartBrawl", BindingFlags.NonPublic);
         static readonly Type sBbxLecture = typeof(BarBrawlSituation).GetNestedType("BarBrawlStatePoliceLecture", BindingFlags.NonPublic);
         static readonly FieldInfo sBbxSit = sBbxStart == null ? null : sBbxStart.GetField("mSituation", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -65,8 +66,10 @@ namespace Ts3Fixes
                 CleanupOrig();
                 try
                 {
-                    if (!BbxMoveOn(ShortcutOn("barbrawlexit"), master, sit != null, sit != null && sit.SituationExited,
+                    // read-only detection first (the same cost as the on path), so the off arm counts the case too
+                    if (!BbxMoveOn(true, master, sit != null, sit != null && sit.SituationExited,
                         sit != null && sit.Child != null && sit.Child.GetType() == sBbxLecture)) return;
+                    if (!ShortcutOn("barbrawlexit")) { PatchCounters()[kBbxWould]++; return; }
                     PatchCounters()[sit.Cop == null ? kBbxNoCop : kBbxCop]++;
                     sit.SetState((Situation)sBbxLectureCtor.Invoke(new object[] { sit }));
                 }

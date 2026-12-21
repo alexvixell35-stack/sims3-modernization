@@ -255753,5 +255753,200 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "barbrawlexit-force",
+    "bug": "BarBrawlSituation leaves its states only at the end of the master StartBrawl.Run (SetState PoliceLecture: exit, or the cop's lecture and drive-off) and through that cop's callbacks; when StartSync fails or the master is reset mid-loop, Run leaves early, StartBrawl.Cleanup destroys the jig and nothing exits the situation: it stays in Situation.sAllSituations for good (WinnersAndLosers / Camaraderie have no exit), with a called cop and car left behind (docs/2566)",
+    "fix": "ts3fixes BarBrawlExit.cs: barbrawlexit (ON by default) swaps StartBrawl.Cleanup; after EA's body, on the master only, a live brawl not in PoliceLecture gets EA's BarBrawlStatePoliceLecture (EA's own next step)",
+    "save": "Baseline-BP-Spring (Late Night: bar brawl jig)",
+    "note": "Case trace: Create sets BarBrawlStateLoop and pushes StartBrawl A (master) and B; the master's StartSync returns false at once when the target's queue no longer holds the linked B, so Run returns before SetState(PoliceLecture); Cleanup only destroys the jig; the Loop duration alarm moves to WinnersAndLosers or Camaraderie, which never exit, and no cop exists to call OnCopShouldLeave, so no EA path exits the root. barbrawlexit_force picks two free NPCs, moves the target 1 m in front of the initiator, calls EA's Create and cancels B (CancelAllInteractionsByType SingletonB) before the sync. Off: brawl still listed, not exited, jig gone. On: exited. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (brawl live, jig gone), would 14420 >= 1. on: 'verdict: FIXED' (exited), fixed 13560 >= 1. errors 13562 = 0",
+    "switches": [
+      "barbrawlexit"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the NPCs' queues must run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barbrawlexit": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"barbrawlexit\":false",
+        "note": "off arm: EA's code"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "two free NPCs, target moved in front of the initiator"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "EA's Create, the target's StartBrawl cancelled; the master's sync fails and its Cleanup runs"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarBrawlExitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barbrawlexit": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"barbrawlexit\":true",
+        "note": "on arm: the fix (hook installed at load)"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "two other free NPCs (the off arm's pair stays in its leaked brawl)"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "the same aborted start; the hook sets EA's PoliceLecture, which exits with no cop"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarBrawlExitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barbrawlexit": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barbrawlexit": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "barbrawlexit_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "EA's Exit on the off arm's leaked brawl"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\"barbrawlexit\":false": {
+        "match": [
+          "{\"barbrawlexit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"barbrawlexit\":true,\"x\":false}"
+        ]
+      },
+      "\"barbrawlexit\":true": {
+        "match": [
+          "{\"barbrawlexit\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"barbrawlexit\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"barbrawlexit force (switch off): brawl of Ann Bo and Cy Do, exited False, listed True, state BarBrawlStateLoop, jig gone True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"barbrawlexit force (switch on): brawl of Ann Bo and Cy Do, exited True, listed False, state none, jig gone True; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"barbrawlexit force (switch off): brawl of Ann Bo and Cy Do, exited True, listed False, state none, jig gone True; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"barbrawlexit force (switch on): brawl of Ann Bo and Cy Do, exited True, listed False, state none, jig gone True; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"barbrawlexit force (switch off): brawl of Ann Bo and Cy Do, exited False, listed True, state BarBrawlStateLoop, jig gone True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}",
+          "{\"line\":\"barbrawlexit force (switch on): brawl of Ann Bo and Cy Do, exited False, listed True, state BarBrawlStateLoop, jig gone True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barbrawlexit result (switch off): would 14420=1, fixed 13560=0, errors 13562=0, fixed with cop 13561=0"
+        ],
+        "noMatch": [
+          "barbrawlexit result (switch off): would 14420=0, fixed 13560=0, errors 13562=0, fixed with cop 13561=0",
+          "barbrawlexit result (switch on): would 14420=1, fixed 13560=1, errors 13562=0, fixed with cop 13561=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barbrawlexit result (switch on): would 14420=1, fixed 13560=1, errors 13562=0, fixed with cop 13561=0"
+        ],
+        "noMatch": [
+          "barbrawlexit result (switch on): would 14420=1, fixed 13560=0, errors 13562=0, fixed with cop 13561=0",
+          "barbrawlexit result (switch on): would 14420=1, fixed 13560=1, errors 13562=2, fixed with cop 13561=0",
+          "barbrawlexit result (switch off): would 14420=1, fixed 13560=0, errors 13562=0, fixed with cop 13561=0"
+        ]
+      }
+    }
   }
 ]
