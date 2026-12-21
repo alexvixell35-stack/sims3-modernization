@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('IfCleanStress.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kIfCleanStress = false;')) fail('kIfCleanStress must exist, default off');
+if (!inst.includes('[Tunable] public static bool kIfCleanStress = true;')) fail('kIfCleanStress must exist, default on');
 if (!fixes.includes('case "ifcleanstress": return Instantiator.kIfCleanStress;')) fail('ifcleanstress not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyIfCleanStress();')) fail('ApplyIfCleanStress must be called from ApplyTuned (tuning-gated)');
@@ -33,7 +33,7 @@ for (const s of ['ShortcutOn("ifcleanstress")', 'IfCleanStressCore.CheckStress(o
   if (!hook.includes(s)) fail('RunHook must contain ' + s);
 if (hook.lastIndexOf('return RunOrig();') < hook.indexOf('catch (Exception)')) fail('RunHook must end with EA\'s run');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kIfCleanStress value="False" />')) fail('build-fixes.ts: must ship False');
+if (!bf.includes('<kIfCleanStress value="True" />')) fail('build-fixes.ts: must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
