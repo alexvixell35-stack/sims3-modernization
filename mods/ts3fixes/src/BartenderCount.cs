@@ -19,10 +19,11 @@ namespace Ts3Fixes
     // bartender is on the job, the answer is no, and the two counts are zeroed (the values EA sets at the next multi-bar
     // hire). A real request (the phone) and a live multi-bar hire stay EA's. Every lot and household: NPC service spawning,
     // nothing teleported, faked or saved differently beyond EA's own zero values. The hook goes in only when on at load.
-    // Counters [13610] extra bartenders refused on stale counts, [13611] stale counts zeroed, [13612] errors.
+    // Counters [13610] extra bartenders refused on stale counts, [13611] stale counts zeroed, [13612] errors,
+    // [14500] would: switch off, EA's yes rests only on the stale counts (EA's answer returned).
     public static partial class Fixes
     {
-        const int kBtcRefused = 13610, kBtcZeroed = 13611, kBtcErrors = 13612;
+        const int kBtcRefused = 13610, kBtcZeroed = 13611, kBtcErrors = 13612, kBtcWould = 14500;
 
         static void ApplyBartenderCount()
         {
@@ -34,6 +35,13 @@ namespace Ts3Fixes
         public static string BartenderCountCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "bartendercount result (switch " + (ShortcutOn("bartendercount") ? "on" : "off") + "): would 14500=" + c[kBtcWould]
+                    + ", fixed 13610=" + c[kBtcRefused] + ", errors 13612=" + c[kBtcErrors] + ", zeroed 13611=" + c[kBtcZeroed];
+                DiagLine(line);
+                return line;
+            }
             return "bartendercount " + what + ": hooks=" + EpSwapCount(typeof(BtcHook)) + "/1 switch=" + (ShortcutOn("bartendercount") ? 1 : 0)
                 + " first=" + (BartenderService.sFirstBartender != 0 ? 1 : 0) + " asked=" + BartenderService.sNumAdditionalBartendersRequested
                 + " extra=" + BartenderService.sNumAdditionalBartenders
@@ -47,12 +55,13 @@ namespace Ts3Fixes
             public bool NeedsHook(Lot lot)
             {
                 bool ea = NeedsOrig(lot);
-                if (!ea || !ShortcutOn("bartendercount")) return ea;
+                if (!ea) return ea;  // same pre-filter on and off; the read-only detection below runs with the switch off too
                 try
                 {
                     Service svc = (Service)(object)this;
                     if (!BartenderCountCore.Refuse(ea, svc.IsServiceRequested(lot), BartenderService.sFirstBartender != 0)) return ea;
                     int[] c = PatchCounters();
+                    if (!ShortcutOn("bartendercount")) { c[kBtcWould]++; return ea; }
                     c[kBtcRefused]++;
                     if (BartenderService.sNumAdditionalBartendersRequested != 0 || BartenderService.sNumAdditionalBartenders != 0)
                     {

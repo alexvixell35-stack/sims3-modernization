@@ -30,13 +30,20 @@ sets at the next multi-bar hire). A real request and a live multi-bar hire stay 
 - Scope: hired bartender service, every lot and household. Nothing is teleported or faked; the only saved change is EA's
   own zero values in its counts.
 - The hook goes in only when the switch is on at load.
-- Counters 13610 extra bartenders refused on stale counts, 13611 stale counts zeroed, 13612 errors.
+- Counters 13610 extra bartenders refused on stale counts, 13611 stale counts zeroed, 13612 errors,
+  14500 would (switch off, EA's yes rests only on the stale counts).
 
 ## Proof status and forced repro (not run yet)
 
 With reflection set `sNumAdditionalBartendersRequested` 3, `sNumAdditionalBartenders` 0, `sFirstBartender` 0, then hire a
 bartender to a one-bar lot and count `BartenderServiceSituation.GetBartendersOnLot` after 2 sim-hours. Off: more than one
 and growing. On: one, counters 13610/13611 move. `BartenderCountCheck run` shows `stale=1` before the hire.
+
+No forced repro is committed: EA's stale branch needs a hired bartender really on the job on a not-requested lot, and
+the assignment list cannot be faked, so the job above (a bar placed, a phone hire, 2 sim-hours) is still a manual test.
+The fix stays EXEMPT in fix-repro-check for that reason. In normal play the patches dump shows `bartendercount_would`
+(14500, switch off) and `bartendercount_fixed` (13610); `BartenderCountCheck result` logs them. Built from code, not yet
+run in game.
 
 ## Overlap
 
