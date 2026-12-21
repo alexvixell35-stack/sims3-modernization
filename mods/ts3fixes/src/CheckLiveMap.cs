@@ -178,6 +178,7 @@ namespace Ts3Fixes
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
                 case "digsiteemptypick": return EpLive(typeof(BDsHook), 1, "sDsLeft", sDsLeft, null, "sDsLeft", sDsLeft, typeof(int));
+                case "discouragetrait": return EpLive(typeof(DtsHook), 1);
                 case "disposebase": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
                 case "disposebase2": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
                 case "disposebase3": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
