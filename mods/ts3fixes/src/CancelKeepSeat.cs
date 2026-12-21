@@ -5,6 +5,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.InteractionsShared;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -30,6 +31,7 @@ namespace Ts3Fixes
     // Counters 6720-6727 (seen with either switch state): [6720] cancel-branch stand pushes seen from a seat, [6721] kept
     // seated, [6722] would keep (switch off), [6723] next action needs another posture, [6724] of 6721+6722 with an empty
     // queue, [6725] not a settled seat, [6726] errors (all three fixes), [6727] AddNext calls checked past the cheap gate.
+    // Every counter counts with the switches off too (detection is read-only; only the drop is switched). Log: CancelKeepSeatCheck("result").
     //
     // Same swap, two siblings found by tools/static/posture-siblings.semgrep.yml:
     // standdedupe / standdedupehh (docs/991 §5) [verified, decompiled TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations]
@@ -162,6 +164,29 @@ namespace Ts3Fixes
             return false;
         }
 
+        // CancelKeepSeatCheck("result"): one log line per fix (DiagLine, read by queue logRequire in ts3native.log), each
+        // "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, ...; hh on|off". "would" = the case
+        // was seen with the switch for that Sim's scope off (EA's push went through); "fixed" = the push was dropped. The
+        // errors slot is shared by the three fixes (one hook). Forced repros: cancelkeepseat-force, standdedupe-force,
+        // rockkeep-force (tools/harness/queues/force-pr924-1221.json).
+        public static string CancelKeepSeatCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what != "result") return "cancelkeepseat <result>: hook " + (sCksReady ? "installed" : "not installed");
+            string a = "cancelkeepseat result (switch " + (ShortcutOn("cancelkeepseat") ? "on" : "off") + "): would " + kCksWould + "=" + c[kCksWould]
+                + ", fixed " + kCksKept + "=" + c[kCksKept] + ", errors " + kCksErrors + "=" + c[kCksErrors] + ", seen " + kCksSeen + "=" + c[kCksSeen]
+                + ", needs other " + kCksOther + "=" + c[kCksOther] + ", empty queue " + kCksEmpty + "=" + c[kCksEmpty] + ", loose " + kCksLoose + "=" + c[kCksLoose]
+                + "; hh " + (ShortcutOn("cancelkeepseathh") ? "on" : "off");
+            string b = "standdedupe result (switch " + (ShortcutOn("standdedupe") ? "on" : "off") + "): would " + kSddWould + "=" + c[kSddWould]
+                + ", fixed " + kSddDrop + "=" + c[kSddDrop] + ", errors " + kCksErrors + "=" + c[kCksErrors] + ", seen " + kSddSeen + "=" + c[kSddSeen]
+                + "; hh " + (ShortcutOn("standdedupehh") ? "on" : "off");
+            string r = "rockkeep result (switch " + (ShortcutOn("rockkeep") ? "on" : "off") + "): would " + kRkWould + "=" + c[kRkWould]
+                + ", fixed " + kRkDrop + "=" + c[kRkDrop] + ", errors " + kCksErrors + "=" + c[kCksErrors] + ", seen " + kRkSeen + "=" + c[kRkSeen]
+                + ", kept " + kRkKept + "=" + c[kRkKept] + "; hh " + (ShortcutOn("rockkeephh") ? "on" : "off");
+            DiagLine(a); DiagLine(b); DiagLine(r);
+            return a + "\n" + b + "\n" + r;
+        }
+
         public class CksQueueHook
         {
             public bool AddNextHook(InteractionInstance entry)
@@ -179,6 +204,7 @@ namespace Ts3Fixes
                         }
                         else if (sRkGetOut != null && entry.GetType() == sRkGetOut && RkDrop(q, entry)) return false;
                     }
+                    catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kCksErrors]++; }
                 }
                 return AddNextOrig(entry);

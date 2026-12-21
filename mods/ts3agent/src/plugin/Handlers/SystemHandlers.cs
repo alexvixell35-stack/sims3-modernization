@@ -28,6 +28,7 @@ namespace Ts3Agent
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterBoatGone(); // BoatGoneHandlers.cs
+            RegisterForcePosture(); // ForcePostureHandlers.cs (repros cancelkeepseat-force, standdedupe-force, rockkeep-force)
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668

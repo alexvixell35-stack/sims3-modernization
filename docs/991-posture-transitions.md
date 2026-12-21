@@ -107,8 +107,10 @@ Cost: one `Hidden` read per `AddNext`.
 
 Proof status: built from code, not yet run in game. Offline: `tools/selftest/postureseat` (13 checks of
 `CancelKeepSeatCore.Decide`) and a clean Roslyn build of ts3fixes. No log shows how often this branch fires; counter 6720
-with the switch off measures that in the next run. Forced repro idea: queue two computer actions and cancel the first
-during its SitTransitionAngledToStraight.
+with the switch off measures that in the next run. Forced repro `cancelkeepseat-force` (queue `tools/harness/queues/force-pr924-1221.json`, agent step
+`cancelkeepseat_force`): a Sim seated by EA's Sit gets EA's hidden cancel-branch Stand through `AddNext`, in four arms
+(NPC and household, each off and on). Counters `cancelkeepseat_would` / `_fixed` / `_errors` (6722 / 6721 / 6726); the
+log line comes from `CancelKeepSeatCheck("result")`. Built from code, not yet run in game.
 
 ## 4. Siblings (`tools/static/posture-siblings.semgrep.yml`)
 
@@ -147,7 +149,9 @@ Counters:
 | 6730 | would drop |
 
 Proof status: built from code, not yet run in game. Selftest cases cover the duplicate rule (7 checks). Repro: a Sim
-with Coward and Neurotic watches the horror channel.
+with Coward and Neurotic watches the horror channel. Forced repro `standdedupe-force` (queue `tools/harness/queues/force-pr924-1221.json`): EA's Stand pushed
+twice for a seated Sim, as the horror loop does. Counters `standdedupe_would` / `_fixed` / `_errors` (6730 / 6729 / 6726).
+Built from code, not yet run in game.
 
 ## 6. Fix: `rockkeep` / `rockkeephh` (same swap, counters 6731-6734)
 
@@ -173,7 +177,9 @@ Counters:
 | 6734 | kept (empty queue, or the next action needs another posture) |
 
 Proof status: built from code, not yet run in game. Selftest has 5 `RockDecide` cases. The rocking chair has no rows in
-the actdelay logs, so the effect is rare.
+the actdelay logs, so the effect is rare. Forced repro `rockkeep-force` (queue `tools/harness/queues/force-pr924-1221.json`): a rocking Sim with a second Rock
+queued gets Rock's own get-up push. It needs a rocking chair from the catalog. Counters `rockkeep_would` / `_fixed` /
+`_errors` (6733 / 6732 / 6726). Built from code, not yet run in game.
 
 ## 7. Rabbit holes: the SitAndWait exits and the 20,100 exits (coordinator follow-up)
 
