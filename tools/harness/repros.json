@@ -255808,5 +255808,152 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "juicepongslave-forced",
+    "bug": "docs/2144: PingPongTable.PlayJuicePong.Run adds Master and Slave to the table's use list and creates the partner's linked interaction only if the master has no exit reason yet; PlayJuicePong.Cleanup removes only its own Actor, so a master cancelled before that line leaves the partner on the use list and the table 'in use' for good",
+    "fix": "ts3fixes JuicePongSlave.cs: juicepongslave removes the partner from the use list after the master's Cleanup when no interaction of the partner targets the table; off, the same detection counts juicepongslave_would",
+    "save": "Baseline-BP (base game; a ping pong table needs University Life: buy_object type PingPongTable fails the setup without it)",
+    "note": "Case check (decompiled Sims3GameplayObjects, PingPongTable.PlayJuicePong): Run sets Master = Actor, Slave, isMaster = true, then Target.AddToUseList(Master) and AddToUseList(Slave), and creates the partner's PlayJuicePong only under `if (isMaster && !Actor.HasExitReason())`; Cleanup removes only Actor (`if (Target.IsActorUsingMe(Actor)) Target.RemoveFromUseList(Actor)`). Step repro_juicepongslave builds exactly the state of a master cancelled before that line (two new adult NPC Sims, EA's Singleton.CreateInstance, the Run fields, EA's AddToUseList for both) and calls EA's PlayJuicePong.Cleanup of the master. The partner has no interaction in its queue, so JuicePongSlaveCore.Remove(on, isMaster=true, inList=true, hasTableInteraction=false) is true: off, the partner stays on the list (partner_left=true) and the would-fix counter rises; on, the fix removes it (partner_left=false, removed +1). The step clears the list and destroys its Sims after each arm.",
+    "expect": "OFF: partner_left=true, juicepongslave_would >= 1; ON: partner_left=false, juicepongslave_removed >= 1, juicepongslave_errors 0; 0 script errors",
+    "fixesRequire": "juicepongslave_would>=1,juicepongslave_removed>=1,juicepongslave_errors<1",
+    "regexCases": {
+      "\"juicepongslave\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"juicepongslave\":false,\"juicepongslave_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"juicepongslave\":true,\"juicepongslave_would\":0}"
+        ]
+      },
+      "\"juicepongslave\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"juicepongslave\":true,\"juicepongslave_removed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"juicepongslave\":false,\"juicepongslave_removed\":0}"
+        ]
+      },
+      "\"juicepongslave_would\":[1-9]": {
+        "match": [
+          "{\"juicepongslave\":false,\"juicepongslave_removed\":0,\"juicepongslave_would\":2,\"juicepongslave_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"juicepongslave\":false,\"juicepongslave_removed\":0,\"juicepongslave_would\":0,\"juicepongslave_errors\":0}"
+        ]
+      },
+      "\"juicepongslave_removed\":[1-9]": {
+        "match": [
+          "{\"juicepongslave\":true,\"juicepongslave_removed\":1,\"juicepongslave_would\":2,\"juicepongslave_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"juicepongslave\":true,\"juicepongslave_removed\":0,\"juicepongslave_would\":2,\"juicepongslave_errors\":0}"
+        ]
+      },
+      "\"juicepongslave_errors\":0[,}]": {
+        "match": [
+          "{\"juicepongslave\":true,\"juicepongslave_removed\":1,\"juicepongslave_errors\":0}",
+          "{\"juicepongslave\":true,\"juicepongslave_errors\":0,\"juicepongslave_removed\":1}"
+        ],
+        "noMatch": [
+          "{\"juicepongslave\":true,\"juicepongslave_removed\":1,\"juicepongslave_errors\":1}",
+          "{\"juicepongslave\":true,\"juicepongslave_errors\":10}"
+        ]
+      },
+      "partner_left=true": {
+        "match": [
+          "repro_juicepongslave partner_left=true inuse_after=true"
+        ],
+        "noMatch": [
+          "repro_juicepongslave partner_left=false inuse_after=false"
+        ]
+      },
+      "partner_left=false": {
+        "match": [
+          "repro_juicepongslave partner_left=false inuse_after=false"
+        ],
+        "noMatch": [
+          "repro_juicepongslave partner_left=true inuse_after=true"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PingPongTable",
+          "free": true,
+          "must_place": true,
+          "label": "jp"
+        },
+        "waitS": 2,
+        "note": "a ping pong table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongslave": false
+        },
+        "mustMatch": "\"juicepongslave\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_juicepongslave",
+        "args": {
+          "table": "@label:jp"
+        },
+        "mustMatch": "partner_left=true",
+        "note": "OFF: EA's Cleanup leaves the partner on the use list"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"juicepongslave_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongslave": true
+        },
+        "mustMatch": "\"juicepongslave\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_juicepongslave",
+        "args": {
+          "table": "@label:jp"
+        },
+        "mustMatch": "partner_left=false",
+        "note": "ON: the fix takes the partner off"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"juicepongslave_removed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"juicepongslave_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongslave": true
+        }
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@label:jp"
+        },
+        "optional": true
+      }
+    ]
   }
 ]
