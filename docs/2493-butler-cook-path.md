@@ -57,13 +57,15 @@ Every lot: a service NPC's cooking choice; nothing teleported, faked or saved di
 
 13150 butler checks run with the butler's rules, 13151 butler meals started, 13152 of them for a teen or adult, 13153 EA static
 cooking left to the butler's rule, 13154 errors. `Fixes.ButlerCookPathCheck(what)`: hooks n/3, switch, reflection found, per
-butler its state, how many Sims its rule would cook for and the servings on the lot.
+butler its state, how many Sims its rule would cook for and the servings on the lot. 14080 (would): switch off, a butler's check
+where its own rule wants a meal, EA's static body run.
 
-## 4. Proof plan (forced repro, not run)
+## 4. Proof (forced repro, built 2026-12-21 from code, not yet run in game)
 
-Butler on the lot, two young adults with hunger set to -30 (decaying), no food on the lot. Off: within 10 sim-minutes nothing
-(no child), or with a child a Single meal and the state stays `ParentsAreStillHome`. On: the state becomes `ButlerCook` and the
-meal is Group with a call to meal, counter 13151 +1. Then hunger -10: off (with a hungry child) cooking starts; on, none.
+Repro `butlercookpath-force`, queue `tools/harness/queues/force-butlercookpath-1221.json` (Baseline-BP-Spring).
+The agent step `butlercookpath_force` hires EA's butler, makes the teens and adults at home hungry with no food, and runs
+EA's `CheckForChild` once per arm. Off: no meal, counter 14080 (would) +1. On: the butler is in `ButlerCook`,
+13151 (fixed) +1, 13154 (errors) stays 0. `ButlerCookPathCheck("result")` logs the counter line.
 
 ## 5. Related, not built
 

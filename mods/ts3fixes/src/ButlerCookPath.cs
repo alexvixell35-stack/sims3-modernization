@@ -34,7 +34,7 @@ namespace Ts3Fixes
     // [13152] adults attended (fed by the butler's rule), [13153] EA static cooking left to the butler's rule, [13154] errors.
     public static partial class Fixes
     {
-        const int kBcpChecks = 13150, kBcpMeals = 13151, kBcpAdults = 13152, kBcpStatic = 13153, kBcpErrors = 13154;
+        const int kBcpChecks = 13150, kBcpMeals = 13151, kBcpAdults = 13152, kBcpStatic = 13153, kBcpErrors = 13154, kBcpWould = 14080;
         static ButlerSituation sBcpButler;  // the butler whose CheckForChild runs now (the sim thread only)
         static readonly MethodInfo sBcpShouldStart = typeof(ButlerSituation).GetMethod("ShouldStartPreparingFoodFor",
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, new Type[] { typeof(Sim) }, null);
@@ -86,9 +86,17 @@ namespace Ts3Fixes
                 }
             }
             catch (Exception e) { butlers += " scan failed: " + e.GetType().Name; }
+            if (what == "result")
+            {
+                string line = "butlercookpath result (switch " + (ShortcutOn("butlercookpath") ? "on" : "off") + "): would " + kBcpWould + "=" + c[kBcpWould]
+                    + ", fixed " + kBcpMeals + "=" + c[kBcpMeals] + ", errors " + kBcpErrors + "=" + c[kBcpErrors] + ", checks " + kBcpChecks + "=" + c[kBcpChecks]
+                    + ", adults " + kBcpAdults + "=" + c[kBcpAdults] + ", static " + kBcpStatic + "=" + c[kBcpStatic];
+                DiagLine(line);
+                return line;
+            }
             return "butlercookpath " + what + ": hooks=" + (EpSwapCount(typeof(BcpCheckHook)) + EpSwapCount(typeof(BcpCanHook)) + EpSwapCount(typeof(BcpAttendHook)))
                 + "/3 switch=" + (ShortcutOn("butlercookpath") ? 1 : 0) + " shouldstart=" + (sBcpShouldStart != null ? 1 : 0) + " butlers:" + (butlers.Length == 0 ? " none" : butlers)
-                + "; checks=" + c[kBcpChecks] + " meals=" + c[kBcpMeals] + " adults=" + c[kBcpAdults] + " static=" + c[kBcpStatic] + " errors=" + c[kBcpErrors];
+                + "; would=" + c[kBcpWould] + " checks=" + c[kBcpChecks] + " meals=" + c[kBcpMeals] + " adults=" + c[kBcpAdults] + " static=" + c[kBcpStatic] + " errors=" + c[kBcpErrors];
         }
 
         // Swapped onto BabysitterSituationBase+Babysitting.CheckForChild: `this` is EA's step. Sets the butler window around
@@ -98,17 +106,18 @@ namespace Ts3Fixes
             public void CheckHook()
             {
                 ButlerSituation b = null;
-                if (ShortcutOn("butlercookpath"))
+                bool on = ShortcutOn("butlercookpath");
+                try
                 {
-                    try
-                    {
-                        BabysitterSituationBase sit = ((BabysitterSituationBase.Babysitting)(object)this).Parent;
-                        ButlerSituation bs = sit as ButlerSituation;
-                        if (bs != null && ButlerCookPathCore.UseButlerRules(true, true, bs.SituationExited, BcpStateName(bs))) b = bs;
-                    }
-                    catch (Exception) { PatchCounters()[kBcpErrors]++; }
+                    BabysitterSituationBase sit = ((BabysitterSituationBase.Babysitting)(object)this).Parent;
+                    ButlerSituation bs = sit as ButlerSituation;
+                    if (bs != null && ButlerCookPathCore.UseButlerRules(true, true, bs.SituationExited, BcpStateName(bs))) b = bs;
+                    // would: the butler's rule wants a meal that EA's static body will not start (read-only count)
+                    if (!on && b != null && b.Worker != null && b.Worker.LotCurrent != null && BcpWanting(b) > Babysitter.NumFoodOnLot(b.Worker, Quality.Neutral))
+                        PatchCounters()[kBcpWould]++;
                 }
-                if (b == null) { CheckOrig(); return; }
+                catch (Exception) { PatchCounters()[kBcpErrors]++; }
+                if (!on || b == null) { CheckOrig(); return; }
                 ButlerSituation prev = sBcpButler;
                 sBcpButler = b;
                 PatchCounters()[kBcpChecks]++;

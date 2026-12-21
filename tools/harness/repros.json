@@ -255753,5 +255753,247 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "butlercookpath-force",
+    "bug": "Babysitting.CheckForChild (every 10 sim-minutes, babysitter and butler alike) calls the static Babysitter.CanAttendToSim / AttendToNeedsOfSim; EA's butler rules (ButlerSituation.CanAttendToSim, ShouldStartPreparingFoodFor, PrepareFood(true) with its cooldown and group meal) are never called, so a butler never cooks for hungry teens or adults (docs/2493)",
+    "fix": "ts3fixes ButlerCookPath.cs (switch butlercookpath, tuning kButlerCookPath, default on): inside a butler's CheckForChild, EA's own ButlerSituation rules decide; counters 14080 would, 13151 fixed (meals started), 13150 checks, 13154 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CheckForChild loops over GetExtendedHouseholdSims and calls Babysitter.CanAttendToSim (children only) then AttendToNeedsOfSim; for an adult the static CanAttendToSim answers false, so no branch runs and there is no other cooking path (ButlerSituation.PrepareFood is reached only from the player's Ask to Cook). It can return early when the butler's autonomous action is worse than a new best action (CanceledByScript); setup cancels the butler's queue first. The repro hires EA's butler (Butler.MakeServiceRequest, immediate) on the active household's lot, waits until he works there, sets the teens and adults at home to hunger -30 (below kMinHungerBeforeStartCooking -20) with fewer servings than hungry Sims, moves the 40 min cooldown back and runs EA's CheckForChild once per arm. If the off arm shows would +0 (the early return), the arm is void, not a pass. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm butlercookpath_would (14080) +1 and the butler not in ButlerCook; on arm butlercookpath_fixed (13151) +1 and the butler in ButlerCook.",
+    "switches": [
+      "butlercookpath"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "autonomy": false,
+          "motives": false
+        },
+        "waitS": 5,
+        "note": "household home, autonomy off, motives kept (hunger must decay)"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "the butler's arrival at x3"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "setup": true,
+        "args": {
+          "op": "request"
+        },
+        "waitS": 1,
+        "note": "EA's butler hire for the home lot",
+        "until": {
+          "cmd": "butlercookpath_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed for the arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlercookpath": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"butlercookpath\":false"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: hungry teens/adults, no food, cooldown passed"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CheckForChild"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: no meal for the adults",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ButlerCookPathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose, EA ran",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlercookpath": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"butlercookpath\":true"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the same set-up"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: CheckForChild with the butler's rules"
+      },
+      {
+        "cmd": "butlercookpath_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: ButlerCook started",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ButlerCookPathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlercookpath": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "butlercookpath": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"butlercookpath\":false": {
+        "match": [
+          "{\"butlercookpath\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"butlercookpath\":true,\"x\":false}"
+        ]
+      },
+      "\"butlercookpath\":true": {
+        "match": [
+          "{\"butlercookpath\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"butlercookpath\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"butlercookpath force (switch off): butler state ParentsAreStillHome after the check, would +1, fixed +0, checks +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"butlercookpath force (switch on): butler state ButlerCook after the check, would +0, fixed +1, checks +1, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"butlercookpath force (switch off): butler state ButlerCook after the check, would +0, fixed +1, checks +1, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"butlercookpath force (switch on): butler state ButlerCook after the check, would +0, fixed +1, checks +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"butlercookpath force (switch off): butler state ParentsAreStillHome after the check, would +1, fixed +0, checks +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"butlercookpath force (switch on): butler state ParentsAreStillHome after the check, would +1, fixed +0, checks +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "butlercookpath result (switch off): would 14080=1, fixed 13151=0, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0",
+          "\"butlercookpath result (switch off): would 14080=1, fixed 13151=0, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0\""
+        ],
+        "noMatch": [
+          "butlercookpath result (switch off): would 14080=0, fixed 13151=0, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0",
+          "butlercookpath result (switch on): would 14080=1, fixed 13151=2, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "butlercookpath result (switch on): would 14080=1, fixed 13151=2, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0",
+          "\"butlercookpath result (switch on): would 14080=1, fixed 13151=2, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0\""
+        ],
+        "noMatch": [
+          "butlercookpath result (switch on): would 14080=1, fixed 13151=0, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0",
+          "butlercookpath result (switch on): would 14080=1, fixed 13151=2, errors 13154=1, checks 13150=0, adults 13152=0, static 13153=0",
+          "butlercookpath result (switch off): would 14080=1, fixed 13151=0, errors 13154=0, checks 13150=0, adults 13152=0, static 13153=0"
+        ]
+      }
+    }
   }
 ]
