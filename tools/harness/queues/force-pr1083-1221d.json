@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1083: servingshareretry-counter-on; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-servingshareretry-counter-on",
+      "note": "[est 6 min] servingshareretry-counter-on: both arms servingshare + servingsharehh (shared runs); off: \"servinggrab: ... run ended with no plate\" lines, servingshareretry would (9822) up; on: tried again (9820) up, took on a retry (9821) up, fewer no-plate runs, errors 0",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "servingshareretry-counter-on"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
