@@ -26,6 +26,7 @@ namespace Ts3Agent
     {
         static void RegisterForceGigOrphan() { Dispatcher.Register("giganorphan_force", ForceGigOrphan); }
 
+        delegate void GoVoidFn();  // EA's protected Gig.OnJobTimeout called like the game calls it, so the swapped hook runs
         static SimDescription sGoSd;
         static bool sGoAdded;
         static Gig sGoGig;
@@ -104,7 +105,8 @@ namespace Ts3Agent
                 EventListener l = EventTracker.AddListener(EventTypeId.kOccupationJobMissed, OnGoMissed);
                 sGoMissed = 0;
                 sGoBase = (int[])GoCounters().Clone();
-                try { mi.Invoke(sGoGig, null); }
+                GoVoidFn timeout = (GoVoidFn)Delegate.CreateDelegate(typeof(GoVoidFn), sGoGig, mi);  // bind-ok: protected override declared on Gig, the target's exact class; MethodInfo.Invoke on the swapped body throws TargetException
+                try { timeout(); }
                 finally { EventTracker.RemoveListener(l); }
                 sGoAfter = (int[])GoCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
