@@ -23,9 +23,11 @@ reachmemofirehh
 
 # 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): zombieflagsync.
 
+# 2026-12-21, household twin moved to default ON after the in-game proof (forced repro FIXED, save ON, reload, reload OFF clean; so no longer listed): zombieflagsynchh.
+
 # ---- excluded (default off, not in the set), by reason
-# EA-intent fixes kept off until tested in game (user 2026-12-21: saved household data or object deletion):
-#   zombieflagsynchh zombiestereoleak
+# EA-intent fixes kept off until tested in game (user 2026-12-21: saved household data or object deletion; not triggered in the 2026-12-21 run):
+#   zombiestereoleak
 # docs/2097 zombieflagsync zombieflagsynchh zombiestereoleak (2026-12-18, fix/zombiefixes), default off, built from code, not yet run in game: a Sim instantiated with IsZombie but no zombie buff gets the flag cleared; an unplaced zombie-dance stereo is destroyed:
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh

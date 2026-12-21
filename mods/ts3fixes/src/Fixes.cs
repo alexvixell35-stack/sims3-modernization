@@ -2727,7 +2727,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "zombieflagsync": return Instantiator.kZombieFlagSync;  // off (ZombieFixes.cs, docs/2097): a Sim instantiated with IsZombie but neither zombie buff gets the flag cleared, as the buffs' removal does (Sims the player does not control)
-                case "zombieflagsynchh": return Instantiator.kZombieFlagSyncHh;  // off (ZombieFixes.cs, docs/2097): zombieflagsync for household, selected and unknown-scope Sims
+                case "zombieflagsynchh": return Instantiator.kZombieFlagSyncHh;  // ON (EA intent, proven in game 2026-12-21) (ZombieFixes.cs, docs/2097): zombieflagsync for household, selected and unknown-scope Sims
                 case "zombiestereoleak": return Instantiator.kZombieStereoLeak;  // off (ZombieFixes.cs, docs/2097): a zombie-dance stereo EA could not place is destroyed, not leaked every 3 sim-minutes
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

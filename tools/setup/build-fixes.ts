@@ -906,7 +906,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAptPossess value="True" />
     <kFireDoorKeep value="True" />
     <kZombieFlagSync value="True" />
-    <kZombieFlagSyncHh value="False" />
+    <kZombieFlagSyncHh value="True" />
     <kZombieStereoLeak value="False" />
     <kHorseshoeSolo value="True" />
     <kHorseshoeSoloHours value="2" />

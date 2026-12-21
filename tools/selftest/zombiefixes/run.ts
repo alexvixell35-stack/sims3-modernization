@@ -23,7 +23,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('ZombieFixes.cs'), fixes = rd('Fixes.cs');
-const ON = new Set(['kZombieFlagSync']);  // switches that ship ON (EA intent, 2026-12-21)
+const ON = new Set(['kZombieFlagSync', 'kZombieFlagSyncHh']);  // switches that ship ON (EA intent, 2026-12-21; the hh twin after the in-game proof)
 for (const k of ['kZombieFlagSync', 'kZombieFlagSyncHh', 'kZombieStereoLeak'])
   if (!inst.includes(`[Tunable] public static bool ${k} = ${ON.has(k) ? 'true' : 'false'};`)) fail(`${k} must exist, default ${ON.has(k) ? 'on' : 'off'}`);
 for (const [sw, k] of [['zombieflagsync', 'kZombieFlagSync'], ['zombieflagsynchh', 'kZombieFlagSyncHh'], ['zombiestereoleak', 'kZombieStereoLeak']])
