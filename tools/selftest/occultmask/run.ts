@@ -25,9 +25,9 @@ const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('OccultMask.cs'), fixes = rd('Fixes.cs');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 for (const [sw, field] of [['occultmask', 'kOccultMask'], ['occultmaskhh', 'kOccultMaskHh']]) {
-  if (!inst.includes(`[Tunable] public static bool ${field} = false;`)) fail(`${field} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${field} = true;`)) fail(`${field} must exist, default on`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${field};`)) fail(`${sw} not wired`);
-  if (!bf.includes(`<${field} value="False" />`)) fail(`build-fixes.ts: ${field} must ship False`);
+  if (!bf.includes(`<${field} value="True" />`)) fail(`build-fixes.ts: ${field} must ship True`);
 }
 if (!glue.includes('ShortcutOn(sim.IsInActiveHousehold ? "occultmaskhh" : "occultmask")')) fail('household Sims must read occultmaskhh');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
