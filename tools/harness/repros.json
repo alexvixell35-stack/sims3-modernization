@@ -255801,5 +255801,166 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spoccultremove-forced",
+    "bug": "Story progression's 'Decrease <occult> Population' actions (RemoveVampires ...) predict with SimCreationSpec.MakeFromSimDescription(sim), which keeps the occult flag, so Demographics.ScoreAction sees no drop in the occult share and the actions practically never run (docs/2107)",
+    "fix": "ts3fixes SpOccultRemove.cs (switch spoccultremove, docs/2107): UpdateDemographics predicts the Sim without the occult; IsValid also needs the Sim to exist, still have the occult and not be played; counters 10150 fixed, 10151 would (switch off: EA's prediction), 10152 refused, 10153 errors",
+    "save": "Baseline-BP",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems StoryProgression): Demographics.CalculateNewError(action) clones the demographics and calls action.UpdateDemographics (hooked), then sums the error; RemoveVampires.UpdateDemographics passes MakeFromSimDescription(sim) (IsVampire still true) to each demographic's Modify, so the vampire count and TotalError stay the same (drop 0). The step makes up to 12 resident NPCs vampires (Late Night content, in Baseline-BP) and calls EA's Collect + CalculateNewError for a RemoveVampires of the first: OFF arm EA's body (would 10151, drop 0), ON arm the fixed prediction (fixed 10150, drop > 0). The job runs without -disablestoryprogression so StoryProgressionService.sService exists. Ported from the 12-21 test-only op f1221 so. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: spoccultremove_would >= 1, drop 0. on: spoccultremove_fixed >= 1, drop > 0. errors 0.",
+    "fixesRequire": "spoccultremove_would>=1,spoccultremove_fixed>=1,spoccultremove_errors<1",
+    "switches": [
+      "spoccultremove"
+    ],
+    "regexCases": {
+      "vampires_made=[1-9]": {
+        "match": [
+          "{\"line\":\"spoccultremove repro setup: vampires_made=12 sim=Ann Lee\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spoccultremove repro setup: vampires_made=0 sim=Ann Lee\"}"
+        ]
+      },
+      "vampire=True .*drop=0\"": {
+        "match": [
+          "{\"line\":\"spoccultremove repro: sim=Ann Lee vampire=True total_error=0.41 predicted_error=0.41 drop=0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spoccultremove repro: sim=Ann Lee vampire=True total_error=0.41 predicted_error=0.39 drop=0.02\"}"
+        ]
+      },
+      "vampire=True .*drop=0\\.\\d*[1-9]": {
+        "match": [
+          "{\"line\":\"spoccultremove repro: sim=Ann Lee vampire=True total_error=0.41 predicted_error=0.39 drop=0.02\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spoccultremove repro: sim=Ann Lee vampire=True total_error=0.41 predicted_error=0.41 drop=0\"}",
+          "{\"line\":\"spoccultremove repro: sim=Ann Lee vampire=False total_error=0.41 predicted_error=0.39 drop=0.02\"}"
+        ]
+      },
+      "\"spoccultremove\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"spoccultremove\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"spoccultremove\":true}"
+        ]
+      },
+      "\"spoccultremove\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"spoccultremove\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"spoccultremove\":false}"
+        ]
+      },
+      "\"spoccultremove_would\":[1-9]": {
+        "match": [
+          "{\"spoccultremove_fixed\":0,\"spoccultremove_would\":1,\"spoccultremove_refused\":0}"
+        ],
+        "noMatch": [
+          "{\"spoccultremove_fixed\":0,\"spoccultremove_would\":0,\"spoccultremove_refused\":0}"
+        ]
+      },
+      "\"spoccultremove_fixed\":[1-9]": {
+        "match": [
+          "{\"spoccultremove_fixed\":1,\"spoccultremove_would\":1}"
+        ],
+        "noMatch": [
+          "{\"spoccultremove_fixed\":0,\"spoccultremove_would\":1}"
+        ]
+      },
+      "\"spoccultremove_errors\":0[,}]": {
+        "match": [
+          "{\"spoccultremove_refused\":0,\"spoccultremove_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"spoccultremove_refused\":0,\"spoccultremove_errors\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "repro_spoccultremove",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "note": "NPC vampires above the curve (EA's AddOccultType)",
+        "mustMatch": "vampires_made=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoccultremove": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"spoccultremove\":false"
+      },
+      {
+        "cmd": "repro_spoccultremove",
+        "args": {
+          "op": "predict"
+        },
+        "note": "OFF: EA's CalculateNewError for RemoveVampires keeps the vampire",
+        "mustMatch": "vampire=True .*drop=0\""
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"spoccultremove_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoccultremove": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"spoccultremove\":true"
+      },
+      {
+        "cmd": "repro_spoccultremove",
+        "args": {
+          "op": "predict"
+        },
+        "note": "ON: the fixed prediction removes the vampire",
+        "mustMatch": "vampire=True .*drop=0\\.\\d*[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted",
+        "mustMatch": "\"spoccultremove_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"spoccultremove_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spoccultremove": true
+        }
+      }
+    ]
   }
 ]

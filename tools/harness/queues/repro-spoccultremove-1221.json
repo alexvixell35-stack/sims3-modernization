@@ -1,0 +1,24 @@
+{
+  "note": "repro-1221: forced repro of spoccultremove (PR #1199): OFF arm counts would-fix, ON arm fixed, errors 0; story progression on (the step needs its service)",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-spoccultremove-1221",
+      "asi": "game-copy/ts3native.asi.rmc1217-retail167",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "spoccultremove-forced"
+        }
+      }
+    }
+  ]
+}
