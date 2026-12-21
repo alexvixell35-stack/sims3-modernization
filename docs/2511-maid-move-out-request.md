@@ -39,6 +39,11 @@ EA's intended behavior). Source `mods/ts3fixes/src/MaidMoveOutReq.cs`, check `Fi
 3. Off arm: jump to the next day at 10:00, a MaidSituation starts on the empty lot. On arm: none.
 4. Save case: off-arm save from step 2, load with the switch on: 13252 = 1.
 
+Committed proof: repro `maidmoveoutreq-force`, queue `tools/harness/queues/force-maidmoveoutreq-1221.json`.
+The agent step `maidmoveoutreq_force` books the maid on an NPC household lot, runs EA's `Lot.MoveOut`, reads the
+request, then moves the household back in. Counters: would 14260 (switch off, request kept), fixed 13250 (13251
+move-in, 13252 load), errors 13253. Built from code, not yet run in game.
+
 ## Notes
 
 - `maidactiveonly` (#1115) holds visits for non-active households; it hides the empty-lot case only while on and does

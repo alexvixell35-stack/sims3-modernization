@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // maidmoveoutreq (tuning kMaidMoveOutReq, off by default; docs/2511). EA bug fix.
+    // maidmoveoutreq (tuning kMaidMoveOutReq, on by default; docs/2511). EA bug fix.
     //
     // [verified, decompiled] Service requests are kept per lot (Service.mLotsRequested, keyed by LotId). The maid's
     // request is recurrent (kIsRecurrent True), so it is never used up. Only MovingSituation.CleanUpLotForMoveOut (and
@@ -30,11 +30,12 @@ namespace Ts3Fixes
     // Service NPCs and requests only; no Sim is moved and no player order is touched.
     //
     // Counters: [13250] requests cleared at move-out, [13251] cleared when another household moved in after an Edit Town
-    // move-out, [13252] maid requests dropped at world load, [13253] errors.
+    // move-out, [13252] maid requests dropped at world load, [13253] errors, [14260] would: the switch is off at run time
+    // and EA keeps a request on an emptied lot (move-out, move-in or load sweep; the detection is read-only).
     // Check: MaidMoveOutReqChecks.cs.
     public static partial class Fixes
     {
-        const int kMmrMoveOut = 13250, kMmrMoveIn = 13251, kMmrLoad = 13252, kMmrErrors = 13253;
+        const int kMmrMoveOut = 13250, kMmrMoveIn = 13251, kMmrLoad = 13252, kMmrErrors = 13253, kMmrWould = 14260;
 
         static readonly FieldInfo sMmrRequests = typeof(Service).GetField("mLotsRequested", kInstAll);
         static readonly Dictionary<ulong, Household> sMmrLeft = new Dictionary<ulong, Household>();
@@ -82,7 +83,7 @@ namespace Ts3Fixes
         // World load: maid requests on lots nobody lives on.
         internal static int MmrSweep()
         {
-            if (!ShortcutOn("maidmoveoutreq")) return 0;
+            bool on = ShortcutOn("maidmoveoutreq");
             int n = 0;
             try
             {
@@ -95,6 +96,7 @@ namespace Ts3Fixes
                 {
                     Lot lot = LotManager.GetLot(id);
                     if (lot == null || !MmrLotEmpty(lot) || !maid.IsServiceRequested(lot)) continue;
+                    if (!on) { PatchCounters()[kMmrWould]++; continue; }
                     maid.ClearServiceForLot(lot);
                     PatchCounters()[kMmrLoad]++;
                     n++;
@@ -115,9 +117,11 @@ namespace Ts3Fixes
                 {
                     Lot lot = (Lot)(object)this;
                     if (!MmrLotEmpty(lot)) return left;
-                    if (GameStates.IsEditTownState) { sMmrLeft[lot.LotId] = left; return left; }
+                    bool on = ShortcutOn("maidmoveoutreq");
+                    if (GameStates.IsEditTownState) { if (on) sMmrLeft[lot.LotId] = left; return left; }
                     sMmrLeft.Remove(lot.LotId);
                     if (!MmrAnyRequest(lot)) return left;
+                    if (!on) { PatchCounters()[kMmrWould]++; return left; }
                     Services.ClearServicesForLot(lot);
                     PatchCounters()[kMmrMoveOut]++;
                 }
@@ -138,8 +142,12 @@ namespace Ts3Fixes
                         sMmrLeft.Remove(lot.LotId);
                         if (MmrClearAtMoveIn(true, prev == household, lot.Household == null, bOnLoad) && MmrAnyRequest(lot))
                         {
-                            Services.ClearServicesForLot(lot);
-                            PatchCounters()[kMmrMoveIn]++;
+                            if (!ShortcutOn("maidmoveoutreq")) PatchCounters()[kMmrWould]++;
+                            else
+                            {
+                                Services.ClearServicesForLot(lot);
+                                PatchCounters()[kMmrMoveIn]++;
+                            }
                         }
                     }
                 }

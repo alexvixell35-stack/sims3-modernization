@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of maidmoveoutreq (PR #1307), off arm then on arm in one load; built 2026-12-21 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-maidmoveoutreq",
+      "note": "[est 8 min] maidmoveoutreq-force on Baseline-SV-Spring: maid booked on an NPC lot, EA's Lot.MoveOut, off arm (request stays) then on arm (cleared).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "maidmoveoutreq-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMaidMoveOutReq(, |$)": 1,
+        "^ts3fixes: maidmoveoutreq result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: maidmoveoutreq result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: maidmoveoutreq result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMaidMoveOutReq(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kMaidMoveOutReq, kBar",
+            "ts3fixes: settings on: kMaidMoveOutReq"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kMaidMoveOutReqHh",
+            "ts3fixes: settings on: kFoo"
+          ]
+        },
+        "^ts3fixes: maidmoveoutreq result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidmoveoutreq result (switch off): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidmoveoutreq result (switch off): would 14260=0, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+            "ts3fixes: maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+          ]
+        },
+        "^ts3fixes: maidmoveoutreq result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidmoveoutreq result (switch on): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+            "ts3fixes: maidmoveoutreq result (switch off): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+          ]
+        },
+        "^ts3fixes: maidmoveoutreq result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=1, fixed at move-in 13251=0, dropped at load 13252=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+            "ts3fixes: maidmoveoutreq result (switch off): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        }
+      }
+    }
+  ]
+}

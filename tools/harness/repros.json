@@ -255753,5 +255753,202 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "maidmoveoutreq-force",
+    "bug": "a household that moves out through Lot.MoveOut (MoveHomeLot, StoryProgression moves, Household.MoveOut) leaves the maid's recurrent request on the emptied lot: a maid cleans the empty lot daily and a later family pays for her (docs/2511)",
+    "fix": "maidmoveoutreq (default on): after Lot.MoveOut empties a lot, EA's Services.ClearServicesForLot runs (the step of MovingSituation's move-out)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: Lot.MoveOut(household) clears mHousehold and calls only Service.OnMoveOut (butlers); Services.ClearServicesForLot is called only from MovingSituation.CleanUpLotForMoveOut, Edit Town lot type changes and character import, so no other path drops Service.mLotsRequested for the lot, and the maid's request is recurrent (kIsRecurrent), never used up. The force step books the maid with EA's MakeServiceRequest on an NPC household lot, calls EA's Lot.MoveOut and reads IsServiceRequested; read then moves the household back in (Lot.MoveIn) and clears a left-over request. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14260 >= 1, fixed 13250 +0. on: fixed 13250 >= 1.",
+    "switches": [
+      "maidmoveoutreq"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "standard setup: the active Sim home, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidmoveoutreq": false
+        },
+        "waitS": 1,
+        "note": "off arm: EA's code runs (hook stays installed)",
+        "mustMatch": "\\\"maidmoveoutreq\\\":false"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the maid booked (EA MakeServiceRequest) on the first NPC household lot"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's Lot.MoveOut(household) there"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict; the household moves back in, the request is cleared",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidMoveOutReqCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters: would counted",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidmoveoutreq": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\\\"maidmoveoutreq\\\":true"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the maid booked (EA MakeServiceRequest) on the first NPC household lot"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's Lot.MoveOut(household) there"
+      },
+      {
+        "cmd": "maidmoveoutreq_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict; the household moves back in, the request is cleared",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidMoveOutReqCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters: fixed counted, errors 0",
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidmoveoutreq": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "maidmoveoutreq": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": true
+        },
+        "waitS": 2
+      }
+    ],
+    "regexCases": {
+      "\\\"maidmoveoutreq\\\":false": {
+        "match": [
+          "{\"applied\":1,\"maidmoveoutreq\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"maidmoveoutreq\":true}"
+        ]
+      },
+      "\\\"maidmoveoutreq\\\":true": {
+        "match": [
+          "{\"applied\":1,\"maidmoveoutreq\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"maidmoveoutreq\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "maidmoveoutreq force (switch off): Goth moved out of Goth Manor, lot empty True, maid request still there; would 14260 +1, fixed 13250 +0, errors 13253 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "maidmoveoutreq force (switch on): Goth moved out of Goth Manor, lot empty True, maid request gone; would 14260 +0, fixed 13250 +1, errors 13253 +0; verdict: FIXED",
+          "maidmoveoutreq force (switch off): Goth moved out of Goth Manor, lot empty True, maid request still there; would 14260 +1, fixed 13250 +0, errors 13253 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "maidmoveoutreq force (switch on): Goth moved out of Goth Manor, lot empty True, maid request gone; would 14260 +0, fixed 13250 +1, errors 13253 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "maidmoveoutreq force (switch off): Goth moved out of Goth Manor, lot empty True, maid request still there; would 14260 +1, fixed 13250 +0, errors 13253 +0; verdict: BROKEN",
+          "maidmoveoutreq force (switch on): Goth moved out of Goth Manor, lot empty True, maid request gone; would 14260 +0, fixed 13250 +1, errors 13253 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maidmoveoutreq result (switch off): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+        ],
+        "noMatch": [
+          "maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+          "maidmoveoutreq result (switch off): would 14260=0, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0"
+        ],
+        "noMatch": [
+          "maidmoveoutreq result (switch off): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+          "maidmoveoutreq result (switch on): would 14260=1, fixed 13250=0, errors 13253=0, fixed at move-in 13251=0, dropped at load 13252=0",
+          "maidmoveoutreq result (switch on): would 14260=1, fixed 13250=1, errors 13253=1, fixed at move-in 13251=0, dropped at load 13252=0"
+        ]
+      }
+    }
   }
 ]

@@ -10,13 +10,19 @@ namespace Ts3Fixes
         // MaidMoveOutReqCheck run: rows for the empty-lot and move-in rules; live: maid requests now and how many sit on
         //   lots nobody lives on.
         //   sweep   runs the world-load sweep now (drops those maid requests), then the live line
-        //   result  counters 13250-13253
+        //   result  one line (also written to ts3native.log): would 14260, fixed 13250 (+ 13251 move-in, 13252 load), errors 13253
         public static object MaidMoveOutReqCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "maidmoveoutreq: cleared at move-out 13250=" + c[13250] + ", cleared at move-in 13251=" + c[13251]
                 + ", dropped at load 13252=" + c[13252] + ", errors 13253=" + c[13253];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "maidmoveoutreq result (switch " + (ShortcutOn("maidmoveoutreq") ? "on" : "off") + "): would 14260=" + c[14260]
+                    + ", fixed 13250=" + c[13250] + ", errors 13253=" + c[13253] + ", fixed at move-in 13251=" + c[13251] + ", dropped at load 13252=" + c[13252];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run" && what != "sweep") return "maidmoveoutreq <run|sweep|result>";
             bool on = ShortcutOn("maidmoveoutreq");
             int swept = what == "sweep" ? MmrSweep() : 0;

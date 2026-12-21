@@ -14171,6 +14171,16 @@
       "what": "maidmoveoutreq 13250-13259 (cleared at move-out / cleared at move-in after Edit Town / maid requests dropped at load / errors; 13254-13259 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14260",
+      "kind": "fixes",
+      "from": 14260,
+      "to": 14269,
+      "by": "svc-build-1221",
+      "what": "maidmoveoutreq 14260-14269 (would (switch off, EA keeps a maid request on an emptied lot); 14261-14269 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
