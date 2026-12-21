@@ -636,7 +636,7 @@ namespace Ts3Fixes
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
             ApplyHitchCause();
-            ApplyRegRoleNull();        // docs/2280 (RegRoleNull.cs): regrolenull, off; swaps ShoppingRegister.BuyWithRegister.TryGetRegister only when on at load
+            ApplyRegRoleNull();        // docs/2280 (RegRoleNull.cs): regrolenull, ON (EA intent); swaps ShoppingRegister.BuyWithRegister.TryGetRegister only when on at load
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
@@ -3056,7 +3056,7 @@ namespace Ts3Fixes
                 case "snublistener": return Instantiator.kSnubListener;
                 case "elevatorridertimeout": return Instantiator.kElevatorRiderTimeout;
                 case "rolenullguard": return Instantiator.kRoleNullGuard;
-                case "regrolenull": return Instantiator.kRegRoleNull;  // off (RegRoleNull.cs, docs/2280): a register tender with no role answers EA's false instead of throwing
+                case "regrolenull": return Instantiator.kRegRoleNull;  // ON (EA intent, 2026-12-21) (RegRoleNull.cs, docs/2280): a register tender with no role answers EA's false instead of throwing
                 case "homeworkskillbonus": return Instantiator.kHomeworkSkillBonus;
                 case "horseranchchallenge": return Instantiator.kHorseRanchChallenge;
                 case "digsiteemptypick": return Instantiator.kDigSiteEmptyPick;

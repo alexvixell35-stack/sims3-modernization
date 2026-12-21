@@ -40,3 +40,5 @@ Overlap: none found in the NRaas, simler90 or zoezoe sources for this method.
 - `WorkInRabbitHole` and `GoToSchoolInRabbitHole.BeforeEnteringRabbitHole` test `!IsAllowedToWork() && IsAllowedToWork()`,
   which is never true, so `WaitForWork` is dead code. Probably switched off on purpose; not a fix candidate.
 - `GetOutOfPool` (pet in motive distress) falls back to `Actor.LotHome.LotId` with no null check; a stray pet has no home.
+
+**Default ON (2026-12-21).** `regrolenull` now default to ON (`kRegRoleNull` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
