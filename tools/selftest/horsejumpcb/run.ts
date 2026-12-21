@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('HorseJumpCb.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kHorseJumpCb = false;')) fail('kHorseJumpCb must exist, default off');
+if (!inst.includes('[Tunable] public static bool kHorseJumpCb = true;')) fail('kHorseJumpCb must exist, default on');
 if (!fixes.includes('case "horsejumpcb": return Instantiator.kHorseJumpCb;')) fail('switch not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyHorseJumpCb();')) fail('ApplyHorseJumpCb must be called from ApplyTuned (tuning-gated)');
@@ -40,7 +40,7 @@ const nul = before.indexOf('sHjcRoute.SetValue(ia, null);');
 if (rm < 0 || nul < rm) fail('remove the same delegate EA added, then clear mActiveRoute so EA does not remove it twice');
 if (!before.includes('jumps.RemoveAll(delegate (ObjectGuid g) { return GameObject.GetObject<HorseJump>(g) == null; });')) fail('only missing jumps are dropped');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kHorseJumpCb value="False" />')) fail('build-fixes.ts: kHorseJumpCb must ship False');
+if (!bf.includes('<kHorseJumpCb value="True" />')) fail('build-fixes.ts: kHorseJumpCb must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
