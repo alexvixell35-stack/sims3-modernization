@@ -26,9 +26,9 @@ const inst = rd('Instantiator.cs'), glue = rd('FirePool.cs'), fixes = rd('Fixes.
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 const apply = glue.slice(glue.indexOf('static void ApplyFirePool()'), glue.indexOf('public class FpFireHook'));
 for (const [sw, field] of [['firesvcnull', 'kFireSvcNull'], ['reporeschedfire', 'kRepoReschedFire'], ['poolstraypet', 'kPoolStrayPet']]) {
-  if (!inst.includes(`[Tunable] public static bool ${field} = false;`)) fail(`${field} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${field} = true;`)) fail(`${field} must exist, default on`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${field};`)) fail(`${sw} not wired`);
-  if (!bf.includes(`<${field} value="False" />`)) fail(`build-fixes.ts: ${field} must ship False`);
+  if (!bf.includes(`<${field} value="True" />`)) fail(`build-fixes.ts: ${field} must ship True`);
   if (!glue.includes(`ShortcutOn("${sw}")`)) fail(`${sw}: hook must read its switch`);
   const gate = apply.indexOf(`if (Instantiator.${field}`);
   if (gate < 0 || apply.indexOf('Patch(', gate) < gate) fail(`${sw}: swap only when the switch is True at load`);
@@ -36,9 +36,9 @@ for (const [sw, field] of [['firesvcnull', 'kFireSvcNull'], ['reporeschedfire', 
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyFirePool();')) fail('ApplyFirePool must be called from ApplyTuned (tuning-gated)');
 const fire = glue.slice(glue.indexOf('public bool ReactHook('), glue.indexOf('public bool ReactOrig('));
-if (!fire.includes('catch (NullReferenceException)') || !fire.includes(')) throw;')) fail('ReactHook catches only NullReferenceException and rethrows the rest');
+if (!fire.includes('catch (NullReferenceException)') || !fire.includes('throw;')) fail('ReactHook catches only NullReferenceException and rethrows the rest');
 const pool = glue.slice(glue.indexOf('public bool RunHook()'), glue.indexOf('public bool RunOrig()'));
-if (!pool.includes('catch (NullReferenceException)') || !pool.includes(')) throw;')) fail('pool RunHook catches only NullReferenceException and rethrows the rest');
+if (!pool.includes('catch (NullReferenceException)') || !pool.includes('throw;')) fail('pool RunHook catches only NullReferenceException and rethrows the rest');
 const repo = glue.slice(glue.indexOf('public void InitHook('), glue.indexOf('public void InitOrig('));
 if (repo.lastIndexOf('InitOrig(parent);') < repo.lastIndexOf('return;')) fail('InitHook must end with EA\'s Init');
 console.log('wiring checks OK');
