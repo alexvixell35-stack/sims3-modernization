@@ -26,9 +26,9 @@ const inst = rd('Instantiator.cs'), glue = rd('EaMisc1221.cs'), fixes = rd('Fixe
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 const apply = glue.slice(glue.indexOf('static void ApplyEaMisc1221()'), glue.indexOf('public class EmWardrobeHook'));
 for (const [sw, field] of [['wardrobewoohooshow', 'kWardrobeWooHooShow'], ['killroommatebot', 'kKillRoommateBot'], ['stipendfuturehh', 'kStipendFutureHh']]) {
-  if (!inst.includes(`[Tunable] public static bool ${field} = false;`)) fail(`${field} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${field} = true;`)) fail(`${field} must exist, default on`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${field};`)) fail(`${sw} not wired`);
-  if (!bf.includes(`<${field} value="False" />`)) fail(`build-fixes.ts: ${field} must ship False`);
+  if (!bf.includes(`<${field} value="True" />`)) fail(`build-fixes.ts: ${field} must ship True`);
   if (!glue.includes(`ShortcutOn("${sw}")`)) fail(`${sw}: hook must read its switch`);
   const gate = apply.indexOf(`if (Instantiator.${field}`);
   if (gate < 0 || apply.indexOf('Patch(', gate) < gate) fail(`${sw}: swap only when the switch is True at load`);
