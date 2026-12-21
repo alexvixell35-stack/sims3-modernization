@@ -1,0 +1,129 @@
+{
+  "note": "Forced repros of #920 simblockmemo(+hh) and replanmemo(+hh) (2026-12-21, built from code, not yet run in game). The Route.Replan swap installs at every load (RouteBackoff.cs), so no proof package: the switches flip at runtime. simdetour stays exempt (fix-repro-check).",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simblockmemo",
+      "note": "[est 5 min] simblockmemo-force on Baseline-SV-Spring: a failed people-blocked route replanned twice with nothing changed, off (EA plans again: would), on (answered), household with the hh switch off (exempt) and on (answered). Pass: off and hh-on result lines, no errors.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "simblockmemo-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: simblockmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simblockmemo result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*; hh on": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simblockmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: simblockmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simblockmemo result (switch off): would 6543=1, fixed 6542=0, errors 6547=0, exempt 6548=0, asks 6540=1, remembered 6541=2; hh off"
+          ],
+          "noMatch": [
+            "ts3fixes: simblockmemo result (switch off): would 6543=0, fixed 6542=0, errors 6547=0, exempt 6548=0, asks 6540=0, remembered 6541=2; hh off",
+            "ts3fixes: replanmemo result (switch off): would 1=0, fixed 2=0, errors 3=0, exempt 4=0, asks 5=0, remembered 6=0; hh off"
+          ]
+        },
+        "^ts3fixes: simblockmemo result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*; hh on": {
+          "match": [
+            "ts3fixes: simblockmemo result (switch on): would 6543=1, fixed 6542=2, errors 6547=0, exempt 6548=1, asks 6540=4, remembered 6541=2; hh on"
+          ],
+          "noMatch": [
+            "ts3fixes: simblockmemo result (switch on): would 6543=1, fixed 6542=1, errors 6547=0, exempt 6548=1, asks 6540=3, remembered 6541=2; hh off",
+            "ts3fixes: simblockmemo result (switch on): would 6543=1, fixed 6542=2, errors 6547=1, exempt 6548=1, asks 6540=4, remembered 6541=2; hh on"
+          ]
+        },
+        "^ts3fixes: simblockmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simblockmemo result (switch on): would 6543=1, fixed 6542=2, errors 6547=1, exempt 6548=1, asks 6540=4, remembered 6541=2; hh on"
+          ],
+          "noMatch": [
+            "ts3fixes: simblockmemo result (switch on): would 6543=1, fixed 6542=2, errors 6547=0, exempt 6548=1, asks 6540=4, remembered 6541=2; hh on",
+            "ts3fixes: replanmemo result (switch off): would 1=0, fixed 2=0, errors 3=0, exempt 4=0, asks 5=0, remembered 6=0; hh off"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-replanmemo",
+      "note": "[est 5 min] replanmemo-force on Baseline-SV-Spring: a failed plain route replanned twice with nothing changed, off (EA plans again: would), on (answered), household with the hh switch off (exempt) and on (answered). Pass: off and hh-on result lines, no errors.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "replanmemo-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: replanmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: replanmemo result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*; hh on": 1
+      },
+      "logForbid": {
+        "^ts3fixes: replanmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: replanmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: replanmemo result (switch off): would 6567=1, fixed 6566=0, errors 6578=0, exempt 6573=0, asks 6564=1, remembered 6565=2; hh off"
+          ],
+          "noMatch": [
+            "ts3fixes: replanmemo result (switch off): would 6567=0, fixed 6566=0, errors 6578=0, exempt 6573=0, asks 6564=0, remembered 6565=2; hh off",
+            "ts3fixes: simblockmemo result (switch off): would 1=0, fixed 2=0, errors 3=0, exempt 4=0, asks 5=0, remembered 6=0; hh off"
+          ]
+        },
+        "^ts3fixes: replanmemo result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*; hh on": {
+          "match": [
+            "ts3fixes: replanmemo result (switch on): would 6567=1, fixed 6566=2, errors 6578=0, exempt 6573=1, asks 6564=4, remembered 6565=2; hh on"
+          ],
+          "noMatch": [
+            "ts3fixes: replanmemo result (switch on): would 6567=1, fixed 6566=1, errors 6578=0, exempt 6573=1, asks 6564=3, remembered 6565=2; hh off",
+            "ts3fixes: replanmemo result (switch on): would 6567=1, fixed 6566=2, errors 6578=1, exempt 6573=1, asks 6564=4, remembered 6565=2; hh on"
+          ]
+        },
+        "^ts3fixes: replanmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: replanmemo result (switch on): would 6567=1, fixed 6566=2, errors 6578=1, exempt 6573=1, asks 6564=4, remembered 6565=2; hh on"
+          ],
+          "noMatch": [
+            "ts3fixes: replanmemo result (switch on): would 6567=1, fixed 6566=2, errors 6578=0, exempt 6573=1, asks 6564=4, remembered 6565=2; hh on",
+            "ts3fixes: simblockmemo result (switch off): would 1=0, fixed 2=0, errors 3=0, exempt 4=0, asks 5=0, remembered 6=0; hh off"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

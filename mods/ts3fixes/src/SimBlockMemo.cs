@@ -206,7 +206,7 @@ namespace Ts3Fixes
                 if (o == null) SbmChangeAnywhere(); else SbmChangeAt(o.Position);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { SbmChangeAnywhere(); }
+            catch (Exception) { PatchCounters()[kRmErrors]++; SbmChangeAnywhere(); }
         }
 
         // DoorGen.cs: a door's lock, owners or rule changed (door known: its place; else anywhere)
@@ -215,7 +215,7 @@ namespace Ts3Fixes
             if (sSbm.Count == 0) return;
             try { GameObject g = door as GameObject; if (g != null) SbmChangeAt(g.Position); else SbmChangeAnywhere(); }
             catch (ResetException) { throw; }
-            catch (Exception) { SbmChangeAnywhere(); }
+            catch (Exception) { PatchCounters()[kRmErrors]++; SbmChangeAnywhere(); }
         }
 
         static void SbmSubscribe()
@@ -243,5 +243,21 @@ namespace Ts3Fixes
         }
         static void SbmReset(object sender, EventArgs e) { SbmChangeAnywhere(); }
         static void SbmQuit(object sender, EventArgs e) { sSbm.Clear(); sSbmAt.Clear(); SbmChangeAnywhere(); sSbmSubscribed = false; }
+
+        // SimBlockMemoCheck run|result (docs/977 §2, §7): one line per switch pair; result also writes them to the log
+        // (queue logRequire reads ts3native.log). would = answer seen with the switch off (EA planned), fixed = answered.
+        public static object SimBlockMemoCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string a = "simblockmemo result (switch " + (ShortcutOn("simblockmemo") ? "on" : "off") + "): would " + kSbmWould + "=" + c[kSbmWould]
+                + ", fixed " + kSbmAnswered + "=" + c[kSbmAnswered] + ", errors " + kSbmErrors + "=" + c[kSbmErrors] + ", exempt " + kSbmExempt + "=" + c[kSbmExempt]
+                + ", asks " + kSbmAsks + "=" + c[kSbmAsks] + ", remembered " + kSbmRemembered + "=" + c[kSbmRemembered] + "; hh " + (ShortcutOn("simblockmemohh") ? "on" : "off");
+            string b = "replanmemo result (switch " + (ShortcutOn("replanmemo") ? "on" : "off") + "): would " + kRmWould + "=" + c[kRmWould]
+                + ", fixed " + kRmAnswered + "=" + c[kRmAnswered] + ", errors " + kRmErrors + "=" + c[kRmErrors] + ", exempt " + kRmExempt + "=" + c[kRmExempt]
+                + ", asks " + kRmAsks + "=" + c[kRmAsks] + ", remembered " + kRmRemembered + "=" + c[kRmRemembered] + "; hh " + (ShortcutOn("replanmemohh") ? "on" : "off");
+            if (what == "result") { DiagLine(a); DiagLine(b); return a + " | " + b; }
+            if (what != "run") return "simblockmemo <run|result>";
+            return a + " | " + b;
+        }
     }
 }

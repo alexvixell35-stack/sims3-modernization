@@ -43,7 +43,7 @@ namespace Ts3Fixes
         {
             try { return path != null && path.PlanResult.Succeeded() ? path.GetDistanceRemaining() : float.NaN; }
             catch (ResetException) { throw; }
-            catch (Exception) { return float.NaN; }
+            catch (Exception) { PatchCounters()[kSdtErrors]++; return float.NaN; }
         }
 
         // Count what is on the route: Sims (toddler or older), other things, and Sims within kSdtEndRadius of its end.
@@ -195,6 +195,19 @@ namespace Ts3Fixes
                 + SwfIa(sim) + ": " + what + ", route " + direct.ToString("0.0") + " m, detour " + detour.ToString("0.0") + " m, after "
                 + SimClock.ElapsedTime(TimeUnit.Minutes, st.Start).ToString("0.0") + " sim-min, at " + p.x.ToString("0.0") + "," + p.y.ToString("0.0") + "," + p.z.ToString("0.0")
                 + (string.IsNullOrEmpty(who) ? "" : ", in the way: " + who));
+        }
+
+        // SimDetourCheck run|result (docs/977 §3). result also writes one log line (queue logRequire reads ts3native.log).
+        public static object SimDetourCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "simdetour result (switch " + (ShortcutOn("simdetour") ? "on" : "off") + "): would " + kSdtWould + "=" + c[kSdtWould]
+                + ", fixed " + kSdtHeld + "=" + c[kSdtHeld] + ", errors " + kSdtErrors + "=" + c[kSdtErrors] + ", exempt " + kSdtExempt + "=" + c[kSdtExempt]
+                + ", long " + kSdtLong + "=" + c[kSdtLong] + ", checks " + kSdtChecks + "=" + c[kSdtChecks] + ", refused " + kSdtRefused + "=" + c[kSdtRefused]
+                + "; hh " + (ShortcutOn("simdetourhh") ? "on" : "off");
+            if (what == "result") { DiagLine(line); return line; }
+            if (what != "run") return "simdetour <run|result>";
+            return line;
         }
     }
 }

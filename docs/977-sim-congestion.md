@@ -162,3 +162,12 @@ later. Counters 6564-6578 (`docs/registry.md`). Selftest: 57 checks (adds the ki
 far / near the walker / near the goal / anywhere / no place / ring overflow, and a door unlocked 3 m away forcing a plan).
 Built from code + run logs, **not yet run in game**. Run plan as §6 with `replanmemo replanmemohh` in the on arm; read 6566 /
 6568 (answers, ms), 6571 / 6572 (dropped by a world change), 6575 (forced first replans answered), 6577 (changes logged).
+
+## Forced repros (2026-12-21)
+
+- `simblockmemo-force` and `replanmemo-force` (queue `tools/harness/queues/force-pr920-1221.json`). The agent step
+  `replanmemo_force` gives an idle Sim a route that fails, then asks Replan twice with nothing changed in between.
+  Four arms each: NPC off, NPC on, household with the hh switch off, household with it on.
+- `SimBlockMemoCheck result` logs `<sw>_would`, `_fixed`, `_errors`, `_exempt`; `SimDetourCheck result` logs simdetour's.
+- simdetour stays exempt: it needs a live stand-and-wait with a long detour (a walled layout), not built yet.
+- Built from code, not yet run in game.
