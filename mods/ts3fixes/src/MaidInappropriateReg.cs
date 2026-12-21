@@ -80,6 +80,7 @@ namespace Ts3Fixes
         {
             public List<Maid.ActionFinder> GetHook()
             {
+                if (!ShortcutOn("maidinappropriatereg")) return GetOrig();
                 try
                 {
                     MaidSituation me = (MaidSituation)(object)this;
