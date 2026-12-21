@@ -26,7 +26,9 @@ Counters:
 - 12962 would refuse with the switch off;
 - 12963 errors.
 
-Check: `ContemplateRoomCheck run|result` gives the decision rows and a live count of Genius Sims with no candidate in their room. It is exempt from a forced repro in `fix-repro-check`.
+Check: `ContemplateRoomCheck run|result` gives the decision rows and a live count of Genius Sims with no candidate in their room. `ContemplateRoomCheck result` logs one line (would 12962, fixed 12960 / 12961, errors 12963) to ts3native.log.
+
+Forced repro `contemplateroom-force`, queue `tools/harness/queues/force-pr1273-1221.json` (package built with `--on kContemplateRoom,kContemplateRoomHh`). The agent step `contemplateroom_force` adds Genius to the active Sim when missing, sets it down on an outdoor spot of its home lot with objects near but no candidate in its room, and calls EA's `ContemplateSomethingAutonomous+Definition.Test` once per arm, switch off then on (hh too). Built from code, not yet run in game.
 
 ## 4. Where results differ from EA
 

@@ -255753,5 +255753,215 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "contemplateroom-force",
+    "bug": "ContemplateSomethingAutonomous+Definition.Test passes for a Genius Sim when any other object is within GeniusTraitContemplateDistance, even with none of Terrain.Contemplate's candidates (CanBeRepossessed, not a Jig) in the Sim's room; every plan then fails NoDestinationSpecified and autonomy picks Contemplate again (docs/2430)",
+    "fix": "ts3fixes ContemplateRoom.cs: contemplateroom + contemplateroomhh (default off), docs/2430",
+    "save": "Baseline-BP-Spring (the active household on its residential home lot)",
+    "note": "Case trace: EA's Test asks Genius, not Fascinated, not SwimmingInPool, LotCurrent residential or a venue, then Queries.CountObjects(Sim position, GeniusTraitContemplateDistance) > 1 (the Sim itself counts). No room test anywhere in the Test; Terrain.Contemplate.Run then rings each candidate's room around the Sim's own position and, with no candidate in that room, every RouteToPointRadius fails and Run plays Bored (no other fallback). The force step picks the active Sim on its home lot (Genius added when missing), an outdoor spot (room 0) of that lot within 2-24 m whose objects near are all indoors or not repossessable (the fix's own predicate), sets the Sim down there and calls EA's Definition.Test once through a bind-ok delegate in the same call, so autonomy cannot move it first. Household Sim: the on arm sets contemplateroomhh too. Off = EA's true kept (would 12962), on = refused (fixed hh 12961). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 12962 up; on fixed 12961 (household) up; errors 12963 = 0.",
+    "switches": [
+      "contemplateroom",
+      "contemplateroomhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contemplateroom": false
+        },
+        "mustMatch": "\"contemplateroom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim (Genius added when missing) and an outdoor spot of its lot with an object near and no contemplate candidate in its room"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim set down on the spot, EA's ContemplateSomethingAutonomous+Definition.Test(sim, lot, autonomous) once"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContemplateRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contemplateroom": true,
+          "contemplateroomhh": true
+        },
+        "mustMatch": "\"contemplateroom\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim (Genius added when missing) and an outdoor spot of its lot with an object near and no contemplate candidate in its room"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim set down on the spot, EA's ContemplateSomethingAutonomous+Definition.Test(sim, lot, autonomous) once"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContemplateRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contemplateroom": false,
+          "contemplateroomhh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "contemplateroom": false,
+          "contemplateroomhh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "contemplateroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"contemplateroom force (switch off): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 0, test returned True; case seen and EA's true kept 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_12962\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"contemplateroom force (switch on): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 0, test returned False; case seen and EA's true kept 0, fix refused 1, errors 0; verdict: FIXED\",\"would_12962\":0}",
+          "{\"line\":\"contemplateroom force (switch off): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 1, test returned True; case seen and EA's true kept 0, fix refused 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"contemplateroom force (switch on): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 0, test returned False; case seen and EA's true kept 0, fix refused 1, errors 0; verdict: FIXED\",\"would_12962\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"contemplateroom force (switch off): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 0, test returned True; case seen and EA's true kept 1, fix refused 0, errors 0; verdict: BROKEN\",\"would_12962\":1}",
+          "{\"line\":\"contemplateroom force (switch on): Ann Lee, lot Home, Sim room 0 (spot room 0), objects near 3, candidates in the room 1, test returned True; case seen and EA's true kept 0, fix refused 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "contemplateroom result (switch off): would 12962=1, fixed 12960=0, fixed hh 12961=0, errors 12963=0"
+        ],
+        "noMatch": [
+          "contemplateroom result (switch off): would 12962=0, fixed 12960=0, fixed hh 12961=0, errors 12963=0",
+          "contemplateroom result (switch on): would 12962=1, fixed 12960=0, fixed hh 12961=1, errors 12963=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "contemplateroom result (switch on): would 12962=1, fixed 12960=0, fixed hh 12961=1, errors 12963=0"
+        ],
+        "noMatch": [
+          "contemplateroom result (switch on): would 12962=1, fixed 12960=0, fixed hh 12961=0, errors 12963=0",
+          "contemplateroom result (switch on): would 12962=1, fixed 12960=0, fixed hh 12961=1, errors 12963=2",
+          "contemplateroom result (switch off): would 12962=1, fixed 12960=0, fixed hh 12961=1, errors 12963=0"
+        ]
+      },
+      "\"contemplateroom\":false": {
+        "match": [
+          "{\"contemplateroom\":false,\"contemplateroomhh\":true}"
+        ],
+        "noMatch": [
+          "{\"contemplateroom\":true}",
+          "{\"contemplateroomhh\":false}"
+        ]
+      },
+      "\"contemplateroom\":true": {
+        "match": [
+          "{\"contemplateroom\":true,\"contemplateroomhh\":true}"
+        ],
+        "noMatch": [
+          "{\"contemplateroom\":false}",
+          "{\"contemplateroomhh\":true}"
+        ]
+      }
+    }
   }
 ]

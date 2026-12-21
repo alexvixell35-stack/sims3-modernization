@@ -7,12 +7,18 @@ namespace Ts3Fixes
         //   the Sim's room. Rows: autonomous, no candidate in the room -> refused; one candidate -> EA's true; player order -> EA's
         //   answer; EA's false stays false; switch off -> EA's answer.
         //   live: Genius Sims in the world for whom EA's autonomous test passes with no candidate in their room right now.
-        //   result  counters 12960-12963
+        //   result  one line "contemplateroom result (switch on|off): would 12962=<n>, fixed 12960=<n>, fixed hh 12961=<n>, errors 12963=<n>", also to ts3native.log
         public static object ContemplateRoomCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "contemplateroom: refused npc 12960=" + c[12960] + ", refused hh 12961=" + c[12961] + ", seen off 12962=" + c[12962] + ", errors 12963=" + c[12963];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "contemplateroom result (switch " + (ShortcutOn("contemplateroom") ? "on" : "off") + "): would 12962=" + c[12962]
+                    + ", fixed 12960=" + c[12960] + ", fixed hh 12961=" + c[12961] + ", errors 12963=" + c[12963];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "contemplateroom <run|result>";
             bool on = ShortcutOn("contemplateroom"), hh = ShortcutOn("contemplateroomhh");
             bool rows = CtrRefuse(true, true, 0, true) && !CtrRefuse(true, true, 1, true) && !CtrRefuse(true, false, 0, true)
