@@ -14171,6 +14171,16 @@
       "what": "npccarownerlot 13340-13349 (13340 NPC car owner lot set on park, 13341 NPC bike owner lot set on park, 13342 parked NPC cars repaired at load, 13343 stranded NPC cars kept at load, 13344 errors, 13345-13349 spare)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14110",
+      "kind": "fixes",
+      "from": 14110,
+      "to": 14110,
+      "what": "npccarownerlot would 14110",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }

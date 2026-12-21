@@ -27,11 +27,13 @@ namespace Ts3Fixes
     // cars of NPCs that are gone are counted and kept). Household cars, cars in use and player drivers are never touched.
     //
     // Counters: [13340] NPC car owner lot set on park, [13341] NPC bike owner lot set on park, [13342] parked NPC cars
-    // repaired at load, [13343] stranded NPC cars kept at load (no NPC home), [13344] errors.
+    // repaired at load, [13343] stranded NPC cars kept at load (no NPC home), [13344] errors, [14110] would: switch off at
+    // runtime, an NPC driver's vehicle parked with an owner lot that is not the driver's home (EA's Park ran; the same
+    // read-only test as the on path, once per park).
     // Check: NpcCarOwnerLotChecks.cs.
     public static partial class Fixes
     {
-        const int kNcoCar = 13340, kNcoBike = 13341, kNcoRepaired = 13342, kNcoStranded = 13343, kNcoErrors = 13344;
+        const int kNcoCar = 13340, kNcoBike = 13341, kNcoRepaired = 13342, kNcoStranded = 13343, kNcoErrors = 13344, kNcoWould = 14110;
 
         static void ApplyNpcCarOwnerLot()
         {
@@ -62,7 +64,7 @@ namespace Ts3Fixes
             {
                 if (v == null || driver == null) return;
                 if (!NcoShouldSet(true, driver.IsNPC, v.InInventory, v.HasBeenDestroyed, v.GetOwnerLot() == driver.LotHome)) return;
-                if (!ShortcutOn("npccarownerlot")) return;
+                if (!ShortcutOn("npccarownerlot")) { c[kNcoWould]++; return; }
                 v.SetOwnerLot(driver.LotHome);
                 c[counter]++;
             }

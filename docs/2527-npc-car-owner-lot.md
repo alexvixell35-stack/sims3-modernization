@@ -23,11 +23,11 @@ Effect [inferred from code; frequency not measured]: community parking fills wit
 
 ## Proof status
 
-Not run in game. Offline rows and a live leak count in `NpcCarOwnerLotCheck run`.
-
-Forced repro plan: pick an NPC with a home, give it a new car (`GetNpcVehicle` by reflection) on a community lot with a free space, run `car.Park(lot, npc)`, then `npc.GetOwnedAndUsableVehicle(lot, false, false, false, true)`.
-- Off: owner lot = the community lot, answer null (a second car would be made).
-- On: owner lot = the NPC's `LotHome`, answer = the car; counter 13340 counts one.
+Forced repro `npccarownerlot-force`, queue `tools/harness/queues/force-npccarownerlot-1221.json` (Baseline-SV-Spring).
+Built 2026-12-21 from code, not yet run in game. The agent step `npccarownerlot_force` makes an NPC's car as EA's
+`GetNpcVehicle` does and runs EA's `Park` on a community lot with a free space. Off: the community lot owns the car,
+counter 14110 (would) +1. On: the NPC's home owns it, 13340 (fixed) +1, 13344 (errors) stays 0.
+`NpcCarOwnerLotCheck("result")` logs the counter line. The load repair (13342) is not forced here.
 Natural check: docs/544's `vehicle_census` (`parked_community`, `spaces_community.car_not_reserved`) over a 3-sim-day soak, off vs on, and `NpcCarOwnerLotCheck run` before and after.
 
 ## Overlap
