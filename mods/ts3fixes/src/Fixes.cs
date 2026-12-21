@@ -639,7 +639,7 @@ namespace Ts3Fixes
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
-            ApplySimAlarmStale();      // docs/2410 (SimAlarmStale.cs): simalarmstale (+hh), off; swaps HealthManager.Startup, PrivateEye.OnStartup / OnSetupWorkDayAlarms
+            ApplySimAlarmStale();      // docs/2410 (SimAlarmStale.cs): simalarmstale (+hh), off; swaps HealthManager.Startup, PrivateEye.OnStartup / OnSetupWorkDayAlarms, ActiveFireFighter.OnStartup, InventingSkill.NotifyOfCommunityDetonation
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
             ApplyStairFlow();          // docs/686 §32 (StairFlow.cs): stairflow / stairflowhh, stairtimelog, off by default (counts either way); swaps FollowRouteAction.PerformRoute and PortalAnimateThroughAction.UseStartAnimWhenExitingPortal

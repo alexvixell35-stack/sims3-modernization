@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -21,8 +22,16 @@ namespace Ts3Fixes
     // - HealthManager.mSickIncubationAlarm (ActivateSickness): GetSick needs the handle invalid, so the Sim can never catch
     //   an illness again;
     // - PrivateEye.mOpportunitiesAlarmHandle (PlaceOpportunityCall): OnStartup / OnSetupWorkDayAlarms schedule the next case
-    //   call only when the handle is invalid, so the private eye gets no more case calls.
-    // Fix: before EA's HealthManager.Startup, PrivateEye.OnStartup and PrivateEye.OnSetupWorkDayAlarms, a handle under which
+    //   call only when the handle is invalid, so the private eye gets no more case calls;
+    // - ActiveFireFighter.mGratefulSimAlarm (PlaceGratefulCall): StartGratefulSimAlarm arms the thank-you call only when the
+    //   handle is invalid, so the firefighter gets no more thank-you calls; mReturnToStationAlarm (ReturnToStation):
+    //   StartReturnToStationAlarm arms only when invalid, and CanWorkFromCurrentLot counts a set handle as "may work from
+    //   this lot", so the firefighter no longer returns to the station by itself and counts as at work on any lot. EA's
+    //   OnDispose (run when the Sim object goes) leaves both handles set; only LeaveJobNow clears them;
+    // - InventingSkill.mDetonateWarningHandle (ForgetDetonateAlarmCallback): NotifyOfCommunityDetonation warns first and fines
+    //   only while the handle is set, so with a dead alarm every later detonation is fined without the warning.
+    // Fix: before EA's HealthManager.Startup, PrivateEye.OnStartup, PrivateEye.OnSetupWorkDayAlarms, ActiveFireFighter.OnStartup
+    // and InventingSkill.NotifyOfCommunityDetonation, a handle under which
     // AlarmManager.Global keeps no timer running this object's callback is reset to kInvalidHandle, so EA's own gated re-arm
     // runs. The handle is written directly (EA's RemoveAlarm on it could hit another alarm that reuses the number). Only with an
     // instantiated Sim (EA's re-arm needs one). A pending alarm, or a table that cannot be read, is left to EA.
@@ -40,6 +49,9 @@ namespace Ts3Fixes
         static readonly FieldInfo sSasIncubation = typeof(HealthManager).GetField("mSickIncubationAlarm", kSasAll);
         static readonly FieldInfo sSasOwner = typeof(HealthManager).GetField("mOwnerDescription", kSasAll);
         static readonly FieldInfo sSasPeOpp = typeof(PrivateEye).GetField("mOpportunitiesAlarmHandle", kSasAll);
+        static readonly FieldInfo sSasFfGrateful = typeof(ActiveFireFighter).GetField("mGratefulSimAlarm", kSasAll);
+        static readonly FieldInfo sSasFfReturn = typeof(ActiveFireFighter).GetField("mReturnToStationAlarm", kSasAll);
+        static readonly FieldInfo sSasDetonate = typeof(InventingSkill).GetField("mDetonateWarningHandle", kSasAll);
         static readonly FieldInfo sSasTimers = typeof(AlarmManager).GetField("mTimers", kSasAll);
 
         static void ApplySimAlarmStale()
@@ -54,6 +66,12 @@ namespace Ts3Fixes
                 Patch(typeof(PrivateEye), "OnSetupWorkDayAlarms", new Type[] { typeof(bool) }, typeof(SasPeHook), "SetupHook", "SetupOrig");
             }
             else AppliedLog().Add("simalarmstale: PrivateEye.mOpportunitiesAlarmHandle not found, PrivateEye not patched");
+            if (sSasFfGrateful != null && sSasFfReturn != null)
+                Patch(typeof(ActiveFireFighter), "OnStartup", Type.EmptyTypes, typeof(SasFfHook), "StartupHook", "StartupOrig");
+            else AppliedLog().Add("simalarmstale: ActiveFireFighter handles not found, ActiveFireFighter not patched");
+            if (sSasDetonate != null)
+                Patch(typeof(InventingSkill), "NotifyOfCommunityDetonation", new Type[] { typeof(float), typeof(bool) }, typeof(SasInvHook), "NotifyHook", "NotifyOrig");
+            else AppliedLog().Add("simalarmstale: InventingSkill.mDetonateWarningHandle not found, InventingSkill not patched");
         }
 
         // ---- decision (also used by the check): 0 = leave, 1 = reset the stale handle, 2 = household left to EA ----
@@ -148,6 +166,28 @@ namespace Ts3Fixes
                 SetupOrig(removeJobCreationAlarms);
             }
             public void SetupOrig(bool removeJobCreationAlarms) { } // PrivateEye.OnSetupWorkDayAlarms
+        }
+
+        public class SasFfHook
+        {
+            public void StartupHook()
+            {
+                ActiveFireFighter ff = (ActiveFireFighter)(object)this;
+                SasSweep(ff, ff.OwnerDescription, sSasFfGrateful, "PlaceGratefulCall", sSasFfReturn, "ReturnToStation");
+                StartupOrig();
+            }
+            public void StartupOrig() { } // ActiveFireFighter.OnStartup
+        }
+
+        public class SasInvHook
+        {
+            public void NotifyHook(float damageDone, bool fromSmashing)
+            {
+                InventingSkill sk = (InventingSkill)(object)this;
+                SasSweep(sk, sk.SkillOwner, sSasDetonate, "ForgetDetonateAlarmCallback", null, null);
+                NotifyOrig(damageDone, fromSmashing);
+            }
+            public void NotifyOrig(float damageDone, bool fromSmashing) { } // InventingSkill.NotifyOfCommunityDetonation
         }
     }
 }
