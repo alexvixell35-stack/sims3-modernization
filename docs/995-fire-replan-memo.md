@@ -83,7 +83,7 @@ the result is the one EA would plan while nothing changed.
 | 6791 | real plans with the switch on |
 | 6792 | locked rows recorded |
 | 6793 | rows dropped (a plan that did not fail locked) |
-| 6794 | would reuse (the Sim's scope switch off, the other on) |
+| 6794 | would reuse (the Sim's scope switch off; rows are recorded with both switches off too) |
 | 6795 | errors |
 | 6796 | real plans forced by the reuse ceiling or the age |
 
@@ -92,6 +92,11 @@ Self-check: `node tools/selftest/repickmemo/run.ts` (FireReplanMemoCore cases).
 New swap row in `docs/data/swap-stack-audit.csv` (no path to a yield).
 
 Proof status: built from code + log evidence. Compiles (Roslyn), self-check passes. Not yet run in game.
+Forced repro (2026-12-21): `firereplanmemo-force` in queue `tools/harness/queues/force-pr926-1221.json` (agent step
+`firereplanmemo_force`). It locks every door of the home lot, finds a room whose plan fails PortalLocked, adds a fire there
+and calls PlanToNearestFire twice: NPC off / on, household with firereplanmemohh off / on. The memo row is now kept with both
+switches off too, so `would` [6794] counts in normal play. `Fixes.RepickMemoCheck result` logs `firereplanmemo result`
+(would 6794, fixed 6790, errors 6795). Built from code, not yet run in game.
 
 Test plan (planned, runs s1982-s1983): a household lot with a fire started in a room whose door is locked to the
 household, OFF then ON.

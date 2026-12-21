@@ -118,6 +118,11 @@ autonomous offers refused|would be refused (switch off) for 20 sim-minutes`; `ro
 Agent read-back: `repickmemo_*`, `repickmemohh_*`, `rolerepush_*`. Self-check: `node tools/selftest/repickmemo/run.ts`.
 
 Proof status: built from code + log evidence, compiles (Roslyn), self-check passes; not yet run in game.
+Forced repros (2026-12-21): `repickmemo-force` (NPC off / on, household with repickmemohh off / on) and `rolerepush-force`
+(NPC off / on), queue `tools/harness/queues/force-pr926-1221.json`, agent steps `repickmemo_force` / `rolerepush_force`.
+Each fails one pick or role push twice at the queue head, then asks autonomy's score or pushes again. `Fixes.RepickMemoCheck
+result` logs `repickmemo result` (would 6764 / hh 6773, fixed 6763 / hh 6772, errors 6771) and `rolerepush result`
+(would 6783, fixed 6782, errors 6785). Built from code, not yet run in game.
 Test plan (planned, runs s1980-s1981, not queued yet): one household storm save with a privacy-locked bathroom and a blocked room, OFF then ON
 (`repickmemo`, `repickmemohh`, `rolerepush`); expect `routefail:` repeats per (Sim, goal) to drop towards 2 per block,
 6762 > 0, 6772 > 0, no Sim left without a toilet or bed for long, and 6766 > 0 after a player order.

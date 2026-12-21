@@ -159,6 +159,7 @@ namespace Ts3Fixes
                     + " failed " + fails + " times within " + kRpmWinMin + " sim-minutes (last " + why + "), autonomous offers "
                     + (on ? "refused" : "would be refused (switch off)") + " for " + kRpmLenMin + " sim-minutes");
             }
+            catch (ResetException) { throw; }
             catch (Exception) { c[6771]++; }
         }
 
@@ -196,6 +197,7 @@ namespace Ts3Fixes
                 c[household ? 6772 : 6763]++;
                 return true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[6771]++; return false; }
         }
 
@@ -228,7 +230,26 @@ namespace Ts3Fixes
                 entry.CallCallbackOnFailure(a);
                 return true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[6785]++; return false; }
         }
+
+        // RepickMemoCheck run|result (docs/994, docs/995): one line per fix; result also writes them to the log (queue logRequire
+        // reads ts3native.log). would = a blocked pick / push / reusable plan seen with the switch off (EA ran), fixed = refused / reused.
+        public static object RepickMemoCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string a = "repickmemo result (switch " + OnOff("repickmemo") + "): would 6764=" + c[6764] + ", fixed 6763=" + c[6763] + ", errors 6771=" + c[6771]
+                + ", blocks 6762=" + c[6762] + "; hh (switch " + OnOff("repickmemohh") + "): would 6773=" + c[6773] + ", fixed 6772=" + c[6772];
+            string b = "rolerepush result (switch " + OnOff("rolerepush") + "): would 6783=" + c[6783] + ", fixed 6782=" + c[6782] + ", errors 6785=" + c[6785]
+                + ", blocks 6781=" + c[6781] + ", hh left 6786=" + c[6786];
+            string f = "firereplanmemo result (switch " + OnOff("firereplanmemo") + "): would 6794=" + c[6794] + ", fixed 6790=" + c[6790] + ", errors 6795=" + c[6795]
+                + ", recorded 6792=" + c[6792] + ", planned 6791=" + c[6791] + "; hh (switch " + OnOff("firereplanmemohh") + ")";
+            if (what == "result") { DiagLine(a); DiagLine(b); DiagLine(f); return a + " | " + b + " | " + f; }
+            if (what != "run") return "repickmemo <run|result>";
+            return a + " | " + b + " | " + f;
+        }
+
+        static string OnOff(string sw) { return ShortcutOn(sw) ? "on" : "off"; }
     }
 }

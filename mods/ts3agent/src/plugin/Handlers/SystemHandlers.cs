@@ -40,6 +40,7 @@ namespace Ts3Agent
             RegisterBoatRoamRepro(); // BoatRoamReproHandlers.cs, docs/853 §4
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
+            RegisterForceRepick(); // ForceRepickHandlers.cs, docs/994-995: repickmemo_force, rolerepush_force, firereplanmemo_force
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
         }

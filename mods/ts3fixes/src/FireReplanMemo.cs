@@ -53,7 +53,8 @@ namespace Ts3Fixes
         {
             public IGameObject PlanHook(Route r)
             {
-                if (sFrm.Count == 0 && !SwOn(kSwFireReplanMemo) && !SwOn(kSwFireReplanMemoHh)) return PlanOrig(r);
+                // no switch gate before the detection: rows are recorded with both switches off too, so [6794] counts the reuses EA
+                // re-plans (would). The detection is read-only and cheap (one lot query, one dictionary), on a non-hot path (a ReactToFire Run).
                 int[] c = PatchCounters();
                 Sim a = null;
                 ulong src = 0, fireId = 0, lot = 0;
@@ -72,7 +73,7 @@ namespace Ts3Fixes
                         lot = al != null ? al.LotId : 0;
                         room = a.RoomId;
                         bool household = HouseholdExempt(a) || IsPlayerSim(a);
-                        on = SwOn(household ? kSwFireReplanMemoHh : kSwFireReplanMemo);
+                        on = household ? SwOn(kSwFireReplanMemoHh) : SwOn(kSwFireReplanMemo);
                         KeyValuePair<FireReplanMemoCore.Row, RoutePlanResult> kv;
                         if (sFrm.TryGetValue(a.ObjectId.Value, out kv))
                         {
@@ -96,6 +97,7 @@ namespace Ts3Fixes
                         }
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { c[6795]++; a = null; }
                 IGameObject got = PlanOrig(r);
                 if (a == null) return got;
@@ -113,6 +115,7 @@ namespace Ts3Fixes
                     }
                     else if (sFrm.Remove(sid)) c[6793]++;
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { c[6795]++; }
                 return got;
             }

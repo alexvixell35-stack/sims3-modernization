@@ -1,0 +1,190 @@
+{
+  "note": "Forced repros of #926 repickmemo(+hh), rolerepush and firereplanmemo(+hh) (2026-12-21, built from code, not yet run in game). The hooks (AibHook DeQueue, AutonomyFailCooldownHook, CcQueue InsertInteraction, ReactToFire.PlanToNearestFire swap) install at every load, so no proof package: the switches flip at runtime.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-repickmemo",
+      "note": "[est 5 min] repickmemo-force on Baseline-SV-Spring: an autonomous pick failed twice, then autonomy scores it again: NPC off (EA scores: would), NPC on (refused), household hh off (would) and on (refused). Pass: off and hh-on result lines, no errors.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "repickmemo-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: repickmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: repickmemo result \\(switch on\\): .*fixed \\d+=[1-9].*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: repickmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: repickmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0"
+          ],
+          "noMatch": [
+            "ts3fixes: repickmemo result (switch off): would 6764=0, fixed 6763=0, errors 6771=0, blocks 6762=2; hh (switch off): would 6773=0, fixed 6772=0",
+            "ts3fixes: rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=0, hh left 6786=0"
+          ]
+        },
+        "^ts3fixes: repickmemo result \\(switch on\\): .*fixed \\d+=[1-9].*; hh \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=1"
+          ],
+          "noMatch": [
+            "ts3fixes: repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch off): would 6773=1, fixed 6772=0",
+            "ts3fixes: repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=1, fixed 6772=0"
+          ]
+        },
+        "^ts3fixes: repickmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=1, blocks 6762=8; hh (switch on): would 6773=0, fixed 6772=0"
+          ],
+          "noMatch": [
+            "ts3fixes: repickmemo result (switch on): would 6764=1, fixed 6763=1, errors 6771=0, blocks 6762=8; hh (switch on): would 6773=0, fixed 6772=0",
+            "ts3fixes: rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=1, blocks 6781=0, hh left 6786=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-rolerepush",
+      "note": "[est 4 min] rolerepush-force on Baseline-SV-Spring: a role push failed its route twice, then the role pushes it again: off (queued again: would), on (refused). Pass: off and on result lines, no errors.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "rolerepush-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: rolerepush result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rolerepush result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rolerepush result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: rolerepush result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolerepush result (switch off): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=0, blocks 6781=1, hh left 6786=0",
+            "ts3fixes: repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0"
+          ]
+        },
+        "^ts3fixes: rolerepush result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=0, blocks 6781=2, hh left 6786=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rolerepush result (switch on): would 6783=1, fixed 6782=0, errors 6785=0, blocks 6781=2, hh left 6786=0",
+            "ts3fixes: repickmemo result (switch on): would 6764=0, fixed 6763=1, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0"
+          ]
+        },
+        "^ts3fixes: rolerepush result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=1, blocks 6781=2, hh left 6786=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rolerepush result (switch on): would 6783=1, fixed 6782=1, errors 6785=0, blocks 6781=2, hh left 6786=0",
+            "ts3fixes: repickmemo result (switch on): would 6764=0, fixed 6763=0, errors 6771=1, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-firereplanmemo",
+      "note": "[est 5 min] firereplanmemo-force on Baseline-SV-Spring: a fire in a home room behind locked doors, ReactToFire plans to it twice with nothing changed: NPC off (planned again: would), NPC on (reused), household hh off (would) and on (reused). Pass: off and hh-on result lines, no errors.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "firereplanmemo-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: firereplanmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firereplanmemo result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*; hh \\(switch on\\)": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firereplanmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: firereplanmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firereplanmemo result (switch off): would 6794=1, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)"
+          ],
+          "noMatch": [
+            "ts3fixes: firereplanmemo result (switch off): would 6794=0, fixed 6790=0, errors 6795=0, recorded 6792=1, planned 6791=2; hh (switch off)",
+            "ts3fixes: repickmemo result (switch off): would 6764=1, fixed 6763=0, errors 6771=0, blocks 6762=0; hh (switch off): would 6773=0, fixed 6772=0"
+          ]
+        },
+        "^ts3fixes: firereplanmemo result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*; hh \\(switch on\\)": {
+          "match": [
+            "ts3fixes: firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch on)"
+          ],
+          "noMatch": [
+            "ts3fixes: firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch off)",
+            "ts3fixes: firereplanmemo result (switch on): would 6794=2, fixed 6790=1, errors 6795=0, recorded 6792=4, planned 6791=3; hh (switch on)"
+          ]
+        },
+        "^ts3fixes: firereplanmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=1, recorded 6792=4, planned 6791=4; hh (switch on)"
+          ],
+          "noMatch": [
+            "ts3fixes: firereplanmemo result (switch on): would 6794=2, fixed 6790=2, errors 6795=0, recorded 6792=4, planned 6791=4; hh (switch on)",
+            "ts3fixes: rolerepush result (switch off): would 6783=0, fixed 6782=0, errors 6785=1, blocks 6781=0, hh left 6786=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
