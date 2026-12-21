@@ -531,7 +531,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kRomanceState value="True" />
-    <kRomanceStateHh value="True" />
+    <kRomanceStateHh value="False" />
     <kPlaypenFlags value="True" />
     <kFulfilledAxis value="True" />
     <kFulfilledAxisHh value="True" />
