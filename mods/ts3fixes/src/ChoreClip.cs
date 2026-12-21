@@ -399,18 +399,27 @@ namespace Ts3Fixes
                 CcUnignore(r, q.Ignored);
                 r.PlanResult = q.Saved;
             }
-            catch (Exception) { }
+            catch (ResetException) { throw; }
+            catch (Exception) { }  // the error is counted above; this only restores the plan
         }
 
-        // repro choreclip-check: "run" the rules with controls (no game state), "result" the counters and the last line
+        // repros choreclip-trash-check / choreclip-puddle-check: "run" the rules with controls (no game state), "result" the counters
+        // and the last line; result also logs "choreclip result (switch on|off): would 8664=n, fixed 8662=n, errors 8667=n, ..."
         public static string ChoreClipCheck(string what)
         {
             int[] c = PatchCounters();
             if (what == "result")
-                return "choreclip: installed=" + Instantiator.kChoreClip + " on=" + ShortcutOn("choreclip") + " hh=" + ShortcutOn("chorecliphh") + " cases=" + c[kCcCases]
-                    + " grace=" + c[kCcGrace] + " clip=" + c[kCcClip] + " kept=" + c[kCcKept] + " would=" + c[kCcWould] + " exempt=" + c[kCcExempt]
-                    + " stopped=" + c[kCcStopped] + " errors=" + c[kCcErrors] + " cooling=" + c[kCcCooling] + " floor=" + c[kCcFloor] + " small=" + c[kCcSmall]
-                    + " rake=" + c[kCcRake] + " firepit=" + c[kCcFirePit] + " last: " + sCcLast;
+            {
+                // one log line for the queue (logRequire reads ts3native.log): fixed = clip walks; grace walks and the rest follow
+                string line = "choreclip result (switch " + (ShortcutOn("choreclip") ? "on" : "off") + "): would " + kCcWould + "=" + c[kCcWould]
+                    + ", fixed " + kCcClip + "=" + c[kCcClip] + ", errors " + kCcErrors + "=" + c[kCcErrors] + ", grace " + kCcGrace + "=" + c[kCcGrace]
+                    + ", kept " + kCcKept + "=" + c[kCcKept] + ", cases " + kCcCases + "=" + c[kCcCases] + ", exempt " + kCcExempt + "=" + c[kCcExempt]
+                    + ", stopped " + kCcStopped + "=" + c[kCcStopped] + ", cooling " + kCcCooling + "=" + c[kCcCooling] + ", floor " + kCcFloor + "=" + c[kCcFloor]
+                    + ", small " + kCcSmall + "=" + c[kCcSmall] + ", rake " + kCcRake + "=" + c[kCcRake] + ", firepit " + kCcFirePit + "=" + c[kCcFirePit]
+                    + "; installed=" + Instantiator.kChoreClip + " hh=" + (ShortcutOn("chorecliphh") ? "on" : "off");
+                DiagLine(line);
+                return line + "; last: " + sCcLast;
+            }
             bool controls = ChoreClipCore.Kind(false, false, false, true, false, false, false, false) == ChoreClipCore.kFloor
                 && ChoreClipCore.Kind(false, false, false, false, false, false, true, false) == ChoreClipCore.kSmall
                 && ChoreClipCore.Kind(true, true, false, false, false, false, false, false) == ChoreClipCore.kRake

@@ -25,7 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  rakeskip: 'built 2026-12-09, default off (docs/895 §7): a forced repro needs Seasons autumn leaf tiles on the lot and a tile the Sim cannot reach; no agent step makes leaf tiles yet. Rule TendSkipCore (tile keys, hour scope) in tools/selftest/tendskip',
+  rakeskip: 'built 2026-12-09, default off (docs/895 §7): a forced repro needs Seasons autumn leaf tiles on the lot and a tile the Sim cannot reach; no agent step makes leaf tiles yet (re-checked 2026-12-21: none on this branch; LeafPile tiles come from the Seasons weather, not an object a step can place). Rule TendSkipCore (tile keys, hour scope) in tools/selftest/tendskip; in normal autumn play the counter dump shows rakeskip_would (8648) off and rakeskip_fixed (8646) / rakeskip_none (8647) on, RakeSkipCheck result logs "rakeskip result (switch on|off): would 8648=n, fixed 8646=n, errors 8651=n"',
   rakeskiphh: 'household gate of rakeskip (docs/895 §7), same hooks; rule in tools/selftest/tendskip',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,

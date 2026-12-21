@@ -143,8 +143,15 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             if (what == "result")
-                return "rakeskip: patched=" + sRkPatched + " on=" + ShortcutOn("rakeskip") + " hh=" + ShortcutOn("rakeskiphh") + " other=" + c[kRkOther]
-                    + " none=" + c[kRkNone] + " would=" + c[kRkWould] + " exempt=" + c[kRkExempt] + " remembered=" + c[kRkRemembered] + " errors=" + c[kRkErrors] + " last: " + sRkLast;
+            {
+                // one log line: fixed = another leaf tile taken; none = ended as EA's run with no tile
+                string line = "rakeskip result (switch " + (ShortcutOn("rakeskip") ? "on" : "off") + "): would " + kRkWould + "=" + c[kRkWould]
+                    + ", fixed " + kRkOther + "=" + c[kRkOther] + ", errors " + kRkErrors + "=" + c[kRkErrors] + ", none " + kRkNone + "=" + c[kRkNone]
+                    + ", exempt " + kRkExempt + "=" + c[kRkExempt] + ", remembered " + kRkRemembered + "=" + c[kRkRemembered]
+                    + "; patched=" + sRkPatched + " hh=" + (ShortcutOn("rakeskiphh") ? "on" : "off");
+                DiagLine(line);
+                return line + "; last: " + sRkLast;
+            }
             TendSkipCore m = new TendSkipCore();
             ulong a = TendSkipCore.TileKey(5, 1, 2, 0), b = TendSkipCore.TileKey(5, 2, 2, 0);
             m.Failed(1, 3, a);

@@ -152,6 +152,8 @@ player clicks keeps its tile.
 - Scope: `rakeskip` = NPCs, `rakeskiphh` = household and selected Sims, only with `rakeskip`. Off = "would". Installed
   only when `kRakeSkip` is on at load. Counters 8646-8651. Check `RakeSkipCheck run|result`.
 - No forced repro (fix-repro-check EXEMPT): it needs Seasons autumn leaf tiles; no agent step makes them yet.
+- Counters in normal play (2026-12-21): the counter dump names `rakeskip_would` / `_fixed` / `_errors`, and
+  `RakeSkipCheck result` logs `rakeskip result (switch on|off): would 8648=n, fixed 8646=n, errors 8651=n, ...`.
 
 ## 8. Other multi-step loops reviewed for "same failed target again" (no new fix)
 
@@ -222,6 +224,12 @@ mode (counts "would"). Counters 8660-8672 (`kCounterSlots` 8680), `Fixes.ChoreCl
 and the chore stays, on arm `clip >= 1` (small / floor) and the target gone. A lamp that leaves a gap makes the off arm VOID.
 No agent step makes leaf tiles or a fire pit ring yet: the rake and fire pit kinds rest on the selftest
 (`tools/selftest/tendskip`) and `ChoreClipCheck run`.
+
+**Proof (2026-12-21):** queue `tools/harness/queues/force-pr1030-1221.json` runs both repros with the
+`--on kChoreClip,kChoreClipHh` package. Each arm now gates itself: the switch read-back, `ChoreClipCheck result` (it logs
+`choreclip result (switch on|off): would 8664=n, fixed 8662=n, errors 8667=n, ...`) and the target count. Off needs
+would >= 1 and the target kept; on needs fixed (clip walks) >= 1, errors 0 and the target gone. Counter dump:
+`choreclip_would` / `_fixed` / `_errors`. Built from code, not yet run in game.
 
 Built from code, not yet run in game.
 

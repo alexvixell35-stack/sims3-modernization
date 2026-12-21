@@ -1,0 +1,189 @@
+{
+  "note": "PR 1030 choreclip / chorecliphh forced repros (docs/895 §9), 2026-12-21: the existing closet repros (trash pick-up, puddle mop) with read-back, verdict and counter gates per arm. Household Sims on a vacant lot bought by make_household. Built from code, not yet run in game. rakeskip stays EXEMPT (no agent step makes Seasons leaf tiles).",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-choreclip-trash-check",
+      "note": "[est 12 min] trash pile pick-up: closet closed by a fridge, household Sim (choreclip + chorecliphh flipped together), off arm then on arm; pass = off would >= 1 and the target stays, on fixed (clip) >= 1, errors 0, the target gone",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "fixesPackage": "build/ts3fixes-on-kChoreClip-kChoreClipHh.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kChoreClip,kChoreClipHh (the DoRoute step is a no-op unless kChoreClip is on at load)",
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "choreclip-trash-check"
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChoreClip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChoreClipHh(, |$)": 1,
+        "^ts3fixes: choreclip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: choreclip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: choreclip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChoreClip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kChoreClip, kChoreClipHh",
+            "ts3fixes: settings on: kChoreClip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChoreClipHh, kZ",
+            "ts3fixes: settings off: kChoreClip"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kChoreClipHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kChoreClip, kChoreClipHh",
+            "ts3fixes: settings on: kChoreClipHh, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChoreClip, kZ",
+            "ts3fixes: settings off: kChoreClipHh"
+          ]
+        },
+        "^ts3fixes: choreclip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch off): would 8664=0, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none",
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^ts3fixes: choreclip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^ts3fixes: choreclip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=1, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-choreclip-puddle-check",
+      "note": "[est 12 min] puddle mop: closet closed by a fridge, household Sim (choreclip + chorecliphh flipped together), off arm then on arm; pass = off would >= 1 and the target stays, on fixed (clip) >= 1, errors 0, the target gone",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "fixesPackage": "build/ts3fixes-on-kChoreClip-kChoreClipHh.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kChoreClip,kChoreClipHh (the DoRoute step is a no-op unless kChoreClip is on at load)",
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "choreclip-puddle-check"
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChoreClip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChoreClipHh(, |$)": 1,
+        "^ts3fixes: choreclip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: choreclip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: choreclip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChoreClip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kChoreClip, kChoreClipHh",
+            "ts3fixes: settings on: kChoreClip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChoreClipHh, kZ",
+            "ts3fixes: settings off: kChoreClip"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kChoreClipHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kChoreClip, kChoreClipHh",
+            "ts3fixes: settings on: kChoreClipHh, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChoreClip, kZ",
+            "ts3fixes: settings off: kChoreClipHh"
+          ]
+        },
+        "^ts3fixes: choreclip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch off): would 8664=0, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none",
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^ts3fixes: choreclip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^ts3fixes: choreclip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=1, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none"
+          ],
+          "noMatch": [
+            "ts3fixes: choreclip result (switch on): would 8664=1, fixed 8662=1, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=1, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=1, rake 8671=0, firepit 8672=0; installed=True hh=on; last: none",
+            "ts3fixes: choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
