@@ -1,0 +1,37 @@
+{
+  "note": "Forced repro(s) of #1021: reachmemo-fire, reachmemo-fire-npc; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reachmemo-fire",
+      "note": "[est 6 min] reachmemo-fire: off: state EA calls > 0, would > 0, skipped hh 0; on: skipped hh > 0, fewer EA calls, outdoor fire put out (outside 0) in every phase; errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "reachmemo-fire"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-reachmemo-fire-npc",
+      "note": "[est 6 min] reachmemo-fire-npc: off: state EA calls > 0, would > 0, skipped npc 0; on (switch npc on): skipped npc > 0, fewer EA calls; outdoor fire put out (outside 0) in every phase; errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "reachmemo-fire-npc"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
