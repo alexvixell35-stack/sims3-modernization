@@ -183397,22 +183397,6 @@
           "jamexitstuck result (switch on): would 4065=0, fixed 4062=2, errors 4066=10, playing written 4063=0, first jammer detached 4064=2 | jamexitstuck counters: x"
         ]
       },
-      "\"jamexitstuck\":false.*\"jamexitstuckhh\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"jamexitstuck\":false,\"jamexitstuckhh\":false,\"zz\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"jamexitstuck\":true,\"jamexitstuckhh\":true,\"zz\":false}"
-        ]
-      },
-      "\"jamexitstuck\":true.*\"jamexitstuckhh\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"jamexitstuck\":true,\"jamexitstuckhh\":true,\"zz\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"jamexitstuck\":false,\"jamexitstuckhh\":false,\"zz\":false}"
-        ]
-      },
       "setup, 2 leavers in PendingExit": {
         "match": [
           "jamexitstuck force: setup, 2 leavers in PendingExit (household Lisa Bunch, NPC Gunther Goth)"
