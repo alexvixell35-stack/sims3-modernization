@@ -57,8 +57,9 @@ namespace Ts3Fixes
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed) continue;
+                // the same test as AgeUpLockCheck's reader: an instance of t (is), state StandardEntry; me by reference
                 InteractionInstance cur = s.CurrentInteraction;
-                if (cur == null || cur == me || cur.GetType() != t) continue;
+                if (cur == null || object.ReferenceEquals(cur, me) || !t.IsInstanceOfType(cur)) continue;
                 if (AulMid(Convert.ToInt32(sAulState.GetValue(cur)))) return true;
             }
             return false;
@@ -84,9 +85,9 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kAulErrors]++; }
         }
 
-        static void AulEnterLog(string what, FieldInfo flag)
+        static void AulEnterLog(string what, FieldInfo flag, InteractionInstance me, Type t)
         {
-            try { DiagLine("ageuplock: " + what + ".Cleanup hook entered, flag " + flag.GetValue(null)); }
+            try { DiagLine("ageuplock: " + what + ".Cleanup hook entered, flag " + flag.GetValue(null) + ", other mid " + AulOtherMid(me, t)); }
             catch (ResetException) { throw; }
             catch (Exception) { }
         }
@@ -95,7 +96,7 @@ namespace Ts3Fixes
         {
             public void UpHook()
             {
-                if (++sAulEnteredUp <= 4) AulEnterLog("AgeUp", sAulUpFlag);
+                if (++sAulEnteredUp <= 4) AulEnterLog("AgeUp", sAulUpFlag, (InteractionInstance)(object)this, typeof(AgeUp));
                 bool keep = AulBefore((InteractionInstance)(object)this, sAulUpFlag, typeof(AgeUp));
                 UpOrig();
                 if (keep) AulAfter(sAulUpFlag, kAulUp);
@@ -104,7 +105,7 @@ namespace Ts3Fixes
 
             public void DownHook()
             {
-                if (++sAulEnteredDown <= 4) AulEnterLog("AgeDown", sAulDownFlag);
+                if (++sAulEnteredDown <= 4) AulEnterLog("AgeDown", sAulDownFlag, (InteractionInstance)(object)this, typeof(AgeDown));
                 bool keep = AulBefore((InteractionInstance)(object)this, sAulDownFlag, typeof(AgeDown));
                 DownOrig();
                 if (keep) AulAfter(sAulDownFlag, kAulDown);
