@@ -255829,5 +255829,159 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "alarmclockrm-forced",
+    "bug": "AlarmClock.RemoveSim / Dispose call the clock's RemoveAlarm on the Sim's wake alarm, which lives in AlarmManager.Global: nothing is removed, Sim.WakeupAlarm is cleared, and the next Set Alarm starts a second chain that rings again every morning (docs/2100)",
+    "fix": "ts3fixes AlarmClockRm.cs: alarmclockrm (NPC) + alarmclockrmhh (household, selected and unknown-scope Sims) remove the orphan handle from AlarmManager.Global; counters 10051 removed (NPC), 10052 removed (household), 10053 household left to EA, 10054 errors, 16100 would-fix (both off)",
+    "save": "Baseline-BP (any world with a selected household Sim; the step makes its own AlarmClockCheap)",
+    "note": "Case trace (decompiled Sims3GameplayObjects): SetAlarmClock.Run adds the Sim to SimsWithAlarms / WakeupAlarmClocks and, when Sim.WakeupAlarm is invalid, calls sim.AddAlarm (GameObject.AddAlarm on a Sim -> AlarmManager.Global) with an AlarmWakeUp callback. AlarmClock.RemoveSim on the Sim's last clock calls this.RemoveAlarm(sim.WakeupAlarm): for a non-Sim object GameObject.RemoveAlarm goes to the clock's lot AlarmManager, which does not hold the handle, so nothing is removed, then sets WakeupAlarm = kInvalidHandle; there is no other removal path. The step repro_alarmclockrm sets the alarm the way SetAlarmClock.Run does (without route and animation) on an AlarmClockCheap next to the selected Sim, then calls EA's real AlarmClock.RemoveSim (Unset Alarm). OFF (both switches off): the old handle stays pending in AlarmManager.Global (orphan_after_unset=True), would 16100 counts. ON (alarmclockrm + alarmclockrmhh, the Sim is household): the hook removes it (orphan_after_unset=False), fixed 10052 counts. Cleanup removes the OFF arm's orphan and the clock; nothing is saved. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: orphan_after_unset=True, alarmclockrm_would >= 1. on: orphan_after_unset=False, alarmclockrm_fixed >= 1. alarmclockrm_errors 0.",
+    "fixesRequire": "alarmclockrm_would>=1,alarmclockrm_fixed>=1,alarmclockrm_errors<1",
+    "regexCases": {
+      "^(?=.*\"alarmclockrm\":false)(?=.*\"alarmclockrmhh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"alarmclockrm\":false,\"alarmclockrmhh\":false,\"alarmclockrm_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"alarmclockrm\":true,\"alarmclockrmhh\":false,\"alarmclockrm_would\":0}"
+        ]
+      },
+      "orphan_after_unset=True": {
+        "match": [
+          "alarmclockrm trigger sim=Bella Goth orphan_after_unset=True wake_chains=1"
+        ],
+        "noMatch": [
+          "alarmclockrm trigger sim=Bella Goth orphan_after_unset=False wake_chains=0"
+        ]
+      },
+      "\"alarmclockrm_would\":[1-9]": {
+        "match": [
+          "{\"alarmclockrm\":false,\"alarmclockrm_errors\":0,\"alarmclockrm_would\":1}"
+        ],
+        "noMatch": [
+          "{\"alarmclockrm\":false,\"alarmclockrm_errors\":0,\"alarmclockrm_would\":0}"
+        ]
+      },
+      "^(?=.*\"alarmclockrm\":true)(?=.*\"alarmclockrmhh\":true)": {
+        "match": [
+          "{\"applied\":\"x\",\"alarmclockrm\":true,\"alarmclockrmhh\":true,\"alarmclockrm_would\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"alarmclockrm\":true,\"alarmclockrmhh\":false,\"alarmclockrm_would\":1}"
+        ]
+      },
+      "orphan_after_unset=False": {
+        "match": [
+          "alarmclockrm trigger sim=Bella Goth orphan_after_unset=False wake_chains=0"
+        ],
+        "noMatch": [
+          "alarmclockrm trigger sim=Bella Goth orphan_after_unset=True wake_chains=1"
+        ]
+      },
+      "\"alarmclockrm_fixed\":[1-9]": {
+        "match": [
+          "{\"alarmclockrm_npc\":0,\"alarmclockrm_fixed\":1,\"alarmclockrm_hhleft\":0}"
+        ],
+        "noMatch": [
+          "{\"alarmclockrm_npc\":0,\"alarmclockrm_fixed\":0,\"alarmclockrm_hhleft\":0}"
+        ]
+      },
+      "\"alarmclockrm_errors\":0[,}]": {
+        "match": [
+          "{\"alarmclockrm_errors\":0,\"alarmclockrm_would\":1}"
+        ],
+        "noMatch": [
+          "{\"alarmclockrm_errors\":2,\"alarmclockrm_would\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": false,
+          "alarmclockrmhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"alarmclockrm\":false)(?=.*\"alarmclockrmhh\":false)",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_alarmclockrm",
+        "args": {
+          "op": "setup"
+        },
+        "note": "OFF: AlarmClockCheap next to the selected Sim, wake alarm set as SetAlarmClock.Run does"
+      },
+      {
+        "cmd": "repro_alarmclockrm",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "orphan_after_unset=True",
+        "note": "OFF: EA's AlarmClock.RemoveSim (Unset Alarm) leaves the wake alarm pending in AlarmManager.Global"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"alarmclockrm_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": true,
+          "alarmclockrmhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"alarmclockrm\":true)(?=.*\"alarmclockrmhh\":true)",
+        "note": "ON arm: switch read-back (the selected Sim is household: alarmclockrmhh)"
+      },
+      {
+        "cmd": "repro_alarmclockrm",
+        "args": {
+          "op": "setup"
+        },
+        "note": "ON: the alarm set again (new wake alarm, Sim.WakeupAlarm was cleared)"
+      },
+      {
+        "cmd": "repro_alarmclockrm",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "orphan_after_unset=False",
+        "note": "ON: EA's RemoveSim, the hook removes the handle from AlarmManager.Global"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"alarmclockrm_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"alarmclockrm_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_alarmclockrm",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "remove the OFF arm's orphan alarm and the clock"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": true,
+          "alarmclockrmhh": false
+        },
+        "note": "back to the defaults (Instantiator.cs)"
+      }
+    ]
   }
 ]

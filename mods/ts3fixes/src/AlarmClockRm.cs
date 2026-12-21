@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // running). The wake alarm is persisted Sim data, so household, selected and unknown-scope Sims need alarmclockrmhh.
     //
     // Counters: [10051] orphan wake alarms removed (non-household), [10052] removed (household, alarmclockrmhh),
-    // [10053] household Sim left to EA (alarmclockrmhh off), [10054] errors. Check: AlarmClockRmChecks.cs.
+    // [10053] household Sim left to EA (alarmclockrmhh off), [10054] errors, [16100] would-fix (both switches off,
+    // read-only: the orphan alarm EA leaves pending). Check: AlarmClockRmChecks.cs.
     public static partial class Fixes
     {
         static readonly FieldInfo sAcrSims = typeof(AlarmClock).GetField("SimsWithAlarms", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -63,13 +64,30 @@ namespace Ts3Fixes
             PatchCounters()[hh ? 10052 : 10051]++;
         }
 
+        // switches off: count, read-only, the orphan wake alarm EA leaves pending in AlarmManager.Global ([16100] would)
+        static void AcrWould(Sim sim, AlarmHandle h)
+        {
+            if (sim == null || h == AlarmHandle.kInvalidHandle) return;
+            AlarmManager g = AlarmManager.Global;
+            if (g == null) return;
+            if (sim.WakeupAlarm == AlarmHandle.kInvalidHandle && g.GetTimeLeft(h, TimeUnit.Minutes) > 0f) PatchCounters()[16100]++;
+        }
+
         public class AcrHook
         {
             public void RemoveSimHook(Sim sim)
             {
-                if (sim == null || (!ShortcutOn("alarmclockrm") && !ShortcutOn("alarmclockrmhh")))
+                if (sim == null)
                 {
                     RemoveSimOrig(sim);
+                    return;
+                }
+                if (!ShortcutOn("alarmclockrm") && !ShortcutOn("alarmclockrmhh"))
+                {
+                    AlarmHandle h0 = sim.WakeupAlarm;
+                    RemoveSimOrig(sim);
+                    try { AcrWould(sim, h0); }
+                    catch (Exception) { PatchCounters()[10054]++; }
                     return;
                 }
                 AlarmHandle h = sim.WakeupAlarm;
@@ -82,26 +100,24 @@ namespace Ts3Fixes
             public void DisposeHook()
             {
                 List<KeyValuePair<Sim, AlarmHandle>> before = null;
-                if (ShortcutOn("alarmclockrm") || ShortcutOn("alarmclockrmhh"))
+                bool on = ShortcutOn("alarmclockrm") || ShortcutOn("alarmclockrmhh");
+                try
                 {
-                    try
+                    object st = this;
+                    List<Sim> sims = sAcrSims.GetValue(st) as List<Sim>;
+                    if (sims != null)
                     {
-                        object st = this;
-                        List<Sim> sims = sAcrSims.GetValue(st) as List<Sim>;
-                        if (sims != null)
-                        {
-                            before = new List<KeyValuePair<Sim, AlarmHandle>>();
-                            foreach (Sim s in sims)
-                                if (s != null) before.Add(new KeyValuePair<Sim, AlarmHandle>(s, s.WakeupAlarm));
-                        }
+                        before = new List<KeyValuePair<Sim, AlarmHandle>>();
+                        foreach (Sim s in sims)
+                            if (s != null) before.Add(new KeyValuePair<Sim, AlarmHandle>(s, s.WakeupAlarm));
                     }
-                    catch (Exception) { PatchCounters()[10054]++; before = null; }
                 }
+                catch (Exception) { PatchCounters()[10054]++; before = null; }
                 DisposeOrig();
                 if (before == null) return;
                 foreach (KeyValuePair<Sim, AlarmHandle> p in before)
                 {
-                    try { AcrAfter(p.Key, p.Value); }
+                    try { if (on) AcrAfter(p.Key, p.Value); else AcrWould(p.Key, p.Value); }
                     catch (Exception) { PatchCounters()[10054]++; }
                 }
             }
