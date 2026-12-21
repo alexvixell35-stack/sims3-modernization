@@ -1432,8 +1432,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
-        [Tunable] public static bool kMoveInRejectOnce = false;  // moveinrejectonce (docs/2166, MoveInRejectOnce.cs): EA's NPCAskToMoveIn calls OnMoveInRequestRejected twice for one "no" (-20 liking instead of -10); the repeat call (same Sim, same tick) is skipped; swapped only when True at load
-        [Tunable] public static bool kMoveInRejectOnceHousehold = false;  // moveinrejectoncehh (docs/2166): moveinrejectonce acts only with this on too (the active Sim's relationship); counts would-cases otherwise
+        [Tunable] public static bool kMoveInRejectOnce = true;  // ON (EA intent, 2026-12-21); moveinrejectonce (docs/2166, MoveInRejectOnce.cs): EA's NPCAskToMoveIn calls OnMoveInRequestRejected twice for one "no" (-20 liking instead of -10); the repeat call (same Sim, same tick) is skipped; swapped only when True at load
+        [Tunable] public static bool kMoveInRejectOnceHousehold = true;  // ON (EA intent, 2026-12-21); moveinrejectoncehh (docs/2166): moveinrejectonce acts only with this on too (the active Sim's relationship); counts would-cases otherwise
 
         public const string Version = "0.1.1";
 
