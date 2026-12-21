@@ -256197,5 +256197,169 @@
         ]
       }
     }
+  },
+  {
+    "id": "straycap-force",
+    "bug": "docs/2051: the stray and wild animal caps are not authoritative at EA's spawn picks: StrayPets.GetStrayForLot (the hourly stray visit's pick) never reads kMaxStraysInWorld or the pool maximum, so with the cap at 0 a stray still comes",
+    "fix": "ts3fixes StrayCap.cs: straycap (default on, pet-household animals only), spawn gate ScGateHook.StrayHook returns no stray over the cap, docs/2051",
+    "save": "Baseline-BP-Spring (any world with the Pets stray pools)",
+    "note": "Case trace: StrayPets.StrayPetHelper compares only the strays out with kMaxStraysInWorld, then calls GetStrayForLot; GetStrayForLot takes the free pool strays (GetStrayPets(true)), checks the lot's stray gnomes (none on a community lot), and for a lot that is not a residential lot with a household returns RandomUtil.GetRandomObjectFromList(strays): no cap is read on any branch. The step sets kMaxStraysInWorld to 0 (straycap reads that as cap 0) for one call of EA's GetStrayForLot on a community lot with no household; off, EA's pick comes back (would 23520), on, the gate returns null (fixed 23521). Setup fails when the stray pools have no free stray. Nothing is spawned. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23520 up; on fixed 23521 up (blocked straycat 23524 or straydog 23525); errors 23522 = 0.",
+    "switches": [
+      "straycap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": false
+        },
+        "mustMatch": "\"straycap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "straycap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetStrayForLot on a community lot with kMaxStraysInWorld 0 for the call"
+      },
+      {
+        "cmd": "straycap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": true
+        },
+        "mustMatch": "\"straycap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "straycap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetStrayForLot on a community lot with kMaxStraysInWorld 0 for the call"
+      },
+      {
+        "cmd": "straycap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"straycap force (switch off): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: picked Rex; over-cap pick kept 1, blocked 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"straycap force (switch on): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: no stray; over-cap pick kept 0, blocked 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"straycap force (switch off): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: picked Rex; over-cap pick kept 1, blocked 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"straycap force (switch on): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: no stray; over-cap pick kept 0, blocked 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"straycap force (switch off): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: picked Rex; over-cap pick kept 1, blocked 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"straycap force (switch on): GetStrayForLot on Central Park with kMaxStraysInWorld 0 (was 6), 5 free strays: no stray; over-cap pick kept 0, blocked 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"straycap\":false": {
+        "match": [
+          "{\"straycap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"straycap\":true}"
+        ]
+      },
+      "\"straycap\":true": {
+        "match": [
+          "{\"straycap\":true}"
+        ],
+        "noMatch": [
+          "{\"straycap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "straycap result (switch off): would 23520=1, fixed 23521=0, errors 23522=0, skipped 23523=0"
+        ],
+        "noMatch": [
+          "straycap result (switch on): would 23520=1, fixed 23521=1, errors 23522=0, skipped 23523=0",
+          "straycap result (switch off): would 23520=0, fixed 23521=0, errors 23522=0, skipped 23523=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "straycap result (switch on): would 23520=1, fixed 23521=1, errors 23522=0, skipped 23523=0"
+        ],
+        "noMatch": [
+          "straycap result (switch off): would 23520=1, fixed 23521=0, errors 23522=0, skipped 23523=0",
+          "straycap result (switch on): would 23520=1, fixed 23521=1, errors 23522=2, skipped 23523=0"
+        ]
+      }
+    }
   }
 ]

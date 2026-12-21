@@ -1603,3 +1603,7 @@ SpnOccHook.WitchHook,"SpType(""WitchPopulationDemographic"")",get_Value,SpawnPop
 SpnTripHook.TripHook,Mausoleum,OnFieldtripUpdate,SpawnPop.cs,TripOrig,yes,Mausoleum::OnFieldtripUpdate > Urnstone::GhostSpawn > .. 5 .. > StateMachineClient::RequestState,SpawnPop,"keep, stub remap (SavedStacks.cs)"
 SpnTripHook.SpawnHook,Urnstone,GhostSpawn,SpawnPop.cs,SpawnOrig,yes,Urnstone::GhostSpawn > Urnstone::GhostSpawn > .. 4 .. > StateMachineClient::RequestState,SpawnPop,"keep, stub remap (SavedStacks.cs)"
 SpnParkHook.ScoreHook,NPCAnimal,ScoreLot,SpawnPop.cs,ScoreOrig,no,no path to a yield in 1 overload(s),SpawnPop,keep
+ScGateHook.StrayHook,StrayPets,GetStrayForLot,StrayCap.cs,StrayOrig,yes,StrayPets::GetStrayForLot > Relationship::Get > .. 9 .. > Simulator::Sleep,---- hooks,"keep, stub remap (SavedStacks.cs)"
+ScGateHook.HorseHook,WildHorses,SpawnWildHorse,StrayCap.cs,HorseOrig,yes,WildHorses::SpawnWildHorse > Sim::SwitchToOutfitWithoutSpin > .. 4 .. > Simulator::Sleep,---- hooks,"keep, stub remap (SavedStacks.cs)"
+ScGateHook.UnicornHook,UnicornPool,SpawnNPCUnicorn,StrayCap.cs,UnicornOrig,yes,UnicornPool::SpawnNPCUnicorn > Sim::SwitchToOutfitWithoutSpin > .. 4 .. > Simulator::Sleep,---- hooks,"keep, stub remap (SavedStacks.cs)"
+ScGateHook.AnimalHook,NPCAnimal,GetNPCAnimalDescription,StrayCap.cs,AnimalOrig,no,no path to a yield in 1 overload(s),---- hooks,keep

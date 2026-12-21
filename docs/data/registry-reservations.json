@@ -14151,6 +14151,16 @@
       "what": "spawnpop (PR 1118) 23120-23122 npcanimalbigpark would/fixed/errors, 23123-23126 occultpopdenom would/fixed/errors/evals, 23127-23130 mausoleumghostguard would/moved/nofree/errors; 23131-23159 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-23520",
+      "kind": "fixes",
+      "from": 23520,
+      "to": 23559,
+      "by": "svc-build-1221",
+      "what": "straycap (PR 1128) 23520 would, 23521 fixed, 23522 errors, 23523 skipped, 23524-23529 blocked, 23530-23535 sent home, 23536-23541 orphans (per type); 23542-23559 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

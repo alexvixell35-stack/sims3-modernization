@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceSpawnPop(); // ForceSpawnPopHandlers.cs, repros npcanimalbigpark-force / occultpopdenom-force (docs/2043)
+            RegisterForceStrayCap(); // ForceStrayCapHandlers.cs, repro straycap-force (docs/2051)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs

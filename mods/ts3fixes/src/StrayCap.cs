@@ -19,7 +19,11 @@ namespace Ts3Fixes
     // Register is respected with no reference to it); StrayPets.kMaxStraysInWorld <= 0 and
     // UnicornPool.kChanceOfSpawningUnicorn <= 0 also mean 0. With stock caps EA's pools never hold more than the cap, so
     // every gate and trim returns at its first test. No alarm of our own: the work runs inside EA's own calls, plus one
-    // pass a sim-minute after each world load. Rules: StrayCapCore.cs, tools/selftest/straycap. No counters, nothing saved.
+    // pass a sim-minute after each world load. Rules: StrayCapCore.cs, tools/selftest/straycap. Nothing saved.
+    // Counters 23520-23541 (PatchCounters, block 23520-23559): 23520 would (a gate let EA spawn past the cap, switch off: the
+    // same read-only test as the on path; the trims stay on-only), 23521 fixed (spawns blocked + sent home + orphans),
+    // 23522 errors, 23523 skipped (a player Sim busy with the animal), 23524-23529 blocked, 23530-23535 sent home,
+    // 23536-23541 orphans, per type in kScType order. StrayCapCheck("result") logs them.
     //   - Spawn gates (ScGateHook): StrayPets.GetStrayForLot (the hourly stray visit's pick), WildHorses.SpawnWildHorse (the
     //     herd tick; NRaas Traveler's herd alarm calls EA's HerdBehaviorCallback, so it is covered), UnicornPool.SpawnNPCUnicorn
     //     (EA's and Traveler's daily alarm; the DEBUG Spawn Unicorn cheat passes forceHouseholdLot and keeps EA's call),
@@ -35,8 +39,12 @@ namespace Ts3Fixes
         static readonly PetPoolType[] kScType = { PetPoolType.StrayCat, PetPoolType.StrayDog, PetPoolType.WildHorse, PetPoolType.Unicorn, PetPoolType.NPCDeer, PetPoolType.NPCRaccoon };
         static readonly string[] kScName = { "straycat", "straydog", "wildhorse", "unicorn", "deer", "raccoon" };
         static readonly FieldInfo sScMaxStrays = typeof(StrayPets).GetField("kMaxStraysInWorld", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly int[] sScBlocked = new int[6], sScTrimmed = new int[6], sScOrphans = new int[6];
-        static int sScLoadDone, sScSkipped, sScErrors, sScLogFrom = -1, sScLogTo = -1;
+        const int kScWould = 23520, kScFixed = 23521, kScErr = 23522, kScSkip = 23523, kScBlocked = 23524, kScTrimmed = 23530, kScOrphans = 23536;
+        static int sScLoadDone, sScLogFrom = -1, sScLogTo = -1;
+
+        static void ScCount(int slot) { PatchCounters()[slot]++; }
+        // the fix acted: the per-type slot and the fixed total
+        static void ScFixed(int slot) { int[] c = PatchCounters(); c[slot]++; c[kScFixed]++; }
 
         static void ApplyStrayCap()
         {
@@ -97,8 +105,9 @@ namespace Ts3Fixes
         }
 
         // ---- spawn gates --------------------------------------------------------------------------------------------
-        // one more member of t (d = the one EA picked, null when unknown); false = refused, counted
-        static bool ScMaySpawn(PetPoolType t, SimDescription d)
+        // one more member of t (d = the one EA picked, null when unknown); false = refused, counted. Switch off (on = false):
+        // the same read-only test, an over-cap spawn counted as would, and EA's spawn kept
+        static bool ScMaySpawn(PetPoolType t, SimDescription d, bool on)
         {
             int i = Array.IndexOf(kScType, t);
             if (i < 0) return true;
@@ -108,20 +117,21 @@ namespace Ts3Fixes
                 List<ulong> ids = ScIds(t);
                 int n = ids != null ? ids.Count : 0;
                 if (StrayCapCore.Within(cap, n) || StrayCapCore.MaySpawn(cap, n, ScActive(ids, d))) return true;
-                sScBlocked[i]++;
+                if (!on) { ScCount(kScWould); return true; }
+                ScFixed(kScBlocked + i);
                 return false;
             }
-            catch (Exception) { sScErrors++; return true; }
+            catch (Exception) { ScCount(kScErr); return true; }
         }
 
-        static bool ScStrayMay(SimDescription d)
+        static bool ScStrayMay(SimDescription d, bool on)
         {
             List<ulong> cats;
-            try { cats = ScIds(PetPoolType.StrayCat); } catch (Exception) { sScErrors++; return true; }
-            return ScMaySpawn(cats != null && cats.Contains(d.SimDescriptionId) ? PetPoolType.StrayCat : PetPoolType.StrayDog, d);
+            try { cats = ScIds(PetPoolType.StrayCat); } catch (Exception) { ScCount(kScErr); return true; }
+            return ScMaySpawn(cats != null && cats.Contains(d.SimDescriptionId) ? PetPoolType.StrayCat : PetPoolType.StrayDog, d, on);
         }
 
-        static bool ScHorseMay(SimDescription horse)
+        static bool ScHorseMay(SimDescription horse, bool on)
         {
             try
             {
@@ -134,10 +144,11 @@ namespace Ts3Fixes
                 WildHorsePool wp = p as WildHorsePool;
                 SimDescription lead = wp != null ? wp.GetLeadHorse() : null;
                 if (StrayCapCore.HerdMay(cap, n, ScActive(ids, horse), lead != null && lead.CreatedSim == null, lead == horse)) return true;
-                sScBlocked[2]++;
+                if (!on) { ScCount(kScWould); return true; }
+                ScFixed(kScBlocked + 2);
                 return false;
             }
-            catch (Exception) { sScErrors++; return true; }
+            catch (Exception) { ScCount(kScErr); return true; }
         }
 
         // ---- trims --------------------------------------------------------------------------------------------------
@@ -214,12 +225,12 @@ namespace Ts3Fixes
                 {
                     Sim c = live[k];
                     if (lead != null && c.SimDescription == lead) continue;
-                    if (IsPlayerSim(c) || ScPlayerBusy(c)) { sScSkipped++; continue; }
-                    if (ScExit(t, c)) { sScTrimmed[i]++; need--; }
+                    if (IsPlayerSim(c) || ScPlayerBusy(c)) { ScCount(kScSkip); continue; }
+                    if (ScExit(t, c)) { ScFixed(kScTrimmed + i); need--; }
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { sScErrors++; }
+            catch (Exception) { ScCount(kScErr); }
         }
 
         // StrayPets.StrayPetHelper (strayleave's hook, EA's hourly alarm), before EA's body
@@ -265,12 +276,12 @@ namespace Ts3Fixes
                         held++;
                     }
                 if (StrayCapCore.RoleKeep(cap, n, inPool, rank, held)) return;
-                if (IsPlayerSim(s) || ScPlayerBusy(s)) { sScSkipped++; return; }
+                if (IsPlayerSim(s) || ScPlayerBusy(s)) { ScCount(kScSkip); return; }
                 role.RemoveSimFromRole();
-                sScTrimmed[t == PetPoolType.NPCDeer ? 4 : 5]++;
+                ScFixed(kScTrimmed + (t == PetPoolType.NPCDeer ? 4 : 5));
             }
             catch (ResetException) { throw; }
-            catch (Exception) { sScErrors++; }
+            catch (Exception) { ScCount(kScErr); }
         }
 
         // ---- the load pass ------------------------------------------------------------------------------------------
@@ -280,7 +291,7 @@ namespace Ts3Fixes
         {
             sScLoadDone = 0;
             if (AlarmManager.Global == null) return;
-            AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, delegate { try { ScLoadPass(); } catch (ResetException) { throw; } catch (Exception) { sScErrors++; } },
+            AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, delegate { try { ScLoadPass(); } catch (ResetException) { throw; } catch (Exception) { ScCount(kScErr); } },
                 "Ts3Fixes.StrayCap", AlarmType.NeverPersisted, null);
         }
 
@@ -309,7 +320,7 @@ namespace Ts3Fixes
                 if (!StrayCapCore.Orphan(true, true, false, IsPlayerSim(s), role != null, ScPlayerBusy(s), ScLeaving(s))) continue;
                 if (!Sim.MakeSimGoHome(s, false)) continue;
                 int i = ScSpecies(d);
-                if (i >= 0) sScOrphans[i]++;
+                if (i >= 0) ScFixed(kScOrphans + i);
             }
             sScLoadDone = 1;
         }
@@ -320,24 +331,25 @@ namespace Ts3Fixes
             public static SimDescription StrayHook(Lot lot, out float visitLength)
             {
                 SimDescription d = StrayOrig(lot, out visitLength);
-                if (d == null || !ShortcutOn("straycap")) return d;
-                return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
+                if (d == null) return d;
+                return ScStrayMay(d, ShortcutOn("straycap")) ? d : null;  // null: no visit this hour, as when EA finds no free stray
             }
             public static SimDescription StrayOrig(Lot lot, out float visitLength) { visitLength = 0f; return null; } // receives StrayPets.GetStrayForLot's original body
 
             public static void HorseHook(SimDescription wildHorse)
             {
-                if (wildHorse != null && ShortcutOn("straycap") && !ScHorseMay(wildHorse)) return;
+                if (wildHorse != null && !ScHorseMay(wildHorse, ShortcutOn("straycap"))) return;
                 HorseOrig(wildHorse);
             }
             public static void HorseOrig(SimDescription wildHorse) { } // receives WildHorses.SpawnWildHorse's original body
 
             public static void UnicornHook(bool forceHouseholdLot)
             {
-                if (!forceHouseholdLot && ShortcutOn("straycap"))
+                if (!forceHouseholdLot)
                 {
-                    ScTrim(PetPoolType.Unicorn);
-                    if (!ScMaySpawn(PetPoolType.Unicorn, null)) return;
+                    bool on = ShortcutOn("straycap");
+                    if (on) ScTrim(PetPoolType.Unicorn);
+                    if (!ScMaySpawn(PetPoolType.Unicorn, null, on)) return;
                 }
                 UnicornOrig(forceHouseholdLot);
             }
@@ -346,8 +358,8 @@ namespace Ts3Fixes
             public static SimDescription AnimalHook(PetPoolType petPoolType)
             {
                 SimDescription d = AnimalOrig(petPoolType);
-                if (d == null || !ShortcutOn("straycap")) return d;
-                return ScMaySpawn(petPoolType, d) ? d : null;  // null: no role filled now, as when EA finds no free animal
+                if (d == null) return d;
+                return ScMaySpawn(petPoolType, d, ShortcutOn("straycap")) ? d : null;  // null: no role filled now, as when EA finds no free animal
             }
             public static SimDescription AnimalOrig(PetPoolType petPoolType) { return null; } // receives NPCAnimal.GetNPCAnimalDescription's original body
         }
@@ -404,9 +416,19 @@ namespace Ts3Fixes
         // SimulateRole swaps), load-pass done = 1 once this world load's pass ran; per type: cap, pool members,
         // instantiated, spawns blocked, sent home over the cap (deer, raccoons: roles ended), orphans sent home at load;
         // NRaas Register's live maximums (read only), animals left because a player Sim was busy with them, errors, switch.
+        // 'result': "straycap result (switch on|off): would 23520=n, fixed 23521=n, errors 23522=n, skipped 23523=n", also
+        // written to ts3native.log.
         public static string StrayCapCheck(string op)
         {
-            if (op != "status") return "straycap <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "straycap result (switch " + (ShortcutOn("straycap") ? "on" : "off") + "): would " + kScWould + "=" + c[kScWould]
+                    + ", fixed " + kScFixed + "=" + c[kScFixed] + ", errors " + kScErr + "=" + c[kScErr] + ", skipped " + kScSkip + "=" + c[kScSkip];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "straycap <status|result>";
             string types = "";
             for (int i = 0; i < kScType.Length; i++)
             {
@@ -418,13 +440,13 @@ namespace Ts3Fixes
                     if (ids != null)
                         foreach (ulong id in ids) { n++; SimDescription m = ScMember(id); if (m != null && m.CreatedSim != null) inst++; }
                 }
-                catch (Exception) { sScErrors++; }
-                types += " " + kScName[i] + "=cap:" + cap + ",pool:" + n + ",inst:" + inst + ",blocked:" + sScBlocked[i] + ",trimmed:" + sScTrimmed[i] + ",orphans:" + sScOrphans[i];
+                catch (Exception) { c[kScErr]++; }
+                types += " " + kScName[i] + "=cap:" + cap + ",pool:" + n + ",inst:" + inst + ",blocked:" + c[kScBlocked + i] + ",trimmed:" + c[kScTrimmed + i] + ",orphans:" + c[kScOrphans + i];
             }
             int rides = ScRide(typeof(StrayPets), "StrayPetHelper", typeof(StrayLeaveHook)) + ScRide(typeof(WildHorsePool), "HerdBehaviorCallback", typeof(WlsHerdHook))
                 + ScRide(typeof(NPCAnimal), "SimulateRole", typeof(WlsAnimalHook));
             return "straycap: status hooks=" + EpSwapCount(typeof(ScGateHook)) + "/4 missed=" + ScMissed() + " rides=" + rides + "/3 load-pass done=" + sScLoadDone
-                + types + " register=" + ScRegister() + " skipped=" + sScSkipped + " errors=" + sScErrors + " switch=" + (ShortcutOn("straycap") ? "1" : "0");
+                + types + " register=" + ScRegister() + " skipped=" + c[kScSkip] + " errors=" + c[kScErr] + " switch=" + (ShortcutOn("straycap") ? "1" : "0");
         }
     }
 }
