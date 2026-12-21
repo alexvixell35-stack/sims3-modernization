@@ -484,7 +484,9 @@ const toggler = (async () => {
     const bad: string[] = [], want = on ? 1 : 0;
     if (patchNames.length) {
       const r = await ag('patches', Object.fromEntries(patchNames.map(n => [n, on])));
-      for (const n of patchNames) if (r.result?.[n] !== on) bad.push(`${n}=${on} did not stick (reads ${r.result?.[n]})`);
+      // a name outside the agent's fixed list comes back under `unlisted` (PatchHandlers.cs), still set (ico-1220x 2026-12-21:
+      // deadgoal, privacygoal... read undefined and stopped the run at slice 0)
+      for (const n of patchNames) { const got = r.result?.[n] ?? r.result?.unlisted?.[n]; if (got !== on) bad.push(`${n}=${on} did not stick (reads ${got})`); }
     }
     for (const n of abNames.filter(n => nativeNames.includes(n))) {
       const v = Number((await get(`native?${n}=${want}`))?.[nativeModeFields[n]]);
