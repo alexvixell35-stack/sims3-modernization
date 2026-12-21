@@ -47,13 +47,15 @@ Scope: the old pair only. If either of its Sims is household or selected, `proms
 | 13451 | break-ups, household old pair |
 | 13452 | household cases left as EA has them (`promstealhh` off) |
 | 13453 | errors |
+| 14200 | would: an accepted Seal the Deal took the date from a steady partner while the switch was off at runtime (14201-14209 spare) |
 
 ## Proof status
 
-Not run in game. Offline: build and the repo self-checks. Forced repro to run later: teens P (household), N and M. Make N-M
-Partner, start a prom with P and N as dates (`PromSituation.mDates` by reflection), auto-accept the dialog and call
-`ExecuteEventForActor(SealTheDeal, P)`. Off: M's `Partner` null, M-N LTR still Partner with `MakeCommitment`. On: M-N has
-`BreakUp`, its LTR is EA's break-up state, and 13450 counts 1.
+Built from code, not yet run in game. Offline: build and the repo self-checks.
+Forced repro `promsteal-force` (queue `tools/harness/queues/force-promsteal-1221.json`, package built with `--on kPromSteal`).
+Agent step `promsteal_force` picks three fresh NPCs, makes N and M go steady and P and N prom dates, and runs EA's Seal the
+Deal for P; the autopilot accepts the dialog. Off arm: verdict BROKEN and `promsteal_would` (14200) counts. On arm: M-N gets
+EA's break-up, verdict FIXED, `promsteal_fixed` (13450) counts and `promsteal_errors` (13453) stays 0.
 
 The hooked method can yield (the modal dialog); the swap keeps EA's IL in the stub for the saved-stack remap
 (`docs/data/swap-stack-audit.csv`).

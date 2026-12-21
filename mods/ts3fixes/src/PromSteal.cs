@@ -27,10 +27,10 @@ namespace Ts3Fixes
     // Scope: the old pair only. With either Sim of the old pair household or selected, promstealhh is needed too.
     //
     // Counters: [13450] break-ups NPC, [13451] break-ups household, [13452] household cases left (promstealhh off),
-    // [13453] errors. Check: PromStealChecks.cs.
+    // [13453] errors, [14200] would (accepted with the date's old partner, switch off at runtime). Check: PromStealChecks.cs.
     public static partial class Fixes
     {
-        const int kPsNpc = 13450, kPsHh = 13451, kPsHhLeft = 13452, kPsErrors = 13453;
+        const int kPsNpc = 13450, kPsHh = 13451, kPsHhLeft = 13452, kPsErrors = 13453, kPsWould = 14200;
         const int kPsSealTheDeal = 1;  // PromSituation.PromEvent.SealTheDeal (private enum, passed as int)
         static readonly MethodInfo sPsGetDate = typeof(PromSituation).GetMethod("GetPromDate", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(SimDescription) }, null);
         static readonly MethodInfo sPsCleanUp = typeof(SocialCallback).GetMethod("BreakUpCleanUp", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
@@ -50,7 +50,9 @@ namespace Ts3Fixes
             public void ExecuteHook(int promEvent, Sim actor)
             {
                 SimDescription date = null, old = null;
-                if (promEvent == kPsSealTheDeal && actor != null && ShortcutOn("promsteal"))
+                // Read-only detection (GetPromDate + two Partner reads, a few Seal the Deal events per prom), switch on or off,
+                // so the hook counts "would" when the runtime switch was flipped off after load.
+                if (promEvent == kPsSealTheDeal && actor != null)
                 {
                     try
                     {
@@ -61,7 +63,9 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[kPsErrors]++; old = null; }
                 }
                 ExecuteOrig(promEvent, actor);  // EA's event, the player's dialog included
-                if (old != null && PsNeedsBreakUp(true, actor.SimDescription.Partner == date, true)) PsBreakUp(date, old);
+                if (old == null || !PsNeedsBreakUp(true, actor.SimDescription.Partner == date, true)) return;
+                if (!ShortcutOn("promsteal")) { PatchCounters()[kPsWould]++; return; }  // the bug happened, EA's result kept
+                PsBreakUp(date, old);
             }
             public void ExecuteOrig(int promEvent, Sim actor) { } // receives PromSituation.ExecuteEventForActor's original body
         }

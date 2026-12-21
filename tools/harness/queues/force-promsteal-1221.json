@@ -1,0 +1,81 @@
+{
+  "note": "promsteal forced repro (PR 1301, docs/2546), built 2026-12-21 from code, not yet run in game: off arm shows the old pair kept going steady (would), on arm EA's break-up (fixed), errors 0.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-promsteal",
+      "note": "[est 8 min] promsteal-force: Seal the Deal accepted with a date who goes steady with another NPC, off then on (fresh NPCs each arm).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kPromSteal.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kPromSteal (hook installs only when on at load)",
+      "run": {
+        "repro": "promsteal-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPromSteal(, |$)": 1,
+        "^ts3fixes: promsteal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: promsteal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: promsteal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPromSteal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kBunkMakeBed, kPromSteal",
+            "ts3fixes: settings on: kPromSteal, kBunkMakeBed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPromStealHousehold",
+            "ts3fixes: settings on: kBunkMakeBed"
+          ]
+        },
+        "^ts3fixes: promsteal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promsteal result (switch off): would 14200=1, fixed 13450=0, errors 13453=0, fixed hh 13451=0, hh left 13452=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promsteal result (switch off): would 14200=0, fixed 13450=0, errors 13453=0, fixed hh 13451=0, hh left 13452=0",
+            "ts3fixes: promsteal result (switch on): would 14200=1, fixed 13450=1, errors 13453=0, fixed hh 13451=0, hh left 13452=0"
+          ]
+        },
+        "^ts3fixes: promsteal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promsteal result (switch on): would 14200=1, fixed 13450=1, errors 13453=0, fixed hh 13451=0, hh left 13452=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promsteal result (switch on): would 14200=1, fixed 13450=0, errors 13453=0, fixed hh 13451=0, hh left 13452=0",
+            "ts3fixes: promsteal result (switch off): would 14200=1, fixed 13450=0, errors 13453=0, fixed hh 13451=0, hh left 13452=0"
+          ]
+        },
+        "^ts3fixes: promsteal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promsteal result (switch on): would 14200=1, fixed 13450=1, errors 13453=2, fixed hh 13451=0, hh left 13452=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promsteal result (switch on): would 14200=1, fixed 13450=1, errors 13453=0, fixed hh 13451=0, hh left 13452=0",
+            "ts3fixes: promsteal result (switch off): would 14200=1, fixed 13450=0, errors 13453=0, fixed hh 13451=0, hh left 13452=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL promsteal-force step 5"
+          ],
+          "noMatch": [
+            "PASS promsteal-force",
+            "ts3fixes: FAIL-safe"
+          ]
+        }
+      }
+    }
+  ]
+}
