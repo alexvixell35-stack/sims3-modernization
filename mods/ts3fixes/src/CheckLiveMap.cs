@@ -290,6 +290,7 @@ namespace Ts3Fixes
                 case "fryertargethh": return EpLive(typeof(ShFryerHook), 1);
                 case "fulfilledaxis": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "fulfilledaxishh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
+                case "fvgardenerlevel": return EpLive(typeof(FgLevelHook), 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -324,7 +325,6 @@ namespace Ts3Fixes
                 case "horsetraitscore": return EpLive(typeof(HorseTraitHook), 0, "sHtHorse", sHtHorse, null, "sHtType", sHtType, null, "sHtScore", sHtScore, 2);
                 case "hotcallcensus": return EpJoin(EpLive(typeof(HccQueryHook), 0), EpLive(typeof(HccWorldHook), 0));
                 case "hottubwoohoofx": return EpLive(typeof(HtWoohooHook), 1, "sHtFlag", sHtFlag, typeof(bool), "sHtFx", sHtFx, null);
-                case "fvgardenerlevel": return EpLive(typeof(FgLevelHook), 1);
                 case "hoursmemo": return EpLive(typeof(HoursMemoHook), 0);
                 case "hoursmemoverify": return EpLive(typeof(HoursMemoHook), 0);
                 case "houseboatgangwayrescue": return EpLive(typeof(RouteBackoffHook), 4);
