@@ -26,7 +26,7 @@ Two swaps (method-body swaps with original stubs):
   the GoToLot EA just queued (queue compared before and after) is made cancellable by the player. A player's Sim with no
   home lot keeps EA's result (nothing queued). Every other case is EA's.
 - No tuning value changes; no teleport or fake. The hooks go in only when the switch is on at load.
-- Counters 13620 homeless NPCs sent to EA's virtual home, 13621 player's Sims' go-homes made cancellable, 13622 errors.
+- Counters 13620 homeless NPCs sent to EA's virtual home, 13621 player's Sims' go-homes made cancellable, 13622 errors, 14510 would (either case seen with the switch off, EA's result kept).
 
 ## Proof status and forced repro (not run yet)
 
@@ -34,6 +34,10 @@ On a club lot with the DJ booth playing, take a homeless townie, set `Target.Sim
 (autonomous) with `kChanceBooingSimWillLeave` forced to 1 for the test only. Off: no go-home queued, the Sim stays. On:
 `GoToVirtualHome` queued, counter 13620. Same with an active-household Sim: off the GoToLot is not cancellable, on it is
 (counter 13621).
+
+Committed: repro `djboohome-force` (agent step `djboohome_force`, homeless townie case, Baseline-BP-Spring), queue
+`tools/harness/queues/force-djboohome-1221.json`. It reads `djboohome result` lines: would 14510 off, fixed 13620 on,
+errors 13622 zero. Built from code, not yet run in game.
 
 ## Overlap
 

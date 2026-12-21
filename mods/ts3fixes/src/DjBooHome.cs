@@ -21,10 +21,12 @@ namespace Ts3Fixes
     // swap, and the boo entry gone after Run) for an NPC with no home lot, EA's Sim.MakeSimGoHome; (2) for a player's Sim with
     // a home lot, the GoToLot EA just queued (queue compared before and after) is made cancellable by the player. A player's
     // Sim with no home lot keeps EA's result (nothing queued). No teleport or fake. The hooks go in only when on at load.
-    // Counters [13620] homeless NPCs sent to EA's virtual home, [13621] player's Sims' go-homes made cancellable, [13622] errors.
+    // Counters [13620] homeless NPCs sent to EA's virtual home, [13621] player's Sims' go-homes made cancellable, [13622] errors,
+    // [14510] would: either case seen with the runtime switch off (the detection is read-only and runs only in BooDJ.Run, which
+    // is rare), EA's result kept. Forced repro: djboohome-force (agent step djboohome_force).
     public static partial class Fixes
     {
-        const int kDjbVirtual = 13620, kDjbCancel = 13621, kDjbErrors = 13622;
+        const int kDjbVirtual = 13620, kDjbCancel = 13621, kDjbErrors = 13622, kDjbWould = 14510;
         // EA's HasBooTimeExpired answer per Sim, only while one of our BooDJ.Run hooks waits for it
         static readonly Dictionary<ulong, bool> sDjbExpired = new Dictionary<ulong, bool>();
 
@@ -49,6 +51,14 @@ namespace Ts3Fixes
         public static string DjBooHomeCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "djboohome result (switch " + (ShortcutOn("djboohome") ? "on" : "off") + "): would " + kDjbWould + "=" + c[kDjbWould]
+                    + ", fixed " + kDjbVirtual + "=" + c[kDjbVirtual] + ", errors " + kDjbErrors + "=" + c[kDjbErrors]
+                    + ", cancellable " + kDjbCancel + "=" + c[kDjbCancel];
+                DiagLine(line);
+                return line;
+            }
             bool rows = DjBooHomeCore.Decide(true, true, true, false, false, false) == DjBooHomeCore.kVirtualHome
                 && DjBooHomeCore.Decide(true, true, false, true, true, false) == DjBooHomeCore.kCancellable
                 && DjBooHomeCore.Decide(false, true, true, false, false, false) == DjBooHomeCore.kEa
@@ -80,7 +90,7 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!ShortcutOn("djboohome")) return RunOrig();
+                // The detection below is read-only (queue scan, boo entry), so it runs with the switch off too (would counter).
                 Sim a = null;
                 DJTurntable dj = null;
                 ulong id = 0;
@@ -113,7 +123,8 @@ namespace Ts3Fixes
                     foreach (InteractionInstance ii in DjbGoToLots(a))
                         if (!before.Contains(ii)) { pushed = (GoToLot)ii; break; }
                     int d = DjBooHomeCore.Decide(true, leave, a.LotHome == null, a.IsSelectable, pushed != null, pushed != null && pushed.CancellableByPlayer);
-                    if (d == DjBooHomeCore.kVirtualHome)
+                    if (d != DjBooHomeCore.kEa && !ShortcutOn("djboohome")) PatchCounters()[kDjbWould]++;
+                    else if (d == DjBooHomeCore.kVirtualHome)
                     {
                         Sim.MakeSimGoHome(a, false, a.InheritedPriority());
                         PatchCounters()[kDjbVirtual]++;
