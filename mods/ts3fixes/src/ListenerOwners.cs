@@ -44,7 +44,9 @@ namespace Ts3Fixes
     //   change. Counters [5857] listeners of destroyed targets, [5858] kEventObjectDisposed listeners, [5859] combo owners.
     // ours: SteadyGigHook (steadygigmiss) and PlumbotFaceHook (plumbotfacelistener) now return ListenerAction.Remove when
     //   the listener's owner is gone for good (career's description disposed; Plumbot occult with no Sim and a disposed
-    //   description) [5862 dropped]. Check: ListenerOwnersCheck.
+    //   description) [5862 dropped]. would (switch off, EA's code ran; same read-only checks as the on path): [26123] occult
+    //   listener left for a re-instantiation, [26124] Occupation task field nulled with the listener kept, [26125] stale
+    //   medical lot listener kept. Check: ListenerOwnersCheck.
     public static partial class Fixes
     {
         static readonly FieldInfo sLoFairyL = typeof(OccultFairy).GetField("mEventLunarCycleEvent", kInstAll);
@@ -77,7 +79,9 @@ namespace Ts3Fixes
             try
             {
                 EventListener old = f.GetValue(o) as EventListener;
-                if (!ListenerOwnersCore.DropOld(ShortcutOn("occultlistendup"), ShortcutOn("occultlistenduphh"), LoHousehold(owner), old != null)) return;
+                bool hh = LoHousehold(owner);
+                if (old != null && !ListenerOwnersCore.Gate(ShortcutOn("occultlistendup"), ShortcutOn("occultlistenduphh"), hh)) PatchCounters()[26123]++;  // would: EA adds a second listener
+                if (!ListenerOwnersCore.DropOld(ShortcutOn("occultlistendup"), ShortcutOn("occultlistenduphh"), hh, old != null)) return;
                 EventTracker.RemoveListener(old);
                 f.SetValue(o, null);
                 PatchCounters()[5851]++;
@@ -113,7 +117,9 @@ namespace Ts3Fixes
                 ListenerAction r = TaskOrig(e);
                 try
                 {
-                    if (ListenerOwnersCore.RestoreTaskField(ShortcutOn("occtasklistenhh"), before != null, sLoTaskL.GetValue(this) == null, r == ListenerAction.Keep))
+                    bool now = sLoTaskL.GetValue(this) == null;
+                    if (ListenerOwnersCore.RestoreTaskField(true, before != null, now, r == ListenerAction.Keep) && !ShortcutOn("occtasklistenhh")) PatchCounters()[26124]++;  // would: field nulled, listener kept
+                    else if (ListenerOwnersCore.RestoreTaskField(ShortcutOn("occtasklistenhh"), before != null, now, r == ListenerAction.Keep))
                     {
                         sLoTaskL.SetValue(this, before);
                         PatchCounters()[5853]++;
@@ -138,8 +144,9 @@ namespace Ts3Fixes
                         Occupation occ = (Occupation)(object)this;
                         Sim cur = occ.OwnerDescription == null ? null : occ.OwnerDescription.CreatedSim;
                         Sim ls = (l.ScriptObject as Sim) ?? (l.TargetObject as Sim);
-                        if (ListenerOwnersCore.MedicalStale(true, ls == null || ls.HasBeenDestroyed, ls == cur && cur != null)
-                            && ListenerOwnersCore.Gate(ShortcutOn("medicallotlisten"), ShortcutOn("medicallotlistenhh"), LoHousehold(cur)))
+                        bool stale = ListenerOwnersCore.MedicalStale(true, ls == null || ls.HasBeenDestroyed, ls == cur && cur != null);
+                        if (stale && !ListenerOwnersCore.Gate(ShortcutOn("medicallotlisten"), ShortcutOn("medicallotlistenhh"), LoHousehold(cur))) PatchCounters()[26125]++;  // would: EA keeps the stale listener
+                        else if (stale)
                         {
                             sLoMedRemove.Invoke(this, null);
                             PatchCounters()[5855]++;
@@ -252,7 +259,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             return "ListenerOwnersCheck: occult dup removed " + c[5851] + " (err " + c[5852] + "), task field restored " + c[5853] + " (err " + c[5854]
                 + "), medical stale replaced " + c[5855] + " (err " + c[5856] + "), dead-target listeners " + c[5857] + ", disposed-object listeners " + c[5858]
-                + ", combo alarm owners " + c[5859] + ", trait re-added " + c[5860] + " (hh skipped " + c[5861] + "), our hooks dropped " + c[5862];
+                + ", combo alarm owners " + c[5859] + ", would: occult dup " + c[26123] + ", task field " + c[26124] + ", medical stale " + c[26125] + ", trait re-added " + c[5860] + " (hh skipped " + c[5861] + "), our hooks dropped " + c[5862];
         }
     }
 }

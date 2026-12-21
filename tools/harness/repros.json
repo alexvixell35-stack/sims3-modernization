@@ -183240,7 +183240,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
           "args": [
-            "result"
+            "check"
           ]
         }
       }
@@ -186431,5 +186431,602 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "placeleak-force",
+    "bug": "IPlaceableObject_Place.Run adds OnGameStateChanging to Responder.GameStateChanging and OnMapViewEnabled to CameraController.OnCameraMapViewEnabledCallback and never removes them: +1 handler on each per placement for the session (docs/990 §5)",
+    "fix": "ts3fixes PlaceLeak.cs: placeleak, docs/990 §5",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's Run adds both handlers before it opens the hand tool and only Cleanup runs after (it destroys the fake clone, no -=); no other path in IPlaceableObject_Place removes them, so every finished placement, placed or cancelled, leaves +1 on each event. place_cancel_loop runs EA's own IPlaceableObject_Place from the selected Sim's inventory 5 times per arm (hand tool closed after 10 ticks, EA's Cancel path); PlaceLeakCheck read 5 compares both handler counts with the mark. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters placeleak_would (26120) > 0 off, placeleak_fixed (5842) > 0 on, placeleak_errors (5843) 0.",
+    "switches": [
+      "placeleak"
+    ],
+    "steps": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "setup": true,
+        "waitS": 2,
+        "note": "selected Sim idle"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "placeleak": false
+        },
+        "mustMatch": "\"placeleak\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "mark"
+          ]
+        }
+      },
+      {
+        "cmd": "place_cancel_loop",
+        "args": {
+          "name": "sleeping bag",
+          "n": 5,
+          "mark_every": 100,
+          "dwell_ticks": 10
+        },
+        "until": {
+          "cmd": "place_cancel_loop",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 200
+        },
+        "max": 800
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "read 5"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "placeleak": true
+        },
+        "mustMatch": "\"placeleak\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "mark"
+          ]
+        }
+      },
+      {
+        "cmd": "place_cancel_loop",
+        "args": {
+          "name": "sleeping bag",
+          "n": 5,
+          "mark_every": 100,
+          "dwell_ticks": 10
+        },
+        "until": {
+          "cmd": "place_cancel_loop",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 200
+        },
+        "max": 800
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "read 5"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "placeleak": true
+        },
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "placeleak": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"placeleak\":false": {
+        "match": [
+          "{\"applied\":[],\"placeleak\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"placeleak\":true}"
+        ]
+      },
+      "\"placeleak\":true": {
+        "match": [
+          "{\"applied\":[],\"placeleak\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"placeleak\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "placeleak force (switch off): camera 3 -> 8, game state 2 -> 7 over 5 placements; would +5, fixed +0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "placeleak force (switch on): camera 8 -> 8, game state 7 -> 7 over 5 placements; would +0, fixed +5, errors 0; verdict: FIXED",
+          "placeleak force (switch off): camera 3 -> 8, game state 2 -> 7 over 5 placements; would +5, fixed +0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "placeleak force (switch on): camera 8 -> 8, game state 7 -> 7 over 5 placements; would +0, fixed +5, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "placeleak force (switch off): camera 3 -> 8, game state 2 -> 7 over 5 placements; would +5, fixed +0, errors 0; verdict: BROKEN",
+          "placeleak force (switch on): camera 8 -> 8, game state 7 -> 7 over 5 placements; would +0, fixed +5, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "placeleak result (switch off): would 26120=2, fixed 5842=0, errors 5843=0"
+        ],
+        "noMatch": [
+          "placeleak result (switch off): would 26120=0, fixed 5842=0, errors 5843=0",
+          "placeleak result (switch on): would 26120=2, fixed 5842=2, errors 5843=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "placeleak result (switch on): would 26120=2, fixed 5842=2, errors 5843=0"
+        ],
+        "noMatch": [
+          "placeleak result (switch on): would 26120=2, fixed 5842=2, errors 5843=1",
+          "placeleak result (switch on): would 26120=2, fixed 5842=0, errors 5843=0",
+          "placeleak result (switch off): would 26120=2, fixed 5842=0, errors 5843=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trampolineleak-force",
+    "bug": "Trampoline+Play.Run adds TrampolineSkill_SkillLevelUpEvent to the Sim's Trampoline skill and never removes it: every finished play stays on the skill (docs/990 §5a)",
+    "fix": "ts3fixes TrampolineLeak.cs: trampolineleak, docs/990 §5a",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Play.Run does TrampolineSkill.SkillLevelUpEvent += handler; Cleanup only removes the Athletic modifier and the skill's callbackObjects list is not used, so no path removes it; a cancelled play runs Cleanup the same way as a finished one. The active Sim plays a free trampoline twice per arm, each play cancelled; TrampolineLeakCheck read compares the stale play handlers on the Sim's skill with the mark. The bought trampoline stays on the lot (no targeted remove step on this branch; the job loads the save fresh). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters trampolineleak_would (26121) > 0 off, trampolineleak_fixed (5844) > 0 on, trampolineleak_errors (5845) 0.",
+    "switches": [
+      "trampolineleak"
+    ],
+    "steps": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "setup": true,
+        "waitS": 2,
+        "note": "active Sim idle"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Trampoline",
+          "free": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a trampoline next to the active Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolineleak": false
+        },
+        "mustMatch": "\"trampolineleak\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "mark"
+          ]
+        }
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play ends (EA Cleanup)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play ends (EA Cleanup)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolineleak": true
+        },
+        "mustMatch": "\"trampolineleak\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "mark"
+          ]
+        }
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play ends (EA Cleanup)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play ends (EA Cleanup)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolineleak": true
+        },
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolineleak": true
+        }
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {}
+      }
+    ],
+    "regexCases": {
+      "\"trampolineleak\":false": {
+        "match": [
+          "{\"applied\":[],\"trampolineleak\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"trampolineleak\":true}"
+        ]
+      },
+      "\"trampolineleak\":true": {
+        "match": [
+          "{\"applied\":[],\"trampolineleak\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"trampolineleak\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "trampolineleak force (switch off): stale 0 -> 2, would +2, fixed +0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "trampolineleak force (switch on): stale 2 -> 2, would +0, fixed +2, errors 0; verdict: FIXED",
+          "trampolineleak force (switch off): stale 0 -> 2, would +2, fixed +0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "trampolineleak force (switch on): stale 2 -> 2, would +0, fixed +2, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "trampolineleak force (switch off): stale 0 -> 2, would +2, fixed +0, errors 0; verdict: BROKEN",
+          "trampolineleak force (switch on): stale 2 -> 2, would +0, fixed +2, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trampolineleak result (switch off): would 26121=2, fixed 5844=0, errors 5845=0"
+        ],
+        "noMatch": [
+          "trampolineleak result (switch off): would 26121=0, fixed 5844=0, errors 5845=0",
+          "trampolineleak result (switch on): would 26121=2, fixed 5844=2, errors 5845=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trampolineleak result (switch on): would 26121=2, fixed 5844=2, errors 5845=0"
+        ],
+        "noMatch": [
+          "trampolineleak result (switch on): would 26121=2, fixed 5844=2, errors 5845=1",
+          "trampolineleak result (switch on): would 26121=2, fixed 5844=0, errors 5845=0",
+          "trampolineleak result (switch off): would 26121=2, fixed 5844=0, errors 5845=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scraptestnull-force",
+    "bug": "Computer.ScrapCurrentWriting/ScrapCurrentComic Definition.Test reads skill.CurrentWriting without a null check: a NullReferenceException for every Sim without Writing on a usable computer (docs/990 §5b)",
+    "fix": "ts3fixes ScrapTestNull.cs: scraptestnull, docs/990 §5b",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Test reads GetSkill<Writing> (null for a Sim who never wrote), then only when target.IsComputerUsable(a, checkBroken, !expensive, autonomous) is true dereferences skill.CurrentWriting; there is no other branch, so a usable computer plus a Sim without Writing always throws. ScrapTestNullCheck force picks the first in-world computer usable by a teen-or-older Sim without Writing (setup failure throws = job FAIL) and calls the hooked Test by reflection on Computer.ScrapCurrentWriting.Singleton. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (Test threw NullReferenceException). on: 'verdict: FIXED' (Test returned False). errors 0. Counters scraptestnull_would (26122) > 0 off, scraptestnull_fixed (5846) > 0 on, scraptestnull_errors (5847) 0.",
+    "switches": [
+      "scraptestnull"
+    ],
+    "steps": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scraptestnull": false
+        },
+        "mustMatch": "\"scraptestnull\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScrapTestNullCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScrapTestNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scraptestnull": true
+        },
+        "mustMatch": "\"scraptestnull\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScrapTestNullCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScrapTestNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scraptestnull": true
+        },
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scraptestnull": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"scraptestnull\":false": {
+        "match": [
+          "{\"applied\":[],\"scraptestnull\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"scraptestnull\":true}"
+        ]
+      },
+      "\"scraptestnull\":true": {
+        "match": [
+          "{\"applied\":[],\"scraptestnull\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"scraptestnull\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "scraptestnull force (switch off): Gunther Goth (no Writing) on ComputerExpensive: Test threw NullReferenceException, would +1, fixed +0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "scraptestnull force (switch on): Gunther Goth (no Writing) on ComputerExpensive: Test returned False, would +0, fixed +1, errors 0; verdict: FIXED",
+          "scraptestnull force (switch off): Gunther Goth (no Writing) on ComputerExpensive: Test threw NullReferenceException, would +1, fixed +0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "scraptestnull force (switch on): Gunther Goth (no Writing) on ComputerExpensive: Test returned False, would +0, fixed +1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "scraptestnull force (switch off): Gunther Goth (no Writing) on ComputerExpensive: Test threw NullReferenceException, would +1, fixed +0, errors 0; verdict: BROKEN",
+          "scraptestnull force (switch on): Gunther Goth (no Writing) on ComputerExpensive: Test returned False, would +0, fixed +1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scraptestnull result (switch off): would 26122=2, fixed 5846=0, errors 5847=0"
+        ],
+        "noMatch": [
+          "scraptestnull result (switch off): would 26122=0, fixed 5846=0, errors 5847=0",
+          "scraptestnull result (switch on): would 26122=2, fixed 5846=2, errors 5847=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scraptestnull result (switch on): would 26122=2, fixed 5846=2, errors 5847=0"
+        ],
+        "noMatch": [
+          "scraptestnull result (switch on): would 26122=2, fixed 5846=2, errors 5847=1",
+          "scraptestnull result (switch on): would 26122=2, fixed 5846=0, errors 5847=0",
+          "scraptestnull result (switch off): would 26122=2, fixed 5846=0, errors 5847=0"
+        ]
+      }
+    }
   }
 ]

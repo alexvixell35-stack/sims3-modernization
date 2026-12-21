@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-26120",
+      "kind": "fixes",
+      "from": 26120,
+      "to": 26129,
+      "by": "repro-1221",
+      "what": "post/robust-1204 (#912, docs/990 5): would counters of placeleak, trampolineleak, scraptestnull, occultlistendup, occtasklistenhh, medicallotlisten (26120-26125; 26126-26129 spare)",
+      "at": "2026-12-21T10:00:00.000Z"
     }
   ]
 }

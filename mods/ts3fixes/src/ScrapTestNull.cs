@@ -18,7 +18,8 @@ namespace Ts3Fixes
     // Fix: a Sim without the skill answers false before EA's Test (the entry is hidden exactly as before, without the throw).
     // Sims with the skill run EA's Test unchanged.
     //
-    // Counters: [5846] tests answered false for a Sim without Writing, [5847] errors. Check: ScrapTestNullCheck.
+    // Counters: [5846] tests answered false for a Sim without Writing (fixed), [5847] errors, [26122] would: a test of a Sim
+    // without Writing ran EA's Test with the switch off (it throws there when the computer is usable). Check: ScrapTestNullCheck.
     public static partial class Fixes
     {
         static void ApplyScrapTestNull()
@@ -38,7 +39,9 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!StnSkip(ShortcutOn("scraptestnull"), a != null && a.SkillManager != null && a.SkillManager.GetSkill<Writing>(SkillNames.Writing) != null)) return false;
+                bool on = ShortcutOn("scraptestnull"), has = a != null && a.SkillManager != null && a.SkillManager.GetSkill<Writing>(SkillNames.Writing) != null;
+                if (!on && !has) PatchCounters()[26122]++;  // would: EA's Test reads the missing skill
+                if (!StnSkip(on, has)) return false;
                 PatchCounters()[5846]++;
                 return true;
             }
@@ -66,16 +69,42 @@ namespace Ts3Fixes
             public bool TestOrig(Sim a, Computer target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives EA's Test
         }
 
-        // ScrapTestNullCheck run: the pure rule with controls. result: counters and switch.
+        // ScrapTestNullCheck run: the pure rule with controls. result: the would/fixed/errors log line. force (repro
+        // scraptestnull-force): EA's Scrap Writing Test for a Sim without Writing on a computer usable by that Sim; BROKEN when
+        // it threw, FIXED when the hook answered false. check: counters and switch.
         public static object ScrapTestNullCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result") return RobustResult("scraptestnull", 26122, 5846, 5847);
+            if (what == "force") return StnForce(c);
             if (what == "run")
             {
                 bool ok = StnSkip(true, false) && !StnSkip(true, true) && !StnSkip(false, false) && !StnSkip(false, true);
                 return "ScrapTestNullCheck run: rules " + (ok ? "ok" : "WRONG");
             }
-            return "ScrapTestNullCheck result: answered false " + c[5846] + ", errors " + c[5847] + ", switch scraptestnull " + (ShortcutOn("scraptestnull") ? "on" : "off");
+            return "ScrapTestNullCheck check: answered false " + c[5846] + ", errors " + c[5847] + ", switch scraptestnull " + (ShortcutOn("scraptestnull") ? "on" : "off");
+        }
+
+        static string StnForce(int[] c)
+        {
+            Sim sim = null; Computer pc = null;
+            foreach (Computer k in Sims3.Gameplay.Queries.GetObjects<Computer>())
+            {
+                if (k == null || k.HasBeenDestroyed || k.InWorld == false) continue;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.TeenOrAbove && s.SkillManager != null
+                        && s.SkillManager.GetSkill<Writing>(SkillNames.Writing) == null && k.IsComputerUsable(s, true, false, false)) { sim = s; break; }
+                if (sim != null) { pc = k; break; }
+            }
+            if (sim == null) throw new InvalidOperationException("scraptestnull force: setup failed: no in-world computer usable by a Sim without Writing");
+            MethodInfo test = typeof(Computer.ScrapCurrentWriting).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic).GetMethod("Test", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
+                new Type[] { typeof(Sim), typeof(Computer), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
+            int w0 = c[26122], f0 = c[5846];
+            string outcome; bool threw = false;
+            try { outcome = "returned " + test.Invoke(Computer.ScrapCurrentWriting.Singleton, new object[] { sim, pc, false, null }); }
+            catch (TargetInvocationException e) { threw = true; outcome = "threw " + (e.InnerException == null ? "?" : e.InnerException.GetType().Name); }
+            return "scraptestnull force (switch " + (ShortcutOn("scraptestnull") ? "on" : "off") + "): " + sim.FullName + " (no Writing) on " + pc.GetType().Name + ": Test " + outcome
+                + ", would +" + (c[26122] - w0) + ", fixed +" + (c[5846] - f0) + ", errors " + c[5847] + "; verdict: " + (threw ? "BROKEN" : c[5846] > f0 ? "FIXED" : "NOBUG");
         }
     }
 }

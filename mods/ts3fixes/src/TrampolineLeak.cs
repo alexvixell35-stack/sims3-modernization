@@ -20,7 +20,8 @@ namespace Ts3Fixes
     // before Skill.SkillLeveledUp. Fix: Cleanup runs inside try/finally; afterwards this instance's handler is removed with
     // EA's own `-=`. The running play keeps its handler until its Cleanup, so its level-up reaction is unchanged.
     //
-    // Counters: [5844] plays whose handler was removed, [5845] errors. Check: TrampolineLeakCheck.
+    // Counters: [5844] plays whose handler was removed (fixed), [5845] errors, [26121] would: a play's Cleanup ran with the
+    // switch off and its handler stayed on the skill. Check: TrampolineLeakCheck.
     public static partial class Fixes
     {
         const BindingFlags kTrInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -53,7 +54,11 @@ namespace Ts3Fixes
                 try { CleanupOrig(); }
                 finally
                 {
-                    if (ShortcutOn("trampolineleak"))
+                    if (!ShortcutOn("trampolineleak"))
+                    {
+                        if (sTrSkill.GetValue(this) != null) PatchCounters()[26121]++;  // would: EA keeps the handler (read-only check)
+                    }
+                    else
                     {
                         try
                         {
@@ -72,11 +77,16 @@ namespace Ts3Fixes
             public void CleanupOrig() { } // receives Trampoline+Play.Cleanup's original body
         }
 
-        // TrampolineLeakCheck run: the pure rule with controls. result (default): the selected Sim's trampoline skill; throws
+        // TrampolineLeakCheck run: the pure rule with controls. check (default): the selected Sim's trampoline skill; throws
         // "LEAK" when it holds handlers of plays that are no longer running (the bug, trampolineleak off).
+        static int sTrMarkStale, sTrMarkFixed, sTrMarkWould;
+
+        // TrampolineLeakCheck mark / read (repro trampolineleak-force): read gives BROKEN when the selected Sim's stale play
+        // handlers grew since mark, FIXED when they did not and this arm removed handlers, else NOBUG. result: the log line.
         public static object TrampolineLeakCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result") return RobustResult("trampolineleak", 26121, 5844, 5845);
             if (what == "run")
             {
                 bool ok = TrStale(3, true) == 2 && TrStale(1, true) == 0 && TrStale(1, false) == 1 && TrStale(0, false) == 0 && TrStale(0, true) == 0;
@@ -93,6 +103,14 @@ namespace Ts3Fixes
             int stale = TrStale(plays, run != null && run.GetType() == sTrPlay);
             string s = "skill " + (sk == null ? "none" : "level " + sk.SkillLevel) + ", play handlers " + plays + ", stale " + stale
                 + "; removed " + c[5844] + ", errors " + c[5845] + ", switch trampolineleak " + (ShortcutOn("trampolineleak") ? "on" : "off");
+            if (what == "mark")
+            {
+                sTrMarkStale = stale; sTrMarkFixed = c[5844]; sTrMarkWould = c[26121];
+                return "TrampolineLeakCheck mark: " + s;
+            }
+            if (what == "read")
+                return "trampolineleak force (switch " + (ShortcutOn("trampolineleak") ? "on" : "off") + "): stale " + sTrMarkStale + " -> " + stale + ", would +" + (c[26121] - sTrMarkWould)
+                    + ", fixed +" + (c[5844] - sTrMarkFixed) + ", errors " + c[5845] + "; verdict: " + (stale > sTrMarkStale ? "BROKEN" : c[5844] > sTrMarkFixed ? "FIXED" : "NOBUG");
             if (stale > 0) throw new InvalidOperationException("TrampolineLeakCheck LEAK: " + s);
             return "TrampolineLeakCheck result: no leak: " + s;
         }
