@@ -14171,6 +14171,16 @@
       "what": "deadpartnerid 13443-13448 (death cleanups npc / hh, census ids zeroed npc / hh, hh cases left, errors)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14190",
+      "kind": "fixes",
+      "from": 14190,
+      "to": 14199,
+      "by": "svc-build-1221",
+      "what": "deadpartnerid PR #1300 block: 14190 would (death, switch off), 14191 census would; 14192-14199 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -36,10 +36,12 @@ namespace Ts3Fixes
     // relationship state.
     //
     // Counters: [13443] death cleanups NPC, [13444] death cleanups household, [13445] census ids zeroed NPC, [13446] census
-    // ids zeroed household, [13447] household cases left (deadpartneridhh off), [13448] errors. Check: DeadPartnerIdChecks.cs.
+    // ids zeroed household, [13447] household cases left (deadpartneridhh off), [13448] errors, [14190] would (a steady /
+    // fiance(e) death EA ended without the cleanup, switch off), [14191] census would (stale mini ids seen at load, switch off).
+    // Check: DeadPartnerIdChecks.cs; forced repro deadpartnerid-force (agent step deadpartnerid_force).
     public static partial class Fixes
     {
-        const int kDpiDeathNpc = 13443, kDpiDeathHh = 13444, kDpiCensusNpc = 13445, kDpiCensusHh = 13446, kDpiHhLeft = 13447, kDpiErrors = 13448;
+        const int kDpiDeathNpc = 13443, kDpiDeathHh = 13444, kDpiCensusNpc = 13445, kDpiCensusHh = 13446, kDpiHhLeft = 13447, kDpiErrors = 13448, kDpiWould = 14190, kDpiCensusWould = 14191;
         static readonly MethodInfo sDpiBreakUpCleanUp = typeof(SocialCallback).GetMethod("BreakUpCleanUp", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sDpiMinis = typeof(MiniSimDescription).GetField("sMiniSims", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
@@ -77,7 +79,8 @@ namespace Ts3Fixes
                 Relationship rel = null;
                 try
                 {
-                    if (ShortcutOn("deadpartnerid") && deadSim != null && deadSim.Partner != null)
+                    // read-only detection, also with the switch off (the would counter); once per death
+                    if (deadSim != null && deadSim.Partner != null)
                     {
                         rel = Relationship.Get(deadSim, deadSim.Partner, false);
                         LongTermRelationship ltr = rel != null ? rel.LTR : null;
@@ -89,7 +92,9 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kDpiErrors]++; partner = null; }
                 FinalizeOrig(deadSim, timeoutToAdd);
-                if (partner != null) DpiAfterDeath(deadSim, partner, rel);
+                if (partner == null) return;
+                if (!ShortcutOn("deadpartnerid")) { if (deadSim.Partner == null) PatchCounters()[kDpiWould]++; return; }
+                DpiAfterDeath(deadSim, partner, rel);
             }
             public static void FinalizeOrig(SimDescription deadSim, float timeoutToAdd) { } // receives Urnstone.FinalizeSimDeathRelationships's original body
         }
@@ -113,8 +118,16 @@ namespace Ts3Fixes
 
         static void DpiWorldLoaded(object sender, EventArgs e)
         {
-            if (!ShortcutOn("deadpartnerid")) return;
-            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, delegate { DpiCensus(true); }, "Ts3Fixes.DeadPartnerIdCensus", AlarmType.NeverPersisted, null); }
+            // installed only when on at load; with the switch off at the alarm the census only counts (read-only, once per load)
+            try
+            {
+                AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, delegate
+                {
+                    if (ShortcutOn("deadpartnerid")) DpiCensus(true);
+                    else PatchCounters()[kDpiCensusWould] += DpiCensus(false);
+                }, "Ts3Fixes.DeadPartnerIdCensus", AlarmType.NeverPersisted, null);
+            }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kDpiErrors]++; }
         }
 

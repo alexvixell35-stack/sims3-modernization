@@ -56,10 +56,18 @@ Unbounded worlds: per-world SimDescriptions only; nothing tied to world size.
 | 13446 | census mini ids zeroed, household |
 | 13447 | household cases left as EA has them (`deadpartneridhh` off) |
 | 13448 | errors |
+| 14190 | would: a steady / fiance(e) death EA ended without the cleanup (switch off) |
+| 14191 | census would: stale mini ids seen at load (switch off) |
 
 ## Proof status
 
-Not run in game. Offline: build and the repo self-checks. Forced repro to run later: Sims A and B plus C in this world.
+Forced repro `deadpartnerid-force`, queue `tools/harness/queues/force-deadpartnerid-1221.json` (agent step
+`deadpartnerid_force`). It makes a steady pair with EA's own methods and calls EA's `FinalizeSimDeathRelationships` on
+one of them, in three arms: switch off, on for NPCs, and `deadpartneridhh` on for a household survivor. Counters:
+`deadpartnerid_would` (14190), `_fixed` (13443), `_fixed_hh` (13444), `_errors` (13448), in one `deadpartnerid result` log
+line per arm. Built from code, not yet run in game. The mini id and census arms below are not in the queue yet.
+
+Earlier plan: Sims A and B plus C in this world.
 Make A-B Partner (`modify_relationship`, as the clumsypropose-force repro does), then `MiniSimDescription.AddMiniSim(A)`
 and `AddMiniSim(B)` to stand in for a trip. Kill B through `Urnstone.FinalizeSimDeath`. Assert: A's mini
 `PartnerSimDescriptionId` non-zero off / 0 on; `SocialTest.TestProposeGoingSteady(A, C)` false off / true on; the A-B
