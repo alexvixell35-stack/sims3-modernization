@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-23120",
+      "kind": "fixes",
+      "from": 23120,
+      "to": 23159,
+      "by": "svc-build-1221",
+      "what": "spawnpop (PR 1118) 23120-23122 npcanimalbigpark would/fixed/errors, 23123-23126 occultpopdenom would/fixed/errors/evals, 23127-23130 mausoleumghostguard would/moved/nofree/errors; 23131-23159 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
