@@ -30,7 +30,8 @@ namespace Ts3Fixes
     // Nothing saved. Counters (block 23640-23679, PatchCounters): bodyhairmom [23640] would (dad's call ran over mom's copy,
     // switch off) [23641] fixed (dad's call skipped) [23642] errors; magicairoccult [23643] would (a birth with a mutation
     // chance EA never rolls, switch off) [23644] fixed (occult added) [23645] errors; plantcloneoutcome [23646] would (Good or
-    // Bad clone, EA's swapped lists, switch off) [23647] fixed (lists swapped for the call) [23648] errors. The would tests
+    // Bad clone, EA's swapped lists, switch off) [23647] fixed (lists swapped for the call) [23648] errors; [23649]
+    // magicairoccult refused (rolled, but EA's AddOccultType refused the newborn: no occult, not counted as fixed). The would tests
     // are the on path's read-only tests (no roll, no write); the runtime switch is read after them.
     public static partial class Fixes
     {
@@ -39,7 +40,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sGfNormal = typeof(ForbiddenFruitTree.HarvestPlantSim).GetField("kNormalTraits", kStaticAll);
         static int sGfLogFrom = -1, sGfLogTo = -1;
         const int kGfBodyWould = 23640, kGfBodyFixed = 23641, kGfBodyErr = 23642, kGfOccWould = 23643, kGfOccFixed = 23644, kGfOccErr = 23645,
-            kGfPlantWould = 23646, kGfPlantFixed = 23647, kGfPlantErr = 23648;
+            kGfPlantWould = 23646, kGfPlantFixed = 23647, kGfPlantErr = 23648, kGfOccRefused = 23649;
         static SimDescription sGfBabyBody;  // the baby InheritBodyHairstyle last ran for
         static bool sGfBodyCopied;          // and whether that call copied anything
 
@@ -128,8 +129,10 @@ namespace Ts3Fixes
                     }
                 }
                 baby.SetAlienDNAPercentage(0f);
-                baby.OccultManager.AddOccultType(t, false, false, false);
-                PatchCounters()[kGfOccFixed]++;
+                // AddOccultType returns false when the occult's CanAdd refuses the newborn (m1221a: the baby stayed None);
+                // count a fix only when the occult really went on.
+                if (baby.OccultManager.AddOccultType(t, false, false, false) && baby.OccultManager.HasOccultType(t)) PatchCounters()[kGfOccFixed]++;
+                else PatchCounters()[kGfOccRefused]++;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kGfOccErr]++; }

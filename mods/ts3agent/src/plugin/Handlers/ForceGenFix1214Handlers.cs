@@ -28,7 +28,7 @@ namespace Ts3Agent
             Dispatcher.Register("magicairoccult_force", ForceMagicAirOccult);
         }
 
-        const int kGffLast = 23648;
+        const int kGffLast = 23649;
         static int[] sGffBase, sGffAfter;
         static string sGffWhich, sGffFacts;
         static bool sGffBroken, sGffFixed;
@@ -125,7 +125,8 @@ namespace Ts3Agent
             // ChooseARandomOccultMutation can draw None and touch no counter (p1221c on arm: would 0, fixed 0, occult None),
             // and m1221a's on arm counted fixed 1 with the baby still None (an occult EA's CanAdd refuses for a newborn).
             // Up to 8 births: stop at the first baby with an occult, or when the would / errors counter moves (off arm).
-            // "fixed without occult" counts births where the fixed counter rose but the baby has no occult.
+            // "fixed without occult" counts births where the fixed counter rose but the baby has no occult (must stay 0 since the
+            // fix counts an AddOccultType refusal as refused, 23649).
             int births = 0, hollow = 0;
             try
             {
@@ -147,7 +148,7 @@ namespace Ts3Agent
             OccultTypes got = baby.OccultManager.CurrentOccultTypes;
             sGffWhich = "occult";
             sGffBroken = got == OccultTypes.None; sGffFixed = got != OccultTypes.None;
-            sGffFacts = "Genetics.MakeBaby with the mother's mutation chance 1 (" + allowed.Count + " occults allowed), births " + births + ", fixed without occult " + hollow + ", last baby occult " + got;
+            sGffFacts = "Genetics.MakeBaby with the mother's mutation chance 1 (" + allowed.Count + " occults allowed), births " + births + ", fixed without occult " + hollow + ", refused " + (sGffAfter[23649] - sGffBase[23649]) + ", last baby occult " + got;
             Dictionary<string, object> r = Util.Obj();
             r["occult"] = got.ToString(); r["mom"] = mom.FullName; r["dad"] = dad.FullName;
             return r;
