@@ -907,6 +907,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSnubListener = true;    // snublistener (docs/582 B4 §7): a destroyed Sim drops its SnubManager age-up listener
         [Tunable] public static bool kElevatorRiderTimeout = true;    // elevatorridertimeout (docs/582 B4 §3b): each elevator rider keeps its own 30-minute failsafe start (household-visible)
         [Tunable] public static bool kRoleNullGuard = true;    // rolenullguard (docs/582 B5 §1): barista and future-food waiter with no role answer no instead of throwing
+        [Tunable] public static bool kRegRoleNull = false;    // regrolenull (docs/2280): ShoppingRegister.BuyWithRegister.TryGetRegister answers EA's false for a tender with no role instead of throwing
         [Tunable] public static bool kHomeworkSkillBonus = true;    // homeworkskillbonus (docs/582 B5 §2): homework skill bonus below max level restored (household-visible)
         [Tunable] public static bool kHorseRanchChallenge = true;    // horseranchchallenge (docs/582 B5 §3): visit-a-horse-ranch challenge hidden for households without a horse (household-visible)
         [Tunable] public static bool kDigSiteEmptyPick = true;    // digsiteemptypick (docs/582 B5 §4): an empty dig keeps the dig site treasure (household-visible)

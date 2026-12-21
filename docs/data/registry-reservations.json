@@ -14151,6 +14151,23 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12520",
+      "kind": "fixes",
+      "from": 12520,
+      "to": 12559,
+      "by": "fix/regrolenull-1221",
+      "at": "2026-12-21T08:00:00.000Z"
+    },
+    {
+      "id": "doc-2280",
+      "kind": "doc",
+      "from": 2280,
+      "to": 2294,
+      "by": "fix/regrolenull-1221",
+      "what": "12-21 shape-scan angles, reserved by hand: 2280 register role null, 2281-2294 spare",
+      "at": "2026-12-21T08:00:00.000Z"
     }
   ]
 }
