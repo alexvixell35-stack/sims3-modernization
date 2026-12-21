@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
+            RegisterForceRenoBudgetSign(); // ForceRenoBudgetSignHandlers.cs, docs/2580 forced repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterBoatGone(); // BoatGoneHandlers.cs

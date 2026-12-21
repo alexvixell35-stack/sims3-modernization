@@ -28,14 +28,16 @@ own sum: `mBalance + delta >= 0`, or (family funds allowed) `mBalance + FamilyFu
 - Scope: the Architect (interior designer) active career's renovation money UI, every household. Nothing is teleported,
   faked or saved differently.
 - The hook goes in only when the switch is on at load.
-- Counters 13600 items let through that EA greyed out, 13601 items greyed out that EA let through, 13602 errors.
+- Counters 13600 items let through that EA greyed out, 13601 items greyed out that EA let through, 13602 errors,
+  14490 would (switch off, EA's answer differs from the fixed one).
 
 ## Proof status and forced repro (not run yet)
 
-Reflection on a live `Renovation` (or an uninitialised instance): set `mBalance` 1000 with a Sim whose family funds are
-2000 and call `CouldChangeBalance(-1500)`: off false, on true (counter 13600). Then `mBalance` -200, funds 0,
-delta -100: off true, on false (counter 13601). In play: take an Architect gig, spend most of the budget, and look at a
-family-inventory item worth more than the rest of the budget.
+Forced repro `renobudgetsign-force`, queue `tools/harness/queues/force-renobudgetsign-1221.json`. The agent step
+`renobudgetsign_force` builds a test-only `Renovation` with 1000 budget left and asks EA's `CouldChangeBalance` about an
+item that budget plus the family funds just cover. Off: false and `renobudgetsign_would` (14490) counts. On: true and
+`renobudgetsign_fixed` (13600) counts. Errors (13602) stay 0. Built from code, not yet run in game.
+In play: take an Architect gig, spend most of the budget, and look at a family-inventory item worth more than the rest.
 
 ## Overlap
 
