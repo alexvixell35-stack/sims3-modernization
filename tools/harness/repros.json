@@ -255753,5 +255753,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bartendercount-force",
+    "bug": "BartenderService.NeedsAssignment answers sNumAdditionalBartenders < sNumAdditionalBartendersRequested for a not-requested lot with a bartender on the job; the counts outlive the first bartender (Dispose zeroes only sFirstBartender), so every service pass hires one more uncounted bartender (docs/2581)",
+    "fix": "ts3fixes BartenderCount.cs: bartendercount (default on, EA intent), docs/2581",
+    "save": "Baseline-BP-Spring (the active household on a home lot; Late Night loaded for the bartender service)",
+    "note": "Case trace (decompiled BartenderService / Service / BartenderServiceSituation): NeedsAssignment has two yes branches: requested && none assigned (the phone hire), and not requested && one assigned -> extra < asked. IsAnySimAssignedToLot counts only Sims whose ServiceSituation is on the job (IsSimOnJob: situation found, not socializing, no leaving message), so the second branch needs a real hire, not a faked list. Only Bartending.Init (first bartender on a lot with 2+ bars) sets the counts and only WaitToRoute.Init (while sFirstBartender is set) raises extra; with sFirstBartender 0 nothing moves them, and Service.FindAssignmentOnLot has no other check after NeedsAssignment. The force step hires for real (EA's MakeServiceRequest, then at most 3 of EA's own BartenderService.Simulate passes; EA withdraws the request when it assigns), withdraws any request, sets the three statics to the stale state (first 0, asked 1, extra 0) for one EA NeedsAssignment call through a bound delegate and puts them back in the same call, so no real service pass sees them. Off = EA answers yes on the stale counts (would 14500, it would assign another bartender), on = no (fixed 13610). Undo withdraws the request and sends the hired bartender away (EA's SetToLeave). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (NeedsAssignment True). on: 'verdict: FIXED' (NeedsAssignment False). errors 0. Counters: off would 14500 up; on fixed 13610 up; errors 13612 = 0.",
+    "switches": [
+      "bartendercount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "evening, services run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendercount": false
+        },
+        "mustMatch": "\"bartendercount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a real bartender hire on the home lot (EA's MakeServiceRequest, then EA's service pass until a bartender is on the job)"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BartenderService.NeedsAssignment(home lot), lot not requested, extra-bartender counts stale for that call"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartenderCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendercount": true
+        },
+        "mustMatch": "\"bartendercount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a real bartender hire on the home lot (EA's MakeServiceRequest, then EA's service pass until a bartender is on the job)"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BartenderService.NeedsAssignment(home lot), lot not requested, extra-bartender counts stale for that call"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartenderCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendercount": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendercount": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "bartender_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bartendercount force (switch off): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment True; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_14500\":1,\"fixed_13610\":0,\"errors_13612\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bartendercount force (switch on): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment False; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_14500\":0,\"fixed_13610\":1,\"errors_13612\":0}",
+          "{\"line\":\"bartendercount force (switch off): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment False; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_14500\":0,\"fixed_13610\":0,\"errors_13612\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bartendercount force (switch on): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment False; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_14500\":0,\"fixed_13610\":1,\"errors_13612\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bartendercount force (switch off): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment True; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_14500\":1,\"fixed_13610\":0,\"errors_13612\":0}",
+          "{\"line\":\"bartendercount force (switch on): home lot Oak House, bartender on the job Bob Lee (hired by this step), not requested, stale counts (no first bartender, 1 extra asked, 0 assigned), NeedsAssignment True; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: NOBUG\",\"would_14500\":1,\"fixed_13610\":0,\"errors_13612\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bartendercount result (switch off): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0"
+        ],
+        "noMatch": [
+          "bartendercount result (switch off): would 14500=0, fixed 13610=0, errors 13612=0, zeroed 13611=0",
+          "bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0"
+        ],
+        "noMatch": [
+          "bartendercount result (switch on): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0",
+          "bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=2, zeroed 13611=0",
+          "bartendercount result (switch off): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0"
+        ]
+      },
+      "\"bartendercount\":false": {
+        "match": [
+          "{\"bartendercount\":false}"
+        ],
+        "noMatch": [
+          "{\"bartendercount\":true}",
+          "{\"bartendercountx\":false}"
+        ]
+      },
+      "\"bartendercount\":true": {
+        "match": [
+          "{\"bartendercount\":true}"
+        ],
+        "noMatch": [
+          "{\"bartendercount\":false}",
+          "{\"bartendercountx\":true}"
+        ]
+      }
+    }
   }
 ]

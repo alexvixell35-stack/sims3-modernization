@@ -48,3 +48,11 @@ run in game.
 ## Overlap
 
 None in the repo, the switches or the leads. simler90's core mod: `NeedsAssignment` is the same as EA's.
+
+## Forced repro (2026-12-21)
+
+Queue `tools/harness/queues/force-pr1331-1221.json`, repro `bartendercount-force`. The agent step `bartender_force` hires a
+bartender for real on the home lot (EA's request and EA's own service pass), withdraws the request, sets EA's three statics
+to the stale state for one EA `NeedsAssignment` call per arm and puts them back in the same call. Off: EA answers yes on
+the stale counts (would 14500). On: no (fixed 13610). `BartenderCountCheck("result")` logs the line. Built from code, not
+yet run in game.
