@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2544",
+      "kind": "doc",
+      "from": 2544,
+      "to": 2544,
+      "by": "build-1221-E",
+      "what": "weddingstatecleanup: wedding states skip base.CleanUp()",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13440",
+      "kind": "fixes",
+      "from": 13440,
+      "to": 13441,
+      "by": "build-1221-E",
+      "what": "weddingstatecleanup 13440-13441 (state cleanups completed / errors)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
