@@ -107,7 +107,7 @@ Gap [verified, decompiled `MailCarrierSituation`, `Situation.Exit` / `SetState`]
 
 Fix (same switch `maildogchaser`, same default): a hook on `ServiceSituation.CleanUp` (filtered to `MailCarrierSituation`; chains with `serviceshowalarm`'s `BSsHook`) clears `DogChaser` when this delivery set it: the dog is on or lives on this delivery's lot (`PutMail` picks it from the carrier's own broadcaster), or no other mail delivery is running that could have set it. A dog owned by another lot's running delivery is kept. Counters 13370 cleared, 13371 the same seen with the switch off, 13372 errors (13373-13379 spare). Check: `MailDogChaserCheck run` adds the exit rows.
 
-Forced repro plan: set `MailCarrier.DogChaser` to a dog on the delivery lot by reflection and `Exit()` the situation while it is in `DogBark`. Off: the next delivery's `RouteToLot` goes to `DogBark`. On: it goes to `HangAroundBeforeLeaving`; counter 13370 counts one.
+Proof: repro `maildogchaser-force`, queue `tools/harness/queues/force-maildogchaser-1221.json` (Baseline-BP-Spring). Agent step `maildogchaser_force` makes one delivery as EA's service does, sets `DogChaser` to an adopted townie dog, puts the carrier in `DogBark` and exits the situation. Off: `DogChaser` stays set (`verdict: BROKEN`, would 13371). On: it is cleared (`verdict: FIXED`, fixed 13370), errors 13372 = 0. `MailDogChaserCheck result` logs one `maildogchaser result` line. Built from code, not yet run in game.
 
 ## §7 lifeguardsurvey: a finished beach survey keeps a throwing, saved alarm
 
