@@ -24,6 +24,14 @@ Every managed switch asks `StepTownie` (an NPC Sim of a known other household); 
 
 ## 4. Deciding test (not run yet)
 
+Proof status (2026-12-21): no forced repro. Each case is a timing race with a running ts3native route job, and
+`jobyieldstart`, `obstacleasync` and `interruptasync` need this PR's CI-built native (DISCDUE, ObstacleKind1). The five
+switches are EXEMPT in fix-repro-check with that reason. Counters: `<sw>_would` 21930-21934 count the case with the switch off
+(same read-only tests as the on path), `<sw>_fixed` (3428, 3431, 3438, 3441, 3444) count it handled, `stepasideb_errors` 21935.
+`Fixes.StepAsideBCheck("result")` writes one `<sw> result (switch on|off): would .., fixed .., errors ..` log line per switch.
+Built from code, not yet run in game.
+
+
 Bridgeport and Isla Paradiso in-load A/B of the four ts3fixes switches `jobyieldfpend`, `jobyieldpark`, `jobyieldstart` and `interruptasync` (with `obstacleasync` on in both arms) as one `--ab` group, two games each, both orders: rtwait and disc ms, freezes >= 300 ms and >= 1 s, and a check that townies are not stalled (`jobyieldfpend` slept 1080 s of task time in one Bridgeport game). The household variants stay off in both arms.
 
 ## 5. Risks

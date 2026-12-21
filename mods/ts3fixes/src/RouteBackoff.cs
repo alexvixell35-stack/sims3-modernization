@@ -416,11 +416,16 @@ namespace Ts3Fixes
                 // inside one of the three other route interrupt actions, is tagged (probe channel bits 10 + 11, a label only); ts3native
                 // [RouteAsync] ObstacleKind1 starts it without Kinds bit 1 when the route's scope answer (UfPlanBody, sent before this)
                 // is non-household. Counters [3440-3442] obstacle, [3443-3445] interrupt: sent / started / refused.
+                // Switch off: the same read-only route test counts would [21933] / [21934] (StepAsideBCheck); errors [21935].
                 bool oer = false, ira = false;
-                if (kind == 1 && own && !wd && ShortcutOn("obstacleasync"))
-                    try { oer = OerTownieRoute(proxy); } catch (Exception) { }
-                if (kind == 1 && own && !wd && !oer && ShortcutOn("interruptasync"))
-                    try { ira = IraTownieRoute(proxy); } catch (Exception) { }
+                if (kind == 1 && own && !wd)
+                    try
+                    {
+                        if (OerTownieRoute(proxy)) { if (ShortcutOn("obstacleasync")) oer = true; else PatchCounters()[kSbOerWould]++; }
+                        else if (IraTownieRoute(proxy)) { if (ShortcutOn("interruptasync")) ira = true; else PatchCounters()[kSbIraWould]++; }
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kSbErr]++; }
                 if (!own && !(ShortcutOn("asyncreplan") && ShortcutOn("asyncreplanforeign") && ForeignEligible())) return false;
                 PreCb(kind, ref pre);
                 if (kind >= 2) { AsyncPoint(0, p.x); AsyncPoint(1, p.y); AsyncPoint(2, p.z); }
@@ -458,8 +463,9 @@ namespace Ts3Fixes
             static readonly Sims3.SimIFace.Route.RouteOption2 kDiscDue = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8A00000000000000UL);
             static void DueStepAside(Sims3.Gameplay.Actors.Sim sim, int slot)
             {
-                if (!ShortcutOn("jobyieldstart") || !ShortcutOn("jobyield") || !StepTownie(sim) || !sYieldProbe.GetOption2(kDiscDue)) return;
+                if (!ShortcutOn("jobyield") || !StepTownie(sim) || !sYieldProbe.GetOption2(kDiscDue)) return;
                 int[] c = PatchCounters();
+                if (!ShortcutOn("jobyieldstart")) { c[kSbStartWould]++; return; }  // would (switch off): DISCDUE is read-only
                 c[slot]++;
                 int n0 = c[248], t0 = System.Environment.TickCount;
                 StepAside();  // may sleep: outside every catch

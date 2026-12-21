@@ -46,6 +46,30 @@ namespace Ts3Fixes
     // Cleanup: no loop of our own (StepAside's is capped), no retry; the reservation is restored on every early exit.
     public static partial class Fixes
     {
+        // would (switch off, the same read-only tests as the on path; needs jobyield and ts3native JOBBUSY / DISCDUE as the on path):
+        // [21930] jobyieldfpend, [21931] jobyieldpark, [21932] jobyieldstart, [21933] obstacleasync, [21934] interruptasync;
+        // [21935] errors caught in this feature's code (only the obstacle / interrupt route test has a catch). StepAsideBCheck("result").
+        const int kSbFpEndWould = 21930, kSbParkWould = 21931, kSbStartWould = 21932, kSbOerWould = 21933, kSbIraWould = 21934, kSbErr = 21935;
+
+        // StepAsideBCheck("result"): one "<sw> result (switch on|off): would, fixed, errors" log line per switch (docs/803)
+        public static object StepAsideBCheck(string what)
+        {
+            if (what != "result") return "stepasideb <result>";
+            int[] c = PatchCounters();
+            string[] sw = { "jobyieldfpend", "jobyieldpark", "jobyieldstart", "obstacleasync", "interruptasync" };
+            int[] would = { kSbFpEndWould, kSbParkWould, kSbStartWould, kSbOerWould, kSbIraWould };
+            int[] fix = { 3428, 3431, 3438, 3441, 3444 };  // slept (step-asides) / async jobs started
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            for (int i = 0; i < sw.Length; i++)
+            {
+                string line = sw[i] + " result (switch " + (ShortcutOn(sw[i]) ? "on" : "off") + "): would " + would[i] + "=" + c[would[i]]
+                    + ", fixed " + fix[i] + "=" + c[fix[i]] + ", errors " + kSbErr + "=" + c[kSbErr];
+                DiagLine(line);
+                b.Append(i == 0 ? "" : "\n").Append(line);
+            }
+            return b.ToString();
+        }
+
         // the household rule: household, selected, unknown-scope, destroyed or household-less Sims are not townies
         static bool StepTownie(Sim s) { return s != null && IsNpcSim(s) && s.Household != null; }
 
@@ -59,7 +83,7 @@ namespace Ts3Fixes
         {
             public void UpdateHook(GameObject owner, bool bEnable)
             {
-                if (bEnable && owner != null && ShortcutOn("jobyieldfpend")) RouteBackoffHook.FpEndStepAside(owner);  // may sleep: outside every try
+                if (bEnable && owner != null) RouteBackoffHook.FpEndStepAside(owner);  // may sleep: outside every try
                 UpdateOrig(owner, bEnable);
             }
             public void UpdateOrig(GameObject owner, bool bEnable) { } // receives RoutingComponent.UpdateDynamicFootprint(GameObject, bool)'s original header
@@ -69,7 +93,7 @@ namespace Ts3Fixes
         {
             public void ParkHook(IUsesParkingSpace vehicle, bool doFade)
             {
-                if (ShortcutOn("jobyieldpark") && !RouteBackoffHook.ParkStepAside((ParkingSpace)(object)this, vehicle)) return;
+                if (!RouteBackoffHook.ParkStepAside((ParkingSpace)(object)this, vehicle)) return;
                 ParkOrig(vehicle, doFade);
             }
             public void ParkOrig(IUsesParkingSpace vehicle, bool doFade) { } // receives ParkingSpace.ParkVehicle(IUsesParkingSpace, bool)'s original header
@@ -79,6 +103,12 @@ namespace Ts3Fixes
         {
             internal static void FpEndStepAside(GameObject owner)
             {
+                if (!ShortcutOn("jobyieldfpend"))
+                {
+                    // would (switch off): the same read-only test StepAside makes, after the same townie filter (route ends: same cost as on)
+                    if (ShortcutOn("jobyield") && FpEndTownie(owner) && MayYield() && sYieldProbe.GetOption2(kJobBusy)) PatchCounters()[kSbFpEndWould]++;
+                    return;
+                }
                 if (!FpEndTownie(owner)) return;
                 int[] c = PatchCounters();
                 c[3427]++;
@@ -124,7 +154,9 @@ namespace Ts3Fixes
                 // no job, nothing to wait for: EA's call as is (and no stack walk); StepAside asks again below
                 if (!ShortcutOn("jobyield") || !MayYield() || !sYieldProbe.GetOption2(kJobBusy)) return true;
                 int[] c = PatchCounters();
-                if (!PkTownie(ps, v)) { c[3433]++; return true; }
+                bool on = ShortcutOn("jobyieldpark");
+                if (!PkTownie(ps, v)) { if (on) c[3433]++; return true; }
+                if (!on) { c[kSbParkWould]++; return true; }  // would (switch off): every test above is read-only; EA's call as is
                 c[3430]++;
                 sPkReserved.SetValue(ps, vehicle);  // EA's own next store, made before the sleep (see the header)
                 int n0 = c[248], t0 = System.Environment.TickCount;

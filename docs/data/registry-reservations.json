@@ -5417,6 +5417,16 @@
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\mono-autshadow-1115"
     },
     {
+      "id": "fixes-21930",
+      "kind": "fixes",
+      "from": 21930,
+      "to": 21935,
+      "by": "repro-1221",
+      "what": "step-asides B would / errors (PR #493, docs/803)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<merge>"
+    },
+    {
       "id": "fixes-1054",
       "kind": "fixes",
       "from": 1054,
