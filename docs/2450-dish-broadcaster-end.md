@@ -1,6 +1,6 @@
 # 2450: destroyed dirty dishes leave their reaction broadcasters on the lot (dishbcastend)
 
-Status: built from code, default off, **not yet run in game**. Switch `dishbcastend`, tuning `kDishBcastEnd`. All households: it acts on a dish object, not on a Sim. Counters 13020-13022, in the log-mining set J block 13020-13079 reserved by hand (`kCounterSlots` 13080). Found by the 2026-12-21 log-mining sweep (ErrorTrap-style dead-reference finds).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switch `dishbcastend`, tuning `kDishBcastEnd`. All households: it acts on a dish object, not on a Sim. Counters 13020-13022, in the log-mining set J block 13020-13079 reserved by hand (`kCounterSlots` 13080). Found by the 2026-12-21 log-mining sweep (ErrorTrap-style dead-reference finds).
 
 ## 1. Log evidence
 
@@ -38,3 +38,5 @@ The same shape (a long-lived `ReactionBroadcaster` field that the class's `Dispo
 ## 6. Overlap
 
 No NRaas, zoezoe or other third-party code was used. No known mod changes this method.
+
+**Default ON (2026-12-21).** `dishbcastend` now default to ON (`kDishBcastEnd` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
