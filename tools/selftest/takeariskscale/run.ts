@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('TakeARiskGuard.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kTakeARiskScale = false;')) fail('kTakeARiskScale must exist, default off');
-if (!inst.includes('[Tunable] public static bool kTakeARiskScaleHh = false;')) fail('kTakeARiskScaleHh must exist, default off');
+if (!inst.includes('[Tunable] public static bool kTakeARiskScale = true;')) fail('kTakeARiskScale must exist, default on');
+if (!inst.includes('[Tunable] public static bool kTakeARiskScaleHh = true;')) fail('kTakeARiskScaleHh must exist, default on');
 if (!fixes.includes('case "takeariskscale": return Instantiator.kTakeARiskScale;')) fail('takeariskscale not wired');
 if (!fixes.includes('case "takeariskscalehh": return Instantiator.kTakeARiskScaleHh;')) fail('takeariskscalehh not wired');
 const hook = glue.slice(glue.indexOf('public static void Hook(Career c)'), glue.indexOf('public static void Orig(Career c)'));
@@ -35,7 +35,7 @@ if (!/catch \(Exception\)\s*\{[^}]*Orig\(c\); return;/.test(hook)) fail('a tunab
 const hh = glue.slice(glue.indexOf('static bool RiskHousehold('), glue.indexOf('public static class TakeARiskHook'));
 if (!hh.includes('d.Household == null || act == null || d.Household == act')) fail('unknown scope must count as household');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kTakeARiskScale value="False" />') || !bf.includes('<kTakeARiskScaleHh value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kTakeARiskScale value="True" />') || !bf.includes('<kTakeARiskScaleHh value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
