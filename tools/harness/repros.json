@@ -255753,5 +255753,174 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "killroommatebot-forced",
+    "bug": "Story progression's KillRoommate.CanKillSim lacks KillSim.CanKillSim's !IsEP11Bot test, so story progression can pick a plumbot roommate to kill (docs/2368)",
+    "fix": "ts3fixes EaMisc1221.cs: killroommatebot (default on, EA intent), docs/2368",
+    "save": "Baseline-BP (the selected Sim is made a plumbot; Into the Future installed)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems Sims3.Gameplay.StoryProgression.KillRoommate): CanKillSim(SimDescription) is true for a Sim that is not a ghost, CanBeKilledOnJob, not boss / coworker, not pregnant; it never tests IsEP11Bot (SimDescription.IsEP11Bot = OccultManager.HasOccultType(Robot)). SelectTarget calls it for each roommate of an apartment or dorm household. The repro makes the selected Sim a plumbot with make_occult Robot (EA's AddOccultType), sets CanBeKilledOnJob, and calls EA's CanKillSim on it by reflection (the static method ts3fixes swaps, so the hook runs). OFF at run time: EA's yes is kept and counted ([16353] killroommatebot_would); ON: the yes becomes no ([12812] killroommatebot_refused). Errors of the hook's own test: [16042]. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: killroommatebot_would >= 1, EA's answer kept; ON arm: killroommatebot_refused >= 1; killroommatebot_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "killroommatebot_would>=1,killroommatebot_refused>=1,killroommatebot_errors<1",
+    "regexCases": {
+      "\"killroommatebot\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"killroommatebot\":false,\"killroommatebot_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"killroommatebot\":true,\"killroommatebot_errors\":0}"
+        ]
+      },
+      "\"killroommatebot\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"killroommatebot\":true,\"killroommatebot_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"killroommatebot\":false,\"killroommatebot_errors\":0}"
+        ]
+      },
+      "\"ok\":true": {
+        "match": [
+          "{\"sim\":\"Bo Test\",\"type\":\"Robot\",\"ok\":true,\"occults\":\"Robot\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Bo Test\",\"type\":\"Robot\",\"ok\":false,\"occults\":\"None\"}"
+        ]
+      },
+      "\"killroommatebot_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"killroommatebot_would\":1,\"killroommatebot_errors\":0}",
+          "{\"killroommatebot_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"killroommatebot_would\":0,\"killroommatebot_errors\":0}"
+        ]
+      },
+      "\"killroommatebot_refused\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"killroommatebot_refused\":1,\"killroommatebot_errors\":0}",
+          "{\"killroommatebot_refused\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"killroommatebot_refused\":0,\"killroommatebot_errors\":0}"
+        ]
+      },
+      "\"killroommatebot_errors\":0[,}]": {
+        "match": [
+          "{\"killroommatebot_refused\":1,\"killroommatebot_errors\":0,\"x\":1}",
+          "{\"killroommatebot_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"killroommatebot_refused\":1,\"killroommatebot_errors\":3}",
+          "{\"killroommatebot_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "killroommatebot": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"killroommatebot\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "make_occult",
+        "args": {
+          "sim": "active",
+          "type": "Robot"
+        },
+        "waitS": 3,
+        "note": "the selected Sim becomes a plumbot (EA's OccultManager.AddOccultType)",
+        "mustMatch": "\"ok\":true",
+        "hollow": "the game refused the plumbot",
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.SimDescription.CanBeKilledOnJob",
+          "value": true
+        },
+        "waitS": 1,
+        "note": "EA's other CanKillSim test passes, so its answer is yes",
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.StoryProgression.KillRoommate.CanKillSim",
+          "args": [
+            "@sim.SimDescription"
+          ]
+        },
+        "waitS": 1,
+        "note": "OFF arm: EA's story-progression KillRoommate.CanKillSim on the plumbot",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"killroommatebot_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "killroommatebot": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"killroommatebot\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.StoryProgression.KillRoommate.CanKillSim",
+          "args": [
+            "@sim.SimDescription"
+          ]
+        },
+        "waitS": 1,
+        "note": "ON arm: EA's story-progression KillRoommate.CanKillSim on the plumbot (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"killroommatebot_refused\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"killroommatebot_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "killroommatebot": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "switches": [
+      "killroommatebot"
+    ]
   }
 ]

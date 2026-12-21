@@ -57,7 +57,6 @@ export const EXEMPT: Record<string, string> = {
   horseshoeactors: 'docs/960 §4.3: perf, horseshoesolo finds courts from the Sims\' interactions instead of a world query; judged by the s1401 storm off/on, no forced repro',
   paparazziradius: 'docs/960 §4.6: perf + futile re-route loop, the paparazzo spot search stops at the 10 m refollow range; judged by a celebrity storm off/on, not run yet',
   wardrobewoohooshow: 'built from code (docs/2368): needs Woohoo in the Wardrobe where the A side is cancelled after B is inside; judged by counters 12810-12811 and tools/selftest/eamisc1221',
-  killroommatebot: 'built from code (docs/2368): needs a plumbot roommate picked by story progression KillRoommate; judged by counter 12812 and tools/selftest/eamisc1221',
   stipendfuturehh: 'built from code (docs/2368): needs a self-employed household Sim with a stipend in the Into the Future world; judged by counters 12813-12814 and tools/selftest/eamisc1221',
   carpetfailmemo: 'docs/960 §4.4: perf, a pet\'s repeated failing carpet search (32 of 32 failed in s1401 arm a) is answered from a 10 sim-minute memo; judged by a storm off/on, no forced repro',
   carpetfailmemohh: 'household gate of carpetfailmemo (docs/960 §4.4), same storm off/on',
