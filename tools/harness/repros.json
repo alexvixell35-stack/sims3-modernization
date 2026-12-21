@@ -129690,7 +129690,7 @@
         "args": {
           "sim": "household",
           "motive": "Bladder",
-          "value": -60
+          "value": -95
         },
         "note": "the household needs the (locked) toilets",
         "waitS": 1,
@@ -129709,8 +129709,8 @@
       {
         "cmd": "queues",
         "args": {},
-        "note": "off: 30 s of household autonomy",
-        "waitS": 30,
+        "note": "off: 75 s of household autonomy",
+        "waitS": 75,
         "max": 800
       },
       {
@@ -129778,7 +129778,7 @@
         "args": {
           "sim": "household",
           "motive": "Bladder",
-          "value": -60
+          "value": -95
         },
         "note": "the household needs the (locked) toilets",
         "waitS": 1,
@@ -129797,8 +129797,8 @@
       {
         "cmd": "queues",
         "args": {},
-        "note": "on: 30 s of household autonomy",
-        "waitS": 30,
+        "note": "on: 75 s of household autonomy",
+        "waitS": 75,
         "max": 800
       },
       {
