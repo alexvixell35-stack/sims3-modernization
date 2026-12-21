@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('LtrTraitMult.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kLtrTraitMult = false;')) fail('kLtrTraitMult must exist, default off');
-if (!inst.includes('[Tunable] public static bool kLtrTraitMultHh = false;')) fail('kLtrTraitMultHh must exist, default off');
+if (!inst.includes('[Tunable] public static bool kLtrTraitMult = true;')) fail('kLtrTraitMult must exist, default on');
+if (!inst.includes('[Tunable] public static bool kLtrTraitMultHh = true;')) fail('kLtrTraitMultHh must exist, default on');
 if (!fixes.includes('case "ltrtraitmult": return Instantiator.kLtrTraitMult;')) fail('ltrtraitmult not wired');
 if (!fixes.includes('case "ltrtraitmulthh": return Instantiator.kLtrTraitMultHh;')) fail('ltrtraitmulthh not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -38,7 +38,7 @@ if (!body.includes('LikeOrig(change);')) fail('LikeHook: EA body must always run
 const fac = glue.slice(glue.indexOf('static float LtmFactor('), glue.indexOf('public class LtmHook'));
 if (!fac.includes('ShortcutOn("ltrtraitmult")') || !fac.includes('ShortcutOn("ltrtraitmulthh")') || !fac.includes('LtrTraitMultCore.Want(')) fail('both runtime switches must gate the rule');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kLtrTraitMult value="False" />') || !bf.includes('<kLtrTraitMultHh value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kLtrTraitMult value="True" />') || !bf.includes('<kLtrTraitMultHh value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
