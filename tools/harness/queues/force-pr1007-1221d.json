@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro(s) of #1007: doorseatopen-lot, doorstop-check, fire-clip, frontroomonce-world; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-doorseatopen-lot",
+      "note": "[est 6 min] doorseatopen-lot: No 'doorseatopen: error' line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "doorseatopen-lot"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-doorstop-check",
+      "note": "[est 6 min] doorstop-check: 'rules ok' in both arms. No 'doorstop: error' line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "doorstop-check"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-fire-clip",
+      "note": "[est 6 min] fire-clip: off: FireClipCheck result 'cases' > 0 with 'would' = cases (no fallback). on: cases > 0, clip walks or normal places > 0, 'put out after' > 0, errors 0, snaps rare.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "fire-clip"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-frontroomonce-world",
+      "note": "[est 6 min] frontroomonce-world: 'rules ok'; world: 'not 0'. No 'frontroomonce: error' line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "frontroomonce-world"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
