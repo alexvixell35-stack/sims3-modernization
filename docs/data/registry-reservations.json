@@ -14171,6 +14171,16 @@
       "what": "discouragetrait 13110-13112 (penalty npc / penalty hh / errors)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14000",
+      "kind": "fixes",
+      "from": 14000,
+      "to": 14009,
+      "by": "svc-build-1221",
+      "what": "discouragetrait 14000 would (conflict seen, runtime switch off), 14001-14009 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

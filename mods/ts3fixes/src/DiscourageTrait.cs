@@ -23,11 +23,12 @@ namespace Ts3Fixes
     // touched. The hook goes in only when the switch is on at load (ScoreList runs for every scored interaction). It applies
     // to all Sims, household included: a scoring change is not a teleport, a fake or a save change (CLAUDE.md, docs/1024).
     //
-    // Counters: [13110] penalty added (NPC), [13111] penalty added (household or selected Sim), [13112] errors.
+    // Counters: [13110] penalty added (NPC), [13111] penalty added (household or selected Sim), [13112] errors, [14000] would
+    // (a conflict seen with the runtime switch off: EA's score kept; the detection is read-only and runs the same way on and off).
     // Check: DiscourageTraitChecks.cs.
     public static partial class Fixes
     {
-        const int kDtsNpc = 13110, kDtsHh = 13111, kDtsErrors = 13112;
+        const int kDtsNpc = 13110, kDtsHh = 13111, kDtsErrors = 13112, kDtsWould = 14000;
 
         static void ApplyDiscourageTrait()
         {
@@ -82,7 +83,7 @@ namespace Ts3Fixes
                 {
                     Sim a = ((InteractionScorer)(object)this).Actor;
                     if (a == null || !DtsConflict(a, commodityChangeList)) return r;
-                    if (!ShortcutOn("discouragetrait")) return r;
+                    if (!ShortcutOn("discouragetrait")) { c[kDtsWould]++; return r; } // switch flipped off after load: EA's score kept
                     c[IsPlayerSim(a) ? kDtsHh : kDtsNpc]++;
                     return DtsScore(r, true, true, true, InteractionScorer.kDiscourageTraitScore);
                 }

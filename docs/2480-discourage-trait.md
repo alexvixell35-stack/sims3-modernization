@@ -47,9 +47,11 @@ score, when the side is the output side and one output raises a trait commodity 
 | 13110 | penalty added, NPC |
 | 13111 | penalty added, household or selected Sim |
 | 13112 | errors (EA's score kept) |
+| 14000 | would: a conflict seen with the runtime switch off (EA's score kept) |
 
 ## Proof status
 
-Not run in game. Offline: build and the source checks below. Force test to run later: give a Sim the Slob trait, make a
-dirty sink or dishes, run `DiscourageTraitCheck run` (live count of Sims for whom a Neat output conflicts), and compare
-how often autonomy picks Clean* over N ticks with the switch off and on; 13110/13111 must count up with it on.
+Forced repro `discouragetrait-force`, queue `tools/harness/queues/force-discouragetrait-1221.json`. The agent step
+`discouragetrait_force` scores one TraitNeat output with EA's ScoreList for an NPC with a Neat-conflicting trait, off then on.
+Off must show `would` 14000 counting up, on `fixed` 13110, errors 13112 at 0; `DiscourageTraitCheck result` logs that line.
+Built from code, not yet run in game.
