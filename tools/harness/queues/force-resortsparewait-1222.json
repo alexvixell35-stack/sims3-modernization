@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resortsparewait-force (2026-12-22): resortsparewait off then on (runtime switch, default on): an Isla Paradiso resort object whose desired worker was just sent off (EA EndService) and is still on the lot, two forced ResortWorker passes; off = a spare is hired in pass 1 (would 30210), on = pass 1 waits (fixed 30211) and pass 2 staffs it (fallback 30212). Default package (switch on at load); the arms flip the runtime switch. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortsparewait",
+      "note": "[est 8 min] resortsparewait off then on (runtime switch, default on): an Isla Paradiso resort object whose desired worker was just sent off (EA EndService) and is still on the lot, two forced ResortWorker passes; off = a spare is hired in pass 1 (would 30210), on = pass 1 waits (fixed 30211) and pass 2 staffs it (fallback 30212).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortsparewait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortSpareWait(, |$)": 1,
+        "^ts3fixes: resortsparewait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortsparewait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortsparewait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortSpareWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortSpareWait, kZzz",
+            "ts3fixes: settings on: kResortSpareWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortSpareWaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortsparewait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortsparewait result (switch off): would 30210=0, fixed 30211=0, fallback 30212=0, errors 30213=0",
+            "ts3fixes: resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0",
+            " resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0"
+          ]
+        },
+        "^ts3fixes: resortsparewait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortsparewait result (switch on): would 30210=1, fixed 30211=0, fallback 30212=1, errors 30213=0",
+            "ts3fixes: resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0",
+            " resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0"
+          ]
+        },
+        "^ts3fixes: resortsparewait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0",
+            "ts3fixes: resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

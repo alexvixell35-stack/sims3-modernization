@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resortsparewait-force",
+    "bug": "ResortWorker.FindAssignmentForObject skips an object's desired worker while that worker's CreatedSim still exists (walking off after EndService) and hires a spare, whose service the next pass ends again to bring the desired worker back (docs/2811)",
+    "fix": "ts3fixes ResortSpareWait.cs: resortsparewait (default on, improvement beyond EA's code, one pass per object at most), docs/2811",
+    "save": "Baseline-IP-Spring (Isla Paradiso: NPC resorts with staffed desks, bars and food stands)",
+    "note": "Case trace: EA's gates (in world, shift, open resort, owned or visited lot, no moonlighting Sim) pass; the desired worker is in the pool but has a CreatedSim (leaving), so EA's desired branch leaves simDescription null; no worker is assigned, so FindSimForAssignment hires a spare. Set-up: active Sim on the resort, EA passes until staffed, one object's worker made its desired worker (EA field) and its service ended with EA's EndService. Two forced passes: off = spare in pass 1; on = pass 1 waits, pass 2 falls back to EA (bound). Default package (switch on at load); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN' (would 30210 up). on: 'verdict: FIXED' (fixed 30211 up, fallback 30212 up in pass 2). errors 30213 = 0.",
+    "switches": [
+      "resortsparewait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "day shift (9-17), resort staff objects staffed",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortsparewait": false
+        },
+        "mustMatch": "\"resortsparewait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: set-up (see the handler)"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: two EA ResortWorker service passes"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortSpareWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortsparewait": true
+        },
+        "mustMatch": "\"resortsparewait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: set-up (see the handler)"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: two EA ResortWorker service passes"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortSpareWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortsparewait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortsparewait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"resortsparewait force (switch off): Lot A, desired worker leaving on the lot: pass 1 spare hired, pass 2 staffed; would 1, fixed 0, fallback 0, errors 0; verdict: BROKEN\",\"would_30210\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortsparewait force (switch on): Lot A, desired worker leaving on the lot: pass 1 waited, pass 2 staffed; would 0, fixed 1, fallback 1, errors 0; verdict: FIXED\",\"would_30210\":0}",
+          "{\"line\":\"resortsparewait force (switch off): Lot A, desired worker leaving on the lot: pass 1 spare hired, pass 2 staffed; would 1, fixed 0, fallback 0, errors 0; verdict: NOBUG\",\"would_30210\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"resortsparewait force (switch on): Lot A, desired worker leaving on the lot: pass 1 waited, pass 2 staffed; would 0, fixed 1, fallback 1, errors 0; verdict: FIXED\",\"would_30210\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortsparewait force (switch off): Lot A, desired worker leaving on the lot: pass 1 spare hired, pass 2 staffed; would 1, fixed 0, fallback 0, errors 0; verdict: BROKEN\",\"would_30210\":1}",
+          "{\"line\":\"resortsparewait force (switch on): Lot A, desired worker leaving on the lot: pass 1 waited, pass 2 staffed; would 0, fixed 1, fallback 1, errors 0; verdict: NOBUG\",\"would_30210\":0}"
+        ]
+      },
+      "\"resortsparewait\":false": {
+        "match": [
+          "{\"resortsparewait\":false}"
+        ],
+        "noMatch": [
+          "{\"resortsparewait\":true}"
+        ]
+      },
+      "\"resortsparewait\":true": {
+        "match": [
+          "{\"resortsparewait\":true}"
+        ],
+        "noMatch": [
+          "{\"resortsparewait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0"
+        ],
+        "noMatch": [
+          "resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0",
+          "resortsparewait result (switch off): would 30210=0, fixed 30211=0, fallback 30212=0, errors 30213=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0$": {
+        "match": [
+          "resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=0"
+        ],
+        "noMatch": [
+          "resortsparewait result (switch off): would 30210=1, fixed 30211=0, fallback 30212=0, errors 30213=0",
+          "resortsparewait result (switch on): would 30210=1, fixed 30211=1, fallback 30212=1, errors 30213=2",
+          "resortsparewait result (switch on): would 30210=1, fixed 30211=0, fallback 30212=1, errors 30213=0"
+        ]
+      }
+    }
   }
 ]
