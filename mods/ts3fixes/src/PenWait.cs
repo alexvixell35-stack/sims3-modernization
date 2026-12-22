@@ -54,7 +54,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, bool> sPenSlaves = new Dictionary<ulong, bool>();  // toddlers in the (c) wait
 
         // world quit (Instantiator): pen masters, toddlers in the wait and the flagwait watch list hold interactions and Sims of the world that ended (#927 review)
-        public static void KidsWaitWorldQuit() { FixGateCore.Forget(sPenMaster); FixGateCore.Forget(sPenSlaves); sFwList.Clear(); }
+        public static void KidsWaitWorldQuit() { FixGateCore.Forget(sPenMaster); FixGateCore.Forget(sPenSlaves); sFwList.Clear(); sFwWatcher.Quit(); }
 
         static void ApplyPenWait()
         {
@@ -136,10 +136,82 @@ namespace Ts3Fixes
 
         static void PenLog(string s) { if (PatchCounters()[6840] <= 20) DiagLine("penwait: " + s); }
 
+        // Save-safe form of PenWait for the two pick-up hooks (SaveHold, docs/1016 §20): the delegates live in a PenCtx held in the table,
+        // the sleeping frame keeps only the token. A token lost to a load is rebuilt from the interaction (a game object, saved with it).
+        sealed class PenCtx { public int Site; public PenPred Held, Owner, EachPass; }
+
+        // one pass of PenWait: 0 wait, 1 EA's end, 2 owner gone, -1 token lost
+        static int PenStep(long t, ref long missing, long grace)
+        {
+            PenCtx c = SaveHold.Get<PenCtx>(t);
+            if (c == null) return -1;
+            int v;
+            try { v = PenWaitCore.Step(c.Held(), c.Owner(), SimClock.CurrentTicks, grace, ref missing); }
+            catch (Exception) { PatchCounters()[6849]++; v = PenWaitCore.kWait; }  // on doubt wait as EA does
+            if (v == PenWaitCore.kDone) { PatchCounters()[6847]++; return 1; }
+            if (v == PenWaitCore.kOwnerGone) { int[] k = PatchCounters(); k[6840]++; k[6840 + c.Site]++; return 2; }
+            if (c.EachPass != null) c.EachPass();
+            return 0;
+        }
+
+        static long PenPickBegin(Interaction<Sim, PlaypenClassic> ci)
+        {
+            Sim actor = ci != null ? ci.Actor : null;
+            PlaypenClassic pen = ci != null ? ci.Target : null;
+            if (actor == null || pen == null) return 0;
+            ulong id = actor.SimDescription.SimDescriptionId;
+            PenCtx c = new PenCtx(); c.Site = 1;
+            c.Held = delegate { return (ulong)sPenPick1.GetValue(pen) == id || (ulong)sPenPick2.GetValue(pen) == id; };
+            c.Owner = delegate { return PenAnyRuns(pen, sPenTakeOut, delegate(InteractionInstance ia) { Interaction<Sim, Sim> t = ia as Interaction<Sim, Sim>; return t != null && t.Target == actor; }); };
+            c.EachPass = delegate
+            {
+                // EA's pass: a queued interaction behind this one is cancelled
+                if (actor.InteractionQueue.Count > 1)
+                {
+                    InteractionInstance next = actor.InteractionQueue.GetNextInteraction();
+                    if (next != null) actor.InteractionQueue.CancelInteraction(next, false);
+                }
+                return true;
+            };
+            return SaveHold.Put(c);
+        }
+
+        static void PenPickClear(Interaction<Sim, PlaypenClassic> ci)
+        {
+            Sim actor = ci.Actor; PlaypenClassic pen = ci.Target;
+            if (actor == null || pen == null) return;
+            ulong id = actor.SimDescription.SimDescriptionId;
+            if ((ulong)sPenPick1.GetValue(pen) == id) sPenPick1.SetValue(pen, 0uL);
+            if ((ulong)sPenPick2.GetValue(pen) == id) sPenPick2.SetValue(pen, 0uL);
+            PenLog(actor.FullName + ": playpen pick-up flag left by a take-out that no longer runs, cleared");
+        }
+
         // ---- a PlaypenClassic.BeingPickedUp.Run (Actor = toddler, Target = pen)
         public class PenPickHook
         {
             public bool Hook()
+            {
+                Interaction<Sim, PlaypenClassic> ci = (object)this as Interaction<Sim, PlaypenClassic>;
+                Sim actor = ci != null ? ci.Actor : null;
+                if (actor == null || !PenScope(actor)) return Orig();
+                long t = PenPickBegin(ci), missing = -1, grace = PenGrace();
+                int r = 0;
+                try
+                {
+                    for (;;)
+                    {
+                        r = PenStep(t, ref missing, grace);
+                        if (r == -1) { t = PenPickBegin(ci); if (t == 0) return true; continue; }
+                        if (r != 0) break;
+                        Simulator.Sleep(1u);
+                    }
+                }
+                finally { SaveHold.Drop(t); }
+                if (r == 2) PenPickClear(ci);
+                return true;
+            }
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
             {
                 Interaction<Sim, PlaypenClassic> ci = (object)this as Interaction<Sim, PlaypenClassic>;
                 Sim actor = ci != null ? ci.Actor : null;
@@ -169,10 +241,74 @@ namespace Ts3Fixes
             public bool Orig() { return false; } // receives PlaypenClassic+BeingPickedUp.Run's original body
         }
 
+        static long PenPlayBegin(PlaypenClassic pen)
+        {
+            if (pen == null) return 0;
+            PenCtx c = new PenCtx(); c.Site = 2;
+            c.Held = delegate { return (bool)sPenPlaying.GetValue(pen); };
+            c.Owner = delegate
+            {
+                Sim outside = SimDescription.GetCreatedSim((ulong)sPenOutside.GetValue(pen));
+                InteractionInstance ia = PenGone(outside) ? null : outside.CurrentInteraction;
+                return ia != null && sPenPwos.IsInstanceOfType(ia);
+            };
+            return SaveHold.Put(c);
+        }
+
+        // site 3: the playmate wait of PlaySocial.Run; the frame keeps only the token (docs/1016 §20)
+        static long PenSocialBegin(PlaypenClassic pp, Sim target, ulong penId)
+        {
+            if (pp == null) return 0;
+            PenCtx c = new PenCtx(); c.Site = 3;
+            c.Held = delegate { return (bool)sPenSyncing.GetValue(pp); };
+            c.Owner = delegate
+            {
+                InteractionInstance m;
+                bool reg = sPenMaster.TryGetValue(penId, out m);
+                Sim ms = reg && m != null ? m.IInstanceActor as Sim : null;
+                bool regCur = ms != null && !PenGone(ms) && ms.CurrentInteraction == m;
+                Sim mate = PenGone(target) ? null : target;
+                bool otherIn = mate != null && mate.CurrentInteraction != null && sPenSocial.IsInstanceOfType(mate.CurrentInteraction);
+                return PenWaitCore.SocialOwnerRuns(reg, regCur, otherIn, mate != null && sPenSlaves.ContainsKey(mate.ObjectId.Value));
+            };
+            return SaveHold.Put(c);
+        }
+
         // ---- b PlaypenClassic.PlayingWithOutsideSim.Run (Actor = toddler, Target = pen)
         public class PenPlayingHook
         {
             public bool Hook()
+            {
+                Interaction<Sim, PlaypenClassic> ci = (object)this as Interaction<Sim, PlaypenClassic>;
+                Sim actor = ci != null ? ci.Actor : null;
+                if (actor == null || !PenScope(actor)) return Orig();
+                PlaypenClassic pen = ci.Target;
+                ci.BeginCommodityUpdates();
+                long t = PenPlayBegin(pen), missing = -1, grace = PenGrace();
+                int r = 1;
+                try
+                {
+                    while (t != 0)
+                    {
+                        r = PenStep(t, ref missing, grace);
+                        if (r == -1) { t = PenPlayBegin(pen); r = 1; continue; }  // token lost to a load: rebuilt from the pen
+                        if (r != 0) break;
+                        Simulator.Sleep(1u);
+                    }
+                }
+                finally { SaveHold.Drop(t); }
+                if (r == 2)
+                {
+                    sPenPlaying.SetValue(pen, false);
+                    sPenOutside.SetValue(pen, 0uL);
+                    PenLog(actor.FullName + ": playpen play flag left by an outside Sim that no longer plays, cleared");
+                }
+                sPenStartIdle.Invoke(pen, new object[] { actor });
+                ci.EndCommodityUpdates(true);
+                return true;
+            }
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
             {
                 Interaction<Sim, PlaypenClassic> ci = (object)this as Interaction<Sim, PlaypenClassic>;
                 Sim actor = ci != null ? ci.Actor : null;
@@ -202,6 +338,107 @@ namespace Ts3Fixes
         public class PenSocialHook
         {
             public bool Hook()
+            {
+                SocialInteraction ci = (object)this as SocialInteraction;
+                Sim actor = ci != null ? ci.Actor : null;
+                if (actor == null || !PenScope(actor)) return Orig();
+                Sim target = ci.Target;
+                PlaypenClassic pp = (PlaypenClassic)sPenSocialPP.GetValue(ci);
+                if (pp == null) return false;
+                actor.SkillManager.AddElement(SkillNames.LearnToTalk);
+                if ((ulong)sPenPick1.GetValue(pp) != 0 || (ulong)sPenPick2.GetValue(pp) != 0 || (ulong)sPenChild1.GetValue(pp) == 0 || (ulong)sPenChild2.GetValue(pp) == 0) return false;
+                bool shouldBeMaster = false;
+                if (ci.LinkedInteractionInstance == null)
+                {
+                    InteractionInstance other = ((InteractionDefinition)sPenSocialSingleton.GetValue(null)).CreateInstance(actor, target, ci.GetPriority(), ci.Autonomous, ci.CancellableByPlayer);
+                    if (other == null || !sPenSocial.IsInstanceOfType(other))
+                    {
+                        sPenStartIdle.Invoke(pp, new object[] { actor });
+                        sPenStartIdle.Invoke(pp, new object[] { target });
+                        return false;
+                    }
+                    sPenSocialPP.SetValue(other, sPenSocialPP.GetValue(actor.CurrentInteraction));
+                    ci.LinkedInteractionInstance = other;
+                    target.InteractionQueue.AddNext(other);
+                    shouldBeMaster = true;
+                }
+                actor.ClearExitReasons();
+                if (!ci.StartSync(shouldBeMaster))
+                {
+                    sPenStartIdle.Invoke(pp, new object[] { actor });
+                    sPenStartIdle.Invoke(pp, new object[] { target });
+                    return false;
+                }
+                ulong penId = pp.ObjectId.Value, me = actor.ObjectId.Value;
+                if ((bool)sPenSyncing.GetValue(pp))
+                {
+                    ci.BeginCommodityUpdates();
+                    sPenSlaves[me] = true;
+                    bool ea = true;
+                    try
+                    {
+                        long t = PenSocialBegin(pp, target, penId), missing = -1, grace = PenGrace();
+                        int r = 1;
+                        try
+                        {
+                            while (t != 0)
+                            {
+                                r = PenStep(t, ref missing, grace);
+                                if (r == -1) { t = PenSocialBegin(pp, target, penId); r = 1; continue; }  // token lost to a load: rebuilt
+                                if (r != 0) break;
+                                Simulator.Sleep(1u);
+                            }
+                        }
+                        finally { SaveHold.Drop(t); }
+                        ea = r != 2;
+                    }
+                    finally { sPenSlaves.Remove(me); }
+                    if (!ea)
+                    {
+                        sPenSyncing.SetValue(pp, false);
+                        sPenMaster.Remove(penId);
+                        sPenStartIdle.Invoke(pp, new object[] { actor });  // the master's end would have restarted the idle
+                        PenLog(actor.FullName + ": playpen play sync flag left by a playmate that no longer plays, cleared");
+                    }
+                    ci.EndCommodityUpdates(true);
+                    return true;
+                }
+                sPenSyncing.SetValue(pp, true);
+                sPenMaster[penId] = ci;
+                try
+                {
+                    ci.StandardEntry();
+                    ci.EnterStateMachine("playpen_store", "EnterSitting", "x", "y");
+                    ci.SetActor("playpen", pp);
+                    ci.AnimateJoinSims("PlayStart");
+                    ci.BeginCommodityUpdates();
+                    ci.AnimateJoinSims("PlayWithNeighbor");
+                    ci.DoLoop(ExitReason.Default, (InteractionInstance.InsideLoopFunction)Bind(typeof(InteractionInstance.InsideLoopFunction), ci, sPenSocialLoop), ci.mCurrentStateMachine);
+                    ci.AnimateJoinSims("PlayStop");
+                    ci.AnimateJoinSims("ExitSitting");
+                    ci.EndCommodityUpdates(true);
+                    ci.FinishLinkedInteraction();
+                    ci.StandardExit();
+                    Relationship relationship = Relationship.Get(actor, target, true);
+                    if (relationship != null)
+                    {
+                        relationship.LTR.UpdateLiking((float)sPenBump.GetValue(null));
+                        SocialComponent.SetSocialFeedbackForActorAndTarget(CommodityTypes.Friendly, actor, target, true, 0, LongTermRelationshipTypes.Undefined, LongTermRelationshipTypes.Undefined);
+                    }
+                    sPenSyncing.SetValue(pp, false);
+                }
+                finally
+                {
+                    InteractionInstance m;
+                    if (sPenMaster.TryGetValue(penId, out m) && m == (object)ci) sPenMaster.Remove(penId);
+                }
+                sPenStartIdle.Invoke(pp, new object[] { actor });
+                sPenStartIdle.Invoke(pp, new object[] { target });
+                return false;
+            }
+
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
             {
                 SocialInteraction ci = (object)this as SocialInteraction;
                 Sim actor = ci != null ? ci.Actor : null;
@@ -296,6 +533,7 @@ namespace Ts3Fixes
                 sPenStartIdle.Invoke(pp, new object[] { target });
                 return false;
             }
+
             public bool Orig() { return false; } // receives PlaypenClassic+PlaySocial.Run's original body
         }
 
@@ -304,10 +542,42 @@ namespace Ts3Fixes
             return PenAnyRuns(walker, sPenWkTakeOut, delegate(InteractionInstance ia) { Interaction<Sim, WalkerClassic> t = ia as Interaction<Sim, WalkerClassic>; return t != null && t.Target == walker; });
         }
 
+        static long PenWkPickBegin(Interaction<Sim, WalkerClassic> ci)
+        {
+            WalkerClassic walker = ci != null ? ci.Target : null;
+            if (walker == null) return 0;
+            PenCtx c = new PenCtx(); c.Site = 4;
+            c.Held = delegate { return (bool)sPenWkPicked.GetValue(walker); };
+            c.Owner = delegate { return PenWkTakeOutRuns(walker); };
+            return SaveHold.Put(c);
+        }
+
         // ---- d WalkerClassic.BeingPickedUp.Run (Actor = toddler, Target = walker)
         public class PenWkPickHook
         {
             public bool Hook()
+            {
+                Interaction<Sim, WalkerClassic> ci = (object)this as Interaction<Sim, WalkerClassic>;
+                Sim actor = ci != null ? ci.Actor : null;
+                if (actor == null || !PenScope(actor)) return Orig();
+                long t = PenWkPickBegin(ci), missing = -1, grace = PenGrace();
+                int r = 0;
+                try
+                {
+                    for (;;)
+                    {
+                        r = PenStep(t, ref missing, grace);
+                        if (r == -1) { t = PenWkPickBegin(ci); if (t == 0) return true; continue; }
+                        if (r != 0) break;
+                        Simulator.Sleep(1u);
+                    }
+                }
+                finally { SaveHold.Drop(t); }
+                if (r == 2) PenWkPickClear(ci);
+                return true;
+            }
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
             {
                 Interaction<Sim, WalkerClassic> ci = (object)this as Interaction<Sim, WalkerClassic>;
                 Sim actor = ci != null ? ci.Actor : null;
@@ -321,6 +591,12 @@ namespace Ts3Fixes
                 return true;
             }
             public bool Orig() { return false; } // receives WalkerClassic+BeingPickedUp.Run's original body
+        }
+
+        static void PenWkPickClear(Interaction<Sim, WalkerClassic> ci)
+        {
+            sPenWkPicked.SetValue(ci.Target, false);
+            PenLog(ci.Actor.FullName + ": walker pick-up flag left by a take-out that no longer runs, cleared");
         }
 
         // ---- e WalkerClassic.TakeOut.Run (Actor = adult, Target = walker): EA's body, the route/cancel loop yields and caps
