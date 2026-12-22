@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-5003",
+      "kind": "doc",
+      "from": 5003,
+      "to": 5003,
+      "by": "romancepreg-1222",
+      "what": "pregreveal: pregnancy reveal lost: push EA's ShowPregnancy again",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-43630",
+      "kind": "fixes",
+      "from": 43630,
+      "to": 43639,
+      "by": "romancepreg-1222",
+      "what": "pregreveal 43630-43639 (43630 pushed / 43631 would / 43632 errors / 43633 Test null guards; 43634-43639 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
