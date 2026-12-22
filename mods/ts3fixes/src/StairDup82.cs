@@ -11,8 +11,8 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Stair wait deadline and Sim.Dispose description link (docs/612, s82). Both default off; EA bug fixes as EA wrote the
-    // code next to each bug.
+    // Stair wait deadline and Sim.Dispose description link (docs/612, s82). EA bug fixes as EA wrote the code next to each
+    // bug. stairwaitend is ON (Instantiator.kStairWaitEnd = true); its household twin stairwaitendhh is off.
     public static partial class Fixes
     {
         // ---- docs/612 §2 stairwaitend -------------------------------------------------------------------------------------
@@ -26,8 +26,17 @@ namespace Ts3Fixes
         // wait when it fires, the entry ends the way HandleStairsCompleted(false) ends it (mbResult false, mbSleeping false)
         // and the Sim gets EA's elevator failsafe (SetObjectToReset). The alarm goes away when OnPortalStart returns.
         // Household rule: household, selected, selectable and unknown-scope Sims keep EA's wait (HouseholdExempt).
+        // stairwaitendhh (kStairWaitEndHh, default off; docs/handoff/household-on-1215.md, Dalexlol's #1134 ask): such a
+        // Sim still asleep in the wait after kStairWaitEndHhMinutes (5) gets the game's ignore-obstacles timer
+        // (StartIgnoringObstacles, kStairWaitEndHhPassMinutes) so the stair walk goes on through what blocks it, again every
+        // kStairWaitEndHhMinutes while it waits. Never the reset and never an end of the wait: EA's wait goes on (rule
+        // StairWaitEndCore.HhPass). Acts only with stairwaitend on; off = counted ("would"), nothing changed.
+        // [inferred] the timer reaches a walk already inside the native stair traversal: the household repro
+        // (stairwaitendhh-landing) is the proof.
         // Counters: [3446] waits ended at the deadline, [3447] waits past the deadline with the switch turned off since
         // arming, [3448] waits past the deadline kept by the household rule, [3449] errors.
+        // stairwaitendhh, slots fixes-9549 (reserved 2026-12-16): [9549] household
+        // walk-throughs started, [9550] would (stairwaitendhh off), [9551] errors.
         const float kStairWaitEndMinutes = 30f;   // EA's elevator portal failsafe (ElevatorPortalComponent.OnPortalStart)
         static readonly FieldInfo sSweTasks = typeof(Stairs.StairsPortalComponent).GetField("mSleepingTasks", kInstAll);
         static readonly Type sSweEntryType = typeof(Stairs.StairsPortalComponent).GetNestedType("ActiveUserEntry", BindingFlags.Public | BindingFlags.NonPublic);
@@ -94,6 +103,49 @@ namespace Ts3Fixes
             return h;
         }
 
+        const int kSweHhPass = 9549, kSweHhWould = 9550, kSweHhErrors = 9551;  // fixes-9549, see the header
+
+        // stairwaitendhh: the household wait's repeating walk-through alarm (InvalidHandle unless stairwaitend is on and the
+        // Sim is household scope at the start of the wait; the twin itself is asked when the alarm fires).
+        static AlarmHandle SweArmHh(object component, Sim s)
+        {
+            AlarmHandle h = AlarmHandle.kInvalidHandle;
+            try
+            {
+                if (s != null && sSweMissing.Length == 0 && ShortcutOn("stairwaitend") && HouseholdExempt(s))
+                {
+                    Stairs.StairsPortalComponent pc = component as Stairs.StairsPortalComponent;
+                    long t0 = SimClock.CurrentTicks;
+                    float every = StairWaitEndCore.Clamp(Instantiator.kStairWaitEndHhMinutes);
+                    h = AlarmManager.Global.AddAlarmRepeating(every, TimeUnit.Minutes, delegate { SweHhFire(pc, s, t0, every); }, every, TimeUnit.Minutes,
+                        "Ts3Fixes.StairWaitEndHh", AlarmType.NeverPersisted, null);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSweHhErrors]++; }
+            return h;
+        }
+
+        // The household alarm (alarm task): reads everything again; never ends the wait, never resets the Sim.
+        static void SweHhFire(Stairs.StairsPortalComponent pc, Sim s, long startTicks, float every)
+        {
+            try
+            {
+                if (s == null || pc == null || s.HasBeenDestroyed) return;
+                object entry = SweEntry(pc, s.ObjectId);
+                if (entry == null) return;
+                float waited = SimClock.ConvertFromTicks(SimClock.CurrentTicks - startTicks, TimeUnit.Minutes);
+                int d = StairWaitEndCore.HhPass(ShortcutOn("stairwaitend"), true, (bool)sSweSleeping.GetValue(entry),
+                    HouseholdExempt(s), waited, every);
+                if (d == StairWaitEndCore.kWould) { PatchCounters()[kSweHhWould]++; return; }
+                if (d != StairWaitEndCore.kPass || s.SimRoutingComponent == null) return;
+                s.SimRoutingComponent.StartIgnoringObstacles(Math.Max(0.5f, Instantiator.kStairWaitEndHhPassMinutes));  // the game's own timer
+                PatchCounters()[kSweHhPass]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSweHhErrors]++; }
+        }
+
         static void SweDisarm(AlarmHandle h)
         {
             if (h != AlarmHandle.kInvalidHandle) { try { AlarmManager.Global.RemoveAlarm(h); } catch (Exception) { } }
@@ -129,9 +181,45 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[3449]++; }
         }
 
+        // The 30 sim-minute deadline alarm of a stair wait; kInvalidHandle when off or on an error. Its own method: the lambda's closure
+        // class (ours) must not sit on the StartHook frame while the Sim walks (a Sim saved there fails its whole save).
+        static AlarmHandle SweArmDeadline(Stairs.StairsPortalComponent pc, Sim s)
+        {
+            try
+            {
+                if (s != null && sSweMissing.Length == 0 && ShortcutOn("stairwaitend"))
+                {
+                    long t0 = SimClock.CurrentTicks;
+                    return AlarmManager.Global.AddAlarm(kStairWaitEndMinutes, TimeUnit.Minutes, delegate { SweFire(pc, s, t0); },
+                        "Ts3Fixes.StairWaitEnd", AlarmType.NeverPersisted, null);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[3449]++; }
+            return AlarmHandle.kInvalidHandle;
+        }
+
         public class SwePortalHook
         {
             public bool StartHook(Sim s)
+            {
+                AlarmHandle h = SweArmDeadline((object)this as Stairs.StairsPortalComponent, s);  // the alarm's closure lives in that helper, not on this sleeping frame
+                AlarmHandle hh = SweArmHh((object)this as Stairs.StairsPortalComponent, s);  // stairwaitendhh: household walk-through
+                SflStep((object)this as Stairs.StairsPortalComponent, s);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32): the first step
+                AlarmHandle g = SnrResetArm((object)this as Stairs.StairsPortalComponent, s);  // stairreset (StairNear.cs, docs/876): stairs gone or hidden
+                bool wasActive = s != null && s.IsActiveSim, normal = false;
+                try { bool res = StartOrig(s); normal = true; return res; }
+                finally
+                {
+                    if (h != AlarmHandle.kInvalidHandle) { try { AlarmManager.Global.RemoveAlarm(h); } catch (Exception) { } }
+                    SweDisarm(hh);
+                    SnrResetDisarm(g);
+                    if (!normal) SnrCameraAfter(s, wasActive, false);  // stairreset: camera stair mode left on by a reset in the walk
+                }
+            }
+            // SwePortalHook.StartHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool StartHook_v035(Sim s)
             {
                 AlarmHandle h = AlarmHandle.kInvalidHandle;
                 try
@@ -146,10 +234,15 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3449]++; }
-                try { return StartOrig(s); }
+                SflStep((object)this as Stairs.StairsPortalComponent, s);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32): the first step
+                AlarmHandle g = SnrResetArm((object)this as Stairs.StairsPortalComponent, s);  // stairreset (StairNear.cs, docs/876): stairs gone or hidden
+                bool wasActive = s != null && s.IsActiveSim, normal = false;
+                try { bool res = StartOrig(s); normal = true; return res; }
                 finally
                 {
                     if (h != AlarmHandle.kInvalidHandle) { try { AlarmManager.Global.RemoveAlarm(h); } catch (Exception) { } }
+                    SnrResetDisarm(g);
+                    if (!normal) SnrCameraAfter(s, wasActive, false);  // stairreset: camera stair mode left on by a reset in the walk
                 }
             }
             public bool StartOrig(Sim s) { return false; } // receives Stairs+StairsPortalComponent.OnPortalStart
@@ -204,6 +297,26 @@ namespace Ts3Fixes
             }
             return B582Line("stairwaitend", on, "a stair wait ends at EA's 30 sim-min failsafe", fixedPure && liveOk && sSweMissing.Length == 0,
                 "EA never ends it (" + eaBug + "), 29.9 min / awake / household untouched, " + live + ", stair waits asleep now " + asleep, controls && liveOk, sSweMissing, counters);
+        }
+
+        // StairWaitEndHhCheck run: the household twin's rule with controls (pure; the live path is the landing repro).
+        // On: a household wait of 5 sim-min gets the walk-through, at 31 sim-min still no reset. Prints household stair waits now.
+        public static object StairWaitEndHhCheck(string what)
+        {
+            string counters = B582Counters("stairwaitendhh", kSweHhPass, new[] { "household walk-throughs", "would (stairwaitendhh off)", "errors" }, sSweMissing);
+            if (what == "result") return counters;
+            if (what != "run") return "stairwaitendhh <run|result>";
+            bool on = ShortcutOn("stairwaitendhh");
+            float m = StairWaitEndCore.Clamp(Instantiator.kStairWaitEndHhMinutes);
+            bool fixedNow = on && StairWaitEndCore.HhPass(true, on, true, true, m, m) == StairWaitEndCore.kPass
+                && StairWaitEndCore.HhPass(true, on, true, true, 31f, m) == StairWaitEndCore.kPass && !SweEnd(true, 31f, true, true);
+            bool controls = StairWaitEndCore.HhPass(false, true, true, true, m, m) == StairWaitEndCore.kNone
+                && StairWaitEndCore.HhPass(true, true, true, false, m, m) == StairWaitEndCore.kNone
+                && StairWaitEndCore.HhPass(true, true, false, true, m, m) == StairWaitEndCore.kNone
+                && StairWaitEndCore.HhPass(true, true, true, true, m - 0.1f, m) == StairWaitEndCore.kNone
+                && StairWaitEndCore.HhPass(true, false, true, true, m, m) == StairWaitEndCore.kWould;
+            return B582Line("stairwaitendhh", on, "household wait walks through after " + m.ToString("0.0") + " sim-min, no reset", fixedNow && sSweMissing.Length == 0,
+                "base off / NPC / awake / early -> EA, twin off -> would=" + controls, controls, sSweMissing, counters);
         }
 
         // ---- docs/612 §3 simdisposelink -----------------------------------------------------------------------------------

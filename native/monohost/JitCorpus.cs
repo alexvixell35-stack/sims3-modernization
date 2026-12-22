@@ -753,6 +753,46 @@ namespace MonoHostTest
             return s;
         }
     }
+    // LazyRetVt (docs/537 §35) exceptions: Dictionary Enumerator.get_Current (ret.vt, KeyValuePair newobj, lazy CurrentSlot ->
+    // VerifyState) throwing "out of sync"; a throw two lazy levels under a ret.vt body. JitQLR is not listed: an interpreted
+    // caller with the try around the loop, as ErrorTrap's Inventories.CheckInventory (BP 11-29 etspread stall)
+    public static class JitKLR
+    {
+        static int Deep(int k) { if (k == 0) throw new InvalidOperationException("deep"); return 100 / k; }
+        static int Mid(int k) { return Deep(k) + 1; }
+        public static JitTPt Mk(int k) { int v = Mid(k); return new JitTPt(v, k, 3); }
+        public static KeyValuePair<uint, JitTPt> Cur(Dictionary<uint, JitTPt>.Enumerator e) { return e.Current; }
+        public static int Run(int n)
+        {
+            int s = 0;
+            for (int k = -2; k < n; k++) { try { s = s * 31 + Mk(k).Sum(); } catch (InvalidOperationException) { s += 7; } }
+            return s;
+        }
+    }
+    public static class JitQLR
+    {
+        public static int Inv(int n, int bump)
+        {
+            Dictionary<uint, JitTPt> d = new Dictionary<uint, JitTPt>(); Dictionary<uint, string> r = new Dictionary<uint, string>();
+            for (int i = 0; i < n; i++) { d[(uint)i] = new JitTPt(i, i * 2, 1); r[(uint)i] = (i & 1) == 0 ? "a" : null; }
+            int s = 0, seen = 0;
+            try
+            {
+                foreach (KeyValuePair<uint, JitTPt> kv in d) { s = s * 31 + kv.Value.Sum() + (int)kv.Key; if (++seen == bump) d[(uint)(n + seen)] = new JitTPt(1, 1, 1); }
+            }
+            catch (InvalidOperationException) { s += 1000; }
+            try
+            {
+                foreach (KeyValuePair<uint, string> kv in r) { s = s * 31 + (kv.Value == null ? 1 : 2); if (++seen == bump + n) r.Remove(kv.Key); }
+            }
+            catch (InvalidOperationException) { s += 2000; }
+            Dictionary<uint, JitTPt>.Enumerator e = d.GetEnumerator();
+            e.MoveNext(); d[(uint)(n + 77)] = new JitTPt(2, 2, 2);
+            try { s += JitKLR.Cur(e).Value.Sum(); } catch (InvalidOperationException) { s += 3000; }  // get_Current itself throws
+            try { s += e.Current.Value.Sum(); } catch (InvalidOperationException) { s += 4000; }
+            return s + seen;
+        }
+    }
     public struct JitC3P { public int A; public short B; public byte C; public JitC3P(int a) { A = a; B = (short)(a * 3); C = (byte)a; } }
     public struct JitC3R { public string S; public int N; }
     public enum JitC3E { A, B, C = 9 }
@@ -978,6 +1018,78 @@ namespace MonoHostTest
             return s;
         }
     }
+    public static class JitKI8
+    {
+        static readonly long[] V = new long[] { 0L, 1L, -1L, 2L, long.MaxValue, long.MinValue, long.MinValue + 1, 0x7FFFFFFFL, 0x80000000L, 0xFFFFFFFFL,
+            0x100000000L, 0x7FFFFFFFFFFFFFFEL, 0x500000007L, 0x600000007L, unchecked((long)0xFFFFFFFF00000007UL), 7L, unchecked((long)0x8000000000000007UL),
+            0x7FFFFFFF00000000L, unchecked((long)0xFFFFFFFF00000000UL), unchecked((long)0x80000000FFFFFFFFUL) };
+        static int S(long a, long b)
+        {
+            int r = 0; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) r |= 1; if (a != b) r |= 2; if (a < b) r |= 4; if (a >= b) r |= 8; if (a > b) r |= 16; if (a <= b) r |= 32;
+            if (ua < ub) r |= 64; if (ua >= ub) r |= 128; if (ua > ub) r |= 256; if (ua <= ub) r |= 512;
+            if (a == 0x100000000L) r |= 1024; if (a < -0x100000001L) r |= 2048; if (ua > 0x8000000000000000UL) r |= 4096;
+            return r;
+        }
+        static int L(long a, long b)
+        {
+            int r = 1; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) { r = r * 31 + (int)(a >> 1) + 3; r = r * 31 + (int)(a >> 2) + 10; r = r * 31 + (int)(a >> 3) + 17; r = r * 31 + (int)(a >> 4) + 24; r = r * 31 + (int)(a >> 5) + 31; r = r * 31 + (int)(a >> 6) + 38; r = r * 31 + (int)(a >> 7) + 45; r = r * 31 + (int)(a >> 8) + 52; r = r * 31 + (int)(a >> 9) + 59; r = r * 31 + (int)(a >> 10) + 66; r = r * 31 + (int)(a >> 11) + 73; r = r * 31 + (int)(a >> 12) + 80; }
+            if (a != b) { r = r * 31 + (int)(b >> 1) + 3; r = r * 31 + (int)(b >> 2) + 10; r = r * 31 + (int)(b >> 3) + 17; r = r * 31 + (int)(b >> 4) + 24; r = r * 31 + (int)(b >> 5) + 31; r = r * 31 + (int)(b >> 6) + 38; r = r * 31 + (int)(b >> 7) + 45; r = r * 31 + (int)(b >> 8) + 52; r = r * 31 + (int)(b >> 9) + 59; r = r * 31 + (int)(b >> 10) + 66; r = r * 31 + (int)(b >> 11) + 73; r = r * 31 + (int)(b >> 12) + 80; }
+            if (a < b) { r = r * 31 + (int)(a >> 1) + 3; r = r * 31 + (int)(a >> 2) + 10; r = r * 31 + (int)(a >> 3) + 17; r = r * 31 + (int)(a >> 4) + 24; r = r * 31 + (int)(a >> 5) + 31; r = r * 31 + (int)(a >> 6) + 38; r = r * 31 + (int)(a >> 7) + 45; r = r * 31 + (int)(a >> 8) + 52; r = r * 31 + (int)(a >> 9) + 59; r = r * 31 + (int)(a >> 10) + 66; r = r * 31 + (int)(a >> 11) + 73; r = r * 31 + (int)(a >> 12) + 80; }
+            if (a >= b) { r = r * 31 + (int)(b >> 1) + 3; r = r * 31 + (int)(b >> 2) + 10; r = r * 31 + (int)(b >> 3) + 17; r = r * 31 + (int)(b >> 4) + 24; r = r * 31 + (int)(b >> 5) + 31; r = r * 31 + (int)(b >> 6) + 38; r = r * 31 + (int)(b >> 7) + 45; r = r * 31 + (int)(b >> 8) + 52; r = r * 31 + (int)(b >> 9) + 59; r = r * 31 + (int)(b >> 10) + 66; r = r * 31 + (int)(b >> 11) + 73; r = r * 31 + (int)(b >> 12) + 80; }
+            if (a > b) { r = r * 31 + (int)(a >> 1) + 3; r = r * 31 + (int)(a >> 2) + 10; r = r * 31 + (int)(a >> 3) + 17; r = r * 31 + (int)(a >> 4) + 24; r = r * 31 + (int)(a >> 5) + 31; r = r * 31 + (int)(a >> 6) + 38; r = r * 31 + (int)(a >> 7) + 45; r = r * 31 + (int)(a >> 8) + 52; r = r * 31 + (int)(a >> 9) + 59; r = r * 31 + (int)(a >> 10) + 66; r = r * 31 + (int)(a >> 11) + 73; r = r * 31 + (int)(a >> 12) + 80; }
+            if (a <= b) { r = r * 31 + (int)(b >> 1) + 3; r = r * 31 + (int)(b >> 2) + 10; r = r * 31 + (int)(b >> 3) + 17; r = r * 31 + (int)(b >> 4) + 24; r = r * 31 + (int)(b >> 5) + 31; r = r * 31 + (int)(b >> 6) + 38; r = r * 31 + (int)(b >> 7) + 45; r = r * 31 + (int)(b >> 8) + 52; r = r * 31 + (int)(b >> 9) + 59; r = r * 31 + (int)(b >> 10) + 66; r = r * 31 + (int)(b >> 11) + 73; r = r * 31 + (int)(b >> 12) + 80; }
+            if (ua < ub) { r = r * 31 + (int)(a >> 1) + 3; r = r * 31 + (int)(a >> 2) + 10; r = r * 31 + (int)(a >> 3) + 17; r = r * 31 + (int)(a >> 4) + 24; r = r * 31 + (int)(a >> 5) + 31; r = r * 31 + (int)(a >> 6) + 38; r = r * 31 + (int)(a >> 7) + 45; r = r * 31 + (int)(a >> 8) + 52; r = r * 31 + (int)(a >> 9) + 59; r = r * 31 + (int)(a >> 10) + 66; r = r * 31 + (int)(a >> 11) + 73; r = r * 31 + (int)(a >> 12) + 80; }
+            if (ua >= ub) { r = r * 31 + (int)(b >> 1) + 3; r = r * 31 + (int)(b >> 2) + 10; r = r * 31 + (int)(b >> 3) + 17; r = r * 31 + (int)(b >> 4) + 24; r = r * 31 + (int)(b >> 5) + 31; r = r * 31 + (int)(b >> 6) + 38; r = r * 31 + (int)(b >> 7) + 45; r = r * 31 + (int)(b >> 8) + 52; r = r * 31 + (int)(b >> 9) + 59; r = r * 31 + (int)(b >> 10) + 66; r = r * 31 + (int)(b >> 11) + 73; r = r * 31 + (int)(b >> 12) + 80; }
+            if (ua > ub) { r = r * 31 + (int)(a >> 1) + 3; r = r * 31 + (int)(a >> 2) + 10; r = r * 31 + (int)(a >> 3) + 17; r = r * 31 + (int)(a >> 4) + 24; r = r * 31 + (int)(a >> 5) + 31; r = r * 31 + (int)(a >> 6) + 38; r = r * 31 + (int)(a >> 7) + 45; r = r * 31 + (int)(a >> 8) + 52; r = r * 31 + (int)(a >> 9) + 59; r = r * 31 + (int)(a >> 10) + 66; r = r * 31 + (int)(a >> 11) + 73; r = r * 31 + (int)(a >> 12) + 80; }
+            if (ua <= ub) { r = r * 31 + (int)(b >> 1) + 3; r = r * 31 + (int)(b >> 2) + 10; r = r * 31 + (int)(b >> 3) + 17; r = r * 31 + (int)(b >> 4) + 24; r = r * 31 + (int)(b >> 5) + 31; r = r * 31 + (int)(b >> 6) + 38; r = r * 31 + (int)(b >> 7) + 45; r = r * 31 + (int)(b >> 8) + 52; r = r * 31 + (int)(b >> 9) + 59; r = r * 31 + (int)(b >> 10) + 66; r = r * 31 + (int)(b >> 11) + 73; r = r * 31 + (int)(b >> 12) + 80; }
+            return r;
+        }
+        public static long Run(int n)
+        {
+            long h = 17;
+            for (int k = 0; k < n; k++)
+                for (int i = 0; i < V.Length; i++)
+                    for (int j = 0; j < V.Length; j++) h = h * 31 + S(V[i], V[j]) * 7 + L(V[i], V[j]);
+            return h;
+        }
+    }
+    public static class JitKYB
+    {
+        static int sFlags = 0x4010;
+        static bool IsIn(int v) { return (sFlags & v) != 0; }
+        public static long Run(int n)
+        {
+            long r = 0; sFlags = 0x4010;  // each run starts from the same flags (the corpus runs a case three times)
+            List<int> list = new List<int>();
+            JitKYBO a = new JitKYBO(), b = new JitKYBO(), z = null;
+            for (int i = 0; i < n; i++)
+            {
+                if (IsIn(0x4000)) r += 3; if (IsIn(0x10)) r += 5; if (IsIn(1 << (i & 31))) r += 7 + i; if (!IsIn(0)) r += 11;
+                if ((i & 3) == 0) sFlags ^= 1 << (i & 15);
+                a.mNeed = (i % 3) == 0; b.mNeed = (i % 5) == 0;
+                a.Upd(); b.Upd(); a.Upd();
+                r = r * 31 + a.count + b.count * 7;
+                try { z.Upd(); r += 100; } catch (NullReferenceException) { r += 13; }
+                list.Add(i);
+                r += list.Count;
+            }
+            return r;
+        }
+    }
+    public class JitKYBO
+    {
+        public bool mNeed; public int count;
+        public void Upd()
+        {
+            if (mNeed)
+            {
+                try { count++; if (count % 7 == 3) throw new InvalidOperationException(); } catch (InvalidOperationException) { count += 100; }
+                mNeed = false;
+            }
+        }
+    }
     public static class JitKCL
     {
         public static int Fin;
@@ -1066,7 +1178,7 @@ namespace MonoHostTest
 
     public static class JitCorpus
     {
-        public const int Count = 252;
+        public const int Count = 256;
         static readonly int[] I4 = { 0, 1, -1, 2, -2, 3, 7, -7, 16, 31, 32, 33, 0x7FFF, 0x8000, 0xFFFF, 0x10000, 0x3FFFFFFF, 0x40000000, int.MaxValue, int.MinValue, int.MinValue + 1, int.MaxValue - 1 };
         static readonly long[] I8 = { 0L, 1L, -1L, 2L, -2L, 7L, 0x7FFFFFFFL, 0x80000000L, -0x80000000L, 0xFFFFFFFFL, 0x100000000L, long.MaxValue, long.MinValue, long.MinValue + 1, -3037000500L, 3037000500L };
         static readonly int[] SH = { 0, 1, 7, 15, 16, 31, 32, 33, 63, 64, 65, -1, int.MinValue };
@@ -2720,89 +2832,109 @@ namespace MonoHostTest
             try { h = M(h, JitKN.Coll(30)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 235: // JitKC3.Ints (C3 Array.Copy int[]: FastCopy memmove path, lengths 0 to 16, the 3-arg overload, zero-length copies at the end)
+                case 235: // JitKLR.Run (LazyRetVt: a throw two lazy levels under a ret.vt body, caught by the caller)
+                {
+            try { h = M(h, JitKLR.Run(6)); } catch (Exception e) { h = X(h, e); }
+                    return h;
+                }
+                case 236: // JitQLR.Inv (LazyRetVt: Dictionary get_Current / MoveNext "out of sync" mid-loop, try around the loop as ErrorTrap CheckInventory)
+                {
+            try { h = M(h, JitQLR.Inv(12, 5)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitQLR.Inv(3, 1)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitQLR.Inv(1, 9)); } catch (Exception e) { h = X(h, e); }
+                    return h;
+                }
+                case 237: // JitKC3.Ints (C3 Array.Copy int[]: FastCopy memmove path, lengths 0 to 16, the 3-arg overload, zero-length copies at the end)
                 {
             try { h = M(h, JitKC3.Ints(40)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 236: // JitKC3.Overlap (C3 overlapping copies in one int[], byte[], struct[]: forward, backward, same place)
+                case 238: // JitKC3.Overlap (C3 overlapping copies in one int[], byte[], struct[]: forward, backward, same place)
                 {
             try { h = M(h, JitKC3.Overlap(30)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 237: // JitKC3.Kinds (C3 float, double, long, struct-without-references, 12-byte struct and enum arrays)
+                case 239: // JitKC3.Kinds (C3 float, double, long, struct-without-references, 12-byte struct and enum arrays)
                 {
             try { h = M(h, JitKC3.Kinds(30)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 238: // JitKC3.Others (C3 string[], struct-with-references, int to long, enum to int, rank 2: EA's other paths, the site exits)
+                case 240: // JitKC3.Others (C3 string[], struct-with-references, int to long, enum to int, rank 2: EA's other paths, the site exits)
                 {
             int[,] g = new int[2, 3], g2 = new int[2, 3]; try { h = M(h, JitKC3.Others(g, g2, 20)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 239: // JitKC3.Box (C3 object[] of boxed ints to int[], int[] to object[]: EA's unboxing and boxing paths)
+                case 241: // JitKC3.Box (C3 object[] of boxed ints to int[], int[] to object[]: EA's unboxing and boxing paths)
                 {
             object[] o = new object[6], o2 = new object[6]; for (int j = 0; j < 6; j++) o[j] = j * 5; try { h = M(h, JitKC3.Box(o, o2, 12)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 240: // JitKC3.Bad (C3 source / dest bounds, negative index and length, null source / dest, string to int, rank mismatch, null unboxing, empty copies at the end, 3-arg past the length)
+                case 242: // JitKC3.Bad (C3 source / dest bounds, negative index and length, null source / dest, string to int, rank mismatch, null unboxing, empty copies at the end, 3-arg past the length)
                 {
             try { h = M(h, JitKC3.Bad(0)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(1)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(2)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(3)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(4)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(5)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(6)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(7)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(8)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(9)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKC3.Bad(10)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 241: // JitKLS.Read (LDSFLDA static struct fields read and called through their address; holder classes with a static ctor, the compiled run meets one not initialised yet)
+                case 243: // JitKLS.Read (LDSFLDA static struct fields read and called through their address; holder classes with a static ctor, the compiled run meets one not initialised yet)
                 {
             int r = JitLsRun.R0++; try { h = M(h, JitKLS.Read(r < 3 ? r : 3)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKLS.Read(r < 3 ? r : 3)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 242: // JitKLS.Write (LDSFLDA stfld, by-ref int / long / struct args, reference field of a struct static; a fresh holder class per run, values put back)
+                case 244: // JitKLS.Write (LDSFLDA stfld, by-ref int / long / struct args, reference field of a struct static; a fresh holder class per run, values put back)
                 {
             int r = JitLsRun.W0++; int g = r < 3 ? r : 3; try { h = M(h, JitKLS.Write(g, 1)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKLS.Write(g, 4)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 243: // JitKLS.Own (LDSFLDA statics of the compiled class, no static ctor)
+                case 245: // JitKLS.Own (LDSFLDA statics of the compiled class, no static ctor)
                 {
             try { h = M(h, JitKLS.Own(20)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 244: // JitKCL.Copies (C5 Array.Copy try / catch: object[] with a string to int[], long[] to int[], object[] to string[], widening, references)
+                case 246: // JitKCL.Copies (C5 Array.Copy try / catch: object[] with a string to int[], long[] to int[], object[] to string[], widening, references)
                 {
             try { h = M(h, JitKCL.Copies(24)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 245: // JitKCL.User (C5 lazy callees with clauses: catch inside, throw outside a try, rethrow, finally, an uncaught type)
+                case 247: // JitKCL.User (C5 lazy callees with clauses: catch inside, throw outside a try, rethrow, finally, an uncaught type)
                 {
             try { h = M(h, JitKCL.User(30)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 246: // JitKCL.Edges (C5 every 5-arg / 3-arg Array.Copy edge: argument throws, boxing, widening, both catch handlers, one rank-2 array both directions)
+                case 248: // JitKCL.Edges (C5 every 5-arg / 3-arg Array.Copy edge: argument throws, boxing, widening, both catch handlers, one rank-2 array both directions)
                 {
             int[,] g = new int[2, 3], g2 = new int[2, 2]; try { h = M(h, JitKCL.Edges(g, g2, 12)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 247: // JitKRT.Shapes (RetTeardown: ret of int, long, double, float, bool, object / null, string, ret.void, ret.vt of a struct)
+                case 249: // JitKRT.Shapes (RetTeardown: ret of int, long, double, float, bool, object / null, string, ret.void, ret.vt of a struct)
                 {
             try { h = M(h, JitKRT.Shapes(30)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 248: // JitKRT.Objects (RetTeardown: ctors (newobj return: EA), virtual and instance returns, a ctor chained to its base)
+                case 250: // JitKRT.Objects (RetTeardown: ctors (newobj return: EA), virtual and instance returns, a ctor chained to its base)
                 {
             try { h = M(h, JitKRT.Objects(20)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 249: // JitKRT.Chains (RetTeardown: returns into compiled callers three deep, recursion 40 deep)
+                case 251: // JitKRT.Chains (RetTeardown: returns into compiled callers three deep, recursion 40 deep)
                 {
             try { h = M(h, JitKRT.Chains(45)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 250: // JitKRT.Throws / Caught (RetTeardown: divide by zero three compiled frames down, unwound with no handler, caught outside and in a compiled caller)
+                case 252: // JitKRT.Throws / Caught (RetTeardown: divide by zero three compiled frames down, unwound with no handler, caught outside and in a compiled caller)
                 {
             try { h = M(h, JitKRT.Throws(1)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKRT.Throws(3)); } catch (Exception e) { h = X(h, e); } try { h = M(h, JitKRT.Caught(6)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
-                case 251: // Acc Motive.UpdateMotiveWithDecay (two finally clauses, buffs, deltas, throws through the finally, unlisted virtual targets)
+                case 253: // Acc Motive.UpdateMotiveWithDecay (two finally clauses, buffs, deltas, throws through the finally, unlisted virtual targets)
                 {
             for (int i = 0; i < 576; i++) try { h = M(h, JitAcc.MotiveDecayCase(i)); } catch (Exception e) { h = X(h, e); }
+                    return h;
+                }
+                case 254: // JitKI8.Run (docs/537 §39 I8Tmpl: the ten i8 compare-and-branches, short and long forms, signed and unsigned, on 20 edge values)
+                {
+            try { h = M(h, JitKI8.Run(2)); } catch (Exception e) { h = X(h, e); }
+                    return h;
+                }
+                case 255: // JitKYB.Run (docs/537 §39 YbInline: a static leaf over a static field, an early-return guard with a try in the body, a null receiver, List.Count)
+                {
+            try { h = M(h, JitKYB.Run(60)); } catch (Exception e) { h = X(h, e); }
                     return h;
                 }
             }

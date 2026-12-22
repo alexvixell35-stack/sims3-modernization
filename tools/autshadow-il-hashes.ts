@@ -172,7 +172,7 @@ function runBuild(label: string, overlay: string[]): { label: string; hashes: Re
   try {
     for (const f of readdirSync(EA).filter((n) => n.endsWith('.dll'))) copyFileSync(join(EA, f), join(dir, f));
     for (const f of overlay) copyFileSync(f, join(dir, basename(f)));
-    const out = execFileSync(process.execPath, [import.meta.filename, '--one', dir], { maxBuffer: 64 << 20, encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [import.meta.filename, '--one', dir], { windowsHide: true, maxBuffer: 64 << 20, encoding: 'utf8' });
     return { label, ...JSON.parse(out) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

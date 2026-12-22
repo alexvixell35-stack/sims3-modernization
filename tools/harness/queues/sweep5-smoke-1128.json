@@ -1,0 +1,56 @@
+{
+  "note": "sweep5 bundle smoke (2026-11-28, bugfix/dalexlol-sweep5-on-1128): all sweep5 switches ON as built (ts3fixes + ts3native [SwarmGuard] Enabled=1, PlayerFirst bound, DoorGen op 42, seatsnaphh), Baseline-SV-Spring, release defaults, 15 min natural play. Pass = no crash, no hang, 0 script errors, version and swarm guard read back.",
+  "agentPackage": "game-copy/ts3agent.package.sweep5-1128",
+  "jobs": [
+    {
+      "id": "sv-sweep5-smoke",
+      "note": "[est 20 min] [natural play, no cheats] sweep5 bundle, Baseline-SV-Spring, release defaults: version and the swarm guard install line read back, 0 script errors.",
+      "asi": "game-copy/ts3native.asi.sweep5-1128",
+      "iniBase": "game-copy/ts3native.ini.sweep5-1128",
+      "fixesPackage": "game-copy/ts3fixes.package.sweep5-1128",
+      "pinReason": "sweep5 import (14 Dalexlol PRs): asi, ini, ts3fixes, ts3agent of the sweep5-1128 set (0.36.308-sweep5)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "logRequire": {
+        "^ts3native 0.36.308-sweep5 ": 1,
+        "^OK   swarm guard: Repair=0 Scan=0 ": 1
+      },
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "noSamplers": true,
+          "minutes": 15
+        }
+      },
+      "timeoutMin": 30,
+      "regexCases": {
+        "^ts3native 0.36.308-sweep5 ": {
+          "match": [
+            "ts3native 0.36.308-sweep5 2026-11-28 22:40:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.308-sweep4 2026-11-28 14:11:04",
+            "ts3native 0.36.307-m1126c 2026-11-26 16:30:00"
+          ]
+        },
+        "^OK   swarm guard: Repair=0 Scan=0 ": {
+          "match": [
+            "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x01042528: skipped for the frame; docs/678)"
+          ],
+          "noMatch": [
+            "SKIP swarm guard: no EA 1.69 address, docs/678",
+            "OK   swarm guard: Repair=1 Scan=0 (a cVisualEffect whose +4 is not 0x01042528: written back; docs/678)"
+          ]
+        }
+      },
+      "scriptErrorsMax": 0
+    }
+  ],
+  "rewind": "auto",
+  "regexCases": {}
+}
