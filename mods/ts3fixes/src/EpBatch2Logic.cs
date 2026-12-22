@@ -172,7 +172,7 @@ namespace Ts3Fixes
                     if (sd == null) return;  // nobody to pay, either way
                     int paid = BhPaid(on, on && BhOverwatchPays(), hourly);
                     if (paid > 0) { sd.ModifyFunds(paid); PatchCounters()[3902]++; }
-                    else if (!on && hourly > 0) PatchCounters()[3903]++;
+                    else if (!on && hourly > 0 && !BhOverwatchPays()) PatchCounters()[3903]++;  // unpaid: nobody else pays it either
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3904]++; }

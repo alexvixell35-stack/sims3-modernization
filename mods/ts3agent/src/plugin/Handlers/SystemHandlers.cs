@@ -42,6 +42,7 @@ namespace Ts3Agent
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
+            RegisterForceBartendingPay(); // ForceBartendingPayHandlers.cs, repro bartendinghourlypay-force (#1015, docs/587 EP2 section 7.2)
         }
 
         static object Ping(Args a)

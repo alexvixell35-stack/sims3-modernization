@@ -107649,6 +107649,215 @@
     }
   },
   {
+    "id": "bartendinghourlypay-force",
+    "bug": "Bartending.OnStopBartending adds the shift's hourly pay to the totals and the notice but nothing pays it; with NRaas Overwatch loaded its BarMoonlightingListener pays it, and a fix that also paid would pay the wage twice (docs/587 EP2 section 7.2, #1015)",
+    "fix": "ts3fixes EpBatch2Logic.cs: bartendinghourlypay (default on), stands down when NRaas Overwatch pays (#1015)",
+    "save": "Baseline-BP-Spring (any world with a Late Night bar venue: Bridgeport)",
+    "note": "Case trace: StopTending.Run calls Bartending.OnStopBartending(lot, posture start) at a shift's end; it computes hours x BarData.HourlyPay, adds it to mAmountOfMoneyMadeBartending and sends IncrementalEvent kMadeMoneyBartending (Overwatch's ImmediateEventListener pays actor.ModifyFunds(increment) unless the Sim is in MakeDrink); no EA code pays it. The force step runs that method on a household Sim (Bartending skill added) for a bar lot, 2 sim-h back, and compares the household funds change with the wage. The test rig loads NRaas Overwatch, so the off arm is EA + Overwatch (paid once, informational); arm 'before #1015' forces the fix's cached Overwatch lookup to 'not loaded' for one call: the fix pays on top of Overwatch (paid twice, fixed 3902 up) = BROKEN; arm '#1015' is the fix as shipped: paid once, fixed and would 0 = FIXED. On a rig without Overwatch the off arm reads BROKEN (paid 0, would 3903 up) and the on arm FIXED (paid once, fixed 3902 up). 12-21d: replaces the read-only check, which never ran a shift. Built from code, not yet run in game.",
+    "expect": "rig with NRaas Overwatch: off arm paid once (Overwatch); on arm with the fix's Overwatch lookup forced off: 'verdict: BROKEN' (paid twice, fixed 3902 up); on arm as shipped: 'verdict: FIXED' (paid once, fixed 3902 and would 3903 not up). errors 3904 = 0.",
+    "switches": [
+      "bartendinghourlypay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening (bar hours; the method itself does not check them)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendinghourlypay": false
+        },
+        "mustMatch": "\"bartendinghourlypay\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "household Sim with the Bartending skill, a lot with EA bar data"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "trigger",
+          "hours": 2
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OnStopBartending for a 2 sim-h shift"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*wage [1-9]",
+        "note": "off arm: the wage EA computed and who paid it (EA + Overwatch on the rig)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartendingHourlyPayCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendinghourlypay": true
+        },
+        "mustMatch": "\"bartendinghourlypay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "the same case"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "trigger",
+          "hours": 2,
+          "ignoreOverwatch": true
+        },
+        "waitS": 1,
+        "note": "before #1015: the fix's Overwatch lookup says 'not loaded' for this call"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*Overwatch loaded True, the fix's Overwatch lookup forced off;.*verdict: BROKEN",
+        "note": "paid twice (Overwatch + the fix)"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "the same case"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "trigger",
+          "hours": 2
+        },
+        "waitS": 1,
+        "note": "#1015 as shipped: the fix stands down for Overwatch"
+      },
+      {
+        "cmd": "bartendinghourlypay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): [^;]*; NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED",
+        "note": "paid once (Overwatch)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartendingHourlyPayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors 3904=0, Overwatch pays=True",
+        "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendinghourlypay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bartendinghourlypay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*wage [1-9]": {
+        "match": [
+          "{\"line\":\"bartendinghourlypay force (switch off): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1080 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bartendinghourlypay force (switch off): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1000 (+0); NRaas Overwatch loaded False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bartendinghourlypay force (switch off): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 0, household funds 1000 -> 1080 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1160 (+160); NRaas Overwatch loaded True, the fix's Overwatch lookup forced off; would 0, fixed 1, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\).*Overwatch loaded True, the fix's Overwatch lookup forced off;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1160 (+160); NRaas Overwatch loaded True, the fix's Overwatch lookup forced off; would 0, fixed 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1160 -> 1240 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1160 (+160); NRaas Overwatch loaded True, the fix's Overwatch lookup forced off; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\":\"bartendinghourlypay force (switch off): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1080 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\): [^;]*; NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1160 -> 1240 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1160 (+160); NRaas Overwatch loaded True, the fix's Overwatch lookup forced off; would 0, fixed 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"bartendinghourlypay force (switch on): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1160 -> 1240 (+80); NRaas Overwatch loaded True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bartendinghourlypay force (switch off): Ann Lee ends a shift at The Ruby (hourly pay 40): wage 80, household funds 1000 -> 1080 (+80); NRaas Overwatch loaded True; would 0, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\): .*errors 3904=0, Overwatch pays=True": {
+        "match": [
+          "bartendinghourlypay result (switch on): would 3903=0, fixed 3902=1, errors 3904=0, Overwatch pays=True; ..."
+        ],
+        "noMatch": [
+          "bartendinghourlypay result (switch on): would 3903=0, fixed 3902=1, errors 3904=2, Overwatch pays=True",
+          "bartendinghourlypay result (switch off): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=True"
+        ]
+      },
+      "\"bartendinghourlypay\":false": {
+        "match": [
+          "{\"bartendinghourlypay\":false}"
+        ],
+        "noMatch": [
+          "{\"bartendinghourlypay\":true}"
+        ]
+      },
+      "\"bartendinghourlypay\":true": {
+        "match": [
+          "{\"bartendinghourlypay\":true}"
+        ],
+        "noMatch": [
+          "{\"bartendinghourlypay\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "influencefollowerbonus-check",
     "bug": "Influence skill-gain bonus scales with blog followers (float division; intent inferred) (household-visible) (docs/587 EP2 §7.3)",
     "fix": "ts3fixes EpBatch2Logic.cs: influencefollowerbonus (default off), docs/587 EP2 §7.3",
