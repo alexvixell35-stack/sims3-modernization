@@ -34,7 +34,9 @@ const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'
 const [cmd, id] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
-const ag = async (c: string, args?: object, timeoutS = 8): Promise<any> => { // timeoutS: a step's own reply timeout, as profile-world.ts
+// timeoutS: a step's own reply timeout, as profile-world.ts. A forced step may wait inside EA's code: curing a vampire rebuilds the outfits
+// (12 s), a route plan in the agent's task polls up to 1000 frames (r22-w1). After 8 s it counted as hung and took the repros behind it along.
+const ag = async (c: string, args?: object, timeoutS = /_(force|saveload)$/.test(c) ? 60 : 8): Promise<any> => {
   const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
   try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
