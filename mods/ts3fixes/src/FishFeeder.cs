@@ -193,7 +193,7 @@ namespace Ts3Fixes
                     {
                         object def = sFbfType.GetField("AutonomousSingleton", kStaticAll).GetValue(null);
                         GreyedOutTooltipCallback cb = null;
-                        FbfTestFn fn = (FbfTestFn)Delegate.CreateDelegate(typeof(FbfTestFn), def, sFbfDef.GetMethod("Test", kInstAll, null, kFbfTestArgs, null));  // bind-ok: the hooked EA Test; MethodInfo.Invoke on a swapped body throws TargetException
+                        FbfTestFn fn = (FbfTestFn)Bind(typeof(FbfTestFn), def, sFbfDef.GetMethod("Test", kInstAll, null, kFbfTestArgs, null));  // a bound delegate: MethodInfo.Invoke on the hooked Test throws TargetException
                         fn(sFbfActor, bowls[0], true, ref cb);
                         how = "EA's autonomous Test on a fish bowl";
                     }
