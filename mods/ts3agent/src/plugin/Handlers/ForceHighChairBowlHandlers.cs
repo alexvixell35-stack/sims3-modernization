@@ -24,6 +24,7 @@ namespace Ts3Agent
     //                   BROKEN = the callback threw and would 38233 rose; FIXED = no throw, fixed null 38230 and fixed first 38232 rose.
     public static partial class Handlers
     {
+        delegate void HcfVoidFn(); delegate bool HcfRunFn();
         static void RegisterForceHighChairBowl() { Dispatcher.Register("highchairbowl_force", ForceHighChairBowl); }
 
         const BindingFlags kHcfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -84,8 +85,8 @@ namespace Ts3Agent
                     InteractionInstance eat = HcfInstance("ToddlerEatFood", sHcfSim);
                     MethodInfo cb = eat.GetType().GetMethod("DestroyBowlCallback", kHcfAll);
                     if (cb == null) throw new McpException("highchairbowl_force: ToddlerEatFood.DestroyBowlCallback not found");
-                    try { cb.Invoke(eat, null); sHcfNull = "no throw"; }
-                    catch (TargetInvocationException e) { sHcfNull = e.InnerException != null ? e.InnerException.GetType().Name : "exception"; }
+                    try { ((HcfVoidFn)Delegate.CreateDelegate(typeof(HcfVoidFn), eat, cb))(); sHcfNull = "no throw"; }  // bind-ok: EA's concrete DestroyBowlCallback (hooked: Invoke threw TargetException in the 12-22 load)
+                    catch (Exception e) { if (e is Sims3.SimIFace.ResetException) throw; sHcfNull = e.GetType().Name; }
                     if (ModOn("highchairbowlfirst") == true)
                     {
                         bowl = GlobalFunctions.CreateObjectOutOfWorld("Bowl") as Bowl;
@@ -93,7 +94,7 @@ namespace Ts3Agent
                         sHcfChair.FoodBowl = bowl;
                         InteractionInstance give = HcfInstance("GiveBabyFood", sHcfSim);
                         MethodInfo run = give.GetType().GetMethod("Run", kHcfAll, null, Type.EmptyTypes, null);
-                        object ok = run.Invoke(give, null);
+                        object ok = ((HcfRunFn)Delegate.CreateDelegate(typeof(HcfRunFn), give, run))();  // bind-ok: EA's concrete Run
                         sHcfFirst = "Run returned " + ok;
                     }
                     else sHcfFirst = "skipped (first off: EA's Run would route)";
