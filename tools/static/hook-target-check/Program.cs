@@ -5,6 +5,10 @@
 //     no <rev>: the working tree. With revs (branches, commits), each is read from git; findings that <base> (default
 //     upstream/main) has too are left out unless --all. Hooks of every rev and of the base form one set for check 2.
 //   --hooks-only <rev,rev...>: revs that only add their hooks to that set
+//   --facts <file>: append every tree's hooks and reflection calls to a file, so that many branches can be read in small
+//   batches; then --join <file> reports each call in one tree on a method that any other tree hooks.
+//   --jobs <n>: revs read at the same time (default 1). Only the base stays in memory; a rev is freed after its check.
+//   Many revs: set DOTNET_GCHeapHardLimit (hex bytes), e.g. 0x90000000 = 2.25 GB.
 //   exit 1 when anything is found.
 //
 // 1. HOOK   a Patch(type, "method", args, hook, "replacement", "stub") whose type is null, whose method is not declared on
@@ -13,11 +17,13 @@
 //    check: `typeof(PieMenu)` bound the public Sims3.UI.Hud.PieMenu, the method is on the internal Sims3.Gameplay.UI.PieMenu.
 // 2. INVOKE a MethodInfo.Invoke / PropertyInfo.GetValue / SetValue on an EA instance method that one of the hooks swaps
 //    (a swap copies the hook's class word, so Mono's target check throws TargetException, docs/312). Call it directly or through Fixes.Bind (ts3agent: Delegate.CreateDelegate with // bind-ok).
+//    With revs, a call of the base on a method that only the rev hooks counts as a finding of the rev.
 //    A static hooked method has no target check and is not reported (Invoke on one with a ref argument ran in the
 //    reactimmediate proof run, 2026-12-22).
 // 3. RETHROW a bare `throw;` that an inner try, foreach, using or lock of the same catch block can reach by ending normally: the game's
 //    Mono clears the pending exception on any `leave` inside the running catch handler (docs/data/mint-opcode-spec.csv, docs/5600), so
 //    ExecutionEngineException comes out instead of EA's exception. Move the inner block to a method of its own.
+//    A frozen body kept for old saves (X_v036, docs/1021) is skipped: its code may not change.
 // 4. Listed with --dynamic, never a failure: DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
 //    on a method with ref / out arguments (the caller must read them back from the argument array).
 using System.Collections.Concurrent;
@@ -29,11 +35,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 static class P
 {
     record Finding(string Kind, string File, int Line, string Text, string Why) { public string Key => Kind + "|" + File + "|" + Text + "|" + Why; }
-    record Call(string File, int Line, string Text, IMethodSymbol M, bool Prop);
-    sealed class Result { public List<Finding> Found = new(); public List<Call> Calls = new(); public Dictionary<string, string> Hooked = new(); public int Hooks, Dynamic; }
+    record Call(string File, int Line, string Text, string Id, bool Static, bool Refs);  // no symbols here: they would keep the whole compilation alive
+    sealed class Result { public List<Finding> Found = new(); public List<Call> Calls = new(); public Dictionary<string, string> Hooked = new(); public HashSet<string> Changed; public int Hooks, Dynamic; }
 
     static string Repo = Directory.GetCurrentDirectory(), Refs;
-    static readonly ConcurrentDictionary<string, SyntaxTree> Trees = new();
+    static readonly ConcurrentDictionary<string, SyntaxTree> Trees = new();  // the base's files; a rev's own files are parsed for it and freed with it
+    static bool Keep = true;
     static MetadataReference[] MetaRefs;
     static readonly CSharpParseOptions Parse = new(LanguageVersion.CSharp5, preprocessorSymbols: new[] { "TS3" });
 
@@ -61,7 +68,9 @@ static class P
         {
             int tab = l.IndexOf('\t'); if (tab < 0 || !l.EndsWith(".cs")) continue;
             string sha = l.Substring(0, tab).Split(' ')[2], path = l.Substring(tab + 1);
-            r[path] = Trees.GetOrAdd(sha + path, _ => CSharpSyntaxTree.ParseText(System.Text.Encoding.UTF8.GetString(Git("cat-file", "blob", sha)), Parse, path));
+            if (!Trees.TryGetValue(sha + path, out var t)) t = CSharpSyntaxTree.ParseText(System.Text.Encoding.UTF8.GetString(Git("cat-file", "blob", sha)), Parse, path);
+            if (Keep) Trees[sha + path] = t;
+            r[path] = t;
         }
         return r;
     }
@@ -316,6 +325,7 @@ static class P
             var inner = cc.Block.DescendantNodes(SameCode).OfType<StatementSyntax>().FirstOrDefault(s => HasLeave(m, s) && s.SpanStart < t.SpanStart && Reaches(m, s, t, cc.Block));
             if (inner == null) continue;
             var me = t.Ancestors().OfType<MemberDeclarationSyntax>().First();
+            if (me is MethodDeclarationSyntax md && System.Text.RegularExpressions.Regex.IsMatch(md.Identifier.Text, @"_v\d+$")) continue;  // frozen
             string where = (me.Parent as TypeDeclarationSyntax)?.Identifier.Text + "." + ((me as MethodDeclarationSyntax)?.Identifier.Text ?? me.Kind().ToString());
             r.Found.Add(new Finding("RETHROW", path, t.GetLocation().GetLineSpan().StartLinePosition.Line + 1, where + ": throw;",
                 "after the " + inner.Kind().ToString().Replace("Statement", "").ToLowerInvariant() + " in the same catch block it raises ExecutionEngineException"));
@@ -347,7 +357,7 @@ static class P
                     var target = m as IMethodSymbol ?? (m is IPropertySymbol p ? (n == "GetValue" ? p.GetMethod : p.SetMethod) : null);
                     int line = i.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                     string text = System.Text.RegularExpressions.Regex.Replace(i.ToString(), @"\s+", " ");
-                    if (target != null) r.Calls.Add(new Call(path, line, text, target, m is IPropertySymbol));
+                    if (target != null) r.Calls.Add(new Call(path, line, text, Id(target), target.IsStatic, target.Parameters.Any(p => p.RefKind != RefKind.None)));
                     else if (recv != "PropertyInfo") r.Found.Add(new Finding("DYNAMIC", path, line, text, "invoked method not resolved"));
                 }
             }
@@ -355,12 +365,37 @@ static class P
         return r;
     }
 
+    // --join: every reflection call in one tree on a method that another tree hooks, from the facts of any number of runs
+    static int Join(string file)
+    {
+        var rows = File.ReadLines(file).Distinct().Select(l => l.Split('\t')).ToList();
+        string baseRev = rows.First(r => r[0] == "BASE")[1];
+        var hooks = rows.Where(r => r[0] == "HOOKS").ToLookup(r => r[2]);
+        var changed = rows.Where(r => r[0] == "CHANGED").Select(r => r[1] + "\t" + r[2]).ToHashSet();
+        var calls = rows.Where(r => r[0] == "CALLS").ToList();
+        static string Path(string[] c) => c[3].Substring(0, c[3].LastIndexOf(':'));
+        var own = calls.Where(c => c[1] == baseRev).Select(c => Path(c) + c[4]).ToHashSet();
+        var has = calls.Select(c => c[1] + "\t" + Path(c) + c[4]).ToHashSet();
+        int bad = 0;
+        foreach (var c in calls)
+        {
+            if (c[1] != baseRev && own.Contains(Path(c) + c[4])) continue;  // the base's own call, reported once
+            var by = hooks[c[2]].Where(h => c[1] != baseRev || !changed.Contains(h[1] + "\t" + Path(c)) || has.Contains(h[1] + "\t" + Path(c) + c[4])).ToList();
+            if (by.Count == 0) continue;
+            var first = by.FirstOrDefault(h => h[1] == baseRev) ?? by.FirstOrDefault(h => h[1] == c[1]) ?? by[0];
+            Console.WriteLine(string.Join("\t", "INVOKE", c[1], c[3], c[2], "hooked by " + first[1] + " " + first[3] + (by.Count > 1 ? " and " + (by.Count - 1) + " more" : ""), c[4].Length > 160 ? c[4].Substring(0, 160) : c[4]));
+            bad++;
+        }
+        Console.WriteLine("hook-target-check --join: " + rows.Count(r => r[0] == "REV") + " trees, " + calls.Count + " calls, " + bad + " findings");
+        return bad > 0 ? 1 : 0;
+    }
+
     static int Main(string[] a)
     {
-        string baseRev = "upstream/main"; bool all = false, dynamic = false; var revs = new List<string>(); var extra = new List<string>();
+        string baseRev = "upstream/main", facts = null; int jobs = 1; bool all = false, dynamic = false; var revs = new List<string>(); var extra = new List<string>();
         for (int i = 0; i < a.Length; i++)
             if (a[i] == "--repo") Repo = Path.GetFullPath(a[++i]); else if (a[i] == "--refs") Refs = a[++i]; else if (a[i] == "--base") baseRev = a[++i];
-            else if (a[i] == "--all") all = true; else if (a[i] == "--dynamic") dynamic = true; else if (a[i] == "--hooks-only") extra.AddRange(a[++i].Split(','));
+            else if (a[i] == "--all") all = true; else if (a[i] == "--dynamic") dynamic = true; else if (a[i] == "--facts") facts = a[++i]; else if (a[i] == "--join") return Join(a[++i]); else if (a[i] == "--jobs") jobs = int.Parse(a[++i]); else if (a[i] == "--hooks-only") extra.AddRange(a[++i].Split(','));
             else revs.Add(a[i]);
         Refs ??= Path.Combine(Repo, "game-copy", "assemblies");
         MetaRefs = Directory.GetFiles(Refs, "*.dll").Select(f => (MetadataReference)MetadataReference.CreateFromFile(f)).ToArray();
@@ -371,15 +406,27 @@ static class P
         else
         {
             b = Scan(baseRev, null);
+            Keep = false;
             Console.Error.WriteLine(baseRev + ": " + b.Hooks + " hooks, " + b.Hooked.Count + " methods");
             var got = new ConcurrentDictionary<string, Result>();
-            Parallel.ForEach(revs.Concat(extra).Distinct(), new ParallelOptions { MaxDegreeOfParallelism = 6 }, rev =>
+            Parallel.ForEach(revs.Concat(extra).Distinct(), new ParallelOptions { MaxDegreeOfParallelism = jobs }, rev =>
             {
                 var files = System.Text.Encoding.UTF8.GetString(Git("diff", "--name-only", baseRev + "..." + rev, "--", "mods")).Split('\n').Where(f => f.EndsWith(".cs")).ToHashSet();
                 got[rev] = files.Count == 0 ? new Result() : Scan(rev, files);
+                got[rev].Changed = files;
+                GC.Collect();  // its trees and compilations go before the next rev is read
                 Console.Error.Write(".");
             });
             Console.Error.WriteLine();
+            if (facts != null)
+            {
+                var lines = revs.Concat(extra).Distinct().Select(x => (x, got[x])).Prepend((baseRev, b)).SelectMany(x =>
+                    x.Item2.Hooked.Select(h => string.Join("\t", "HOOKS", x.Item1, h.Key, h.Value))
+                    .Concat(x.Item2.Calls.Where(c => !c.Static).Select(c => string.Join("\t", "CALLS", x.Item1, c.Id, c.File + ":" + c.Line, c.Text.Replace('\t', ' '))))
+                    .Concat((x.Item2.Changed ?? new()).Select(p => string.Join("\t", "CHANGED", x.Item1, p, "")))
+                    .Append(string.Join("\t", x.Item2 == b ? "BASE" : "REV", x.Item1, "", "")));
+                File.AppendAllLines(facts, lines);
+            }
             foreach (var kv in b.Hooked) hooked[kv.Key] = baseRev + " " + kv.Value;
             foreach (var x in extra.Concat(revs)) foreach (var kv in got[x].Hooked) hooked.TryAdd(kv.Key, x + " " + kv.Value);
             foreach (var x in revs) results.Add((x, got[x]));
@@ -394,11 +441,16 @@ static class P
             foreach (var c in r.Calls)
             {
                 if (skipCalls.Contains(c.File + c.Text)) continue;
-                bool refs = c.M.Parameters.Any(p => p.RefKind != RefKind.None);
-                string by = null; bool isHooked = !c.M.IsStatic && hooked.TryGetValue(Id(c.M), out by);
-                if (isHooked) r.Found.Add(new Finding("INVOKE", c.File, c.Line, c.Text, Id(c.M) + " is hooked: " + by));
-                else if (refs) r.Found.Add(new Finding("REFARGS", c.File, c.Line, c.Text, Id(c.M) + " has ref / out arguments"));
+                string by = null; bool isHooked = !c.Static && hooked.TryGetValue(c.Id, out by);
+                if (isHooked) r.Found.Add(new Finding("INVOKE", c.File, c.Line, c.Text, c.Id + " is hooked: " + by));
+                else if (c.Refs) r.Found.Add(new Finding("REFARGS", c.File, c.Line, c.Text, c.Id + " has ref / out arguments"));
             }
+            // the other way round: the base's own call on a method that this rev starts to hook, unless the rev changed that call
+            if (b != null)
+                foreach (var c in b.Calls)
+                    if (!c.Static && !b.Hooked.ContainsKey(c.Id) && r.Hooked.TryGetValue(c.Id, out var at)
+                        && (!r.Changed.Contains(c.File) || r.Calls.Any(x => x.File == c.File && x.Text == c.Text)))
+                        r.Found.Add(new Finding("INVOKE", c.File, c.Line, c.Text, c.Id + " (called by " + baseRev + ") is hooked here: " + at));
             foreach (var f in r.Found.Where(f => !skip.Contains(f.Key) && (dynamic || f.Kind is "HOOK" or "INVOKE" or "RETHROW")))
             {
                 Console.WriteLine(tag + f.Kind + "\t" + f.File + ":" + f.Line + "\t" + f.Why + "\t" + (f.Text.Length > 220 ? f.Text.Substring(0, 220) : f.Text));
