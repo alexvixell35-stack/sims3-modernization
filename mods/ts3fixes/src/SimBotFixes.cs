@@ -104,6 +104,16 @@ namespace Ts3Fixes
             }
         }
 
+        // As SbAct, for a change that can fail: counts only "would". SbDone counts fixed, or errors when the changed state read back is not there.
+        static bool SbTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void SbDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         // ---- simbotfullhome -------------------------------------------------------------------------------------------------
 
         static bool SbFull(Sim s) { return s != null && s.Household != null && !s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human); }
@@ -115,7 +125,7 @@ namespace Ts3Fixes
                 try
                 {
                     SimDescription d = frankenSim != null ? frankenSim.SimDescription : null;
-                    if (d != null && d.Household != null && d.Household == Household.NpcHousehold && SbFull(creator) && SbAct("simbotfullhome", kSbHome))
+                    if (d != null && d.Household != null && d.Household == Household.NpcHousehold && SbFull(creator) && SbTry("simbotfullhome", kSbHome))
                     {
                         // EA's lines for "Release Into Wild"; before EA's own part, which sends the SimBot home
                         Household.NpcHousehold.RemoveSimKeepHousehold(d);
@@ -123,6 +133,8 @@ namespace Ts3Fixes
                         h.Name = d.LastName;
                         h.Add(d);
                         h.FindSuitableVirtualHome();
+                        // a world without a free shell lot has no home to give
+                        SbDone(d.Household == h && (h.VirtualLotHome != null || LotManager.AllHabitableShellLots.Count == 0), kSbHome);
                     }
                 }
                 catch (ResetException) { throw; }
@@ -159,9 +171,10 @@ namespace Ts3Fixes
         // The flag that hides the SimBot is taken off only by the end of its introduction. Without one it is taken off here.
         public static void SbReveal(Sim bot)
         {
-            if (bot == null || bot.HasBeenDestroyed || !bot.SimDescription.IsNeverSelectable || SbIntroQueued(bot) || !SbAct("bestfriendarrive", kSbFriend)) return;
+            if (bot == null || bot.HasBeenDestroyed || !bot.SimDescription.IsNeverSelectable || SbIntroQueued(bot) || !SbTry("bestfriendarrive", kSbFriend)) return;
             bot.SimDescription.IsNeverSelectable = false;
             bot.OnBecameSelectable();
+            SbDone(!bot.SimDescription.IsNeverSelectable, kSbFriend);
         }
 
         // EA's method with the buyer's own lot in place of the random one.
@@ -202,11 +215,12 @@ namespace Ts3Fixes
                 if (had == null || creator.Household == null) return r;
                 try
                 {
-                    if (!r && !SbFull(creator) && !Sims3.SimIFace.GameUtils.IsOnVacation() && SbAct("bestfriendarrive", kSbFriend))  // no spot on EA's random lot; the points are spent
+                    if (!r && !SbFull(creator) && !Sims3.SimIFace.GameUtils.IsOnVacation() && SbTry("bestfriendarrive", kSbFriend))  // no spot on EA's random lot; the points are spent
                     {
                         foreach (SimDescription d in new List<SimDescription>(Household.NpcHousehold.AllSimDescriptions))
                             if (d.IsFrankenstein && !had.Contains(d) && (d.CreatedSim == null || d.CreatedSim.HasBeenDestroyed)) SbDrop(d);
                         r = SbSecond(creator);
+                        SbDone(r, kSbFriend);
                     }
                     if (r) foreach (SimDescription d in new List<SimDescription>(creator.Household.AllSimDescriptions)) if (d.IsFrankenstein) SbReveal(d.CreatedSim);
                 }
@@ -228,8 +242,9 @@ namespace Ts3Fixes
                 {
                     TraitManager t = simDes.TraitManager;
                     if (t == null || !t.HasElement(TraitNames.ImmuneToFire) || (simDes.CreatedByService != null && simDes.CreatedByService.ServiceType == ServiceType.Firefighter)
-                        || simDes.IsGenie || simDes.IsImaginaryFriend || !SbAct("simbotcurefire", kSbCure)) return;
+                        || simDes.IsGenie || simDes.IsImaginaryFriend || !SbTry("simbotcurefire", kSbCure)) return;
                     t.RemoveElement(TraitNames.ImmuneToFire);  // as OccultGenie.OnRemoval
+                    SbDone(!t.HasElement(TraitNames.ImmuneToFire), kSbCure);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSbCure + 2]++; }
@@ -244,13 +259,17 @@ namespace Ts3Fixes
             // The sound is kept with the description and still belongs to the Sim object that is gone. StartSimBotLoop starts one only when none is kept.
             public void HumHook(Sim owningSim)
             {
+                ObjectSound old = null;
+                bool cut = false;
                 try
                 {
-                    if (owningSim.OccultManager != null && owningSim.OccultManager.LoopingSound != null && SbAct("simbothum", kSbHum)) OccultFrankenstein.StopSimBotLoop(owningSim);
+                    if (owningSim.OccultManager != null) old = owningSim.OccultManager.LoopingSound;
+                    if (old != null && SbTry("simbothum", kSbHum)) { OccultFrankenstein.StopSimBotLoop(owningSim); cut = true; }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSbHum + 2]++; }
                 HumOrig(owningSim);
+                if (cut) SbDone(owningSim.OccultManager.LoopingSound != null && owningSim.OccultManager.LoopingSound != old, kSbHum);  // a new one for this Sim object
             }
             public void HumOrig(Sim owningSim) { }
         }
@@ -274,11 +293,13 @@ namespace Ts3Fixes
         // moodlet gets its shutdown back; it comes after what the SimBot is doing now.
         static bool SbAwake(Sim bot)
         {
-            if (bot == null || bot.CurrentInteraction is OccultFrankenstein.ShortOut || !SbAct("simbotguards", kSbGuard)) return false;
+            if (bot == null || bot.CurrentInteraction is OccultFrankenstein.ShortOut || !SbTry("simbotguards", kSbGuard)) return false;
             try
             {
+                bool ok = true;
                 if (bot.BuffManager.HasElement(BuffNames.ShortOut) && !bot.InteractionQueue.HasInteractionOfType(OccultFrankenstein.ShortOut.Singleton))
-                    bot.InteractionQueue.AddNext(OccultFrankenstein.ShortOut.Singleton.CreateInstance(bot, bot, new InteractionPriority(InteractionPriorityLevel.High), false, false));
+                    ok = bot.InteractionQueue.AddNext(OccultFrankenstein.ShortOut.Singleton.CreateInstance(bot, bot, new InteractionPriority(InteractionPriorityLevel.High), false, false));
+                SbDone(ok, kSbGuard);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSbGuard + 2]++; }

@@ -76,6 +76,12 @@ death, repair service, voodoo, sauna, hypnotizer and potions are consistent. Not
 - Needs that are switched back on for good (Frozen Solid, Mesmerize, Motive Mobile) also hit SimBots; that is another branch.
 - The Imaginary Friend branch of the walk style has the same gap, but only in doll form.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the SimBot is in its own household
+and has a home (when the world has a shell lot), it is no longer hidden, the trait is gone, a new hum belongs to the new Sim object, the
+shutdown was accepted by the queue. `simbotwalkwater` and `lovetesterhuman` change an answer only.
+
 ## Forced repros
 
 | Repro | What it does | Off | On |
