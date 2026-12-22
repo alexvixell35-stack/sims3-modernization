@@ -608,6 +608,7 @@ namespace Ts3Fixes
                 case "overmaxgoalhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
+                case "panicswimyield": return EpJoin(EpJoin(EpLive(typeof(LnrDecadesHook), 0), EpLive(typeof(LnrPinHook), 0)), EpLive(typeof(LnrSwimHook), 0));
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "paparazzizeroweight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
@@ -649,6 +650,7 @@ namespace Ts3Fixes
                 case "picnicants": return EpLive(typeof(B12PaHook), 3, "sPaFx", sPaFx, null);
                 case "picniccamera": return EpLive(typeof(PcHook), 1);
                 case "picnicexit": return EpLive(typeof(PicnicExitHook), 1);
+                case "pinballreset": return EpJoin(EpLive(typeof(LnrDecadesHook), 0), EpLive(typeof(LnrPinHook), 0));
                 case "placeholderunseen": return EpLive(typeof(PhCheckHook), 1);
                 case "plantdormantflip": return EpLive(typeof(B13PfHook), 1, "sPfLeafless", sPfLeafless, 0, "sPfFrost", sPfFrost, typeof(float), "sPfFrost", sPfFrost, "static", "sPfLeaves", sPfLeaves, typeof(float), "sPfLeaves", sPfLeaves, "static", "sPfDormant", sPfDormant, typeof(bool), "sPfDormant", sPfDormant, null, "sPfFrosted", sPfFrosted, 0, "sPfDelete", sPfDelete, 0);
                 case "plantdormanttime": return EpLive(typeof(B13PtHook), 1, "sPfDormant", sPfDormant, typeof(bool), "sPtLast", sPtLast, null);

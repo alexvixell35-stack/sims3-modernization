@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro panicswimyield-force (2026-12-22): panicswimyield off then on (runtime switch, default on): asks five times in a row for a place in the water; off = BROKEN (would 67153), on = FIXED (fixed 67154). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-panicswimyield",
+      "note": "[est 8 min] panicswimyield off then on (runtime switch, default on): asks five times in a row for a place in the water; off = BROKEN (would 67153), on = FIXED (fixed 67154).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "panicswimyield-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPanicswimyield(, |$)": 1,
+        "^ts3fixes: panicswimyield result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: panicswimyield result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: panicswimyield result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPanicswimyield(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPanicswimyield, kZzz",
+            "ts3fixes: settings on: kPanicswimyield"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPanicswimyieldX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: panicswimyield result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: panicswimyield result (switch off): would 67153=1, fixed 67154=0, errors 67155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: panicswimyield result (switch off): would 67153=0, fixed 67154=0, errors 67155=0",
+            "ts3fixes: panicswimyield result (switch on): would 67153=1, fixed 67154=1, errors 67155=0",
+            "panicswimyield result (switch off): would 67153=1, fixed 67154=0, errors 67155=0"
+          ]
+        },
+        "^ts3fixes: panicswimyield result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: panicswimyield result (switch on): would 67153=1, fixed 67154=1, errors 67155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: panicswimyield result (switch on): would 67153=1, fixed 67154=0, errors 67155=0",
+            "ts3fixes: panicswimyield result (switch off): would 67153=1, fixed 67154=0, errors 67155=0",
+            "panicswimyield result (switch on): would 67153=1, fixed 67154=1, errors 67155=0"
+          ]
+        },
+        "^ts3fixes: panicswimyield result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: panicswimyield result (switch on): would 67153=1, fixed 67154=1, errors 67155=2"
+          ],
+          "noMatch": [
+            "ts3fixes: panicswimyield result (switch on): would 67153=1, fixed 67154=1, errors 67155=0",
+            "ts3fixes: panicswimyield result (switch off): would 67153=1, fixed 67154=0, errors 67155=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPinballreset = true;  // ON by default (EA bug fix); pinballreset (docs/7903): a reset at a pinball machine leaves no music and no old player behind
+        [Tunable] public static bool kPanicswimyield = true;  // ON by default (hang guard); panicswimyield (docs/7903): a swimmer of the lifeguard survey lets time pass while it looks for a place
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
