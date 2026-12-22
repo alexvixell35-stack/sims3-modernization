@@ -351,6 +351,7 @@ namespace Ts3Fixes
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
+                case "genrecount": return EpJoin(EpJoin(EpLive(typeof(WwkGenreHook), 0), EpLive(typeof(WwkStartHook), 0)), EpLive(typeof(WwkStockHook), 0));
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
                 case "giftodds": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "giftoddshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
@@ -578,6 +579,8 @@ namespace Ts3Fixes
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
                 case "notraittips": return EpLive(typeof(NttHook), 1);
+                case "novelgoeson": return EpJoin(EpJoin(EpLive(typeof(WwkPracticeHook), 0), EpLive(typeof(WwkStartHook), 0)), EpLive(typeof(WwkStockHook), 0));
+                case "novelkeepcurrent": return EpJoin(EpLive(typeof(WwkStartHook), 0), EpLive(typeof(WwkStockHook), 0));
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcanimalbigpark": return EpLive(typeof(SpnParkHook), 1);
@@ -767,6 +770,7 @@ namespace Ts3Fixes
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
+                case "screenplaynojob": return EpJoin(EpJoin(EpLive(typeof(WwkPlayHook), 0), EpLive(typeof(WwkStartHook), 0)), EpLive(typeof(WwkStockHook), 0));
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));

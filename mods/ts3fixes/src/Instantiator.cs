@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNovelkeepcurrent = true;  // ON by default (EA bug fix); novelkeepcurrent (docs/10101): an order to start a book, comic or screenplay goes on with the unfinished one instead of throwing it away
+        [Tunable] public static bool kScreenplaynojob = true;  // ON by default (EA bug fix); screenplaynojob (docs/10101): an order to write a screenplay ends cleanly when the Sim has left the film career
+        [Tunable] public static bool kGenrecount = true;  // ON by default (EA bug fix); genrecount (docs/10101): the first book of a genre is judged as the first one
+        [Tunable] public static bool kNovelgoeson = true;  // ON by default (better logic); novelgoeson (docs/10101): a writer who practises on their own goes on with the open novel
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
