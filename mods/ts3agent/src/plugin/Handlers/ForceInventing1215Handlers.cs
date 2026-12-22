@@ -143,6 +143,11 @@ namespace Ts3Agent
                 List<Scrap> list = ii == null ? null : lf.GetValue(ii) as List<Scrap>;
                 if (list == null) throw new McpException("sculptscraporphan_force: could not build a CreateSculpture instance");
                 ii.IInstanceActor = s;
+                // CreateSculpture.Cleanup's own body reads the generic Actor field (Actor.Inventory.SetNotInUse per scrap), which
+                // only Init sets: without it the 12-21d trigger threw NullReferenceException in the original body.
+                InteractionInstance<Sim, SculptingStation> gi = ii as InteractionInstance<Sim, SculptingStation>;
+                if (gi == null) throw new McpException("sculptscraporphan_force: CreateSculpture is not an InteractionInstance<Sim, SculptingStation>");
+                gi.Actor = s;
                 // EA's InteractionInstance.Cleanup reads Target (InteractionObjectPair.Target) in RemoveFromLine: a bare
                 // Activator instance has no pair, which threw NullReferenceException in the 12-21 trigger. The pair is EA's
                 // own definition with no target (RemoveFromLine and the StandardExit test skip a null target; no station is used).
