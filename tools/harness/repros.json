@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "innerbeautyonceapply-force",
+    "bug": "SocialCallback.OnBestowInnerBeauty applies the effects again when the moodlet was already active, and removal takes them back once (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: innerbeautyonceapply (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PreInnerBeauty's AddTransformationElement ends in Buff.OnReAddition, which keeps the old instance; OutfitIsReady is still true, so ApplyTransformedOutfitSwap runs ApplyEffects at once. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53020 up). on: 'verdict: FIXED' (fixed 53021 up). errors 53022 = 0.",
+    "switches": [
+      "innerbeautyonceapply"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyonceapply": false
+        },
+        "mustMatch": "\"innerbeautyonceapply\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "off arm: an NPC gets Inner Beauty, autonomy held"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives Inner Beauty again as EA's callbacks do, then removes it"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyOnceApplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyonceapply": true
+        },
+        "mustMatch": "\"innerbeautyonceapply\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "on arm: an NPC gets Inner Beauty, autonomy held"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives Inner Beauty again as EA's callbacks do, then removes it"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyOnceApplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyonceapply": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyonceapply": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "innerbeautyonceapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"innerbeautyonceapply force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyonceapply force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"innerbeautyonceapply force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"innerbeautyonceapply force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyonceapply force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"innerbeautyonceapply force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"innerbeautyonceapply\":false": {
+        "match": [
+          "{\"innerbeautyonceapply\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyonceapply\":true}"
+        ]
+      },
+      "\"innerbeautyonceapply\":true": {
+        "match": [
+          "{\"innerbeautyonceapply\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyonceapply\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0"
+        ],
+        "noMatch": [
+          "innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0",
+          "innerbeautyonceapply result (switch off): would 53020=0, fixed 53021=0, errors 53022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0"
+        ],
+        "noMatch": [
+          "innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0",
+          "innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=2",
+          "innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=0, errors 53022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "innerbeautyrepair-force",
+    "bug": "saves already hold the Charisma boosts and broadcasters that a second Inner Beauty leaked (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: innerbeautyrepair (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ApplyEffects makes one broadcaster and one boost each time; RemoveEffects ends only the broadcaster in mPointAndLaugh; the lot saves the other one in mSavedData.mReactions. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53023 up). on: 'verdict: FIXED' (fixed 53024 up). errors 53025 = 0.",
+    "switches": [
+      "innerbeautyrepair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyrepair": false
+        },
+        "mustMatch": "\"innerbeautyrepair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "off arm: an NPC gets Inner Beauty, autonomy held"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the leak by hand, removes the moodlet and runs the load pass"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyRepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyrepair": true
+        },
+        "mustMatch": "\"innerbeautyrepair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "on arm: an NPC gets Inner Beauty, autonomy held"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the leak by hand, removes the moodlet and runs the load pass"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyRepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyrepair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyrepair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "innerbeautyrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"innerbeautyrepair force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyrepair force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"innerbeautyrepair force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"innerbeautyrepair force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyrepair force (switch off): Ann Lee Charisma gain left over 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"innerbeautyrepair force (switch on): Ann Lee Charisma gain left over 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"innerbeautyrepair\":false": {
+        "match": [
+          "{\"innerbeautyrepair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyrepair\":true}"
+        ]
+      },
+      "\"innerbeautyrepair\":true": {
+        "match": [
+          "{\"innerbeautyrepair\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyrepair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "innerbeautyrepair result (switch off): would 53023=1, fixed 53024=0, errors 53025=0"
+        ],
+        "noMatch": [
+          "innerbeautyrepair result (switch on): would 53023=1, fixed 53024=1, errors 53025=0",
+          "innerbeautyrepair result (switch off): would 53023=0, fixed 53024=0, errors 53025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "innerbeautyrepair result (switch on): would 53023=1, fixed 53024=1, errors 53025=0"
+        ],
+        "noMatch": [
+          "innerbeautyrepair result (switch off): would 53023=1, fixed 53024=0, errors 53025=0",
+          "innerbeautyrepair result (switch on): would 53023=1, fixed 53024=1, errors 53025=2",
+          "innerbeautyrepair result (switch on): would 53023=1, fixed 53024=0, errors 53025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "felicityloadalarm-force",
+    "bug": "FlightOfFelicity's mood check is a NeverPersisted alarm that nothing adds again after a load (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: felicityloadalarm (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffTransformationInstance.OnLoadFixup applies the effects again only when mEffectsApplied is false, and it is saved as true. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53026 up). on: 'verdict: FIXED' (fixed 53027 up). errors 53028 = 0.",
+    "switches": [
+      "felicityloadalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felicityloadalarm": false
+        },
+        "mustMatch": "\"felicityloadalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: an NPC gets Flight of Felicity, autonomy held"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: drops the alarm but keeps its handle, as a load does, and runs the load pass"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FelicityLoadAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felicityloadalarm": true
+        },
+        "mustMatch": "\"felicityloadalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: an NPC gets Flight of Felicity, autonomy held"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: drops the alarm but keeps its handle, as a load does, and runs the load pass"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FelicityLoadAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "felicityloadalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "felicityloadalarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "felicityloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"felicityloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"felicityloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"felicityloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"felicityloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"felicityloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"felicityloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"felicityloadalarm\":false": {
+        "match": [
+          "{\"felicityloadalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"felicityloadalarm\":true}"
+        ]
+      },
+      "\"felicityloadalarm\":true": {
+        "match": [
+          "{\"felicityloadalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"felicityloadalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "felicityloadalarm result (switch off): would 53026=1, fixed 53027=0, errors 53028=0"
+        ],
+        "noMatch": [
+          "felicityloadalarm result (switch on): would 53026=1, fixed 53027=1, errors 53028=0",
+          "felicityloadalarm result (switch off): would 53026=0, fixed 53027=0, errors 53028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "felicityloadalarm result (switch on): would 53026=1, fixed 53027=1, errors 53028=0"
+        ],
+        "noMatch": [
+          "felicityloadalarm result (switch off): would 53026=1, fixed 53027=0, errors 53028=0",
+          "felicityloadalarm result (switch on): would 53026=1, fixed 53027=1, errors 53028=2",
+          "felicityloadalarm result (switch on): would 53026=1, fixed 53027=0, errors 53028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "buffloadalarm-force",
+    "bug": "the alarms of BuffSoaked, BuffSoakedPet and BuffTerrified are NeverPersisted and only OnAddition makes them (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: buffloadalarm (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: none of the three instance classes overrides OnLoadFixup; BuffInstance.OnLoadFixup makes no alarm. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53029 up). on: 'verdict: FIXED' (fixed 53030 up). errors 53031 = 0.",
+    "switches": [
+      "buffloadalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadalarm": false
+        },
+        "mustMatch": "\"buffloadalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC gets Soaked, autonomy held"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: drops the puddle alarm but keeps its handle, as a load does, and runs the load pass"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffLoadAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadalarm": true
+        },
+        "mustMatch": "\"buffloadalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC gets Soaked, autonomy held"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: drops the puddle alarm but keeps its handle, as a load does, and runs the load pass"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffLoadAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadalarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "buffloadalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"buffloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"buffloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"buffloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"buffloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"buffloadalarm force (switch off): Ann Lee alarm alive after the load pass False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"buffloadalarm force (switch on): Ann Lee alarm alive after the load pass False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"buffloadalarm\":false": {
+        "match": [
+          "{\"buffloadalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"buffloadalarm\":true}"
+        ]
+      },
+      "\"buffloadalarm\":true": {
+        "match": [
+          "{\"buffloadalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"buffloadalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "buffloadalarm result (switch off): would 53029=1, fixed 53030=0, errors 53031=0"
+        ],
+        "noMatch": [
+          "buffloadalarm result (switch on): would 53029=1, fixed 53030=1, errors 53031=0",
+          "buffloadalarm result (switch off): would 53029=0, fixed 53030=0, errors 53031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "buffloadalarm result (switch on): would 53029=1, fixed 53030=1, errors 53031=0"
+        ],
+        "noMatch": [
+          "buffloadalarm result (switch off): would 53029=1, fixed 53030=0, errors 53031=0",
+          "buffloadalarm result (switch on): would 53029=1, fixed 53030=1, errors 53031=2",
+          "buffloadalarm result (switch on): would 53029=1, fixed 53030=0, errors 53031=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moonbuffsunrise-force",
+    "bug": "OccultFairy.SetupSimHandlers removes the moonlight moodlets at 5:00 while they are added by SimClock.IsNightTime (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: moonbuffsunrise (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IsNightTime compares with World.GetSunriseTime, which Seasons moves; the alarm hour is the constant 5f. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53032 up). on: 'verdict: FIXED' (fixed 53033 up). errors 53034 = 0.",
+    "switches": [
+      "moonbuffsunrise"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonbuffsunrise": false
+        },
+        "mustMatch": "\"moonbuffsunrise\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC, autonomy held"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: moves the sunrise 1.5 h later and makes the NPC a fairy, then reads the alarm's hour"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonBuffSunriseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonbuffsunrise": true
+        },
+        "mustMatch": "\"moonbuffsunrise\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC, autonomy held"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: moves the sunrise 1.5 h later and makes the NPC a fairy, then reads the alarm's hour"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonBuffSunriseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonbuffsunrise": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonbuffsunrise": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moonbuffsunrise_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moonbuffsunrise force (switch off): Ann Lee alarm minus sunrise -1.50 h; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonbuffsunrise force (switch on): Ann Lee alarm minus sunrise -1.50 h; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moonbuffsunrise force (switch off): Ann Lee alarm minus sunrise -1.50 h; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moonbuffsunrise force (switch on): Ann Lee alarm minus sunrise -1.50 h; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonbuffsunrise force (switch off): Ann Lee alarm minus sunrise -1.50 h; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moonbuffsunrise force (switch on): Ann Lee alarm minus sunrise -1.50 h; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moonbuffsunrise\":false": {
+        "match": [
+          "{\"moonbuffsunrise\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moonbuffsunrise\":true}"
+        ]
+      },
+      "\"moonbuffsunrise\":true": {
+        "match": [
+          "{\"moonbuffsunrise\":true}"
+        ],
+        "noMatch": [
+          "{\"moonbuffsunrise\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0"
+        ],
+        "noMatch": [
+          "moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0",
+          "moonbuffsunrise result (switch off): would 53032=0, fixed 53033=0, errors 53034=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0"
+        ],
+        "noMatch": [
+          "moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0",
+          "moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=2",
+          "moonbuffsunrise result (switch on): would 53032=1, fixed 53033=0, errors 53034=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftreceiver-force",
+    "bug": "SocialCallback.OnAskForFairyGiftSuccess and OnAskForFairyGiftDemandFailure test the fairy's clothes rule and give the moodlet to the asking Sim (docs/6401)",
+    "fix": "ts3fixes FairyBuffs.cs: giftreceiver (default on, EA bug fix), docs/6401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffTransformation.ShouldAdd refuses a mummy for Inner Beauty and Flight of Felicity, AddElement returns false and EA ignores it; weights 100 / 50 / 10, so about 2 of 3 asks give nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53035 up). on: 'verdict: FIXED' (fixed 53036 up). errors 53037 = 0.",
+    "switches": [
+      "giftreceiver"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftreceiver": false
+        },
+        "mustMatch": "\"giftreceiver\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC made a fairy with the skill for every gift and another made a mummy"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for a gift 12 times through EA's callback"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftReceiverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftreceiver": true
+        },
+        "mustMatch": "\"giftreceiver\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC made a fairy with the skill for every gift and another made a mummy"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for a gift 12 times through EA's callback"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftReceiverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftreceiver": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftreceiver": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giftreceiver_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giftreceiver force (switch off): Ann Lee asks that gave nothing 8 of 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftreceiver force (switch on): Ann Lee asks that gave nothing 8 of 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giftreceiver force (switch off): Ann Lee asks that gave nothing 8 of 12; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giftreceiver force (switch on): Ann Lee asks that gave nothing 8 of 12; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftreceiver force (switch off): Ann Lee asks that gave nothing 8 of 12; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giftreceiver force (switch on): Ann Lee asks that gave nothing 8 of 12; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giftreceiver\":false": {
+        "match": [
+          "{\"giftreceiver\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giftreceiver\":true}"
+        ]
+      },
+      "\"giftreceiver\":true": {
+        "match": [
+          "{\"giftreceiver\":true}"
+        ],
+        "noMatch": [
+          "{\"giftreceiver\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftreceiver result (switch off): would 53035=1, fixed 53036=0, errors 53037=0"
+        ],
+        "noMatch": [
+          "giftreceiver result (switch on): would 53035=1, fixed 53036=1, errors 53037=0",
+          "giftreceiver result (switch off): would 53035=0, fixed 53036=0, errors 53037=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftreceiver result (switch on): would 53035=1, fixed 53036=1, errors 53037=0"
+        ],
+        "noMatch": [
+          "giftreceiver result (switch off): would 53035=1, fixed 53036=0, errors 53037=0",
+          "giftreceiver result (switch on): would 53035=1, fixed 53036=1, errors 53037=2",
+          "giftreceiver result (switch on): would 53035=1, fixed 53036=0, errors 53037=0"
+        ]
+      }
+    }
   }
 ]

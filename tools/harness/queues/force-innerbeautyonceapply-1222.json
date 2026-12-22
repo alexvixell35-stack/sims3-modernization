@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro innerbeautyonceapply-force (2026-12-22): innerbeautyonceapply off then on (runtime switch, default on): gives Inner Beauty again as EA's callbacks do, then removes it; off = BROKEN (would 53020), on = FIXED (fixed 53021). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-innerbeautyonceapply",
+      "note": "[est 8 min] innerbeautyonceapply off then on (runtime switch, default on): gives Inner Beauty again as EA's callbacks do, then removes it; off = BROKEN (would 53020), on = FIXED (fixed 53021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "innerbeautyonceapply-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInnerBeautyOnceApply(, |$)": 1,
+        "^ts3fixes: innerbeautyonceapply result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: innerbeautyonceapply result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: innerbeautyonceapply result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInnerBeautyOnceApply(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInnerBeautyOnceApply, kZzz",
+            "ts3fixes: settings on: kInnerBeautyOnceApply"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInnerBeautyOnceApplyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: innerbeautyonceapply result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: innerbeautyonceapply result (switch off): would 53020=0, fixed 53021=0, errors 53022=0",
+            "ts3fixes: innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0",
+            "innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0"
+          ]
+        },
+        "^ts3fixes: innerbeautyonceapply result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=0, errors 53022=0",
+            "ts3fixes: innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0",
+            "innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0"
+          ]
+        },
+        "^ts3fixes: innerbeautyonceapply result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: innerbeautyonceapply result (switch on): would 53020=1, fixed 53021=1, errors 53022=0",
+            "ts3fixes: innerbeautyonceapply result (switch off): would 53020=1, fixed 53021=0, errors 53022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
