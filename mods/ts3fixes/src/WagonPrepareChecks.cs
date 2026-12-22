@@ -43,7 +43,7 @@ namespace Ts3Fixes
                 stuck++;
                 foreach (Sim s in w.Wagon) if (s != null && s.Autonomy != null && !s.Autonomy.AllowedToRunMetaAutonomy) metaOff++;
             }
-            string found = sWwpPrepare == null ? " (WelcomeWagonSituation+Prepare NOT FOUND)" : sWwpMaxWait == null ? " (kMaximumWaitTime NOT FOUND, 2 h used)" : "";
+            string found = sWwpPrepare == null ? " (WelcomeWagonSituation+Prepare NOT FOUND)" : sWwpMaxWait == null ? " (kMaximumWaitTime NOT FOUND, 3 h used)" : "";
             string verdict = !rows ? "UNEXPECTED" : sWwpPrepare == null ? "NOT FOUND" : on ? "FIXED" : "BROKEN";
             return "wagonprepare check (switch " + (on ? "on" : "off") + ", kMaximumWaitTime " + max + " h)" + found + ": rows=" + rows + "; live: " + all
                 + " Welcome Wagons, " + prepare + " in Prepare, " + stuck + " with no visit pending, " + metaOff + " wagoners with meta-autonomy off; verdict: "

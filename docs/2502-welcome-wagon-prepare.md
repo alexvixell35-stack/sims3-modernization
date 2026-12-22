@@ -26,7 +26,7 @@ A poll (one `NeverPersisted` global alarm, every 5 sim-minutes) is armed at worl
 1. Pending wagoners are those with a `WelcomeWagonVisitLot` queued or running, or already on the lot. When none is
    pending, every visit failed: EA's root `Exit()` runs. Its `CleanUp` sets `AllowedToRunMetaAutonomy` back on every
    wagoner.
-2. When `Prepare` has lasted EA's own `kMaximumWaitTime` (the Welcome Wagon's give-up time, 2 h, read at use), the visits
+2. When `Prepare` has lasted EA's own `kMaximumWaitTime` (the Welcome Wagon's give-up time, shipped 3 h, read at use), the visits
    still pending are cancelled with EA's `RemoveAllInteractionsFromThisSituation()`, and the root exits the same way.
    `Wait.OnWaitTimeOver` gives up after the same time.
 
@@ -39,7 +39,7 @@ A poll (one `NeverPersisted` global alarm, every 5 sim-minutes) is armed at worl
 - Only Welcome Wagon neighbours are touched. They are NPCs by EA's own pick (never the active or a player household). No
   EA tuning value changes, and no player order is touched.
 - Not changed (sibling, left as a lead): each later arrival calls `OnSimRoutedToLot` again, which sets a new `Wait` and
-  restarts its 2 h timer.
+  restarts its 3 h timer.
 - Cost: one walk over `Situation.sAllSituations` every 5 sim-minutes. Unbounded worlds: proportional to live situations.
 
 ## Counters

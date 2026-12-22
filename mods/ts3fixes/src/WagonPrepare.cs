@@ -52,11 +52,11 @@ namespace Ts3Fixes
             sWwpAlarm = g.AddAlarmRepeating(kWwpPollMin, TimeUnit.Minutes, delegate { WwpPass(); }, kWwpPollMin, TimeUnit.Minutes, "Ts3Fixes.WagonPrepare", AlarmType.NeverPersisted, null);
         }
 
-        // EA's Welcome Wagon give-up time in hours (kMaximumWaitTime, private tunable); 2 h (EA's code value) when unreadable.
+        // EA's Welcome Wagon give-up time in hours (kMaximumWaitTime, private tunable); 3 h (the shipped value) when unreadable.
         static float WwpMaxWait()
         {
             try { if (sWwpMaxWait != null) return (float)sWwpMaxWait.GetValue(null); } catch (Exception) { }
-            return 2f;
+            return 3f;
         }
 
         // Pure (also used by the check): 0 = leave Prepare to EA, 1 = every visit failed, 2 = Prepare timed out.
