@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCleannext = true;  // ON by default (EA bug fix); cleannext (docs/9601): "Clean House" skips what cannot be cleaned now and goes on with the next thing
+        [Tunable] public static bool kPartyplates = true;  // ON by default (EA bug fix); partyplates (docs/9601): empty and spoiled dishes no longer keep the host of a party from serving food
+        [Tunable] public static bool kMealforawake = true;  // ON by default (better choice); mealforawake (docs/9601): a Sim alone in a sleeping house cooks for one: only Sims who can eat now count
+        [Tunable] public static bool kMealforall = true;  // ON by default (better choice); mealforall (docs/9601): a meal for the family that a Sim picks himself is one the vegetarians can eat, if he knows one
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

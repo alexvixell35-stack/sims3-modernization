@@ -27,6 +27,10 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kCleannext value="True" />
+    <kPartyplates value="True" />
+    <kMealforawake value="True" />
+    <kMealforall value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
