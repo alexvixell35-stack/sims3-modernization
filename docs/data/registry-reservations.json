@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-8001",
+      "kind": "doc",
+      "from": 8001,
+      "to": 8001,
+      "by": "garden-build-1222",
+      "what": "roommatetend, dormantchain, neighborwater, harvestquality, waterkeepmost, waterfloor, seedpickeven, seedhelperall, plantseedkeep, compostquality, roommatemeal",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-68020",
+      "kind": "fixes",
+      "from": 68020,
+      "to": 68069,
+      "by": "garden-build-1222",
+      "what": "roommatetend 68020-68022, dormantchain 68023-68025, neighborwater 68026-68028, harvestquality 68029-68031, waterkeepmost 68032-68034, waterfloor 68035-68037, seedpickeven 68038-68040, seedhelperall 68041-68043, plantseedkeep 68044-68046, compostquality 68047-68049, roommatemeal 68050-68052, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

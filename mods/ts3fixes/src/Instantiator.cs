@@ -10,6 +10,17 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRoommatetend = true;  // ON by default (EA bug fix); roommatetend (docs/8001): a roommate asked to tend the plants goes to the nearest plant that needs it
+        [Tunable] public static bool kDormantchain = true;  // ON by default (EA bug fix); dormantchain (docs/8001): tending, watering and fertilizing pass over dormant plants and go on to the next
+        [Tunable] public static bool kNeighborwater = true;  // ON by default (EA intent); neighborwater (docs/8001): neighbours water their garden once a day, as EA planned, on lots in view
+        [Tunable] public static bool kHarvestquality = true;  // ON by default (EA bug fix); harvestquality (docs/8001): the Efficient chip and the Science skill raise the quality of a harvest, as tuned
+        [Tunable] public static bool kWaterkeepmost = true;  // ON by default (EA bug fix); waterkeepmost (docs/8001): rain, the Garden Station and a unicorn never lower the water of a plant
+        [Tunable] public static bool kWaterfloor = true;  // ON by default (EA bug fix); waterfloor (docs/8001): the water of a neglected plant stops at the lowest value of the scale
+        [Tunable] public static bool kSeedpickeven = true;  // ON by default (EA bug fix); seedpickeven (docs/8001): a random seed is picked evenly, and a mushroom roll gives mushrooms only
+        [Tunable] public static bool kSeedhelperall = true;  // ON by default (EA bug fix); seedhelperall (docs/8001): the collection helper shows spawners with Money Tree and Death Flower seeds too
+        [Tunable] public static bool kPlantseedkeep = true;  // ON by default (EA bug fix); plantseedkeep (docs/8001): a planting order that fails gives the seed back, and leaves the seed of another order alone
+        [Tunable] public static bool kCompostquality = true;  // ON by default (EA bug fix); compostquality (docs/8001): the compost of the Garden Station takes the quality of the ingredients into account
+        [Tunable] public static bool kRoommatemeal = true;  // ON by default (better logic); roommatemeal (docs/8001): a roommate asked to cook takes a fridge that is free and works
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
