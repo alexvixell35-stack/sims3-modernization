@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hhpetmsg-force (2026-12-22): hhpetmsg off then on (runtime switch, default on): EA's IsValidHousehold for 1 human + 7 pets; off = pregnancy text (would 36470), on = plain too-many-pets text (fixed 36471), errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hhpetmsg",
+      "note": "[est 5 min] hhpetmsg off then on (runtime switch, default on): EA's IsValidHousehold for 1 human + 7 pets; off = pregnancy text (would 36470), on = plain too-many-pets text (fixed 36471), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hhpetmsg-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHhPetMsg(, |$)": 1,
+        "^ts3fixes: hhpetmsg result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hhpetmsg result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hhpetmsg result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHhPetMsg(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHhPetMsg, kZzz",
+            "ts3fixes: settings on: kHhPetMsg"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHhPetMsgX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hhpetmsg result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhpetmsg result (switch off): would 36470=0, fixed 36471=0, errors 36472=0",
+            "ts3fixes: hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0",
+            "hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0"
+          ]
+        },
+        "^ts3fixes: hhpetmsg result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhpetmsg result (switch on): would 36470=1, fixed 36471=0, errors 36472=0",
+            "ts3fixes: hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0",
+            "hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0"
+          ]
+        },
+        "^ts3fixes: hhpetmsg result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0",
+            "ts3fixes: hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

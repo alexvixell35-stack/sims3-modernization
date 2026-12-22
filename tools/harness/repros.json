@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hhpetmsg-force",
+    "bug": "Household.IsValidHousehold's pet branch picks its text with `if (num > 8)` (humans, copied from the human branch), so 7 pets with no pregnancy get TooManyPets_Pregnant (docs/3807)",
+    "fix": "ts3fixes HhPetMsg.cs: hhpetmsg (default on), docs/3807",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: GameEntryMovingModel calls Household.IsValidHousehold; the pet branch `else if (num2 + num4 > 6) { if (num > 8) TooManyPets else TooManyPets_Pregnant }` is only reached with humans <= 8. The force step calls EA's method for the selected Sim plus 7 cat descriptions (made with GeneticsPet.MakeRandomPet, in no household) and reads the text. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'text TooManyPets_Pregnant ... verdict: BROKEN' (would 36470 up). on: 'text TooManyPets ... verdict: FIXED' (fixed 36471 up). errors 0.",
+    "switches": [
+      "hhpetmsg"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhpetmsg": false
+        },
+        "mustMatch": "\"hhpetmsg\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim's description plus 7 cat descriptions (GeneticsPet.MakeRandomPet, no household)"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Household.IsValidHousehold on those 8"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhPetMsgResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhpetmsg": true
+        },
+        "mustMatch": "\"hhpetmsg\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim's description plus 7 cat descriptions (GeneticsPet.MakeRandomPet, no household)"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Household.IsValidHousehold on those 8"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhPetMsgResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhpetmsg": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhpetmsg": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhpetmsg_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhpetmsg force (switch off): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets_Pregnant; pregnancy text kept 1, corrected 0, errors 0; verdict: BROKEN\",\"would_36470\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhpetmsg force (switch on): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets; pregnancy text kept 0, corrected 1, errors 0; verdict: FIXED\",\"would_36470\":0}",
+          "{\"line\":\"hhpetmsg force (switch off): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets_Pregnant; pregnancy text kept 1, corrected 0, errors 0; verdict: NOBUG\",\"would_36470\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhpetmsg force (switch on): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets; pregnancy text kept 0, corrected 1, errors 0; verdict: FIXED\",\"would_36470\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhpetmsg force (switch off): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets_Pregnant; pregnancy text kept 1, corrected 0, errors 0; verdict: BROKEN\",\"would_36470\":1}",
+          "{\"line\":\"hhpetmsg force (switch on): moving check for 1 human + 7 pets, no pregnancy: valid False, text TooManyPets; pregnancy text kept 0, corrected 1, errors 0; verdict: NOBUG\",\"would_36470\":0}"
+        ]
+      },
+      "\"hhpetmsg\":false": {
+        "match": [
+          "{\"hhpetmsg\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhpetmsg\":true}"
+        ]
+      },
+      "\"hhpetmsg\":true": {
+        "match": [
+          "{\"hhpetmsg\":true}"
+        ],
+        "noMatch": [
+          "{\"hhpetmsg\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0"
+        ],
+        "noMatch": [
+          "hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0",
+          "hhpetmsg result (switch off): would 36470=0, fixed 36471=0, errors 36472=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=0"
+        ],
+        "noMatch": [
+          "hhpetmsg result (switch off): would 36470=1, fixed 36471=0, errors 36472=0",
+          "hhpetmsg result (switch on): would 36470=1, fixed 36471=1, errors 36472=1",
+          "hhpetmsg result (switch on): would 36470=1, fixed 36471=0, errors 36472=0"
+        ]
+      }
+    }
   }
 ]
