@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro parkshow-force (2026-12-22): parkshow off then on (runtime switch, default on): lets him decide to give a show; off = BROKEN (would 81060), on = FIXED (fixed 81061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-parkshow",
+      "note": "[est 8 min] parkshow off then on (runtime switch, default on): lets him decide to give a show; off = BROKEN (would 81060), on = FIXED (fixed 81061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "parkshow-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kParkshow(, |$)": 1,
+        "^ts3fixes: parkshow result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: parkshow result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: parkshow result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kParkshow(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kParkshow, kZzz",
+            "ts3fixes: settings on: kParkshow"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kParkshowX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: parkshow result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: parkshow result (switch off): would 81060=1, fixed 81061=0, errors 81062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: parkshow result (switch off): would 81060=0, fixed 81061=0, errors 81062=0",
+            "ts3fixes: parkshow result (switch on): would 81060=1, fixed 81061=1, errors 81062=0",
+            "parkshow result (switch off): would 81060=1, fixed 81061=0, errors 81062=0"
+          ]
+        },
+        "^ts3fixes: parkshow result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: parkshow result (switch on): would 81060=1, fixed 81061=1, errors 81062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: parkshow result (switch on): would 81060=1, fixed 81061=0, errors 81062=0",
+            "ts3fixes: parkshow result (switch off): would 81060=1, fixed 81061=0, errors 81062=0",
+            "parkshow result (switch on): would 81060=1, fixed 81061=1, errors 81062=0"
+          ]
+        },
+        "^ts3fixes: parkshow result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: parkshow result (switch on): would 81060=1, fixed 81061=1, errors 81062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: parkshow result (switch on): would 81060=1, fixed 81061=1, errors 81062=0",
+            "ts3fixes: parkshow result (switch off): would 81060=1, fixed 81061=0, errors 81062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
