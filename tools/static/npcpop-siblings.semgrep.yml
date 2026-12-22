@@ -1,0 +1,51 @@
+# docs/997 sibling rule: SimDescription.Instantiate can return null (GlobalFunctions.CreateObjectWithOverrides refused);
+# a call site that uses the result without a null check throws NullReferenceException in the caller's task.
+# Run: semgrep --no-git-ignore --config tools/static/npcpop-siblings.semgrep.yml game-copy/decompiled (30 sites, 2026-12-04).
+rules:
+  - id: s3m-instantiate-result-deref
+    languages: [csharp]
+    severity: WARNING
+    message: SimDescription.Instantiate can return null (CreateObjectWithOverrides failed); its result is used without a null check
+    patterns:
+      - pattern-either:
+          - pattern: |
+              Sim $S = $D.Instantiate(...);
+              ...
+              $S.$M(...);
+          - pattern: |
+              $S = $D.Instantiate(...);
+              ...
+              $S.$M(...);
+          - pattern: |
+              Sim $S = Instantiate(...);
+              ...
+              $S.$M(...);
+          - pattern: $D.Instantiate(...).$M(...)
+          - pattern: $D.Instantiate(...).$F
+      - pattern-not-inside: |
+          $S = $D.Instantiate(...);
+          ...
+          if (<... $S != null ...>) { ... }
+      - pattern-not-inside: |
+          Sim $S = $D.Instantiate(...);
+          ...
+          if (<... $S != null ...>) { ... }
+      - pattern-not-inside: |
+          Sim $S = $D.Instantiate(...);
+          ...
+          if (<... $S == null ...>) { ... }
+          ...
+      - pattern-not-inside: |
+          Sim $S = Instantiate(...);
+          ...
+          if (<... $S != null ...>) { ... }
+      - pattern-not-inside: |
+          Sim $S = Instantiate(...);
+          ...
+          if (<... $S == null ...>) { ... }
+          ...
+      - pattern-not-inside: |
+          $S = $D.Instantiate(...);
+          ...
+          if (<... $S == null ...>) { ... }
+          ...

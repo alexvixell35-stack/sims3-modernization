@@ -1,0 +1,127 @@
+# Sibling rule of the WhackASupernatural.Watch.Run bug (docs/993 §2): a member is tested for null, the Sim's task then
+# yields (timed loop, route, sleep, animation wait), and the member is read again and dereferenced without a new test.
+# Another task can clear the member during the yield, so the second read throws NullReferenceException (Sim reset).
+# Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/null-recheck-after-yield.semgrep.yml --json <dir>
+# The loop rule is the bug's own shape; the if rule and the field rules are wider nets whose hits are checked by hand
+# (a member that cannot change while the interaction runs is safe).
+rules:
+  - id: null-checked-member-reread-after-yield-loop
+    languages: [csharp]
+    severity: WARNING
+    message: $A.$F is tested for null in the loop condition and dereferenced again after a yield ($Y) in the loop body
+    patterns:
+      - pattern: $A.$F.$M
+      - pattern-inside: |
+          while (<... $A.$F != null ...>) { ... }
+      - pattern-either:
+          - pattern-inside: |
+              $R = $Y(...);
+              ...
+          - pattern-inside: |
+              $Y(...);
+              ...
+          - pattern-inside: |
+              $R = $O.$Y(...);
+              ...
+          - pattern-inside: |
+              $O.$Y(...);
+              ...
+          - pattern-inside: |
+              if (<... $Y(...) ...>) $S;
+              ...
+      - pattern-not-inside: |
+          if (<... $A.$F != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $A.$F == null ...>) $S2;
+          ...
+      - pattern-not-inside: |
+          if (<... $A.$F == null ...>) { ... }
+          ...
+      - metavariable-regex:
+          metavariable: $Y
+          regex: ^(Sleep|DoTimedLoop|DoLoop|DoRoute\w*|RouteTo\w*|RouteAway\w*|WaitForSyncComplete|WaitForExitReason|WaitFor\w*|AnimateSim|RequestState|EnterStateMachine|PlayReaction|PlaySoloAnimation|Yield\w*)$
+  - id: null-checked-field-reread-after-yield-loop
+    languages: [csharp]
+    severity: WARNING
+    message: field $F is tested for null in the loop condition and dereferenced again after a yield ($Y) in the loop body
+    patterns:
+      - pattern: $F.$M
+      - pattern-inside: |
+          while (<... $F != null ...>) { ... }
+      - pattern-either:
+          - pattern-inside: |
+              $R = $Y(...);
+              ...
+          - pattern-inside: |
+              $Y(...);
+              ...
+          - pattern-inside: |
+              $R = $O.$Y(...);
+              ...
+          - pattern-inside: |
+              $O.$Y(...);
+              ...
+          - pattern-inside: |
+              if (<... $Y(...) ...>) $S;
+              ...
+      - pattern-not-inside: |
+          if (<... $F != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $F == null ...>) $S2;
+          ...
+      - pattern-not-inside: |
+          if (<... $F == null ...>) { ... }
+          ...
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(m[A-Z]\w*|s[A-Z]\w*)$
+      - metavariable-regex:
+          metavariable: $Y
+          regex: ^(Sleep|DoTimedLoop|DoLoop|DoRoute\w*|RouteTo\w*|RouteAway\w*|WaitForSyncComplete|WaitForExitReason|WaitFor\w*|AnimateSim|RequestState|EnterStateMachine|PlayReaction|PlaySoloAnimation|Yield\w*)$
+  - id: null-checked-member-reread-after-yield-if
+    languages: [csharp]
+    severity: INFO
+    message: $A.$F is tested for null by an if and dereferenced again after a yield ($Y) inside it
+    patterns:
+      - pattern: $A.$F.$M
+      # the yield is a statement of the if's own block, and the dereference comes after it
+      - pattern-either:
+          - pattern-inside: |
+              if (<... $A.$F != null ...>) { ... $R = $Y(...); ... }
+          - pattern-inside: |
+              if (<... $A.$F != null ...>) { ... $Y(...); ... }
+          - pattern-inside: |
+              if (<... $A.$F != null ...>) { ... $R = $O.$Y(...); ... }
+          - pattern-inside: |
+              if (<... $A.$F != null ...>) { ... $O.$Y(...); ... }
+      - pattern-either:
+          - pattern-inside: |
+              $R = $Y(...);
+              ...
+          - pattern-inside: |
+              $Y(...);
+              ...
+          - pattern-inside: |
+              $R = $O.$Y(...);
+              ...
+          - pattern-inside: |
+              $O.$Y(...);
+              ...
+      - pattern-not-inside: |
+          if (<... $A.$F != null ...>) { ... if (<... $A.$F != null ...>) { ... } ... }
+      - pattern-not-inside: |
+          if (<... $A.$F == null ...>) $S2;
+          ...
+      - pattern-not-inside: |
+          if (<... $A.$F == null ...>) { ... }
+          ...
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?!SimDescription$|TraitManager$|BuffManager$|Motives$|SkillManager$|InteractionQueue$|Inventory$|Household$|Posture$|CareerManager$|OccultManager$|RoutingComponent$|Proxy$)\w+$
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^(Target|Actor|this|base)$
+      - metavariable-regex:
+          metavariable: $Y
+          regex: ^(Sleep|DoTimedLoop|DoLoop|DoRoute\w*|RouteTo\w*|WaitForSyncComplete|WaitForExitReason)$
