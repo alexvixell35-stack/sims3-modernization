@@ -27,6 +27,7 @@ namespace Ts3Agent
     //                            CloneCareerAtNewStartingLevel(1) runs; is the prototype's owner left behind. Put back after.
     public static partial class Handlers
     {
+        delegate void FfoLotFn(Sim s, Lot oldLot, Lot newLot);
         static void RegisterForceShapeGuards1222()
         {
             Dispatcher.Register("firefighterownjob_force", ForceFirefighterOwnJob);
@@ -94,7 +95,7 @@ namespace Ts3Agent
             try
             {
                 sFfoB = SgCounters(46033);
-                m.Invoke(sit, new object[] { me, lot, far });
+                ((FfoLotFn)Delegate.CreateDelegate(typeof(FfoLotFn), sit, m))(me, lot, far);  // bind-ok: EA's concrete private OnSimLotChanged (hooked: Invoke threw TargetException, 12-22 load)
                 sFfoA = SgCounters(46033);
                 ownSet = FfoAlarm(own) != AlarmHandle.kInvalidHandle;
                 decoySet = FfoAlarm(decoy) != AlarmHandle.kInvalidHandle;
