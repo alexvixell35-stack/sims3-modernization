@@ -33,6 +33,7 @@ namespace Ts3Agent
         static readonly List<Gangway> sHnfClaimed = new List<Gangway>();
         const int kHnfFixed = 28710, kHnfWould = 28711, kHnfErr = 28712, kHnfRefused = 28713;
         const BindingFlags kHnfInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        delegate void HnfVoidFn();
 
         static int[] HnfCounters()
         {
@@ -126,6 +127,8 @@ namespace Ts3Agent
                 MethodInfo cb = typeof(Houseboat).GetMethod("NpcMovePortCallback", kHnfInst);
                 MethodInfo rm = typeof(Houseboat).GetMethod("RemoveNpcMovePortAlarm", kHnfInst);
                 if (cb == null || rm == null) throw new McpException("hbnpcportreturn_force: EA's NpcMovePortCallback / RemoveNpcMovePortAlarm not found");
+                HnfVoidFn rmFn = (HnfVoidFn)Delegate.CreateDelegate(typeof(HnfVoidFn), sHnfBoat, rm);  // bind-ok: EA's own method on the boat
+                HnfVoidFn cbFn = (HnfVoidFn)Delegate.CreateDelegate(typeof(HnfVoidFn), sHnfBoat, cb);  // bind-ok: the hooked callback; MethodInfo.Invoke on a swapped body throws TargetException
                 List<Sim> crew = HnfCrew(sHnfBoat);
                 HnfQueued(crew, true);
                 sHnfBase = (int[])HnfCounters().Clone();
@@ -133,8 +136,8 @@ namespace Ts3Agent
                 bool hit = false;
                 for (int i = 0; i < 60 && !hit; i++)
                 {
-                    rm.Invoke(sHnfBoat, null);
-                    cb.Invoke(sHnfBoat, null);
+                    rmFn();
+                    cbFn();
                     sHnfCalls++;
                     int[] c = HnfCounters();
                     hit = c[kHnfWould] > sHnfBase[kHnfWould] || c[kHnfFixed] > sHnfBase[kHnfFixed] || c[kHnfRefused] > sHnfBase[kHnfRefused] || c[kHnfErr] > sHnfBase[kHnfErr];
