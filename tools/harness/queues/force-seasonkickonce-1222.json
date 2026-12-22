@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of seasonkickonce (2026-12-22, docs/4703): EA's MagicallyChangeSeason twice on a lot that needs a season kick; off leaves two pending ChangeSeason alarms, on one. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-seasonkickonce",
+      "note": "[est 14 min] seasonkickonce off then on: season change armed twice on one lot",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "seasonkickonce-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: seasonkickonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: seasonkickonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: seasonkickonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: seasonkickonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seasonkickonce result (switch off): would 41831=1, fixed 41830=0, errors 41832=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seasonkickonce result (switch on): would 41831=1, fixed 41830=0, errors 41832=0",
+            "ts3fixes: seasonkickonce result (switch off): would 41831=0, fixed 41830=0, errors 41832=0"
+          ]
+        },
+        "^ts3fixes: seasonkickonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seasonkickonce result (switch off): would 41831=1, fixed 41830=1, errors 41832=0",
+            "ts3fixes: seasonkickonce result (switch on): would 41831=0, fixed 41830=0, errors 41832=0"
+          ]
+        },
+        "^ts3fixes: seasonkickonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=2"
+          ],
+          "noMatch": [
+            "ts3fixes: seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

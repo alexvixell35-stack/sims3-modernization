@@ -772,6 +772,7 @@ namespace Ts3Fixes
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));
                 case "seasonimposter": return EpLive(typeof(SeasonImposterHook), 1);
                 case "seasonimpostercold": return EpLive(typeof(SeasonImposterHook), 1);
+                case "seasonkickonce": return EpLive(typeof(SkoHook), 2);
                 case "seasonlistener": return EpJoin(EpLive(typeof(SllAutHook), 2, "sSllMotivesListener", sSllMotivesListener, null), EpLive(typeof(SllMotHook), 1));
                 case "seasonmarkercache": return EpLive(typeof(SeasonMarkerHook), 0);
                 case "seatclash": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
