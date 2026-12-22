@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kResortweddingpair = true;  // ON by default (EA bug fix); resortweddingpair (docs/9800): the daily resort wedding is between two single townies or a townie couple; nobody loses a partner, no played Sim is pulled in
+        [Tunable] public static bool kResortcrewgaps = true;  // ON by default (EA bug fix); resortcrewgaps (docs/9800): the maintenance crew cleans and repairs everything it is called for: fish tanks, terrariums, holo computers, tattoo chairs, dessert machines, left books, snacks, papers
+        [Tunable] public static bool kResortcrewnotice = true;  // ON by default (a notice EA left out, at most one a day); resortcrewnotice (docs/9800): once a day the owner is told what the crew cannot do: trash without a trash can, and broken or dirty things that are no job of the crew
+        [Tunable] public static bool kResortratingview = true;  // ON by default (EA's own unused window); resortratingview (docs/9800): "Rating" in the resort management menu opens the window EA made for it: every object and rule with its points
+        [Tunable] public static bool kResortbubblefresh = true;  // ON by default (EA bug fix); resortbubblefresh (docs/9800): the clean or dirty bubble over a guest shows the resort as it is now
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

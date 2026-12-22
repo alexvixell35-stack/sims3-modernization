@@ -27,6 +27,11 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kResortweddingpair value="True" />
+    <kResortcrewgaps value="True" />
+    <kResortcrewnotice value="True" />
+    <kResortratingview value="True" />
+    <kResortbubblefresh value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

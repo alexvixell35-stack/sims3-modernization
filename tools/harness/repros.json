@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resortweddingpair-force",
+    "bug": "ResortManager.TryHaveWedding draws a townie, and if he is single a second one from the same list; that list also holds Sims who have a partner. ForceChangeState(Partner) then takes the partner away on both sides. A drawn townie who has a partner marries that one, whoever it is, also a Sim of the played household (docs/9800)",
+    "fix": "ts3fixes ResortCare.cs: resortweddingpair (default on, EA bug fix), docs/9800",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: EA's chance is 1.0: once a day for every resort with a wedding arch, seen or not. Townies change partners all the time, the townie girlfriend of the player's Sim is suddenly with somebody else, or the player's Sim drops everything, puts on formal wear and gets married. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85000 up). on: 'verdict: FIXED' (fixed 85001 up). errors 85002 = 0.",
+    "switches": [
+      "resortweddingpair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingpair": false
+        },
+        "mustMatch": "\"resortweddingpair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: four single townies, two of them made a couple"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: lets the resort plan weddings among them until one would have broken up the couple"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortweddingpairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingpair": true
+        },
+        "mustMatch": "\"resortweddingpair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: four single townies, two of them made a couple"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: lets the resort plan weddings among them until one would have broken up the couple"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortweddingpairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingpair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingpair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortweddingpair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortweddingpair force (switch off): after 3 weddings among a couple and two single townies, the couple was broken up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortweddingpair force (switch on): after 3 weddings among a couple and two single townies, the couple was broken up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortweddingpair force (switch off): after 3 weddings among a couple and two single townies, the couple was broken up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortweddingpair force (switch on): after 3 weddings among a couple and two single townies, the couple was broken up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortweddingpair force (switch off): after 3 weddings among a couple and two single townies, the couple was broken up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortweddingpair force (switch on): after 3 weddings among a couple and two single townies, the couple was broken up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortweddingpair\":false": {
+        "match": [
+          "{\"resortweddingpair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortweddingpair\":true}"
+        ]
+      },
+      "\"resortweddingpair\":true": {
+        "match": [
+          "{\"resortweddingpair\":true}"
+        ],
+        "noMatch": [
+          "{\"resortweddingpair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortweddingpair result (switch off): would 85000=1, fixed 85001=0, errors 85002=0"
+        ],
+        "noMatch": [
+          "resortweddingpair result (switch on): would 85000=1, fixed 85001=1, errors 85002=0",
+          "resortweddingpair result (switch off): would 85000=0, fixed 85001=0, errors 85002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortweddingpair result (switch on): would 85000=1, fixed 85001=1, errors 85002=0"
+        ],
+        "noMatch": [
+          "resortweddingpair result (switch off): would 85000=1, fixed 85001=0, errors 85002=0",
+          "resortweddingpair result (switch on): would 85000=1, fixed 85001=1, errors 85002=2",
+          "resortweddingpair result (switch on): would 85000=1, fixed 85001=0, errors 85002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortcrewgaps-force",
+    "bug": "79 cleaning and repair jobs carry the motive of the resort crew; 13 jobs that a maid or repairman does, on objects that the same code counts as work for the crew, do not (docs/9800)",
+    "fix": "ts3fixes ResortCare.cs: resortcrewgaps (default on, EA bug fix), docs/9800",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: One dirty fish tank costs 20 points of the rating every day. The crew is sent for it every hour, sweeps the floor and leaves. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85003 up). on: 'verdict: FIXED' (fixed 85004 up). errors 85005 = 0.",
+    "switches": [
+      "resortcrewgaps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewgaps": false
+        },
+        "mustMatch": "\"resortcrewgaps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the jobs again, as at a world load, and looks at the fish tank"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewgapsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewgaps": true
+        },
+        "mustMatch": "\"resortcrewgaps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the jobs again, as at a world load, and looks at the fish tank"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewgapsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewgaps": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewgaps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortcrewgaps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortcrewgaps force (switch off): cleaning a fish tank is no job of the crew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewgaps force (switch on): cleaning a fish tank is no job of the crew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortcrewgaps force (switch off): cleaning a fish tank is no job of the crew True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortcrewgaps force (switch on): cleaning a fish tank is no job of the crew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewgaps force (switch off): cleaning a fish tank is no job of the crew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortcrewgaps force (switch on): cleaning a fish tank is no job of the crew True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortcrewgaps\":false": {
+        "match": [
+          "{\"resortcrewgaps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewgaps\":true}"
+        ]
+      },
+      "\"resortcrewgaps\":true": {
+        "match": [
+          "{\"resortcrewgaps\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewgaps\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcrewgaps result (switch off): would 85003=1, fixed 85004=0, errors 85005=0"
+        ],
+        "noMatch": [
+          "resortcrewgaps result (switch on): would 85003=1, fixed 85004=1, errors 85005=0",
+          "resortcrewgaps result (switch off): would 85003=0, fixed 85004=0, errors 85005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortcrewgaps result (switch on): would 85003=1, fixed 85004=1, errors 85005=0"
+        ],
+        "noMatch": [
+          "resortcrewgaps result (switch off): would 85003=1, fixed 85004=0, errors 85005=0",
+          "resortcrewgaps result (switch on): would 85003=1, fixed 85004=1, errors 85005=2",
+          "resortcrewgaps result (switch on): would 85003=1, fixed 85004=0, errors 85005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortcrewnotice-force",
+    "bug": "nobody may dispose of a trash pile on a community lot without a trash can (TrashPile.DisposeTrash), but the game keeps dropping piles there and nothing names the reason (docs/9800)",
+    "fix": "ts3fixes ResortCare.cs: resortcrewnotice (default on, a notice EA left out, at most one a day), docs/9800",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A resort without a trash can: up to 20 piles, -10 each, however many workers are hired. \"The problems never go away even with 3 workers.\" Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85006 up). on: 'verdict: FIXED' (fixed 85007 up). errors 85008 = 0.",
+    "switches": [
+      "resortcrewnotice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewnotice": false
+        },
+        "mustMatch": "\"resortcrewnotice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a resort entered as owned, without a trash can, with one trash pile"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: runs the morning update of the resort"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewnoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewnotice": true
+        },
+        "mustMatch": "\"resortcrewnotice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a resort entered as owned, without a trash can, with one trash pile"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: runs the morning update of the resort"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewnoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewnotice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewnotice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortcrewnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortcrewnotice force (switch off): 1 trash piles, a trash can False, the owner is not told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewnotice force (switch on): 1 trash piles, a trash can False, the owner is not told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortcrewnotice force (switch off): 1 trash piles, a trash can False, the owner is not told True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortcrewnotice force (switch on): 1 trash piles, a trash can False, the owner is not told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewnotice force (switch off): 1 trash piles, a trash can False, the owner is not told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortcrewnotice force (switch on): 1 trash piles, a trash can False, the owner is not told True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortcrewnotice\":false": {
+        "match": [
+          "{\"resortcrewnotice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewnotice\":true}"
+        ]
+      },
+      "\"resortcrewnotice\":true": {
+        "match": [
+          "{\"resortcrewnotice\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewnotice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcrewnotice result (switch off): would 85006=1, fixed 85007=0, errors 85008=0"
+        ],
+        "noMatch": [
+          "resortcrewnotice result (switch on): would 85006=1, fixed 85007=1, errors 85008=0",
+          "resortcrewnotice result (switch off): would 85006=0, fixed 85007=0, errors 85008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortcrewnotice result (switch on): would 85006=1, fixed 85007=1, errors 85008=0"
+        ],
+        "noMatch": [
+          "resortcrewnotice result (switch off): would 85006=1, fixed 85007=0, errors 85008=0",
+          "resortcrewnotice result (switch on): would 85006=1, fixed 85007=1, errors 85008=2",
+          "resortcrewnotice result (switch on): would 85006=1, fixed 85007=0, errors 85008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortratingview-force",
+    "bug": "EA finished the window ResortRatingDialog, its layout and the data behind it, but no menu opens it; four of its names are fixed English, and dirt is listed as a plus (docs/9800)",
+    "fix": "ts3fixes ResortCare.cs: resortratingview (default on, EA's own unused window), docs/9800",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The owner only gets up to three random lines of guests; nothing says why the resort has its stars, or that the rating moves at most 50 to 200 points a day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85009 up). on: 'verdict: FIXED' (fixed 85010 up). errors 85011 = 0.",
+    "switches": [
+      "resortratingview"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortratingview": false
+        },
+        "mustMatch": "\"resortratingview\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resort entered as owned"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the management menu of the resort"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortratingviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortratingview": true
+        },
+        "mustMatch": "\"resortratingview\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resort entered as owned"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the management menu of the resort"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortratingviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortratingview": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortratingview": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortratingview_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortratingview force (switch off): the rating is not in the menu True, the window would have rows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortratingview force (switch on): the rating is not in the menu True, the window would have rows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortratingview force (switch off): the rating is not in the menu True, the window would have rows True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortratingview force (switch on): the rating is not in the menu True, the window would have rows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortratingview force (switch off): the rating is not in the menu True, the window would have rows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortratingview force (switch on): the rating is not in the menu True, the window would have rows True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortratingview\":false": {
+        "match": [
+          "{\"resortratingview\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortratingview\":true}"
+        ]
+      },
+      "\"resortratingview\":true": {
+        "match": [
+          "{\"resortratingview\":true}"
+        ],
+        "noMatch": [
+          "{\"resortratingview\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortratingview result (switch off): would 85009=1, fixed 85010=0, errors 85011=0"
+        ],
+        "noMatch": [
+          "resortratingview result (switch on): would 85009=1, fixed 85010=1, errors 85011=0",
+          "resortratingview result (switch off): would 85009=0, fixed 85010=0, errors 85011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortratingview result (switch on): would 85009=1, fixed 85010=1, errors 85011=0"
+        ],
+        "noMatch": [
+          "resortratingview result (switch off): would 85009=1, fixed 85010=0, errors 85011=0",
+          "resortratingview result (switch on): would 85009=1, fixed 85010=1, errors 85011=2",
+          "resortratingview result (switch on): would 85009=1, fixed 85010=0, errors 85011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortbubblefresh-force",
+    "bug": "ThoughtBubbleFeedbackAlarmCallback reads a score that is only counted at 7:00, after a purchase or when price or stars changed (docs/9800)",
+    "fix": "ts3fixes ResortCare.cs: resortbubblefresh (default on, EA bug fix), docs/9800",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The crew has cleaned everything at 9:00 and guests still show the dirty resort until the next morning, or the other way round. It is the only live sign the owner gets. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85012 up). on: 'verdict: FIXED' (fixed 85013 up). errors 85014 = 0.",
+    "switches": [
+      "resortbubblefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubblefresh": false
+        },
+        "mustMatch": "\"resortbubblefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resort entered as owned and in view"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the bubble of a guest after the resort was cleaned"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortbubblefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubblefresh": true
+        },
+        "mustMatch": "\"resortbubblefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resort entered as owned and in view"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the bubble of a guest after the resort was cleaned"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortbubblefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubblefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbubblefresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortbubblefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortbubblefresh force (switch off): guests go by the dirt of this morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbubblefresh force (switch on): guests go by the dirt of this morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortbubblefresh force (switch off): guests go by the dirt of this morning True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortbubblefresh force (switch on): guests go by the dirt of this morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbubblefresh force (switch off): guests go by the dirt of this morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortbubblefresh force (switch on): guests go by the dirt of this morning True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortbubblefresh\":false": {
+        "match": [
+          "{\"resortbubblefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbubblefresh\":true}"
+        ]
+      },
+      "\"resortbubblefresh\":true": {
+        "match": [
+          "{\"resortbubblefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbubblefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortbubblefresh result (switch off): would 85012=1, fixed 85013=0, errors 85014=0"
+        ],
+        "noMatch": [
+          "resortbubblefresh result (switch on): would 85012=1, fixed 85013=1, errors 85014=0",
+          "resortbubblefresh result (switch off): would 85012=0, fixed 85013=0, errors 85014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortbubblefresh result (switch on): would 85012=1, fixed 85013=1, errors 85014=0"
+        ],
+        "noMatch": [
+          "resortbubblefresh result (switch off): would 85012=1, fixed 85013=0, errors 85014=0",
+          "resortbubblefresh result (switch on): would 85012=1, fixed 85013=1, errors 85014=2",
+          "resortbubblefresh result (switch on): would 85012=1, fixed 85013=0, errors 85014=0"
+        ]
+      }
+    }
   }
 ]
