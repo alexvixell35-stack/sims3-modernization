@@ -104,7 +104,7 @@ namespace Ts3Agent
                 float toStart = (sWpfCareer.StartTime - SimClock.CurrentTime().Hour + 24f) % 24f;
                 sWpfPushMin = Math.Max(0f, toStart - sWpfCareer.AverageTimeToReachWork) * 60f;
                 sWpfPushAt = SimClock.CurrentTicks + SimClock.ConvertToTicks(sWpfPushMin, TimeUnit.Minutes);
-                m.Invoke(sWpfCareer, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfCareer, m))();  // bind-ok: concrete; hooked, so Invoke would throw
                 Dictionary<string, object> t = Util.Obj();
                 t["push_in_min"] = sWpfPushMin; t["armed"] = WpfCounters()[30264] - sWpfBase[30264];
                 return t;
