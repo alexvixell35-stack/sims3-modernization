@@ -273863,5 +273863,239 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "simbuilderdispose-force",
+    "bug": "BuffTransformationInstance.GenerateTransformOutfit, OccultBaseClass.CreateUniform and Service.CreateSimDescriptionInternal build an outfit in a local SimBuilder, call CacheOutfit and drop the builder without Dispose; its native handle (SimBuilderCreate) waits for the GC finalizer (docs/4202)",
+    "fix": "ts3fixes SimBuilderDispose.cs: simbuilderdispose (default on, leak fix), docs/4202",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: SimBuilder frees its native handle only in Dispose() or ~SimBuilder; the three methods never call Dispose and keep no reference after CacheOutfit, so there is no fallback before a GC. The force step calls EA's own OccultBaseClass.CreateUniform with the EP1 adult male mummy uniform (the call OccultMummy makes), counts the hooks' counters around that one synchronous call and uncaches the returned outfit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38832 up; on fixed 38830 up; errors 38831 = 0.",
+    "switches": [
+      "simbuilderdispose"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbuilderdispose": false
+        },
+        "mustMatch": "\"simbuilderdispose\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "off arm: the EP1 mummy uniform name"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OccultBaseClass.CreateUniform (mummy uniform)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbuilderdispose": true
+        },
+        "mustMatch": "\"simbuilderdispose\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "on arm: the EP1 mummy uniform name"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: EA's OccultBaseClass.CreateUniform (mummy uniform)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBuilderDisposeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "waitS": 1,
+        "note": "pure rule rows and hook state"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbuilderdispose": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbuilderdispose": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "simbuilderdispose force (switch off): CreateUniform mummy outfit valid; builders left to the finalizer 1, disposed 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"simbuilderdispose force (switch off): CreateUniform mummy outfit valid; builders left to the finalizer 1, disposed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "simbuilderdispose force (switch on): CreateUniform mummy outfit valid; builders left to the finalizer 0, disposed 1, errors 0; verdict: FIXED",
+          "simbuilderdispose force (switch off): CreateUniform mummy outfit valid; builders left to the finalizer 1, disposed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "simbuilderdispose force (switch on): CreateUniform mummy outfit valid; builders left to the finalizer 0, disposed 1, errors 0; verdict: FIXED",
+          "{\"result\": \"simbuilderdispose force (switch on): CreateUniform mummy outfit valid; builders left to the finalizer 0, disposed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "simbuilderdispose force (switch off): CreateUniform mummy outfit valid; builders left to the finalizer 1, disposed 0, errors 0; verdict: BROKEN",
+          "simbuilderdispose force (switch on): CreateUniform mummy outfit valid; builders left to the finalizer 0, disposed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"simbuilderdispose\":false": {
+        "match": [
+          "{\"simbuilderdispose\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbuilderdispose\":true}"
+        ]
+      },
+      "\"simbuilderdispose\":true": {
+        "match": [
+          "{\"simbuilderdispose\":true}"
+        ],
+        "noMatch": [
+          "{\"simbuilderdispose\":false}"
+        ]
+      },
+      "force setup": {
+        "match": [
+          "simbuilderdispose force setup: mummy uniform amMummyOutfit"
+        ],
+        "noMatch": [
+          "simbuilderdispose force: run op setup first"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbuilderdispose result (switch off): would 38832=1, fixed 38830=0, errors 38831=0"
+        ],
+        "noMatch": [
+          "simbuilderdispose result (switch on): would 38832=1, fixed 38830=1, errors 38831=0",
+          "simbuilderdispose result (switch off): would 38832=0, fixed 38830=0, errors 38831=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbuilderdispose result (switch on): would 38832=1, fixed 38830=1, errors 38831=0"
+        ],
+        "noMatch": [
+          "simbuilderdispose result (switch off): would 38832=1, fixed 38830=0, errors 38831=0",
+          "simbuilderdispose result (switch on): would 38832=1, fixed 38830=1, errors 38831=1"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "simbuilderdispose check (switch on, hooks in, depth 0, held 0): rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "simbuilderdispose check (switch on, hooks in, depth 0, held 0): rows=False; verdict: OK"
+        ]
+      }
+    }
   }
 ]
