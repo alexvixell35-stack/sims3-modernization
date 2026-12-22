@@ -49,6 +49,12 @@ namespace Ts3Fixes
                 FvDropAfter(OwnerSim, followers);
                 return ok;
             }
+
+            // DrwHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool DrwHook_v036(Route r, List<Sim> followers, GoHereWithSituation.OnFailBehavior failBehavior, Vector3 teleportLocation)
+            {
+                return DrwOrig(r, FvLive(OwnerSim, followers), failBehavior, teleportLocation);
+            }
             public bool DrwOrig(Route r, List<Sim> followers, GoHereWithSituation.OnFailBehavior failBehavior, Vector3 teleportLocation) { return false; } // receives SimRoutingComponent.DoRouteWithFollowers' original body
         }
 

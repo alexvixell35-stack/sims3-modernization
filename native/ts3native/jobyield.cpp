@@ -48,9 +48,36 @@ static void JyCounts() {
 static void JyDrop(DWORD handle) {
     if (handle && JypDrop(g_jyPark, handle)) JyCounts();
 }
+// docs/664 readyowndone (ts3fixes switch, op 3): ts3fixes AsyncWait (jobyieldready) skips its READY poll while any job runs,
+// because READY's DiscPoll may force a footprint drain that waits for the running job with the sim thread stopped. With one
+// worker and jobs back to back, a task whose own job is already done then skips tick after tick: in a busy world household
+// and on-screen Sims stood 1-7 s on a job that took 0-30 ms (docs/664 §2). Op 3 asks on the plan's own route and answers as
+// op 0, except "not busy" when that route's job is J_DONE (from this routing epoch) and DiscPoll would not force a drain:
+// READY then collects the stored result. The same result, the same collect, no wait: only the tick it is collected on
+// moves. A job not yet done, skipped, parked or from an older epoch (its READY / collect would plan synchronously behind the
+// running job) stays busy. No records are parked: START already took them. Sim thread only.
+static u8 JyReadyBusy(DWORD handle) {
+    Ts3nCounters& k = ts3native_counters;
+    if (GetCurrentThreadId() != g_async.owner || k.jyMode != 1) return 0;  // as op 0: no task here, or JobYield off
+    InterlockedIncrement(&k.jyAsks);
+    g_jyOwnAsks++;
+    if (g_inInvoke || g_async.state != A_RUNNING || !CanYield()) return 0;
+    const AsyncJob* j = handle ? JobFor(handle) : NULL;
+    if (j && j->state == J_DONE && j->ep == g_rtEpoch) {
+        if (!DiscDrainDue()) {
+            g_jyOwnDone++;
+            return 0;
+        }
+        g_jyOwnDrainDue++;
+    }
+    if (WaitForSingleObject(g_invReady, 0) == WAIT_OBJECT_0) ServeInvoke(HC_READY);  // keep the running job moving (as op 0)
+    InterlockedIncrement(&k.jyBusy);
+    return 1;
+}
 static u8 JyBusy(DWORD handle, DWORD op) {
     Ts3nCounters& k = ts3native_counters;
     JySlots slots;
+    if (op == 3) return JyReadyBusy(handle);
     if (GetCurrentThreadId() != g_async.owner) {  // no script task here: never busy, and the table is the owner's
         if (!op && k.jyMode == 1) InterlockedIncrement(&k.jyAsks);
         return 0;
