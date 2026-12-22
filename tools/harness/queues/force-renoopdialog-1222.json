@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of renoopdialog (kRenoOpDialog, default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-renoopdialog",
+      "note": "[est 6 min] renoopdialog-force: forced renoopdialog case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "renoopdialog-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRenoOpDialog(, |$)": 1,
+        "^ts3fixes: renoopdialog result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: renoopdialog result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: renoopdialog result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRenoOpDialog(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kRenoOpDialog, kZ",
+            "ts3fixes: settings on: kRenoOpDialog"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kRenoOpDialogX, kZ",
+            "ts3fixes: settings off: kRenoOpDialog"
+          ]
+        },
+        "^ts3fixes: renoopdialog result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renoopdialog result (switch off): would 42420=0, fixed 42421=0, errors 42422=0",
+            "ts3fixes: renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0"
+          ]
+        },
+        "^ts3fixes: renoopdialog result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renoopdialog result (switch on): would 42420=1, fixed 42421=0, errors 42422=0",
+            "ts3fixes: renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0"
+          ]
+        },
+        "^ts3fixes: renoopdialog result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=1"
+          ],
+          "noMatch": [
+            "ts3fixes: renoopdialog result (switch on): would 42420=1, fixed 42421=2, errors 42422=0",
+            "ts3fixes: renoopdialog result (switch off): would 42420=1, fixed 42421=0, errors 42422=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
