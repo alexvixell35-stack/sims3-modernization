@@ -776,6 +776,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kOccultPopDenom value="True" />
     <kMausoleumGhostGuard value="False" />
     <kStrayCap value="True" />
+    <kHorseDigJig value="True" />
     <kMiniHomeLot value="True" />
     <kConsignSkillCurve value="False" />
     <kConsignSkillCurveHh value="False" />
