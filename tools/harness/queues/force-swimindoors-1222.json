@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro swimindoors-force (2026-12-22): swimindoors off then on (runtime switch, default on): sends him inside in swimwear; off = BROKEN (would 86060), on = FIXED (fixed 86061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-swimindoors",
+      "note": "[est 8 min] swimindoors off then on (runtime switch, default on): sends him inside in swimwear; off = BROKEN (would 86060), on = FIXED (fixed 86061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "swimindoors-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSwimindoors(, |$)": 1,
+        "^ts3fixes: swimindoors result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: swimindoors result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: swimindoors result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSwimindoors(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSwimindoors, kZzz",
+            "ts3fixes: settings on: kSwimindoors"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSwimindoorsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: swimindoors result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimindoors result (switch off): would 86060=1, fixed 86061=0, errors 86062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swimindoors result (switch off): would 86060=0, fixed 86061=0, errors 86062=0",
+            "ts3fixes: swimindoors result (switch on): would 86060=1, fixed 86061=1, errors 86062=0",
+            "swimindoors result (switch off): would 86060=1, fixed 86061=0, errors 86062=0"
+          ]
+        },
+        "^ts3fixes: swimindoors result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimindoors result (switch on): would 86060=1, fixed 86061=1, errors 86062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swimindoors result (switch on): would 86060=1, fixed 86061=0, errors 86062=0",
+            "ts3fixes: swimindoors result (switch off): would 86060=1, fixed 86061=0, errors 86062=0",
+            "swimindoors result (switch on): would 86060=1, fixed 86061=1, errors 86062=0"
+          ]
+        },
+        "^ts3fixes: swimindoors result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swimindoors result (switch on): would 86060=1, fixed 86061=1, errors 86062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: swimindoors result (switch on): would 86060=1, fixed 86061=1, errors 86062=0",
+            "ts3fixes: swimindoors result (switch off): would 86060=1, fixed 86061=0, errors 86062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
