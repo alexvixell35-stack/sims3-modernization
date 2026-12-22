@@ -6,7 +6,7 @@
 `SeasonsManager.TreeManager.DropLeaves` runs on every Seasons update tick. Each time it does this:
 1. It walks `LotManager.AllLots` and compares each lot's `NextLeavesUpdateTime` with now. It then does the same for the world's `mNextWorldLeavesUpdateTime`.
 2. A due item draws from `RandomUtil` and calls `World.DropLeavesFromTrees` or `World.DecayLeaves` (the world item calls `WeatherControl.SetWorldLeavesAmount`).
-3. It then sets that item's next time 2-3 sim-hours ahead (`kHoursLeavesGatherOnGround`).
+3. It then sets that item's next time 10-12 sim-hours ahead (`kHoursLeavesGatherOnGround`, shipped).
 
 So almost every tick walks every lot for nothing. docs/129 measured about 3 ms per real second.
 

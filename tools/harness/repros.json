@@ -273866,7 +273866,7 @@
   },
   {
     "id": "leafduecache-force",
-    "bug": "SeasonsManager.TreeManager.DropLeaves walks every lot on every Seasons update tick to compare NextLeavesUpdateTime with now, though each lot is due only every 2-3 sim-hours (docs/129: ~3 ms per real second)",
+    "bug": "SeasonsManager.TreeManager.DropLeaves walks every lot on every Seasons update tick to compare NextLeavesUpdateTime with now, though each lot is due only every 10-12 sim-hours (docs/129: ~3 ms per real second)",
     "fix": "ts3fixes: leafduecache (default ON), docs/4704",
     "save": "Baseline-BP",
     "note": "No setup needed beyond a live world with Seasons: the check calls the live TreeManager.DropLeaves three times at one sim time; after the first, nothing can be due, so the on arm skips the next two and the off arm counts them as would. The check also counts any lot due at that time after the calls (41844, must stay 0: proves no skipped tick missed work).",

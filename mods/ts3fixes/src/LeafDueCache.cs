@@ -13,7 +13,7 @@ namespace Ts3Fixes
     //
     // [verified, decompiled 1.67 SeasonsManager.TreeManager.DropLeaves] Every Seasons update tick walks
     // LotManager.AllLots and compares each lot's NextLeavesUpdateTime with now, then the world's own
-    // mNextWorldLeavesUpdateTime. A lot is due only every 2-3 sim-hours (kHoursLeavesGatherOnGround), so almost every
+    // mNextWorldLeavesUpdateTime. A lot is due only every 10-12 sim-hours (kHoursLeavesGatherOnGround), so almost every
     // tick walks every lot for nothing (docs/129: about 3 ms per real second). Lot.NextLeavesUpdateTime has no other
     // writer than this loop; a new lot starts at DateAndTime.Invalid (0), which is always due.
     // Fix: the walk itself (same lots in the same order, the same RandomUtil draws in the same order, the same native
@@ -188,8 +188,8 @@ namespace Ts3Fixes
             MethodInfo drop = sLdcTree.GetMethod("DropLeaves", kLdcAll);
             int s0 = c[kLdcSkipped], w0 = c[kLdcWould], k0 = c[kLdcWalks], e0 = c[kLdcErrors];
             DateAndTime now = SimClock.CurrentTime();
-            // bind-ok: EA's concrete TreeManager.DropLeaves (hooked: Invoke threw TargetException in the 12-22 load)
-            LdcDropFn dropFn = (LdcDropFn)Delegate.CreateDelegate(typeof(LdcDropFn), tm, drop);
+            // bound, not invoked: EA's concrete TreeManager.DropLeaves (hooked: Invoke threw TargetException in the 12-22 load)
+            LdcDropFn dropFn = (LdcDropFn)Bind(typeof(LdcDropFn), tm, drop);
             for (int i = 0; i < 3; i++) dropFn(now);
             // nothing may be due after a walk at this time: a due lot here means a skipped tick missed work
             int due = 0;
