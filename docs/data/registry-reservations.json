@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-8900",
+      "kind": "doc",
+      "from": 8900,
+      "to": 8900,
+      "by": "pets-seasons-build-1222",
+      "what": "petbedghost, lookatsback, arkbuilder, minorpetwait, stallgateportal, stallleader, raceplaceshown, junglegymfull, jumpfootprint, exhibitionlate",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-76000",
+      "kind": "fixes",
+      "from": 76000,
+      "to": 76059,
+      "by": "pets-seasons-build-1222",
+      "what": "petbedghost 76000-76002, lookatsback 76003-76005, arkbuilder 76006-76008, minorpetwait 76009-76011, stallgateportal 76012-76014, stallleader 76015-76017, raceplaceshown 76018-76020, junglegymfull 76021-76023, jumpfootprint 76024-76026, exhibitionlate 76027-76029, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterForcePetSmallFixes(); // ForcePetSmallFixesHandlers.cs, repros petbedghost-force, lookatsback-force, arkbuilder-force, minorpetwait-force, stallgateportal-force, raceplaceshown-force, junglegymfull-force, jumpfootprint-force, exhibitionlate-force (docs/8900)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

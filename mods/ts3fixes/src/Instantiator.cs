@@ -10,6 +10,16 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPetbedghost = true;  // ON by default (EA bug fix); petbedghost (docs/8900): thinking about a snuggle no longer books the pet bed for the pet that only thought about it
+        [Tunable] public static bool kLookatsback = true;  // ON by default (EA bug fix); lookatsback (docs/8900): a Sim or pet looks around again after an action that switched the looking off
+        [Tunable] public static bool kArkbuilder = true;  // ON by default (EA bug fix); arkbuilder (docs/8900): every Sim of the household hears of a new animal, so the Ark Builder lifetime wish can be met by any of them
+        [Tunable] public static bool kMinorpetwait = true;  // ON by default (EA bug fix); minorpetwait (docs/8900): taking a small pet out of its tank can be cancelled
+        [Tunable] public static bool kStallgateportal = true;  // ON by default (EA bug fix); stallgateportal (docs/8900): a failed way out of a box stall leaves no way through the closed stall
+        [Tunable] public static bool kStallleader = true;  // ON by default (EA bug fix); stallleader (docs/8900): a horse led into a stall no longer pushes its own leader away from the gate
+        [Tunable] public static bool kRaceplaceshown = true;  // ON by default (EA bug fix); raceplaceshown (docs/8900): the place shown during a horse race counts only the legs that were run
+        [Tunable] public static bool kJunglegymfull = true;  // ON by default (EA bug fix); junglegymfull (docs/8900): a full cat jungle gym is greyed out, as its tooltip says
+        [Tunable] public static bool kJumpfootprint = true;  // ON by default (EA bug fix); jumpfootprint (docs/8900): a horse jump stays walkable after a kick, or an order to kick that was cancelled
+        [Tunable] public static bool kExhibitionlate = true;  // ON by default (EA bug fix); exhibitionlate (docs/8900): a Sim who comes too late to a dog trick exhibition does not watch for ever
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

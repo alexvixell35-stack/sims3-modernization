@@ -27,6 +27,16 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kPetbedghost value="True" />
+    <kLookatsback value="True" />
+    <kArkbuilder value="True" />
+    <kMinorpetwait value="True" />
+    <kStallgateportal value="True" />
+    <kStallleader value="True" />
+    <kRaceplaceshown value="True" />
+    <kJunglegymfull value="True" />
+    <kJumpfootprint value="True" />
+    <kExhibitionlate value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
