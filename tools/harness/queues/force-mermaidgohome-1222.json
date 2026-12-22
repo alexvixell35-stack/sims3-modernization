@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro of mermaidgohome (2026-12-22, docs/2164): off then on at runtime on one load; per arm EA's BringMermaidTowniesToDiveLot once and the brought trips failed through EA's own cancel path; would / fixed / errors counters logged by MermaidGoHomeCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mermaidgohome",
+      "note": "[est 9 min] mermaidgohome off then on: NPC mermaids called to an Isla Paradiso dive lot, their GoHereAndScubaDive cancelled, sent home (on) or left standing (off)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "fixesPackage": "build/ts3fixes.package",
+      "pinReason": "default package: kMermaidGoHome is True in TUNING_XML (default ON), so the hook installs at load and the settings-on line reads it back",
+      "run": {
+        "repro": "mermaidgohome-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMermaidGoHome(, |$)": 1,
+        "^ts3fixes: mermaidgohome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mermaidgohome result \\(switch on\\): .*fixed trip \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mermaidgohome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMermaidGoHome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMermaidGoHome, kZzz",
+            "ts3fixes: settings on: kMermaidGoHome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMermaidGoHomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mermaidgohome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidgohome result (switch off): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidgohome result (switch off): would 28706=0, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0",
+            "mermaidgohome result (switch off): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=2, errors 28707=0"
+          ]
+        },
+        "^ts3fixes: mermaidgohome result \\(switch on\\): .*fixed trip \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidgohome result (switch on): would 28706=2, fixed trip 28704=0, fixed add 28705=0, noted 28708=4, errors 28707=0",
+            "ts3fixes: mermaidgohome result (switch off): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+          ]
+        },
+        "^ts3fixes: mermaidgohome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=1"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidgohome result (switch on): would 28706=2, fixed trip 28704=2, fixed add 28705=0, noted 28708=4, errors 28707=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

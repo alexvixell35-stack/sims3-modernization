@@ -1300,6 +1300,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNemesisNoRomance value="False" />
     <kDisplayCaseReset value="True" />
     <kMermaidSharkNull value="True" />
+    <kMermaidGoHome value="True" />
     <kJetpackFlyHereCleanup value="True" />
     <kNaniteRouteFail value="True" />
     <kSpringDanceClear value="True" />
