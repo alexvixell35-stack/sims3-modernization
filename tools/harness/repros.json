@@ -273863,5 +273863,2861 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "autographload-force",
+    "bug": "AutographSessionSituation.PostLoad loops over mAutographSeekers and mInterruptedAutographSeekers, which are null until first used (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: autographload (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddAutographSeeker and SaveAskForAutographState create the lists. A session in which no fan was interrupted has the second one null. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67000 up). on: 'verdict: FIXED' (fixed 67001 up). errors 67002 = 0.",
+    "switches": [
+      "autographload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": false
+        },
+        "mustMatch": "\"autographload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: loads a session in which no fan was ever interrupted"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "mustMatch": "\"autographload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: loads a session in which no fan was ever interrupted"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autographload force (switch off): loading a session without interrupted fans throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographload force (switch on): loading a session without interrupted fans throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autographload force (switch off): loading a session without interrupted fans throws True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autographload force (switch on): loading a session without interrupted fans throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographload force (switch off): loading a session without interrupted fans throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autographload force (switch on): loading a session without interrupted fans throws True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autographload\":false": {
+        "match": [
+          "{\"autographload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autographload\":true}"
+        ]
+      },
+      "\"autographload\":true": {
+        "match": [
+          "{\"autographload\":true}"
+        ],
+        "noMatch": [
+          "{\"autographload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0"
+        ],
+        "noMatch": [
+          "autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0",
+          "autographload result (switch off): would 67000=0, fixed 67001=0, errors 67002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0"
+        ],
+        "noMatch": [
+          "autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0",
+          "autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=2",
+          "autographload result (switch on): would 67000=1, fixed 67001=0, errors 67002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "postloadeach-force",
+    "bug": "ScriptCore.LoadSaveManager.OnObjectGroupsPostLoad calls the whole handler list in one Invoke (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: postloadeach (default on, crash guard), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every situation and every lot is on this list. EA has no try block here. The real handlers are set aside for the test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67003 up). on: 'verdict: FIXED' (fixed 67004 up). errors 67005 = 0.",
+    "switches": [
+      "postloadeach"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "postloadeach": false
+        },
+        "mustMatch": "\"postloadeach\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the load event with a handler that throws and one behind it"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostloadeachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "postloadeach": true
+        },
+        "mustMatch": "\"postloadeach\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the load event with a handler that throws and one behind it"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostloadeachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "postloadeach": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "postloadeach": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "postloadeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"postloadeach force (switch off): load step behind a handler that throws is skipped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"postloadeach force (switch on): load step behind a handler that throws is skipped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"postloadeach force (switch off): load step behind a handler that throws is skipped True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"postloadeach force (switch on): load step behind a handler that throws is skipped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"postloadeach force (switch off): load step behind a handler that throws is skipped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"postloadeach force (switch on): load step behind a handler that throws is skipped True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"postloadeach\":false": {
+        "match": [
+          "{\"postloadeach\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"postloadeach\":true}"
+        ]
+      },
+      "\"postloadeach\":true": {
+        "match": [
+          "{\"postloadeach\":true}"
+        ],
+        "noMatch": [
+          "{\"postloadeach\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "postloadeach result (switch off): would 67003=1, fixed 67004=0, errors 67005=0"
+        ],
+        "noMatch": [
+          "postloadeach result (switch on): would 67003=1, fixed 67004=1, errors 67005=0",
+          "postloadeach result (switch off): would 67003=0, fixed 67004=0, errors 67005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "postloadeach result (switch on): would 67003=1, fixed 67004=1, errors 67005=0"
+        ],
+        "noMatch": [
+          "postloadeach result (switch off): would 67003=1, fixed 67004=0, errors 67005=0",
+          "postloadeach result (switch on): would 67003=1, fixed 67004=1, errors 67005=2",
+          "postloadeach result (switch on): would 67003=1, fixed 67004=0, errors 67005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paparazziretry-force",
+    "bug": "RolePaparazzi.mFollowingSimId is cleared only when a follow ends by time or by a lot change (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: paparazziretry (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both route failure exits and every cancel leave the id. SimulateRole then skips that Sim for good; the role object is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67006 up). on: 'verdict: FIXED' (fixed 67007 up). errors 67008 = 0.",
+    "switches": [
+      "paparazziretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazziretry": false
+        },
+        "mustMatch": "\"paparazziretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the role of a paparazzo whose last follow failed"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazziretry": true
+        },
+        "mustMatch": "\"paparazziretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the role of a paparazzo whose last follow failed"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazziretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazziretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paparazziretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paparazziretry force (switch off): celebrity still barred with no follow queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paparazziretry force (switch on): celebrity still barred with no follow queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"paparazziretry force (switch off): celebrity still barred with no follow queued True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paparazziretry force (switch on): celebrity still barred with no follow queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paparazziretry force (switch off): celebrity still barred with no follow queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"paparazziretry force (switch on): celebrity still barred with no follow queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"paparazziretry\":false": {
+        "match": [
+          "{\"paparazziretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paparazziretry\":true}"
+        ]
+      },
+      "\"paparazziretry\":true": {
+        "match": [
+          "{\"paparazziretry\":true}"
+        ],
+        "noMatch": [
+          "{\"paparazziretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paparazziretry result (switch off): would 67006=1, fixed 67007=0, errors 67008=0"
+        ],
+        "noMatch": [
+          "paparazziretry result (switch on): would 67006=1, fixed 67007=1, errors 67008=0",
+          "paparazziretry result (switch off): would 67006=0, fixed 67007=0, errors 67008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "paparazziretry result (switch on): would 67006=1, fixed 67007=1, errors 67008=0"
+        ],
+        "noMatch": [
+          "paparazziretry result (switch off): would 67006=1, fixed 67007=0, errors 67008=0",
+          "paparazziretry result (switch on): would 67006=1, fixed 67007=1, errors 67008=2",
+          "paparazziretry result (switch on): would 67006=1, fixed 67007=0, errors 67008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paparazzicalled-force",
+    "bug": "FollowCelebrity.Run reads kFollowCelebrityTimeRange in both branches (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: paparazzicalled (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kFollowCelebrityTimeRangeIfCalled has a comment and shipped values and no reader. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67009 up). on: 'verdict: FIXED' (fixed 67010 up). errors 67011 = 0.",
+    "switches": [
+      "paparazzicalled"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazzicalled": false
+        },
+        "mustMatch": "\"paparazzicalled\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs on different lots"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a called follow and lets EA end it"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazzicalledCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazzicalled": true
+        },
+        "mustMatch": "\"paparazzicalled\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs on different lots"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a called follow and lets EA end it"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazzicalledCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazzicalled": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazzicalled": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paparazzicalled_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paparazzicalled force (switch off): called paparazzo keeps the ordinary follow time True (1000); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paparazzicalled force (switch on): called paparazzo keeps the ordinary follow time True (1000); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"paparazzicalled force (switch off): called paparazzo keeps the ordinary follow time True (1000); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paparazzicalled force (switch on): called paparazzo keeps the ordinary follow time True (1000); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paparazzicalled force (switch off): called paparazzo keeps the ordinary follow time True (1000); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"paparazzicalled force (switch on): called paparazzo keeps the ordinary follow time True (1000); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"paparazzicalled\":false": {
+        "match": [
+          "{\"paparazzicalled\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paparazzicalled\":true}"
+        ]
+      },
+      "\"paparazzicalled\":true": {
+        "match": [
+          "{\"paparazzicalled\":true}"
+        ],
+        "noMatch": [
+          "{\"paparazzicalled\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paparazzicalled result (switch off): would 67009=1, fixed 67010=0, errors 67011=0"
+        ],
+        "noMatch": [
+          "paparazzicalled result (switch on): would 67009=1, fixed 67010=1, errors 67011=0",
+          "paparazzicalled result (switch off): would 67009=0, fixed 67010=0, errors 67011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "paparazzicalled result (switch on): would 67009=1, fixed 67010=1, errors 67011=0"
+        ],
+        "noMatch": [
+          "paparazzicalled result (switch off): would 67009=1, fixed 67010=0, errors 67011=0",
+          "paparazzicalled result (switch on): would 67009=1, fixed 67010=1, errors 67011=2",
+          "paparazzicalled result (switch on): would 67009=1, fixed 67010=0, errors 67011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "disgracesides-force",
+    "bug": "CelebrityManager.TriggerDisgrace takes SimDescriptionB as the other Sim (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: disgracesides (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself. With simler90 core loaded the result is NOBUG. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67012 up). on: 'verdict: FIXED' (fixed 67013 up). errors 67014 = 0.",
+    "switches": [
+      "disgracesides"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": false
+        },
+        "mustMatch": "\"disgracesides\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim and an NPC, the household Sim on side B"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the news of the household Sim's scandal with the NPC break"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "mustMatch": "\"disgracesides\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim and an NPC, the household Sim on side B"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the news of the household Sim's scandal with the NPC break"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"disgracesides\":false": {
+        "match": [
+          "{\"disgracesides\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"disgracesides\":true}"
+        ]
+      },
+      "\"disgracesides\":true": {
+        "match": [
+          "{\"disgracesides\":true}"
+        ],
+        "noMatch": [
+          "{\"disgracesides\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
+        ],
+        "noMatch": [
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0",
+          "disgracesides result (switch off): would 67012=0, fixed 67013=0, errors 67014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0"
+        ],
+        "noMatch": [
+          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0",
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=2",
+          "disgracesides result (switch on): would 67012=1, fixed 67013=0, errors 67014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autographrelease-force",
+    "bug": "AutographSessionSituation.CleanUp releases the fans only when mAutographerArrived is set (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: autographrelease (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Fans join as soon as they enter the range of the building, before the star. A route failure of the star ends the session with them in it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67015 up). on: 'verdict: FIXED' (fixed 67016 up). errors 67017 = 0.",
+    "switches": [
+      "autographrelease"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographrelease": false
+        },
+        "mustMatch": "\"autographrelease\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one with a session that has not begun"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds the other one as a fan and ends the session"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographreleaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographrelease": true
+        },
+        "mustMatch": "\"autographrelease\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one with a session that has not begun"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds the other one as a fan and ends the session"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographreleaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographrelease": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographrelease": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autographrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autographrelease force (switch off): fan keeps the orders of the cancelled session True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographrelease force (switch on): fan keeps the orders of the cancelled session True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autographrelease force (switch off): fan keeps the orders of the cancelled session True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autographrelease force (switch on): fan keeps the orders of the cancelled session True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographrelease force (switch off): fan keeps the orders of the cancelled session True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autographrelease force (switch on): fan keeps the orders of the cancelled session True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autographrelease\":false": {
+        "match": [
+          "{\"autographrelease\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autographrelease\":true}"
+        ]
+      },
+      "\"autographrelease\":true": {
+        "match": [
+          "{\"autographrelease\":true}"
+        ],
+        "noMatch": [
+          "{\"autographrelease\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autographrelease result (switch off): would 67015=1, fixed 67016=0, errors 67017=0"
+        ],
+        "noMatch": [
+          "autographrelease result (switch on): would 67015=1, fixed 67016=1, errors 67017=0",
+          "autographrelease result (switch off): would 67015=0, fixed 67016=0, errors 67017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autographrelease result (switch on): would 67015=1, fixed 67016=1, errors 67017=0"
+        ],
+        "noMatch": [
+          "autographrelease result (switch off): would 67015=1, fixed 67016=0, errors 67017=0",
+          "autographrelease result (switch on): would 67015=1, fixed 67016=1, errors 67017=2",
+          "autographrelease result (switch on): would 67015=1, fixed 67016=0, errors 67017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autographfansonly-force",
+    "bug": "AutographSessionSituation.OnConversationLeft takes every Sim the star talks to for a fan (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: autographfansonly (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The listener has no list test. Every served or refused fan is on the ignore list by then. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67018 up). on: 'verdict: FIXED' (fixed 67019 up). errors 67020 = 0.",
+    "switches": [
+      "autographfansonly"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfansonly": false
+        },
+        "mustMatch": "\"autographfansonly\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one with a session"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a talk between the star and a Sim who is no fan"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographfansonlyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfansonly": true
+        },
+        "mustMatch": "\"autographfansonly\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one with a session"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a talk between the star and a Sim who is no fan"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographfansonlyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfansonly": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfansonly": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autographfansonly_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autographfansonly force (switch off): a Sim who only talked to the star is sent away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographfansonly force (switch on): a Sim who only talked to the star is sent away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autographfansonly force (switch off): a Sim who only talked to the star is sent away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autographfansonly force (switch on): a Sim who only talked to the star is sent away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographfansonly force (switch off): a Sim who only talked to the star is sent away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autographfansonly force (switch on): a Sim who only talked to the star is sent away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autographfansonly\":false": {
+        "match": [
+          "{\"autographfansonly\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autographfansonly\":true}"
+        ]
+      },
+      "\"autographfansonly\":true": {
+        "match": [
+          "{\"autographfansonly\":true}"
+        ],
+        "noMatch": [
+          "{\"autographfansonly\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autographfansonly result (switch off): would 67018=1, fixed 67019=0, errors 67020=0"
+        ],
+        "noMatch": [
+          "autographfansonly result (switch on): would 67018=1, fixed 67019=1, errors 67020=0",
+          "autographfansonly result (switch off): would 67018=0, fixed 67019=0, errors 67020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autographfansonly result (switch on): would 67018=1, fixed 67019=1, errors 67020=0"
+        ],
+        "noMatch": [
+          "autographfansonly result (switch off): would 67018=1, fixed 67019=0, errors 67020=0",
+          "autographfansonly result (switch on): would 67018=1, fixed 67019=1, errors 67020=2",
+          "autographfansonly result (switch on): would 67018=1, fixed 67019=0, errors 67020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "audiencehuman-force",
+    "bug": "The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: audiencehuman (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GoToRabbitHoleEntrance is pushed without a test, so the Sim takes one of the places. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67021 up). on: 'verdict: FIXED' (fixed 67022 up). errors 67023 = 0.",
+    "switches": [
+      "audiencehuman"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "audiencehuman": false
+        },
+        "mustMatch": "\"audiencehuman\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pet or toddler of the town"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets EA fetch fans until this Sim is drawn"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AudiencehumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "audiencehuman": true
+        },
+        "mustMatch": "\"audiencehuman\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pet or toddler of the town"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets EA fetch fans until this Sim is drawn"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AudiencehumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "audiencehuman": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "audiencehuman": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"audiencehuman\":false": {
+        "match": [
+          "{\"audiencehuman\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"audiencehuman\":true}"
+        ]
+      },
+      "\"audiencehuman\":true": {
+        "match": [
+          "{\"audiencehuman\":true}"
+        ],
+        "noMatch": [
+          "{\"audiencehuman\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "audiencehuman result (switch off): would 67021=1, fixed 67022=0, errors 67023=0"
+        ],
+        "noMatch": [
+          "audiencehuman result (switch on): would 67021=1, fixed 67022=1, errors 67023=0",
+          "audiencehuman result (switch off): would 67021=0, fixed 67022=0, errors 67023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "audiencehuman result (switch on): would 67021=1, fixed 67022=1, errors 67023=0"
+        ],
+        "noMatch": [
+          "audiencehuman result (switch off): would 67021=1, fixed 67022=0, errors 67023=0",
+          "audiencehuman result (switch on): would 67021=1, fixed 67022=1, errors 67023=2",
+          "audiencehuman result (switch on): would 67021=1, fixed 67022=0, errors 67023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "filmextracount-force",
+    "bug": "FilmCareerSituation adds the number it asked for, not the number sent, and subtracts for Sims it never sent (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: filmextracount (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Too high: the job never asks again. Too low: it brings more Sims than the job needs. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67024 up). on: 'verdict: FIXED' (fixed 67025 up). errors 67026 = 0.",
+    "switches": [
+      "filmextracount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmextracount": false
+        },
+        "mustMatch": "\"filmextracount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the walk of an extra fail who was not on the count"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmextracountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmextracount": true
+        },
+        "mustMatch": "\"filmextracount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the walk of an extra fail who was not on the count"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmextracountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmextracount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "filmextracount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "filmextracount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"filmextracount force (switch off): extras on the way fewer than none True (-1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"filmextracount force (switch on): extras on the way fewer than none True (-1); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"filmextracount force (switch off): extras on the way fewer than none True (-1); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"filmextracount force (switch on): extras on the way fewer than none True (-1); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"filmextracount force (switch off): extras on the way fewer than none True (-1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"filmextracount force (switch on): extras on the way fewer than none True (-1); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"filmextracount\":false": {
+        "match": [
+          "{\"filmextracount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"filmextracount\":true}"
+        ]
+      },
+      "\"filmextracount\":true": {
+        "match": [
+          "{\"filmextracount\":true}"
+        ],
+        "noMatch": [
+          "{\"filmextracount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0"
+        ],
+        "noMatch": [
+          "filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0",
+          "filmextracount result (switch off): would 67024=0, fixed 67025=0, errors 67026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0"
+        ],
+        "noMatch": [
+          "filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0",
+          "filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=2",
+          "filmextracount result (switch on): would 67024=1, fixed 67025=0, errors 67026=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "starmapsell-force",
+    "bug": "MapToTheStars.Dispose reads the inventory owner as a Sim without a null test (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: starmapsell (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The map view listener is removed after the line that throws, so the dead map stays on it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67027 up). on: 'verdict: FIXED' (fixed 67028 up). errors 67029 = 0.",
+    "switches": [
+      "starmapsell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapsell": false
+        },
+        "mustMatch": "\"starmapsell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: destroys a map in the family inventory"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StarmapsellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapsell": true
+        },
+        "mustMatch": "\"starmapsell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: destroys a map in the family inventory"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StarmapsellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapsell": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapsell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "starmapsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"starmapsell force (switch off): a map in the family inventory throws when it goes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starmapsell force (switch on): a map in the family inventory throws when it goes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"starmapsell force (switch off): a map in the family inventory throws when it goes True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"starmapsell force (switch on): a map in the family inventory throws when it goes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starmapsell force (switch off): a map in the family inventory throws when it goes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"starmapsell force (switch on): a map in the family inventory throws when it goes True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"starmapsell\":false": {
+        "match": [
+          "{\"starmapsell\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"starmapsell\":true}"
+        ]
+      },
+      "\"starmapsell\":true": {
+        "match": [
+          "{\"starmapsell\":true}"
+        ],
+        "noMatch": [
+          "{\"starmapsell\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0"
+        ],
+        "noMatch": [
+          "starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0",
+          "starmapsell result (switch off): would 67027=0, fixed 67028=0, errors 67029=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0"
+        ],
+        "noMatch": [
+          "starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0",
+          "starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=2",
+          "starmapsell result (switch on): would 67027=1, fixed 67028=0, errors 67029=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brollyield-force",
+    "bug": "Film.ShootBRoll.Run loops without a sleep when no place is found (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: brollyield (default on, hang guard), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The place search and a failed plan do not yield. The test task stands for the interaction: the hooks know it by its task. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67030 up). on: 'verdict: FIXED' (fixed 67031 up). errors 67032 = 0.",
+    "switches": [
+      "brollyield"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brollyield": false
+        },
+        "mustMatch": "\"brollyield\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: asks five times for a place as the loop does when nothing fits"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrollyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brollyield": true
+        },
+        "mustMatch": "\"brollyield\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: asks five times for a place as the loop does when nothing fits"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrollyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brollyield": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brollyield": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "brollyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"brollyield force (switch off): five empty passes take no time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brollyield force (switch on): five empty passes take no time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"brollyield force (switch off): five empty passes take no time True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"brollyield force (switch on): five empty passes take no time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brollyield force (switch off): five empty passes take no time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"brollyield force (switch on): five empty passes take no time True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"brollyield\":false": {
+        "match": [
+          "{\"brollyield\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brollyield\":true}"
+        ]
+      },
+      "\"brollyield\":true": {
+        "match": [
+          "{\"brollyield\":true}"
+        ],
+        "noMatch": [
+          "{\"brollyield\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brollyield result (switch off): would 67030=1, fixed 67031=0, errors 67032=0"
+        ],
+        "noMatch": [
+          "brollyield result (switch on): would 67030=1, fixed 67031=1, errors 67032=0",
+          "brollyield result (switch off): would 67030=0, fixed 67031=0, errors 67032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brollyield result (switch on): would 67030=1, fixed 67031=1, errors 67032=0"
+        ],
+        "noMatch": [
+          "brollyield result (switch off): would 67030=1, fixed 67031=0, errors 67032=0",
+          "brollyield result (switch on): would 67030=1, fixed 67031=1, errors 67032=2",
+          "brollyield result (switch on): would 67030=1, fixed 67031=0, errors 67032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "celebfriendreact-force",
+    "bug": "Celebrity.GetChanceOfSimReacting sends friends, who fail the celebrity test, into the branch for base-game stars (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: celebfriendreact (default on, better logic: EA has taken friends out of the celebrity reaction already), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA takes friends out of the celebrity test, and the other branch gives them 80 percent, more than a stranger gets. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67033 up). on: 'verdict: FIXED' (fixed 67034 up). errors 67035 = 0.",
+    "switches": [
+      "celebfriendreact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebfriendreact": false
+        },
+        "mustMatch": "\"celebfriendreact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a celebrity and a best friend"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA how likely the friend is to react"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebfriendreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebfriendreact": true
+        },
+        "mustMatch": "\"celebfriendreact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a celebrity and a best friend"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA how likely the friend is to react"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebfriendreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebfriendreact": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebfriendreact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "celebfriendreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"celebfriendreact force (switch off): a best friend cheers the celebrity like a stranger True (chance 0.8); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebfriendreact force (switch on): a best friend cheers the celebrity like a stranger True (chance 0.8); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"celebfriendreact force (switch off): a best friend cheers the celebrity like a stranger True (chance 0.8); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"celebfriendreact force (switch on): a best friend cheers the celebrity like a stranger True (chance 0.8); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebfriendreact force (switch off): a best friend cheers the celebrity like a stranger True (chance 0.8); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"celebfriendreact force (switch on): a best friend cheers the celebrity like a stranger True (chance 0.8); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"celebfriendreact\":false": {
+        "match": [
+          "{\"celebfriendreact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"celebfriendreact\":true}"
+        ]
+      },
+      "\"celebfriendreact\":true": {
+        "match": [
+          "{\"celebfriendreact\":true}"
+        ],
+        "noMatch": [
+          "{\"celebfriendreact\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "celebfriendreact result (switch off): would 67033=1, fixed 67034=0, errors 67035=0"
+        ],
+        "noMatch": [
+          "celebfriendreact result (switch on): would 67033=1, fixed 67034=1, errors 67035=0",
+          "celebfriendreact result (switch off): would 67033=0, fixed 67034=0, errors 67035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "celebfriendreact result (switch on): would 67033=1, fixed 67034=1, errors 67035=0"
+        ],
+        "noMatch": [
+          "celebfriendreact result (switch off): would 67033=1, fixed 67034=0, errors 67035=0",
+          "celebfriendreact result (switch on): would 67033=1, fixed 67034=1, errors 67035=2",
+          "celebfriendreact result (switch on): would 67033=1, fixed 67034=0, errors 67035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freegifthome-force",
+    "bug": "CelebrityManager.GiveFreeStuff uses LotHome without a null test, after the gift was made (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: freegifthome (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The alarm goes on during a move and for a household without a lot. The object is left out of the world. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67036 up). on: 'verdict: FIXED' (fixed 67037 up). errors 67038 = 0.",
+    "switches": [
+      "freegifthome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freegifthome": false
+        },
+        "mustMatch": "\"freegifthome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: rolls for gifts while the household has no home lot"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreegifthomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freegifthome": true
+        },
+        "mustMatch": "\"freegifthome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: rolls for gifts while the household has no home lot"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreegifthomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freegifthome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "freegifthome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "freegifthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"freegifthome force (switch off): a gift for a celebrity without a home throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freegifthome force (switch on): a gift for a celebrity without a home throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"freegifthome force (switch off): a gift for a celebrity without a home throws True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"freegifthome force (switch on): a gift for a celebrity without a home throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freegifthome force (switch off): a gift for a celebrity without a home throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"freegifthome force (switch on): a gift for a celebrity without a home throws True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"freegifthome\":false": {
+        "match": [
+          "{\"freegifthome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"freegifthome\":true}"
+        ]
+      },
+      "\"freegifthome\":true": {
+        "match": [
+          "{\"freegifthome\":true}"
+        ],
+        "noMatch": [
+          "{\"freegifthome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0"
+        ],
+        "noMatch": [
+          "freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0",
+          "freegifthome result (switch off): would 67036=0, fixed 67037=0, errors 67038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0"
+        ],
+        "noMatch": [
+          "freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0",
+          "freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=2",
+          "freegifthome result (switch on): would 67036=1, fixed 67037=0, errors 67038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gossipnotrait-force",
+    "bug": "CelebrityManager.TryLearnTrait counts the list before its null test, and FindRandomTraitToLearn answers null when there is none (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: gossipnotrait (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The first test looks only at whether a trait can be learned at all, not at the intimacy the teller has. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67039 up). on: 'verdict: FIXED' (fixed 67040 up). errors 67041 = 0.",
+    "switches": [
+      "gossipnotrait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipnotrait": false
+        },
+        "mustMatch": "\"gossipnotrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPCs of the town gossip about each other"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipnotraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipnotrait": true
+        },
+        "mustMatch": "\"gossipnotrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPCs of the town gossip about each other"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipnotraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipnotrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipnotrait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gossipnotrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gossipnotrait force (switch off): gossip with nothing left to learn throws True (12 tries); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipnotrait force (switch on): gossip with nothing left to learn throws True (12 tries); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gossipnotrait force (switch off): gossip with nothing left to learn throws True (12 tries); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gossipnotrait force (switch on): gossip with nothing left to learn throws True (12 tries); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gossipnotrait force (switch off): gossip with nothing left to learn throws True (12 tries); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gossipnotrait force (switch on): gossip with nothing left to learn throws True (12 tries); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gossipnotrait\":false": {
+        "match": [
+          "{\"gossipnotrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipnotrait\":true}"
+        ]
+      },
+      "\"gossipnotrait\":true": {
+        "match": [
+          "{\"gossipnotrait\":true}"
+        ],
+        "noMatch": [
+          "{\"gossipnotrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gossipnotrait result (switch off): would 67039=1, fixed 67040=0, errors 67041=0"
+        ],
+        "noMatch": [
+          "gossipnotrait result (switch on): would 67039=1, fixed 67040=1, errors 67041=0",
+          "gossipnotrait result (switch off): would 67039=0, fixed 67040=0, errors 67041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gossipnotrait result (switch on): would 67039=1, fixed 67040=1, errors 67041=0"
+        ],
+        "noMatch": [
+          "gossipnotrait result (switch off): would 67039=1, fixed 67040=0, errors 67041=0",
+          "gossipnotrait result (switch on): would 67039=1, fixed 67040=1, errors 67041=2",
+          "gossipnotrait result (switch on): would 67039=1, fixed 67040=0, errors 67041=0"
+        ]
+      }
+    }
   }
 ]

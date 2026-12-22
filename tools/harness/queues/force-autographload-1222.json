@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro autographload-force (2026-12-22): autographload off then on (runtime switch, default on): loads a session in which no fan was ever interrupted; off = BROKEN (would 67000), on = FIXED (fixed 67001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-autographload",
+      "note": "[est 8 min] autographload off then on (runtime switch, default on): loads a session in which no fan was ever interrupted; off = BROKEN (would 67000), on = FIXED (fixed 67001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "autographload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAutographload(, |$)": 1,
+        "^ts3fixes: autographload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: autographload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: autographload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAutographload(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAutographload, kZzz",
+            "ts3fixes: settings on: kAutographload"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAutographloadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: autographload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autographload result (switch off): would 67000=0, fixed 67001=0, errors 67002=0",
+            "ts3fixes: autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0",
+            "autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0"
+          ]
+        },
+        "^ts3fixes: autographload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autographload result (switch on): would 67000=1, fixed 67001=0, errors 67002=0",
+            "ts3fixes: autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0",
+            "autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0"
+          ]
+        },
+        "^ts3fixes: autographload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: autographload result (switch on): would 67000=1, fixed 67001=1, errors 67002=0",
+            "ts3fixes: autographload result (switch off): would 67000=1, fixed 67001=0, errors 67002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

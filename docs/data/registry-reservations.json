@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-7900",
+      "kind": "doc",
+      "from": 7900,
+      "to": 7900,
+      "by": "ln2-build-1222",
+      "what": "autographload, postloadeach, paparazziretry, paparazzicalled, disgracesides, autographrelease, autographfansonly, audiencehuman, filmextracount, starmapsell, brollyield, celebfriendreact, freegifthome, gossipnotrait",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-67000",
+      "kind": "fixes",
+      "from": 67000,
+      "to": 67049,
+      "by": "ln2-build-1222",
+      "what": "autographload 67000-67002, postloadeach 67003-67005, paparazziretry 67006-67008, paparazzicalled 67009-67011, disgracesides 67012-67014, autographrelease 67015-67017, autographfansonly 67018-67020, audiencehuman 67021-67023, filmextracount 67024-67026, starmapsell 67027-67029, brollyield 67030-67032, celebfriendreact 67033-67035, freegifthome 67036-67038, gossipnotrait 67039-67041, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

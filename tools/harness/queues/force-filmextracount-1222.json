@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro filmextracount-force (2026-12-22): filmextracount off then on (runtime switch, default on): lets the walk of an extra fail who was not on the count; off = BROKEN (would 67024), on = FIXED (fixed 67025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-filmextracount",
+      "note": "[est 8 min] filmextracount off then on (runtime switch, default on): lets the walk of an extra fail who was not on the count; off = BROKEN (would 67024), on = FIXED (fixed 67025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "filmextracount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFilmextracount(, |$)": 1,
+        "^ts3fixes: filmextracount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: filmextracount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: filmextracount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFilmextracount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFilmextracount, kZzz",
+            "ts3fixes: settings on: kFilmextracount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFilmextracountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: filmextracount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: filmextracount result (switch off): would 67024=0, fixed 67025=0, errors 67026=0",
+            "ts3fixes: filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0",
+            "filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0"
+          ]
+        },
+        "^ts3fixes: filmextracount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: filmextracount result (switch on): would 67024=1, fixed 67025=0, errors 67026=0",
+            "ts3fixes: filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0",
+            "filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0"
+          ]
+        },
+        "^ts3fixes: filmextracount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: filmextracount result (switch on): would 67024=1, fixed 67025=1, errors 67026=0",
+            "ts3fixes: filmextracount result (switch off): would 67024=1, fixed 67025=0, errors 67026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

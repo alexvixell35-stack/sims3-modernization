@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro freegifthome-force (2026-12-22): freegifthome off then on (runtime switch, default on): rolls for gifts while the household has no home lot; off = BROKEN (would 67036), on = FIXED (fixed 67037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-freegifthome",
+      "note": "[est 8 min] freegifthome off then on (runtime switch, default on): rolls for gifts while the household has no home lot; off = BROKEN (would 67036), on = FIXED (fixed 67037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "freegifthome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFreegifthome(, |$)": 1,
+        "^ts3fixes: freegifthome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: freegifthome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: freegifthome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFreegifthome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFreegifthome, kZzz",
+            "ts3fixes: settings on: kFreegifthome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFreegifthomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: freegifthome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: freegifthome result (switch off): would 67036=0, fixed 67037=0, errors 67038=0",
+            "ts3fixes: freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0",
+            "freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0"
+          ]
+        },
+        "^ts3fixes: freegifthome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: freegifthome result (switch on): would 67036=1, fixed 67037=0, errors 67038=0",
+            "ts3fixes: freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0",
+            "freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0"
+          ]
+        },
+        "^ts3fixes: freegifthome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: freegifthome result (switch on): would 67036=1, fixed 67037=1, errors 67038=0",
+            "ts3fixes: freegifthome result (switch off): would 67036=1, fixed 67037=0, errors 67038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

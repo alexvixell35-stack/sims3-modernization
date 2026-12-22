@@ -27,6 +27,20 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kAutographload value="True" />
+    <kPostloadeach value="True" />
+    <kPaparazziretry value="True" />
+    <kPaparazzicalled value="True" />
+    <kDisgracesides value="True" />
+    <kAutographrelease value="True" />
+    <kAutographfansonly value="True" />
+    <kAudiencehuman value="True" />
+    <kFilmextracount value="True" />
+    <kStarmapsell value="True" />
+    <kBrollyield value="True" />
+    <kCelebfriendreact value="True" />
+    <kFreegifthome value="True" />
+    <kGossipnotrait value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

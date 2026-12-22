@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro starmapsell-force (2026-12-22): starmapsell off then on (runtime switch, default on): destroys a map in the family inventory; off = BROKEN (would 67027), on = FIXED (fixed 67028). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-starmapsell",
+      "note": "[est 8 min] starmapsell off then on (runtime switch, default on): destroys a map in the family inventory; off = BROKEN (would 67027), on = FIXED (fixed 67028).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "starmapsell-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStarmapsell(, |$)": 1,
+        "^ts3fixes: starmapsell result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: starmapsell result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: starmapsell result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStarmapsell(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStarmapsell, kZzz",
+            "ts3fixes: settings on: kStarmapsell"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStarmapsellX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: starmapsell result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: starmapsell result (switch off): would 67027=0, fixed 67028=0, errors 67029=0",
+            "ts3fixes: starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0",
+            "starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0"
+          ]
+        },
+        "^ts3fixes: starmapsell result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: starmapsell result (switch on): would 67027=1, fixed 67028=0, errors 67029=0",
+            "ts3fixes: starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0",
+            "starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0"
+          ]
+        },
+        "^ts3fixes: starmapsell result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=2"
+          ],
+          "noMatch": [
+            "ts3fixes: starmapsell result (switch on): would 67027=1, fixed 67028=1, errors 67029=0",
+            "ts3fixes: starmapsell result (switch off): would 67027=1, fixed 67028=0, errors 67029=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,20 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAutographload = true;  // ON by default (EA bug fix); autographload (docs/7900): loading a save with an autograph session under way no longer throws
+        [Tunable] public static bool kPostloadeach = true;  // ON by default (crash guard); postloadeach (docs/7900): one failing load handler no longer cuts off the load step of the objects behind it
+        [Tunable] public static bool kPaparazziretry = true;  // ON by default (EA bug fix); paparazziretry (docs/7900): a paparazzo that could not reach a celebrity tries again later
+        [Tunable] public static bool kPaparazzicalled = true;  // ON by default (EA bug fix); paparazzicalled (docs/7900): a paparazzo that was called over stays for EA's IfCalled time
+        [Tunable] public static bool kDisgracesides = true;  // ON by default (EA bug fix); disgracesides (docs/7900): a public disgrace reaches the other Sim of a relationship, whichever side the celebrity is on
+        [Tunable] public static bool kAutographrelease = true;  // ON by default (EA bug fix); autographrelease (docs/7900): an autograph session that ends before the star arrives lets its fans go
+        [Tunable] public static bool kAutographfansonly = true;  // ON by default (EA bug fix); autographfansonly (docs/7900): a star at an autograph session sends away only fans, not everybody it talks to
+        [Tunable] public static bool kAudiencehuman = true;  // ON by default (EA bug fix); audiencehuman (docs/7900): only humans from child age on are fetched as fans, audience, patients and film extras
+        [Tunable] public static bool kFilmextracount = true;  // ON by default (EA bug fix); filmextracount (docs/7900): the film jobs count the extras on the way correctly
+        [Tunable] public static bool kStarmapsell = true;  // ON by default (EA bug fix); starmapsell (docs/7900): a Map to the Stars in the family inventory can be sold without an error
+        [Tunable] public static bool kBrollyield = true;  // ON by default (hang guard); brollyield (docs/7900): Shoot B-roll lets time pass when it finds no place, and gives up
+        [Tunable] public static bool kCelebfriendreact = true;  // ON by default (better logic: EA has taken friends out of the celebrity reaction already); celebfriendreact (docs/7900): friends and partners of a celebrity no longer cheer like strangers
+        [Tunable] public static bool kFreegifthome = true;  // ON by default (EA bug fix); freegifthome (docs/7900): a gift for a celebrity without a home lot is not made
+        [Tunable] public static bool kGossipnotrait = true;  // ON by default (EA bug fix); gossipnotrait (docs/7900): gossip about a celebrity with no trait left to learn does not throw
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
