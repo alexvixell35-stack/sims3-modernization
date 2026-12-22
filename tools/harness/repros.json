@@ -270681,7 +270681,7 @@
   {
     "id": "streakradius-force",
     "bug": "Sim+Streak.StreakLoop calls Actor.RouteToObjectRadialRange(stereo, kMaxRadiusToDance, kMinRadiusToDance) while the callee takes (destObj, minRadius, maxRadius): the dance route asks for min 8, max 2 instead of the 2-8 band (docs/2121)",
-    "fix": "ts3fixes StreakRadius.cs: streakradius (default off, routing) passes Streak's two tuned radii in order",
+    "fix": "ts3fixes StreakRadius.cs: streakradius (default on, routing) passes Streak's two tuned radii in order",
     "save": "a save whose active Sim's lot has no teen or younger Sim; University Life; Baseline-BP",
     "note": "Case trace: StreakLoop rolls kChanceToTryToDance each pass, takes the first stereo on the lot that is on and calls Sim.RouteToObjectRadialRange(stereo, max, min), which forwards to RoutingComponent.RouteToObjectRadialRange (the swapped method). The arm step runs EA's real Streak on the active Sim with the roll at 1 and a stereo on; the hook sees the owner's current interaction is Sim.Streak, the target is an IStereo and the radii are the two tuned values in each other's slot. Off: would 28512 per route; on: fixed 28513 per route and the radii passed in order. 45 s covers the outfit spin and the first loop passes. Not forced: the engine's result for min 8, max 2 (whether the route fails depends on the room). Streak ends at once with a teen or younger Sim on the lot: the arm step refuses and says so. The hook installs only with kStreakRadius True at load, so the queue pins a package built with --on kStreakRadius.",
     "expect": "off: streakradius_would >= 1 and the force step answers BROKEN (EA's behaviour kept, would-fix counted); on: streakradius_fixed >= 1 and FIXED; streakradius_errors 0",
@@ -270826,9 +270826,9 @@
       {
         "cmd": "patches",
         "args": {
-          "streakradius": false
+          "streakradius": true
         },
-        "note": "back to the default (off)"
+        "note": "back to the default (on)"
       }
     ]
   },

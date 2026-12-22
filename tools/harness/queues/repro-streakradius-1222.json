@@ -21,9 +21,7 @@
           "noProf": true,
           "repro": "streakradius-force"
         }
-      },
-      "fixesPackage": "build/ts3fixes-on-kStreakRadius.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kStreakRadius (the hook installs only when the switch is on at load; the arms flip it at runtime)"
+      }
     }
   ]
 }

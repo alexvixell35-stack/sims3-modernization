@@ -744,7 +744,7 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplyStreakRadius();  // docs/2121 (StreakRadius.cs): streakradius, off; swaps RoutingComponent.RouteToObjectRadialRange(IGameObject, float, float) only when on at load
+            ApplyStreakRadius();  // docs/2121 (StreakRadius.cs): streakradius, on; swaps RoutingComponent.RouteToObjectRadialRange(IGameObject, float, float) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -3121,7 +3121,7 @@ namespace Ts3Fixes
                 case "photosubjectstars": return Instantiator.kPhotoSubjectStars;
                 case "residentspawnslot": return Instantiator.kResidentSpawnSlot;
                 case "talkoccupationchance": return Instantiator.kTalkOccupationChance;
-                case "streakradius": return Instantiator.kStreakRadius;  // off (StreakRadius.cs, docs/2121)
+                case "streakradius": return Instantiator.kStreakRadius;  // ON (StreakRadius.cs, docs/2121)
                 case "shelldoorsummon": return Instantiator.kShellDoorSummon;
                 case "disposebase": return Instantiator.kDisposeBase;
                 case "boardingschoolmoney": return Instantiator.kBoardingSchoolMoney;

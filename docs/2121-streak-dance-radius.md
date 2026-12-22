@@ -1,6 +1,6 @@
 # 2121: Streak passes its dance radii in the wrong order (streakradius)
 
-Status: built from code, default **off** (routing fix), **not yet run in game**. Switch `streakradius`, tuning `kStreakRadius`. Counters 28512-28514 (28515 spare, reservation `fixes-28512`, `kCounterSlots` 28516). Found by the 2026-12-22 value-semantics sweep (min and max arguments in each other's slot).
+Status: built from code, default **ON** (routing fix; ON because it is a clear improvement), **not yet run in game**. Switch `streakradius`, tuning `kStreakRadius`. Counters 28512-28514 (28515 spare, reservation `fixes-28512`, `kCounterSlots` 28516). Found by the 2026-12-22 value-semantics sweep (min and max arguments in each other's slot).
 
 ## 1. EA code [verified, decompiled]
 
@@ -45,7 +45,7 @@ Another branch adds a separate switch for Streak's check of nearby Sims (who sto
 ## 5. Checks
 
 - Offline: `node tools/selftest/streakradius/run.ts` (range forms, Streak's call with shipped and default tuning, wiring by source text, 5 mutants).
-- Forced repro `streakradius-force` (queue `tools/harness/queues/repro-streakradius-1222.json`, package built with `--on kStreakRadius`): `streakradius_arm` queues EA's real Streak on the active Sim with a stereo on and the dance roll forced to 1; after 45 s `streakradius_force` reads the counters and undoes everything. Off: would 28512 up. On: fixed 28513 up. Errors 0. Built, not yet run in game.
+- Forced repro `streakradius-force` (queue `tools/harness/queues/repro-streakradius-1222.json`, the default package: the switch is on at load): `streakradius_arm` queues EA's real Streak on the active Sim with a stereo on and the dance roll forced to 1; after 45 s `streakradius_force` reads the counters and undoes everything. Off: would 28512 up. On: fixed 28513 up. Errors 0. Built, not yet run in game.
 - Not covered by the repro: the engine's result for min 8, max 2 in a given room.
 
 ## 6. Unbounded worlds

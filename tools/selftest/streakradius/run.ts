@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('StreakRadius.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kStreakRadius = false;')) fail('kStreakRadius must exist, default false');
+if (!inst.includes('[Tunable] public static bool kStreakRadius = true;')) fail('kStreakRadius must exist, default true');
 if (!fixes.includes('case "streakradius": return Instantiator.kStreakRadius;')) fail('streakradius not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyStreakRadius();')) fail('ApplyStreakRadius must run from ApplyTuned');
@@ -30,7 +30,7 @@ if (!glue.includes('if (!Instantiator.kStreakRadius) return;')) fail('the hook i
 if (!glue.includes('ShortcutOn("streakradius")')) fail('the runtime switch must gate the change');
 if (!/catch \(ResetException\) \{ throw; \}/.test(glue)) fail('a reset must pass through the hook');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kStreakRadius value="False" />')) fail('build-fixes.ts: kStreakRadius must ship False');
+if (!bf.includes('<kStreakRadius value="True" />')) fail('build-fixes.ts: kStreakRadius must ship True');
 const wiring: [string, string][] = [
   ["a range in order must go straight to EA", "if (StreakRadiusCore.Swapped(minRadius, maxRadius) && StkInOrder((object)this as RoutingComponent, destObj, minRadius, maxRadius))"],
   ["EA's body must always run", "return RangeOrig(destObj, minRadius, maxRadius);"],

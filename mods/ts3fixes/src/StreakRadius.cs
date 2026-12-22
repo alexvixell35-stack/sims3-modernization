@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // streakradius (tuning kStreakRadius, default off: routing; docs/2121). EA bug fix, all Sims.
+    // streakradius (tuning kStreakRadius, default ON: a clear improvement, though routing; docs/2121). EA bug fix, all Sims.
     //
     // [verified, decompiled Sim+Streak.StreakLoop] A streaking Sim (University Life) tries, with kChanceToTryToDance per
     // loop pass, to dance at a stereo that is on: Actor.RouteToObjectRadialRange(mRadioToDanceWith, kMaxRadiusToDance,
