@@ -39,6 +39,7 @@ namespace Ts3Agent
             return r;
         }
 
+        delegate void FtgLoopFn(StateMachineClient smc, InteractionInstance.LoopData loopData);
         static object ForceTechnophobeGame(Args a)
         {
             string op = a.Str("op", "read");
@@ -88,7 +89,7 @@ namespace Ts3Agent
                 d.mLifeTime = Computer.kTechnophobeTraitMaximumGameTime + 1f;
                 d.mDeltaTime = 2f;
                 sFtgLife = d.mLifeTime;
-                loop.Invoke(ii, new object[] { null, d });
+                ((FtgLoopFn)Delegate.CreateDelegate(typeof(FtgLoopFn), ii, loop))(null, d);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 sFtgFinished = sFtgSim.HasExitReason(ExitReason.Finished);
                 if (!had) sFtgSim.RemoveExitReason(ExitReason.Finished);
                 sFtgTriggered = true;
