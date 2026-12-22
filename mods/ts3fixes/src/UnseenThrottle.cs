@@ -135,6 +135,8 @@ namespace Ts3Fixes
             {
                 // unseentraffic (UnseenTraffic.cs, docs/855) shares this hook: its teleport leg is decided first; a leg it
                 // leaves to EA still gets unseencars' turn-down below when both are on
+                // trafficguard (TrafficGuard.cs, docs/2742): the spot-less parking that stands in for a null StreetParking
+                if (TfgIsEmpty(this)) { PatchCounters()[kTfgSpot]++; return false; }
                 bool trf = ShortcutOn("unseentraffic"), uc = ShortcutOn("unseencars");
                 if (!(car is CarNpcWithNoDriver) || (!trf && !uc) || !InLiteDriver()) return SpotOrig(car, ref mat);
                 int[] c = PatchCounters();
