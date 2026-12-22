@@ -273863,5 +273863,283 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "workpushretry-force",
+    "bug": "EA queues a Sim's work interaction once (Career.RegularWorkDayGoToWorkHandle from the alarm Occupation.CreateGoToWorkHandle adds); when that entry fails its Test, is cancelled by script or pushed out, nothing asks again and the Sim misses the shift (docs/2816; EA-plausible quality of life)",
+    "fix": "ts3fixes WorkPushRetry.cs: workpushretry (default ON), docs/2816",
+    "save": "Baseline-BP-Spring (instantiated NPCs with rabbit-hole jobs)",
+    "note": "Case trace: Occupation.RegularWorkDayTwoHourBeforeStartAlarmHandler -> CreateGoToWorkHandle (one AlwaysPersisted alarm at StartTime - AverageTimeToReachWork) -> Career.RegularWorkDayGoToWorkHandle: one InteractionQueue.Add of CreateWorkInteractionInstance, result ignored. WorkInRabbitHole has no autonomy commodity and no other EA code re-queues it for a Sim without a carpool, so there is no fallback. The force step picks an NPC (not selectable) with a plain Career, moves the clock whole hours (as clock_hour) to 15-75 sim-minutes before its start on a work day, calls EA's SetHoursUntilWork and EA's CreateGoToWorkHandle, waits for EA's push (0-15 sim-minutes), then cancels the queued work interaction by script (CanceledByScript, not a player's cancel). Off: nothing re-queues it (would 30260 up). On: EA's push is asked again 15 sim-minutes after EA's (fixed 30261 up). The switch is ON by default, so the default package installs the hook at load (build-fixes --on refuses a switch that is already True); the off arm flips the runtime switch. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30260 up; on fixed 30261 (NPC) up; errors 30263 = 0.",
+    "switches": [
+      "workpushretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "morning, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workpushretry": false
+        },
+        "mustMatch": "\"workpushretry\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hook is in because the package has kWorkPushRetry on at load)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC with a rabbit-hole job (not used before), clock moved to 15-75 sim-minutes before its shift on a work day"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"armed\":1\\b",
+        "waitS": 1,
+        "note": "off arm: EA's Occupation.CreateGoToWorkHandle (the two-hour alarm's call); our hook starts the watch"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "cancel"
+        },
+        "until": {
+          "cmd": "workpushretry_force",
+          "args": {
+            "op": "cancel"
+          },
+          "all": [
+            {
+              "path": "cancelled",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240,
+          "hollow": "EA's push never queued the work interaction"
+        },
+        "note": "off arm: after EA's push, its work interaction cancelled by script (the lost push)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "workpushretry_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "off arm: 35 sim-minutes after the cancel (two re-ask slots)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPushRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workpushretry": true
+        },
+        "mustMatch": "\"workpushretry\":true",
+        "waitS": 1,
+        "note": "arm on (runtime switch; the hook is in because the package has kWorkPushRetry on at load)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC with a rabbit-hole job (not used before), clock moved to 15-75 sim-minutes before its shift on a work day"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"armed\":1\\b",
+        "waitS": 1,
+        "note": "on arm: EA's Occupation.CreateGoToWorkHandle (the two-hour alarm's call); our hook starts the watch"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "cancel"
+        },
+        "until": {
+          "cmd": "workpushretry_force",
+          "args": {
+            "op": "cancel"
+          },
+          "all": [
+            {
+              "path": "cancelled",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240,
+          "hollow": "EA's push never queued the work interaction"
+        },
+        "note": "on arm: after EA's push, its work interaction cancelled by script (the lost push)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "workpushretry_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "on arm: 35 sim-minutes after the cancel (two re-ask slots)"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPushRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workpushretry": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "workpushretry": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"workpushretry force (switch off): Ann Lee (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued False, at work False; would 1, fixed 0, asked 0, refused 0, errors 0; verdict: BROKEN\",\"done\":true}"
+        ],
+        "noMatch": [
+          "{\"line\":\"workpushretry force (switch on): Bob Ray (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued True, at work False; would 0, fixed 1, asked 1, refused 0, errors 0; verdict: FIXED\",\"done\":true}",
+          "{\"line\":\"workpushretry force (switch off): Ann Lee (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued False, at work False; would 1, fixed 0, asked 0, refused 0, errors 0; verdict: NOBUG\",\"done\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"workpushretry force (switch on): Bob Ray (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued True, at work False; would 0, fixed 1, asked 1, refused 0, errors 0; verdict: FIXED\",\"done\":true}"
+        ],
+        "noMatch": [
+          "{\"line\":\"workpushretry force (switch off): Ann Lee (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued False, at work False; would 1, fixed 0, asked 0, refused 0, errors 0; verdict: BROKEN\",\"done\":true}",
+          "{\"line\":\"workpushretry force (switch on): Bob Ray (Business, start 9), push 10 min after trigger, work cancelled by script 36 sim-min ago; now queued True, at work False; would 0, fixed 1, asked 1, refused 0, errors 0; verdict: NOBUG\",\"done\":true}"
+        ]
+      },
+      "\"workpushretry\":false": {
+        "match": [
+          "{\"workpushretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"workpushretry\":true}"
+        ]
+      },
+      "\"workpushretry\":true": {
+        "match": [
+          "{\"workpushretry\":true}"
+        ],
+        "noMatch": [
+          "{\"workpushretry\":false}"
+        ]
+      },
+      "\"armed\":1\\b": {
+        "match": [
+          "{\"push_in_min\":10,\"armed\":1}"
+        ],
+        "noMatch": [
+          "{\"push_in_min\":10,\"armed\":0}",
+          "{\"push_in_min\":10,\"armed\":12}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0"
+        ],
+        "noMatch": [
+          "workpushretry result (switch off): would 30260=0, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0",
+          "workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+        ]
+      },
+      "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+        ],
+        "noMatch": [
+          "workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0",
+          "workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=2, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1",
+          "workpushretry result (switch on): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+        ]
+      }
+    }
   }
 ]

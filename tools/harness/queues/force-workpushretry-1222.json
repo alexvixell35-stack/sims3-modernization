@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro workpushretry-force (2026-12-22): workpushretry off then on (runtime switch, default ON: the default package installs the hook at load): an NPC with a rabbit-hole job, the clock moved to 15-75 sim-minutes before its shift, EA's CreateGoToWorkHandle called, EA's queued work interaction cancelled by script after EA's push; off = nothing asks again (would 30260), on = EA's push asked again and the work queued (fixed 30261/30262). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-workpushretry",
+      "note": "[est 10 min] workpushretry off then on (runtime switch, default ON): per arm an NPC with a rabbit-hole job, clock moved to 15-75 sim-minutes before its shift, EA's push made and its work interaction cancelled by script; off = no re-ask (would 30260), on = EA's push asked again (fixed 30261/30262)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "workpushretry-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWorkPushRetry(, |$)": 1,
+        "^ts3fixes: workpushretry result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: workpushretry result \\(switch on\\): .*fixed( hh)? \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: workpushretry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWorkPushRetry(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWorkPushRetry, kZzz",
+            "ts3fixes: settings on: kWorkPushRetry"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWorkPushRetryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: workpushretry result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0"
+          ],
+          "noMatch": [
+            "ts3fixes: workpushretry result (switch off): would 30260=0, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0",
+            "ts3fixes: workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1",
+            "workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0"
+          ]
+        },
+        "^ts3fixes: workpushretry result \\(switch on\\): .*fixed( hh)? \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+          ],
+          "noMatch": [
+            "ts3fixes: workpushretry result (switch on): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1",
+            "ts3fixes: workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0",
+            "workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+          ]
+        },
+        "^ts3fixes: workpushretry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=2, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+          ],
+          "noMatch": [
+            "ts3fixes: workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1",
+            "ts3fixes: workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
