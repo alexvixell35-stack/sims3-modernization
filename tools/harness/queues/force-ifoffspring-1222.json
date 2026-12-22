@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro ifoffspring-force (2026-12-22): ifoffspring off then on (runtime switch, default on): after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ifoffspring",
+      "note": "[est 6 min] ifoffspring off then on (runtime switch, default on): after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ifoffspring-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kIfOffspring(, |$)": 1,
+        "^ts3fixes: ifoffspring result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ifoffspring result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kIfOffspring(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kIfOffspring, kZzz",
+            "ts3fixes: settings on: kIfOffspring"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kIfOffspringX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ifoffspring result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0",
+            "ts3fixes: ifoffspring result (switch off): would 34020=0, fixed 34021=0, errors 34022=0",
+            "ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0"
+          ]
+        },
+        "^ts3fixes: ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0",
+            "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0"
+          ]
+        },
+        "^ts3fixes: ifoffspring result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=1"
+          ],
+          "noMatch": [
+            "ts3fixes: ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0",
+            "ts3fixes: ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
