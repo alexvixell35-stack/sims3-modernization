@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "oppworldavail-force",
+    "bug": "Opportunity.IsAvailable has no TargetWorldRequired test, but AddOpportunityNow refuses on it; every candidate path (career event roll, phone pick, job board) trusts IsAvailable, so away from home a call, a day's career event or a pick is spent on an opportunity that is then refused (docs/3504)",
+    "fix": "ts3fixes OppWorldAvail.cs: oppworldavail (default on), docs/3504",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: AddOpportunityNow(6 args) refuses TargetWorldRequired = SunsetValley when the current world is not the Sim's home, and any other required world that is not current; IsAvailable checks pets, repeat, chain, requirements and the delegate only. The step finds an opportunity with no world rule that is available to the active Sim (no running opportunity in its category), sets its shared TargetWorldRequired to a world other than the current one, asks IsAvailable and runs EA's AddOpportunityNow (allowReject false, so no modal gate). undo restores the field.",
+    "expect": "off: 'verdict: BROKEN' (available, not added, would 34632 up). on: 'verdict: FIXED' (not available, refused 34633 up). errors 34634 = 0.",
+    "switches": [
+      "oppworldavail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworldavail": false
+        },
+        "mustMatch": "\"oppworldavail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an available opportunity of the active Sim given a TargetWorldRequired other than the current world"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: IsAvailable(active Sim) and EA's AddOpportunityNow"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppWorldAvailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: TargetWorldRequired put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworldavail": true
+        },
+        "mustMatch": "\"oppworldavail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an available opportunity of the active Sim given a TargetWorldRequired other than the current world"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: IsAvailable(active Sim) and EA's AddOpportunityNow"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppWorldAvailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*refused \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: TargetWorldRequired put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppWorldAvailCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: AddOpportunityNow's world rule"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworldavail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworldavail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppworldavail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "TargetWorldRequired put back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oppworldavail force (switch off): available True, added False; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_34632\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppworldavail force (switch on): available False, added False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_34632\":0}",
+          "{\"line\":\"oppworldavail force (switch off): available True, added False; would 1, refused 0, errors 0; verdict: NOBUG\",\"would_34632\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oppworldavail force (switch on): available False, added False; would 0, refused 1, errors 0; verdict: FIXED\",\"would_34632\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppworldavail force (switch off): available True, added False; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_34632\":1}",
+          "{\"line\":\"oppworldavail force (switch on): available False, added False; would 0, refused 1, errors 0; verdict: NOBUG\",\"would_34632\":0}"
+        ]
+      },
+      "\"oppworldavail\":false": {
+        "match": [
+          "{\"oppworldavail\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppworldavail\":true,\"counters\":{}}",
+          "{\"oppworldavailhh\":false}"
+        ]
+      },
+      "\"oppworldavail\":true": {
+        "match": [
+          "{\"oppworldavail\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppworldavail\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppworldavail result (switch off): would 34632=1, refused 34633=0, errors 34634=0"
+        ],
+        "noMatch": [
+          "oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0",
+          "oppworldavail result (switch off): would 34632=0, refused 34633=0, errors 34634=0"
+        ]
+      },
+      "\\(switch on\\): .*refused \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0"
+        ],
+        "noMatch": [
+          "oppworldavail result (switch off): would 34632=1, refused 34633=0, errors 34634=0",
+          "oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=2",
+          "oppworldavail result (switch on): would 34632=1, refused 34633=0, errors 34634=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "oppworldavail check (switch on): rows=True; would 34632=1, refused 34633=1, errors 34634=0"
+        ],
+        "noMatch": [
+          "oppworldavail check (switch on): rows=False; would 34632=1, refused 34633=1, errors 34634=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

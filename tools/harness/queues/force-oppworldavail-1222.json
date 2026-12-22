@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro oppworldavail-force (2026-12-22): oppworldavail off then on (runtime switch, default on): off = an opportunity for another world is reported available and then refused (would 34632), on = not available (refused 34633). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppworldavail",
+      "note": "[est 8 min] oppworldavail off then on (runtime switch, default on): off = an opportunity for another world is reported available and then refused (would 34632), on = not available (refused 34633).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppworldavail-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppWorldAvail(, |$)": 1,
+        "^ts3fixes: oppworldavail result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppworldavail result \\(switch on\\): .*refused \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppworldavail result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppWorldAvail(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppWorldAvail, kZzz",
+            "ts3fixes: settings on: kOppWorldAvail"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppWorldAvailX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppworldavail result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppworldavail result (switch off): would 34632=1, refused 34633=0, errors 34634=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppworldavail result (switch off): would 34632=0, refused 34633=0, errors 34634=0",
+            "ts3fixes: oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0",
+            "oppworldavail result (switch off): would 34632=1, refused 34633=0, errors 34634=0"
+          ]
+        },
+        "^ts3fixes: oppworldavail result \\(switch on\\): .*refused \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppworldavail result (switch on): would 34632=1, refused 34633=0, errors 34634=0",
+            "ts3fixes: oppworldavail result (switch off): would 34632=1, refused 34633=0, errors 34634=0",
+            "oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0"
+          ]
+        },
+        "^ts3fixes: oppworldavail result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oppworldavail result (switch on): would 34632=1, refused 34633=1, errors 34634=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
