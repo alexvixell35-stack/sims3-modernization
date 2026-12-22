@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro unicornwildgone-force (2026-12-22): unicornwildgone off then on (runtime switch, default on): runs EA's return to the wild without the animation; off = BROKEN (would 63046), on = FIXED (fixed 63047). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-unicornwildgone",
+      "note": "[est 8 min] unicornwildgone off then on (runtime switch, default on): runs EA's return to the wild without the animation; off = BROKEN (would 63046), on = FIXED (fixed 63047).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "unicornwildgone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUnicornWildGone(, |$)": 1,
+        "^ts3fixes: unicornwildgone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: unicornwildgone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: unicornwildgone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUnicornWildGone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUnicornWildGone, kZzz",
+            "ts3fixes: settings on: kUnicornWildGone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUnicornWildGoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: unicornwildgone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornwildgone result (switch off): would 63046=0, fixed 63047=0, errors 63048=0",
+            "ts3fixes: unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0",
+            "unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0"
+          ]
+        },
+        "^ts3fixes: unicornwildgone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornwildgone result (switch on): would 63046=1, fixed 63047=0, errors 63048=0",
+            "ts3fixes: unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0",
+            "unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0"
+          ]
+        },
+        "^ts3fixes: unicornwildgone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=2"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornwildgone result (switch on): would 63046=1, fixed 63047=1, errors 63048=0",
+            "ts3fixes: unicornwildgone result (switch off): would 63046=1, fixed 63047=0, errors 63048=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

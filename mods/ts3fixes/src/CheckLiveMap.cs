@@ -955,7 +955,10 @@ namespace Ts3Fixes
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
+                case "unicornadoptstay": return EpLive(typeof(UfxStayHook), 0);
+                case "unicornhomelot": return EpLive(typeof(UfxHomeHook), 0);
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
+                case "unicornwildgone": return EpLive(typeof(UfxWildHook), 0);
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);
                 case "unigradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));
                 case "unitravelflag": return EpLive(typeof(UniTravelFlagHook), 0);

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro unicornadoptstay-force (2026-12-22): unicornadoptstay off then on (runtime switch, default on): gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs; off = BROKEN (would 63043), on = FIXED (fixed 63044). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-unicornadoptstay",
+      "note": "[est 8 min] unicornadoptstay off then on (runtime switch, default on): gives it EA's leave interaction, as the 5 AM alarm does while the invitation talk still runs; off = BROKEN (would 63043), on = FIXED (fixed 63044).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "unicornadoptstay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUnicornAdoptStay(, |$)": 1,
+        "^ts3fixes: unicornadoptstay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: unicornadoptstay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: unicornadoptstay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUnicornAdoptStay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUnicornAdoptStay, kZzz",
+            "ts3fixes: settings on: kUnicornAdoptStay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUnicornAdoptStayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: unicornadoptstay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornadoptstay result (switch off): would 63043=0, fixed 63044=0, errors 63045=0",
+            "ts3fixes: unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0",
+            "unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0"
+          ]
+        },
+        "^ts3fixes: unicornadoptstay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornadoptstay result (switch on): would 63043=1, fixed 63044=0, errors 63045=0",
+            "ts3fixes: unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0",
+            "unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0"
+          ]
+        },
+        "^ts3fixes: unicornadoptstay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=2"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornadoptstay result (switch on): would 63043=1, fixed 63044=1, errors 63045=0",
+            "ts3fixes: unicornadoptstay result (switch off): would 63043=1, fixed 63044=0, errors 63045=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

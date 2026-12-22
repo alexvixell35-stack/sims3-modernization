@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro unicornhomelot-force (2026-12-22): unicornhomelot off then on (runtime switch, default on): asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it; off = BROKEN (would 63040), on = FIXED (fixed 63041). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-unicornhomelot",
+      "note": "[est 8 min] unicornhomelot off then on (runtime switch, default on): asks EA's HasNegativeLTRWithOnePet for the NPC, who has never met it; off = BROKEN (would 63040), on = FIXED (fixed 63041).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "unicornhomelot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUnicornHomeLot(, |$)": 1,
+        "^ts3fixes: unicornhomelot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: unicornhomelot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: unicornhomelot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUnicornHomeLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUnicornHomeLot, kZzz",
+            "ts3fixes: settings on: kUnicornHomeLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUnicornHomeLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: unicornhomelot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornhomelot result (switch off): would 63040=0, fixed 63041=0, errors 63042=0",
+            "ts3fixes: unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0",
+            "unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0"
+          ]
+        },
+        "^ts3fixes: unicornhomelot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornhomelot result (switch on): would 63040=1, fixed 63041=0, errors 63042=0",
+            "ts3fixes: unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0",
+            "unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0"
+          ]
+        },
+        "^ts3fixes: unicornhomelot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=2"
+          ],
+          "noMatch": [
+            "ts3fixes: unicornhomelot result (switch on): would 63040=1, fixed 63041=1, errors 63042=0",
+            "ts3fixes: unicornhomelot result (switch off): would 63040=1, fixed 63041=0, errors 63042=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

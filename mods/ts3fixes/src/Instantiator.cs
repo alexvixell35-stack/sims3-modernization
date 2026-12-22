@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kUnicornHomeLot = true;  // ON by default (EA bug fix); unicornhomelot (docs/7401): a baby or a Sim who never met a pet no longer keeps the unicorn away from the home lot
+        [Tunable] public static bool kUnicornAdoptStay = true;  // ON by default (EA bug fix); unicornadoptstay (docs/7401): a unicorn adopted just before 5 AM stays in the household
+        [Tunable] public static bool kUnicornWildGone = true;  // ON by default (EA bug fix); unicornwildgone (docs/7401): a unicorn returned to the wild also leaves its partner, its aging and its place in EA's lists
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
