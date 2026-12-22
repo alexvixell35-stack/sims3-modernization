@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CasOutfits.c
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Why nobody seems to report `casdeletefirst`.** The game catches the script error and goes on, so nothing visible happens; the second press on the button deletes the outfit, because the stored number is then -1 and the step before it is skipped. "Accept" puts the outfit back in front. It looks like a missed click. The repro shows it with the call of the delete button itself, in Create a Sim, on a copy that is not saved.
+**Why nobody seems to report `casdeletefirst`.** The failed step has been taken off the work list before it runs, so Create a Sim should simply go on at its next tick and nothing visible happens [inferred: what the game does with the script error is native code]. The second press on the button then deletes the outfit, because the stored number is -1 and the step before it is skipped. "Accept" puts the outfit back in front. It looks like a missed click. The repro shows it with the call of the delete button itself, in Create a Sim, on a copy that is not saved.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -19,7 +19,7 @@ otherwise.
 ## casdeletefirst
 
 - Cause: to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted.
-- When: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing happens. A second press does delete it, but the number stays -1, so the next change or "accept" finds no old outfit and puts the deleted one back in front.
+- When: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or "accept" finds no old outfit and puts the deleted one back in front.
 - Fix: the second outfit is shown first, then the first one is deleted, and the shown one gets number 0. Undo needs its own correction: EA puts the outfit back and then stores the shown one under its old number, which is the place of the one just put back, so that would be lost. The shown outfit's number moves up by one before EA's last line runs. While a Sim wears pregnancy clothes the game answers number -1 correctly, so EA's step runs.
 
 ## pedestaloutfits

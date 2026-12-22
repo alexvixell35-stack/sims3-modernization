@@ -273869,7 +273869,7 @@
     "bug": "to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted (docs/11800)",
     "fix": "ts3fixes CasOutfits.cs: casdeletefirst (default off), docs/11800",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing happens. A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 105000 up). on: 'verdict: FIXED' (fixed 105001 up). errors 105002 = 0.",
     "switches": [
       "casdeletefirst"
