@@ -371,6 +371,7 @@ namespace Ts3Fixes
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
+                case "hackhours": return EpJoin(EpJoin(EpLive(typeof(HwpHackHook), 0, "sHwpKind", sHwpKind, null), EpLive(typeof(HwpJobHook), 0)), EpLive(typeof(HwpWishHook), 0));
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
@@ -1069,6 +1070,7 @@ namespace Ts3Fixes
                 case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);
+                case "wishperfect": return EpJoin(EpLive(typeof(HwpJobHook), 0), EpLive(typeof(HwpWishHook), 0));
                 case "wishpetgatehh": return EpLive(typeof(WcPetGateHook), 4);
                 case "wishphotosalehh": return EpLive(typeof(WcPhotoSaleHook), 1);
                 case "wishpromisedecayhh": return EpLive(typeof(WcPromiseDecayHook), 1);
