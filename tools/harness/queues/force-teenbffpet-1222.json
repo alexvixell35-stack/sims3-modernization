@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro teenbffpet-force (2026-12-22): teenbffpet off then on (runtime switch, default on): does what the birthday does with the first best friend it finds; off = BROKEN (would 107063), on = FIXED (fixed 107064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-teenbffpet",
+      "note": "[est 8 min] teenbffpet off then on (runtime switch, default on): does what the birthday does with the first best friend it finds; off = BROKEN (would 107063), on = FIXED (fixed 107064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "teenbffpet-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTeenbffpet(, |$)": 1,
+        "^ts3fixes: teenbffpet result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: teenbffpet result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: teenbffpet result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTeenbffpet(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTeenbffpet, kZzz",
+            "ts3fixes: settings on: kTeenbffpet"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTeenbffpetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: teenbffpet result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenbffpet result (switch off): would 107063=0, fixed 107064=0, errors 107065=0",
+            "ts3fixes: teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0",
+            "teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0"
+          ]
+        },
+        "^ts3fixes: teenbffpet result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenbffpet result (switch on): would 107063=1, fixed 107064=0, errors 107065=0",
+            "ts3fixes: teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0",
+            "teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0"
+          ]
+        },
+        "^ts3fixes: teenbffpet result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0",
+            "ts3fixes: teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

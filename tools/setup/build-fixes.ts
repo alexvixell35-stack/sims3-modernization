@@ -27,6 +27,19 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kBetrayalsaved value="True" />
+    <kBetrayalover value="True" />
+    <kBetrayalclock value="True" />
+    <kRomancefirstnight value="True" />
+    <kRomancestarttrip value="True" />
+    <kReputationtext value="True" />
+    <kDatinglist value="True" />
+    <kGonepartner value="True" />
+    <kGonepartnerload value="True" />
+    <kAdmirerswitch value="True" />
+    <kAdmirerreturn value="True" />
+    <kTeenbffpet value="True" />
+    <kAttractivemet value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -555,6 +555,7 @@ namespace Ts3Fixes
             return skill != null && skill.IsSuperFriendly();
         }
 
+        delegate void DecayVisFn();  // not MethodInfo.Invoke: the method carries a hook (RomanceYears.cs, docs/12001)
         static bool sDecayFriends; // the current Sim is not a super-friendly charisma master (read at its turn, as DecayAll)
 
         // The current Sim's partners at its turn, as DecayAll reads them; none for a Sim gone since the alarm or a
@@ -627,7 +628,7 @@ namespace Ts3Fixes
                 Relationship.LearnInfoAboutEachOther(r);
             if (DecayExcluded(r, other)) return;
             object romance = sRomance.GetValue(r);
-            if (romance != null) sDecayVisibility.Invoke(romance, null);
+            if (romance != null) ((DecayVisFn)Bind(typeof(DecayVisFn), romance, sDecayVisibility))();
             if (DecayHeld(r, other, decayFriends, at)) return;
             LTRData ltr = LTRData.Get(r.LTR.CurrentLTR);
             STCData stc = STCData.Get(r.STC.CurrentSTC);

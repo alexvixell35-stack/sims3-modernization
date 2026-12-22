@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro admirerswitch-force (2026-12-22): admirerswitch off then on (runtime switch, default on): lets the night alarm of the admirer ring; off = BROKEN (would 107057), on = FIXED (fixed 107058). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-admirerswitch",
+      "note": "[est 8 min] admirerswitch off then on (runtime switch, default on): lets the night alarm of the admirer ring; off = BROKEN (would 107057), on = FIXED (fixed 107058).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "admirerswitch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAdmirerswitch(, |$)": 1,
+        "^ts3fixes: admirerswitch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: admirerswitch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: admirerswitch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAdmirerswitch(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAdmirerswitch, kZzz",
+            "ts3fixes: settings on: kAdmirerswitch"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAdmirerswitchX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: admirerswitch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0"
+          ],
+          "noMatch": [
+            "ts3fixes: admirerswitch result (switch off): would 107057=0, fixed 107058=0, errors 107059=0",
+            "ts3fixes: admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0",
+            "admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0"
+          ]
+        },
+        "^ts3fixes: admirerswitch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0"
+          ],
+          "noMatch": [
+            "ts3fixes: admirerswitch result (switch on): would 107057=1, fixed 107058=0, errors 107059=0",
+            "ts3fixes: admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0",
+            "admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0"
+          ]
+        },
+        "^ts3fixes: admirerswitch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=2"
+          ],
+          "noMatch": [
+            "ts3fixes: admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0",
+            "ts3fixes: admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

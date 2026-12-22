@@ -10,6 +10,19 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBetrayalsaved = true;  // ON by default (EA bug fix); betrayalsaved (docs/12001): a couple that has made up after an affair stays together
+        [Tunable] public static bool kBetrayalover = true;  // ON by default (EA bug fix); betrayalover (docs/12001): a couple that has split up already is not split up a second time
+        [Tunable] public static bool kBetrayalclock = true;  // ON by default (EA bug fix); betrayalclock (docs/12001): a second betrayal does not eat the time to make up for the first
+        [Tunable] public static bool kRomancefirstnight = true;  // ON by default (EA bug fix); romancefirstnight (docs/12001): a new romance keeps its reputation over the first midnight
+        [Tunable] public static bool kRomancestarttrip = true;  // ON by default (EA bug fix); romancestarttrip (docs/12001): on a trip a romance is as old as it is at home
+        [Tunable] public static bool kReputationtext = true;  // ON by default (EA bug fix); reputationtext (docs/12001): three reputations are announced with their own text
+        [Tunable] public static bool kDatinglist = true;  // ON by default (EA bug fix); datinglist (docs/12001): the dating list opens when a resident is out of the world, and leaves relatives out
+        [Tunable] public static bool kGonepartner = true;  // ON by default (EA bug fix); gonepartner (docs/12001): a steady partner who leaves town or dies abroad leaves the other one free
+        [Tunable] public static bool kGonepartnerload = true;  // ON by default (display and records only: EA has ended the partnership already); gonepartnerload (docs/12001): the same for partners who are gone already, once per load
+        [Tunable] public static bool kAdmirerswitch = true;  // ON by default (EA bug fix); admirerswitch (docs/12001): admirers come back after a stay with another household
+        [Tunable] public static bool kAdmirerreturn = true;  // ON by default (EA makes an admirer for every attracted pair); admirerreturn (docs/12001): the same for admirers who are gone already, once per load
+        [Tunable] public static bool kTeenbffpet = true;  // ON by default (EA bug fix); teenbffpet (docs/12001): the birthday of a teen ends the friendship with the best friend, not with the dog
+        [Tunable] public static bool kAttractivemet = true;  // ON by default (EA bug fix); attractivemet (docs/12001): a pair counts as acquainted after its first talk, not when an Attractive Sim is in it
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

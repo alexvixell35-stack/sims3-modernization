@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12001",
+      "kind": "doc",
+      "from": 12001,
+      "to": 12001,
+      "by": "deeprel-build-1222",
+      "what": "betrayalsaved, betrayalover, betrayalclock, romancefirstnight, romancestarttrip, reputationtext, datinglist, gonepartner, gonepartnerload, admirerswitch, admirerreturn, teenbffpet, attractivemet",
+      "at": "2026-12-22T22:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-107030",
+      "kind": "fixes",
+      "from": 107030,
+      "to": 107079,
+      "by": "unread-build-1222",
+      "what": "betrayalsaved 107030-107032, betrayalover 107033-107035, betrayalclock 107036-107038, romancefirstnight 107039-107041, romancestarttrip 107042-107044, reputationtext 107045-107047, datinglist 107048-107050, gonepartner 107051-107053, gonepartnerload 107054-107056, admirerswitch 107057-107059, admirerreturn 107060-107062, teenbffpet 107063-107065, attractivemet 107066-107068, the rest spare",
+      "at": "2026-12-22T22:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

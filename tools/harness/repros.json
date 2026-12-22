@@ -273863,5 +273863,2657 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "betrayalsaved-force",
+    "bug": "when \"Betrayed\" runs out the couple stays together only if the liking has risen by 25 since the betrayal. But from 85 on every good talk cuts the time by 6 hours and an apology by 12, so making up brings the test nearer and does not help to pass it (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: betrayalsaved (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The best couples: with 61 to 75 left after the betrayal. A partner has 72 hours. At 0.83 points a talk the time is up at 92 to 95, mostly short of the 95 needed, and they split although they love each other again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107030 up). on: 'verdict: FIXED' (fixed 107031 up). errors 107032 = 0. The same with and without simler90's core.",
+    "switches": [
+      "betrayalsaved"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalsaved": false
+        },
+        "mustMatch": "\"betrayalsaved\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a steady couple at liking 70, one of them just betrayed"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets them make up to 90 and the time run out"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayalsavedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalsaved": true
+        },
+        "mustMatch": "\"betrayalsaved\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a steady couple at liking 70, one of them just betrayed"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets them make up to 90 and the time run out"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayalsavedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalsaved": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalsaved": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "betrayalsaved_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"betrayalsaved force (switch off): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalsaved force (switch on): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"betrayalsaved force (switch off): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"betrayalsaved force (switch on): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalsaved force (switch off): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"betrayalsaved force (switch on): 70 at the betrayal, 90 when the time is up: the victim is ordered to Break Up; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"betrayalsaved\":false": {
+        "match": [
+          "{\"betrayalsaved\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalsaved\":true}"
+        ]
+      },
+      "\"betrayalsaved\":true": {
+        "match": [
+          "{\"betrayalsaved\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalsaved\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "betrayalsaved result (switch off): would 107030=1, fixed 107031=0, errors 107032=0"
+        ],
+        "noMatch": [
+          "betrayalsaved result (switch on): would 107030=1, fixed 107031=1, errors 107032=0",
+          "betrayalsaved result (switch off): would 107030=0, fixed 107031=0, errors 107032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "betrayalsaved result (switch on): would 107030=1, fixed 107031=1, errors 107032=0"
+        ],
+        "noMatch": [
+          "betrayalsaved result (switch off): would 107030=1, fixed 107031=0, errors 107032=0",
+          "betrayalsaved result (switch on): would 107030=1, fixed 107031=1, errors 107032=2",
+          "betrayalsaved result (switch on): would 107030=1, fixed 107031=0, errors 107032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "betrayalover-force",
+    "bug": "nobody asks at the end whether the two are still a couple. The bit \"Romantic\" stays after a divorce or a break-up, so EA orders \"Lets Just Be Friends\", with high priority and not to be cancelled (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: betrayalover (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player finds the affair and divorces the same day. Up to 5 days later a notice says that the relationship has failed, and his own Sim drops what he does and walks to the ex. The same always after \"Ask to Break Up With\", which gives \"Betrayed\" to the partner who is left. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107033 up). on: 'verdict: FIXED' (fixed 107034 up). errors 107035 = 0. The same with and without simler90's core.",
+    "switches": [
+      "betrayalover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalover": false
+        },
+        "mustMatch": "\"betrayalover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a couple, one betrayed, that has split up the same day"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the time run out"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayaloverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalover": true
+        },
+        "mustMatch": "\"betrayalover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a couple, one betrayed, that has split up the same day"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the time run out"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayaloverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "betrayalover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"betrayalover force (switch off): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalover force (switch on): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"betrayalover force (switch off): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"betrayalover force (switch on): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalover force (switch off): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"betrayalover force (switch on): already Ex when the time is up: the victim is ordered to Lets Just Be Friends; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"betrayalover\":false": {
+        "match": [
+          "{\"betrayalover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalover\":true}"
+        ]
+      },
+      "\"betrayalover\":true": {
+        "match": [
+          "{\"betrayalover\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "betrayalover result (switch off): would 107033=1, fixed 107034=0, errors 107035=0"
+        ],
+        "noMatch": [
+          "betrayalover result (switch on): would 107033=1, fixed 107034=1, errors 107035=0",
+          "betrayalover result (switch off): would 107033=0, fixed 107034=0, errors 107035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "betrayalover result (switch on): would 107033=1, fixed 107034=1, errors 107035=0"
+        ],
+        "noMatch": [
+          "betrayalover result (switch off): would 107033=1, fixed 107034=0, errors 107035=0",
+          "betrayalover result (switch on): would 107033=1, fixed 107034=1, errors 107035=2",
+          "betrayalover result (switch on): would 107033=1, fixed 107034=0, errors 107035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "betrayalclock-force",
+    "bug": "the moodlet counts down for the betrayer whose time is up first and takes the difference to its last reading off all of them. When the countdown jumps to another betrayer, that last reading stays the old one, so the jump itself is counted as time gone by (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: betrayalclock (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim betrayed by two at once. With 48 hours for the second the first loses 24 of his 72. After the first time has run out the difference goes the other way and the next one gets too much. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107036 up). on: 'verdict: FIXED' (fixed 107037 up). errors 107038 = 0. The same with and without simler90's core.",
+    "switches": [
+      "betrayalclock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalclock": false
+        },
+        "mustMatch": "\"betrayalclock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a betrayed partner with 72 hours to make up"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds a second betrayer with 48 hours"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayalclockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalclock": true
+        },
+        "mustMatch": "\"betrayalclock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a betrayed partner with 72 hours to make up"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds a second betrayer with 48 hours"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayalclockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalclock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayalclock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "betrayalclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"betrayalclock force (switch off): hours left to make up for the first betrayal 72, after a second one 48; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalclock force (switch on): hours left to make up for the first betrayal 72, after a second one 48; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"betrayalclock force (switch off): hours left to make up for the first betrayal 72, after a second one 48; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"betrayalclock force (switch on): hours left to make up for the first betrayal 72, after a second one 48; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayalclock force (switch off): hours left to make up for the first betrayal 72, after a second one 48; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"betrayalclock force (switch on): hours left to make up for the first betrayal 72, after a second one 48; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"betrayalclock\":false": {
+        "match": [
+          "{\"betrayalclock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalclock\":true}"
+        ]
+      },
+      "\"betrayalclock\":true": {
+        "match": [
+          "{\"betrayalclock\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayalclock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "betrayalclock result (switch off): would 107036=1, fixed 107037=0, errors 107038=0"
+        ],
+        "noMatch": [
+          "betrayalclock result (switch on): would 107036=1, fixed 107037=1, errors 107038=0",
+          "betrayalclock result (switch off): would 107036=0, fixed 107037=0, errors 107038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "betrayalclock result (switch on): would 107036=1, fixed 107037=1, errors 107038=0"
+        ],
+        "noMatch": [
+          "betrayalclock result (switch off): would 107036=1, fixed 107037=0, errors 107038=0",
+          "betrayalclock result (switch on): would 107036=1, fixed 107037=1, errors 107038=2",
+          "betrayalclock result (switch on): would 107036=1, fixed 107037=0, errors 107038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "romancefirstnight-force",
+    "bug": "the first fade of the reputation counts the hours since the beginning of the world, because the time of the last fade starts at 0 (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: romancefirstnight (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every new romance. A couple that kissed in front of the whole town is unknown the next morning. \"Faithful\" and \"Eternally Faithful\" need the points at 8:00. On a trip the romance is made anew, so the first night there wipes it too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107039 up). on: 'verdict: FIXED' (fixed 107040 up). errors 107041 = 0. The same with and without simler90's core.",
+    "switches": [
+      "romancefirstnight"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancefirstnight": false
+        },
+        "mustMatch": "\"romancefirstnight\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs whose romance of today is well known"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the first midnight pass"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomancefirstnightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancefirstnight": true
+        },
+        "mustMatch": "\"romancefirstnight\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs whose romance of today is well known"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the first midnight pass"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomancefirstnightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancefirstnight": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romancefirstnight": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "romancefirstnight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"romancefirstnight force (switch off): a romance of today with 90 points, after the first midnight 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romancefirstnight force (switch on): a romance of today with 90 points, after the first midnight 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"romancefirstnight force (switch off): a romance of today with 90 points, after the first midnight 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"romancefirstnight force (switch on): a romance of today with 90 points, after the first midnight 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romancefirstnight force (switch off): a romance of today with 90 points, after the first midnight 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"romancefirstnight force (switch on): a romance of today with 90 points, after the first midnight 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"romancefirstnight\":false": {
+        "match": [
+          "{\"romancefirstnight\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"romancefirstnight\":true}"
+        ]
+      },
+      "\"romancefirstnight\":true": {
+        "match": [
+          "{\"romancefirstnight\":true}"
+        ],
+        "noMatch": [
+          "{\"romancefirstnight\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "romancefirstnight result (switch off): would 107039=1, fixed 107040=0, errors 107041=0"
+        ],
+        "noMatch": [
+          "romancefirstnight result (switch on): would 107039=1, fixed 107040=1, errors 107041=0",
+          "romancefirstnight result (switch off): would 107039=0, fixed 107040=0, errors 107041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "romancefirstnight result (switch on): would 107039=1, fixed 107040=1, errors 107041=0"
+        ],
+        "noMatch": [
+          "romancefirstnight result (switch off): would 107039=1, fixed 107040=0, errors 107041=0",
+          "romancefirstnight result (switch on): would 107039=1, fixed 107040=1, errors 107041=2",
+          "romancefirstnight result (switch on): would 107039=1, fixed 107040=0, errors 107041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "romancestarttrip-force",
+    "bug": "when the relationship is copied to the other world, the points come along but not the start of the romance (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: romancestarttrip (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A kiss in public on the honeymoon works the reputation out anew with 0 days, and \"Eternally Faithful\" is gone until the return. Read in the code only, not seen. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107042 up). on: 'verdict: FIXED' (fixed 107043 up). errors 107044 = 0. The same with and without simler90's core.",
+    "switches": [
+      "romancestarttrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestarttrip": false
+        },
+        "mustMatch": "\"romancestarttrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a romance of 12 days"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the romance anew as a trip does"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomancestarttripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestarttrip": true
+        },
+        "mustMatch": "\"romancestarttrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a romance of 12 days"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the romance anew as a trip does"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomancestarttripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestarttrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestarttrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "romancestarttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"romancestarttrip force (switch off): a romance of 12 days at home, on the trip it is 0.0 days old; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romancestarttrip force (switch on): a romance of 12 days at home, on the trip it is 0.0 days old; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"romancestarttrip force (switch off): a romance of 12 days at home, on the trip it is 0.0 days old; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"romancestarttrip force (switch on): a romance of 12 days at home, on the trip it is 0.0 days old; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romancestarttrip force (switch off): a romance of 12 days at home, on the trip it is 0.0 days old; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"romancestarttrip force (switch on): a romance of 12 days at home, on the trip it is 0.0 days old; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"romancestarttrip\":false": {
+        "match": [
+          "{\"romancestarttrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"romancestarttrip\":true}"
+        ]
+      },
+      "\"romancestarttrip\":true": {
+        "match": [
+          "{\"romancestarttrip\":true}"
+        ],
+        "noMatch": [
+          "{\"romancestarttrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "romancestarttrip result (switch off): would 107042=1, fixed 107043=0, errors 107044=0"
+        ],
+        "noMatch": [
+          "romancestarttrip result (switch on): would 107042=1, fixed 107043=1, errors 107044=0",
+          "romancestarttrip result (switch off): would 107042=0, fixed 107043=0, errors 107044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "romancestarttrip result (switch on): would 107042=1, fixed 107043=1, errors 107044=0"
+        ],
+        "noMatch": [
+          "romancestarttrip result (switch off): would 107042=1, fixed 107043=0, errors 107044=0",
+          "romancestarttrip result (switch on): would 107042=1, fixed 107043=1, errors 107044=2",
+          "romancestarttrip result (switch on): would 107042=1, fixed 107043=0, errors 107044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reputationtext-force",
+    "bug": "\"Exploring Their Options\", \"Player\" and \"Don Juan\" are announced with the texts of \"Naughty\", \"Manipulator\" and \"Casanova\" (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: reputationtext (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The notice when a Sim gets one of the three. Their own notices are in the game data and never used. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107045 up). on: 'verdict: FIXED' (fixed 107046 up). errors 107047 = 0. The same with and without simler90's core.",
+    "switches": [
+      "reputationtext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationtext": false
+        },
+        "mustMatch": "\"reputationtext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: works out the reputation of somebody with very many romances"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReputationtextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationtext": true
+        },
+        "mustMatch": "\"reputationtext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: works out the reputation of somebody with very many romances"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReputationtextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationtext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationtext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reputationtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"reputationtext force (switch off): reputation DonJuan, announced with SimHasCasanovaReputation; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reputationtext force (switch on): reputation DonJuan, announced with SimHasCasanovaReputation; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"reputationtext force (switch off): reputation DonJuan, announced with SimHasCasanovaReputation; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"reputationtext force (switch on): reputation DonJuan, announced with SimHasCasanovaReputation; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reputationtext force (switch off): reputation DonJuan, announced with SimHasCasanovaReputation; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"reputationtext force (switch on): reputation DonJuan, announced with SimHasCasanovaReputation; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"reputationtext\":false": {
+        "match": [
+          "{\"reputationtext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"reputationtext\":true}"
+        ]
+      },
+      "\"reputationtext\":true": {
+        "match": [
+          "{\"reputationtext\":true}"
+        ],
+        "noMatch": [
+          "{\"reputationtext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reputationtext result (switch off): would 107045=1, fixed 107046=0, errors 107047=0"
+        ],
+        "noMatch": [
+          "reputationtext result (switch on): would 107045=1, fixed 107046=1, errors 107047=0",
+          "reputationtext result (switch off): would 107045=0, fixed 107046=0, errors 107047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reputationtext result (switch on): would 107045=1, fixed 107046=1, errors 107047=0"
+        ],
+        "noMatch": [
+          "reputationtext result (switch off): would 107045=1, fixed 107046=0, errors 107047=0",
+          "reputationtext result (switch on): would 107045=1, fixed 107046=1, errors 107047=2",
+          "reputationtext result (switch on): would 107045=1, fixed 107046=0, errors 107047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datinglist-force",
+    "bug": "the list takes all residents and asks the body of each whether he is an NPC, without a test. Besides, only the own household is left out (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: datinglist (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One resident who is not in the world at that moment stops the list with an error. A grown sister in another house can be a match, though the game allows no romance with her. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107048 up). on: 'verdict: FIXED' (fixed 107049 up). errors 107050 = 0. The same with and without simler90's core.",
+    "switches": [
+      "datinglist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datinglist": false
+        },
+        "mustMatch": "\"datinglist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident who is out of the world"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him on the dating list"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatinglistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datinglist": true
+        },
+        "mustMatch": "\"datinglist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident who is out of the world"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him on the dating list"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatinglistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datinglist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datinglist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datinglist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datinglist force (switch off): a resident who is out of the world comes on the dating list, error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datinglist force (switch on): a resident who is out of the world comes on the dating list, error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datinglist force (switch off): a resident who is out of the world comes on the dating list, error NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datinglist force (switch on): a resident who is out of the world comes on the dating list, error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datinglist force (switch off): a resident who is out of the world comes on the dating list, error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datinglist force (switch on): a resident who is out of the world comes on the dating list, error NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datinglist\":false": {
+        "match": [
+          "{\"datinglist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datinglist\":true}"
+        ]
+      },
+      "\"datinglist\":true": {
+        "match": [
+          "{\"datinglist\":true}"
+        ],
+        "noMatch": [
+          "{\"datinglist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datinglist result (switch off): would 107048=1, fixed 107049=0, errors 107050=0"
+        ],
+        "noMatch": [
+          "datinglist result (switch on): would 107048=1, fixed 107049=1, errors 107050=0",
+          "datinglist result (switch off): would 107048=0, fixed 107049=0, errors 107050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datinglist result (switch on): would 107048=1, fixed 107049=1, errors 107050=0"
+        ],
+        "noMatch": [
+          "datinglist result (switch off): would 107048=1, fixed 107049=0, errors 107050=0",
+          "datinglist result (switch on): would 107048=1, fixed 107049=1, errors 107050=2",
+          "datinglist result (switch on): would 107048=1, fixed 107049=0, errors 107050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gonepartner-force",
+    "bug": "when a household leaves town its Sims are written into the travel records first, as partners, and the partnership ends after that. When a partner in another world dies of old age, only the death is noted (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: gonepartner (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The household of the boyfriend moves away, with a notice by phone. \"Propose going steady\" asks the record and refuses, with anybody, for ever; and he is in no panel any more, so nobody can break up with him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107051 up). on: 'verdict: FIXED' (fixed 107052 up). errors 107053 = 0. Needs EA's own core: beside simler90's core the hook is not installed and the game ends the record itself, so both arms read NOBUG.",
+    "switches": [
+      "gonepartner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartner": false
+        },
+        "mustMatch": "\"gonepartner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the travel records of a couple"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the partner in the other world die of old age"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GonepartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartner": true
+        },
+        "mustMatch": "\"gonepartner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the travel records of a couple"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the partner in the other world die of old age"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GonepartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gonepartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gonepartner force (switch off): the partner dies abroad True, the record of the one who is left still names a partner True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gonepartner force (switch on): the partner dies abroad True, the record of the one who is left still names a partner True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gonepartner force (switch off): the partner dies abroad True, the record of the one who is left still names a partner True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gonepartner force (switch on): the partner dies abroad True, the record of the one who is left still names a partner True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gonepartner force (switch off): the partner dies abroad True, the record of the one who is left still names a partner True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gonepartner force (switch on): the partner dies abroad True, the record of the one who is left still names a partner True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gonepartner\":false": {
+        "match": [
+          "{\"gonepartner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gonepartner\":true}"
+        ]
+      },
+      "\"gonepartner\":true": {
+        "match": [
+          "{\"gonepartner\":true}"
+        ],
+        "noMatch": [
+          "{\"gonepartner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gonepartner result (switch off): would 107051=1, fixed 107052=0, errors 107053=0"
+        ],
+        "noMatch": [
+          "gonepartner result (switch on): would 107051=1, fixed 107052=1, errors 107053=0",
+          "gonepartner result (switch off): would 107051=0, fixed 107052=0, errors 107053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gonepartner result (switch on): would 107051=1, fixed 107052=1, errors 107053=0"
+        ],
+        "noMatch": [
+          "gonepartner result (switch off): would 107051=1, fixed 107052=0, errors 107053=0",
+          "gonepartner result (switch on): would 107051=1, fixed 107052=1, errors 107053=2",
+          "gonepartner result (switch on): would 107051=1, fixed 107052=0, errors 107053=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gonepartnerload-force",
+    "bug": "the same records, written before this fix (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: gonepartnerload (default on, display and records only: EA has ended the partnership already), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A save in which a Sim cannot go steady with anybody any more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107054 up). on: 'verdict: FIXED' (fixed 107055 up). errors 107056 = 0. The same with and without simler90's core.",
+    "switches": [
+      "gonepartnerload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartnerload": false
+        },
+        "mustMatch": "\"gonepartnerload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the travel records of a couple, one of them dead for long"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what runs after a load"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GonepartnerloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartnerload": true
+        },
+        "mustMatch": "\"gonepartnerload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the travel records of a couple, one of them dead for long"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what runs after a load"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GonepartnerloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartnerload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gonepartnerload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gonepartnerload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gonepartnerload force (switch off): a partner who died abroad long ago, after a load the record still names a partner True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gonepartnerload force (switch on): a partner who died abroad long ago, after a load the record still names a partner True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gonepartnerload force (switch off): a partner who died abroad long ago, after a load the record still names a partner True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gonepartnerload force (switch on): a partner who died abroad long ago, after a load the record still names a partner True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gonepartnerload force (switch off): a partner who died abroad long ago, after a load the record still names a partner True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gonepartnerload force (switch on): a partner who died abroad long ago, after a load the record still names a partner True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gonepartnerload\":false": {
+        "match": [
+          "{\"gonepartnerload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gonepartnerload\":true}"
+        ]
+      },
+      "\"gonepartnerload\":true": {
+        "match": [
+          "{\"gonepartnerload\":true}"
+        ],
+        "noMatch": [
+          "{\"gonepartnerload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gonepartnerload result (switch off): would 107054=1, fixed 107055=0, errors 107056=0"
+        ],
+        "noMatch": [
+          "gonepartnerload result (switch on): would 107054=1, fixed 107055=1, errors 107056=0",
+          "gonepartnerload result (switch off): would 107054=0, fixed 107055=0, errors 107056=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gonepartnerload result (switch on): would 107054=1, fixed 107055=1, errors 107056=0"
+        ],
+        "noMatch": [
+          "gonepartnerload result (switch off): would 107054=1, fixed 107055=0, errors 107056=0",
+          "gonepartnerload result (switch on): would 107054=1, fixed 107055=1, errors 107056=2",
+          "gonepartnerload result (switch on): would 107054=1, fixed 107055=0, errors 107056=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "admirerswitch-force",
+    "bug": "each day the alarms of an admirer (call, gift, love letter) ask whether one of the two is a Sim of the player. When none is, the admirer is ended for good, and he is only made at the first meeting (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: admirerswitch (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player plays household B for one night. Back in household A no admirer ever calls, writes or sends a gift again, though the attraction is still there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107057 up). on: 'verdict: FIXED' (fixed 107058 up). errors 107059 = 0. The same with and without simler90's core.",
+    "switches": [
+      "admirerswitch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerswitch": false
+        },
+        "mustMatch": "\"admirerswitch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two attracted NPCs, neither of them played"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the night alarm of the admirer ring"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirerswitchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerswitch": true
+        },
+        "mustMatch": "\"admirerswitch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two attracted NPCs, neither of them played"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the night alarm of the admirer ring"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirerswitchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerswitch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerswitch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "admirerswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"admirerswitch force (switch off): a night while neither of the two is played, the admirer is still one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirerswitch force (switch on): a night while neither of the two is played, the admirer is still one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"admirerswitch force (switch off): a night while neither of the two is played, the admirer is still one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"admirerswitch force (switch on): a night while neither of the two is played, the admirer is still one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirerswitch force (switch off): a night while neither of the two is played, the admirer is still one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"admirerswitch force (switch on): a night while neither of the two is played, the admirer is still one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"admirerswitch\":false": {
+        "match": [
+          "{\"admirerswitch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"admirerswitch\":true}"
+        ]
+      },
+      "\"admirerswitch\":true": {
+        "match": [
+          "{\"admirerswitch\":true}"
+        ],
+        "noMatch": [
+          "{\"admirerswitch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0"
+        ],
+        "noMatch": [
+          "admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0",
+          "admirerswitch result (switch off): would 107057=0, fixed 107058=0, errors 107059=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=0"
+        ],
+        "noMatch": [
+          "admirerswitch result (switch off): would 107057=1, fixed 107058=0, errors 107059=0",
+          "admirerswitch result (switch on): would 107057=1, fixed 107058=1, errors 107059=2",
+          "admirerswitch result (switch on): would 107057=1, fixed 107058=0, errors 107059=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "admirerreturn-force",
+    "bug": "the admirers an earlier night with another household has ended stay lost (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: admirerreturn (default on, EA makes an admirer for every attracted pair), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every save in which more than one household has been played. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107060 up). on: 'verdict: FIXED' (fixed 107061 up). errors 107062 = 0. The same with and without simler90's core.",
+    "switches": [
+      "admirerreturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerreturn": false
+        },
+        "mustMatch": "\"admirerreturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a played Sim and an attracted NPC without the admirer"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what runs after a load"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirerreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerreturn": true
+        },
+        "mustMatch": "\"admirerreturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a played Sim and an attracted NPC without the admirer"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what runs after a load"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmirerreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerreturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "admirerreturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "admirerreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"admirerreturn force (switch off): attracted, the admirer was lost earlier, after a load he is one again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirerreturn force (switch on): attracted, the admirer was lost earlier, after a load he is one again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"admirerreturn force (switch off): attracted, the admirer was lost earlier, after a load he is one again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"admirerreturn force (switch on): attracted, the admirer was lost earlier, after a load he is one again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"admirerreturn force (switch off): attracted, the admirer was lost earlier, after a load he is one again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"admirerreturn force (switch on): attracted, the admirer was lost earlier, after a load he is one again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"admirerreturn\":false": {
+        "match": [
+          "{\"admirerreturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"admirerreturn\":true}"
+        ]
+      },
+      "\"admirerreturn\":true": {
+        "match": [
+          "{\"admirerreturn\":true}"
+        ],
+        "noMatch": [
+          "{\"admirerreturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "admirerreturn result (switch off): would 107060=1, fixed 107061=0, errors 107062=0"
+        ],
+        "noMatch": [
+          "admirerreturn result (switch on): would 107060=1, fixed 107061=1, errors 107062=0",
+          "admirerreturn result (switch off): would 107060=0, fixed 107061=0, errors 107062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "admirerreturn result (switch on): would 107060=1, fixed 107061=1, errors 107062=0"
+        ],
+        "noMatch": [
+          "admirerreturn result (switch off): would 107060=1, fixed 107061=0, errors 107062=0",
+          "admirerreturn result (switch on): would 107060=1, fixed 107061=1, errors 107062=2",
+          "admirerreturn result (switch on): would 107060=1, fixed 107061=0, errors 107062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "teenbffpet-force",
+    "bug": "the birthday takes \"best friend forever\" away from the first one it finds and stops. Pets have the same bit, and the order is that of the first meeting (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: teenbffpet (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen with a family dog turns young adult: the dog is no best friend any more and the friend from school stays one. A pet whose bond the player made never chooses a best friend by itself again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107063 up). on: 'verdict: FIXED' (fixed 107064 up). errors 107065 = 0. The same with and without simler90's core.",
+    "switches": [
+      "teenbffpet"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbffpet": false
+        },
+        "mustMatch": "\"teenbffpet\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with a dog and a friend who are both best friends forever"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what the birthday does with the first best friend it finds"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenbffpetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbffpet": true
+        },
+        "mustMatch": "\"teenbffpet\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with a dog and a friend who are both best friends forever"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what the birthday does with the first best friend it finds"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenbffpetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbffpet": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbffpet": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "teenbffpet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"teenbffpet force (switch off): after the birthday the dog is the best friend False, the human one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenbffpet force (switch on): after the birthday the dog is the best friend False, the human one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"teenbffpet force (switch off): after the birthday the dog is the best friend False, the human one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"teenbffpet force (switch on): after the birthday the dog is the best friend False, the human one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenbffpet force (switch off): after the birthday the dog is the best friend False, the human one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"teenbffpet force (switch on): after the birthday the dog is the best friend False, the human one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"teenbffpet\":false": {
+        "match": [
+          "{\"teenbffpet\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"teenbffpet\":true}"
+        ]
+      },
+      "\"teenbffpet\":true": {
+        "match": [
+          "{\"teenbffpet\":true}"
+        ],
+        "noMatch": [
+          "{\"teenbffpet\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0"
+        ],
+        "noMatch": [
+          "teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0",
+          "teenbffpet result (switch off): would 107063=0, fixed 107064=0, errors 107065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=0"
+        ],
+        "noMatch": [
+          "teenbffpet result (switch off): would 107063=1, fixed 107064=0, errors 107065=0",
+          "teenbffpet result (switch on): would 107063=1, fixed 107064=1, errors 107065=2",
+          "teenbffpet result (switch on): would 107063=1, fixed 107064=0, errors 107065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "attractivemet-force",
+    "bug": "the start liking for Attractive (20) and for a Casanova or Slimeball (25) goes through the method that also marks the two as having met (docs/12001)",
+    "fix": "ts3fixes RomanceYears.cs: attractivemet (default on, EA bug fix), docs/12001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Whenever any code asks for the pair. The stranger is in the panel at once, the \"met\" event is sent and the Charisma skill counts him as known. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107066 up). on: 'verdict: FIXED' (fixed 107067 up). errors 107068 = 0. The same with and without simler90's core.",
+    "switches": [
+      "attractivemet"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "attractivemet": false
+        },
+        "mustMatch": "\"attractivemet\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who are strangers, one of them Attractive"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for their relationship"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AttractivemetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "attractivemet": true
+        },
+        "mustMatch": "\"attractivemet\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who are strangers, one of them Attractive"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for their relationship"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AttractivemetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "attractivemet": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "attractivemet": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "attractivemet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"attractivemet force (switch off): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"attractivemet force (switch on): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"attractivemet force (switch off): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"attractivemet force (switch on): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"attractivemet force (switch off): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"attractivemet force (switch on): a pair with an Attractive Sim, liking 20, counts as met without a word True, after a talk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"attractivemet\":false": {
+        "match": [
+          "{\"attractivemet\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"attractivemet\":true}"
+        ]
+      },
+      "\"attractivemet\":true": {
+        "match": [
+          "{\"attractivemet\":true}"
+        ],
+        "noMatch": [
+          "{\"attractivemet\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "attractivemet result (switch off): would 107066=1, fixed 107067=0, errors 107068=0"
+        ],
+        "noMatch": [
+          "attractivemet result (switch on): would 107066=1, fixed 107067=1, errors 107068=0",
+          "attractivemet result (switch off): would 107066=0, fixed 107067=0, errors 107068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "attractivemet result (switch on): would 107066=1, fixed 107067=1, errors 107068=0"
+        ],
+        "noMatch": [
+          "attractivemet result (switch off): would 107066=1, fixed 107067=0, errors 107068=0",
+          "attractivemet result (switch on): would 107066=1, fixed 107067=1, errors 107068=2",
+          "attractivemet result (switch on): would 107066=1, fixed 107067=0, errors 107068=0"
+        ]
+      }
+    }
   }
 ]

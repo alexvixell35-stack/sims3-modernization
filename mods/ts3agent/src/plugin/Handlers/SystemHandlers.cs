@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterForceRomanceYears(); // ForceRomanceYearsHandlers.cs, repros betrayalsaved-force, betrayalover-force, betrayalclock-force, romancefirstnight-force, romancestarttrip-force, reputationtext-force, datinglist-force, gonepartner-force, gonepartnerload-force, admirerswitch-force, admirerreturn-force, teenbffpet-force, attractivemet-force (docs/12001)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

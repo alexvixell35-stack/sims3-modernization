@@ -11,6 +11,8 @@ namespace Ts3Fixes
             switch (sw)
             {
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
+                case "admirerreturn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
+                case "admirerswitch": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
                 case "ageupkeepoutfits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AgeUpOutfitHook), 1, "sSbtFailed", sSbtFailed, typeof(bool), "sSbtNew", sSbtNew, null, "sSbtDesc", sSbtDesc, null, "sSbtFailure", sSbtFailure, null), EpLive(typeof(BoatParkGoneHook), 1)), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
@@ -32,6 +34,7 @@ namespace Ts3Fixes
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "attractioncallgate": return EpLive(typeof(DfCallHook), 1, "sDfCallChance", sDfCallChance, typeof(float), "sDfCallChance", sDfCallChance, "static", "sDfCallChance", sDfCallChance, null);
+                case "attractivemet": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeMetHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
@@ -64,6 +67,9 @@ namespace Ts3Fixes
                 case "beehivealarm": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
+                case "betrayalclock": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeAddHook), 0), EpLive(typeof(RyeDateHook), 0)), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
+                case "betrayalover": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
+                case "betrayalsaved": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
@@ -198,6 +204,7 @@ namespace Ts3Fixes
                 case "datenpcaskhh": return EpLive(typeof(DfStartHook), 1);
                 case "dateresult": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
                 case "dateresulthh": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
+                case "datinglist": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);
                 case "daycarequit": return EpLive(typeof(DqHook), 1, "sDqSituation", sDqSituation, null, "sDqManagers", sDqManagers, null);
@@ -362,6 +369,8 @@ namespace Ts3Fixes
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
+                case "gonepartner": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
+                case "gonepartnerload": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
@@ -722,6 +731,7 @@ namespace Ts3Fixes
                 case "repoarrivesettlehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "reportsalarmkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "reportsalarmkeephh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
+                case "reputationtext": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTextHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "resetcleanuplog": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "resetinusefree": return EpJoin(EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(ResetInUseHook), 1, "sIuActor", sIuActor, null)), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "residentspawnslot": return EpLive(typeof(BRsHook), 1);
@@ -744,6 +754,8 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "romancefirstnight": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeNightHook), 0)), EpLive(typeof(RyeTimeHook), 0));
+                case "romancestarttrip": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeCopyHook), 0), EpLive(typeof(RyeDateHook), 0)), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);
@@ -906,6 +918,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
+                case "teenbffpet": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RyeDateHook), 0), EpLive(typeof(RyeDiedHook), 0)), EpLive(typeof(RyeGiftHook), 0)), EpLive(typeof(RyeLeaveHook), 0)), EpLive(typeof(RyeLetterHook), 0)), EpLive(typeof(RyeLiarHook), 0)), EpLive(typeof(RyeMatchHook), 0)), EpLive(typeof(RyeTeenHook), 0)), EpLive(typeof(RyeTimeHook), 0));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);
