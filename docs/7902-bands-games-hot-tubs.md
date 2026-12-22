@@ -122,5 +122,7 @@ otherwise.
 
 ## Repros
 
+`jamownkeep`, `dancefloornear` and `dancemusiconce` have none (exempt in `fix-repro-check.ts`, with the reasons): only their counters in
+normal play can show them. `resetusers-force` covers `Quit`, not the reset itself. The others:
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
