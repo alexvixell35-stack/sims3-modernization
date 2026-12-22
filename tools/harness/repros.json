@@ -274868,7 +274868,7 @@
     "bug": "a stack dropped in another inventory while a Sim has reserved one of its items is listed in both; the next such drop lists it twice, and an item sold from one leaves a destroyed entry in the other (docs/8000)",
     "fix": "ts3fixes InvOneHome.cs: dragrefused (default on, EA bug fix), docs/8000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: InventoryPanel.OnItemGridDragEnd inserts whatever TryRemoveStackFromInventory answered. menuguard, mixedstackfind, emptystack, cookscanlive and onelist are off in both arms, so each click is EA's own. 'without a menu' above 0 in the off arm would be the players' bug. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: InventoryPanel.OnItemGridDragEnd inserts whatever TryRemoveStackFromInventory answered. menuguard, mixedstackfind, emptystack, cookscanlive and onelist are off in both arms, so each click is EA's own. 'without a menu' above 0 in the off arm would be the players' bug. Run r22-m4 stopped in the off arm: the step drew EA's window in the same step in which it had destroyed the first item of a stack; the sale now comes last, and the window is drawn again one step later. Not run again yet.",
     "expect": "off: 'verdict: BROKEN' (would 68012 up). on: 'verdict: FIXED' (fixed 68013 up). errors 68014 = 0.",
     "switches": [
       "dragrefused"
@@ -275034,20 +275034,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"dragrefused force (switch off): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"dragrefused force (switch off): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dragrefused force (switch on): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dragrefused force (switch off): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dragrefused force (switch on): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dragrefused force (switch off): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"dragrefused force (switch on): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"dragrefused force (switch on): PARENT 0, DOUBLE 0, then in the Sim's own inventory DEAD 0, LOST 0, dead entries in the ingredient scan 0; 2 of 4 dropped: 0 left in the hand, 0 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dragrefused force (switch off): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dragrefused force (switch on): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dragrefused force (switch off): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dragrefused force (switch on): PARENT 14, DOUBLE 5, then in the Sim's own inventory DEAD 1, LOST 5, dead entries in the ingredient scan 1; 2 of 4 dropped: 4 left in the hand, 1 in no inventory; window drawn again: ok; 9 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"dragrefused\":false": {

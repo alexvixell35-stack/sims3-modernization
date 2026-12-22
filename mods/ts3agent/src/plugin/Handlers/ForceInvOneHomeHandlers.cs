@@ -104,6 +104,25 @@ namespace Ts3Agent
         // DoPartialDrop of the real inventory window: two of four held seeds, the second one reserved
         static void WohHand(Inventory sim, Inventory fridge)
         {
+            try { WohHandDo(sim, fridge); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { sWohPart = "part of a stack: threw " + SfpStack(e); SfpLog("dragrefused force: " + sWohPart); }
+        }
+
+        // the inventory window is drawn again, as after every change of the inventory; with a dead first item in it
+        static string WohRedraw()
+        {
+            Type t = typeof(IInventory).Assembly.GetType("Sims3.UI.Hud.InventoryPanel");
+            object panel = t.GetField("sInstance", kWmgAll).GetValue(null);
+            if (panel == null) return "no window";
+            try { ((WohDrawFn)WmgFn(typeof(WohDrawFn), panel, t, "RepopulateInventory"))(SssModel(sWmgSim.Inventory)); return "ok"; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SfpLog("dragrefused force: the inventory window threw: " + SfpStack(e)); return "throws " + e.GetType().Name; }
+        }
+        delegate void WohDrawFn(IInventory inventory);
+
+        static void WohHandDo(Inventory sim, Inventory fridge)
+        {
             Type t = typeof(IInventory).Assembly.GetType("Sims3.UI.Hud.InventoryPanel");
             object panel = t.GetField("sInstance", kWmgAll).GetValue(null);
             SceneMgrWindow scene = UIManager.GetSceneWindow();
@@ -166,10 +185,12 @@ namespace Ts3Agent
             WohDrag(sim, key, fridge);
             WohCount(sim, fridge);
             WohLook();
-            // sold from the fridge window: TryRemoveObjectFromInventory, then Destroy
+            WohHand(sim, fridge);
+            // sold from the fridge window: TryRemoveObjectFromInventory, then Destroy. Last in this step: EA's window asks the catalogue product of
+            // each stack's first item (HudModel.GetIsShareableFromObjectGuid, no null test), and an item destroyed in the same step has none any
+            // more but is still found (run r22-m4). In play the item is disposed of before the window is drawn again; op read checks that.
             IGameObject sold = sim.InventoryItems[key].List[0].Object;
             if (SssModel(fridge).TryRemoveObjectFromInventory(sold.ObjectId)) sold.Destroy();
-            WohHand(sim, fridge);
             sWmgBug = true;  // op read decides
         }
 
@@ -187,7 +208,7 @@ namespace Ts3Agent
             WohLook();
             foreach (Ingredient g in Recipe.GetCookableIngredients(sWmgSim.Inventory)) if (g == null || g.HasBeenDestroyed) scan++;
             bug = sWohParent + sWohTwice + dead + lost + sWohHand + sWohGone > 0;
-            return "PARENT " + sWohParent + ", DOUBLE " + sWohTwice + ", then in the Sim's own inventory DEAD " + dead + ", LOST " + lost + ", dead entries in the ingredient scan " + scan + "; " + sWohPart + "; " + WohMenus();
+            return "PARENT " + sWohParent + ", DOUBLE " + sWohTwice + ", then in the Sim's own inventory DEAD " + dead + ", LOST " + lost + ", dead entries in the ingredient scan " + scan + "; " + sWohPart + "; window drawn again: " + WohRedraw() + "; " + WohMenus();
         }
 
         // three doubled seeds; then EA's repair at load on both inventories
