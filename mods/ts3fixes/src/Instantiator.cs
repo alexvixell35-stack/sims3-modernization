@@ -746,6 +746,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kStandWaitFixHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); standwaitfixhh: standwaitfix for household and selected Sims too (their result differs from EA's 50-minute wait)
         [Tunable] public static bool kStandWaitLog = false;  // standwaitlog: one ts3native.log line per stand-and-wait that had blocked cycles (either switch state)
         [Tunable] public static bool kReactOverlay = true;  // reactoverlay (docs/686 §26): an NPC busy standing or seated reacts at once as EA's overlay instead of a ReactionInteraction queued behind its action; a queued one is dropped after kReactOverlayStaleMs
+        [Tunable] public static bool kStreakPets = true;  // ON by default (restores EA's intended behavior); streakpets (docs/2131): a puppy, kitten or foal near a Sim no longer counts as a kid for Streak and the nude sketch check (all Sims); the hook goes in only when on at load
         [Tunable] public static bool kReactOverlayHh = false;  // reactoverlayhh: household and selected Sims too
         [Tunable] public static bool kReactOverlayLog = false;  // reactoverlaylog: one ts3native.log line per case
         [Tunable] public static bool kHotCallCensus = false;

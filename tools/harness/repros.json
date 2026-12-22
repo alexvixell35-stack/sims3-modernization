@@ -273863,5 +273863,201 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "streakpets-force",
+    "bug": "EA's Sim+Streak.Run ends at once (Inappropriate reaction, no streak, no feedback) when any Sim object within kRadiusToCheckForTeens (30 m) is teen or below; the world query returns animals and a puppy, kitten or foal has the Child age (docs/2131)",
+    "fix": "ts3fixes StreakPets.cs: streakpets (default on, restores EA intent), docs/2131",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: Streak.Run's first statement is the 30 m Sim query; the first teen-or-below hit plays the reaction and returns true, and there is no later fallback that streaks anyway. The Definition's Test and the loop read Lot.IsTeenOrYoungerOnLot (the lot's human Sim list), so the Test passes with a puppy on the lot and only Run refuses. The force step picks a grown human Sim on a normal lot with no human kid on the lot or within 30 m (so EA's Test passes and only an animal can refuse the Run), makes sure a baby animal is within 30 m (a puppy from EA's GeneticsPet.MakeRandomPet in a townie household if none is there), cancels the Sim's queue and queues EA's own Sim.Streak as a player would. The hook counts in Run itself, before EA's body. The trigger step waits 12 s for the Sim to reach Run.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28600 up; on fixed 28601 up; errors 28602 = 0.",
+    "switches": [
+      "streakpets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streakpets": false
+        },
+        "mustMatch": "\"streakpets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown human Sim with a baby animal and no human kid within 30 m (a puppy is made if no baby animal is there)"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: EA's own Sim.Streak queued on that Sim; waits for Run"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreakPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "between the arms: cancel the streak, remove the puppy if setup made one",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streakpets": true
+        },
+        "mustMatch": "\"streakpets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown human Sim with a baby animal and no human kid within 30 m (a puppy is made if no baby animal is there)"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: EA's own Sim.Streak queued on that Sim; waits for Run"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreakPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streakpets": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streakpets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "streakpets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "cancel the streak, remove the puppy if setup made one"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"streakpets force (switch off): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 1, streak let through 0, Streaker moodlet no, errors 0; verdict: BROKEN\",\"would_28600\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streakpets force (switch on): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 0, streak let through 1, Streaker moodlet yes, errors 0; verdict: FIXED\",\"would_28600\":0}",
+          "{\"line\":\"streakpets force (switch off): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 1, streak let through 0, Streaker moodlet no, errors 0; verdict: NOBUG\",\"would_28600\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"streakpets force (switch on): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 0, streak let through 1, Streaker moodlet yes, errors 0; verdict: FIXED\",\"would_28600\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streakpets force (switch off): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 1, streak let through 0, Streaker moodlet no, errors 0; verdict: BROKEN\",\"would_28600\":1}",
+          "{\"line\":\"streakpets force (switch on): Ann Lee queued Streak with a baby animal (Rex Lee) and no human kid within 30 m; refused for the animal 0, streak let through 1, Streaker moodlet yes, errors 0; verdict: NOBUG\",\"would_28600\":0}"
+        ]
+      },
+      "\"streakpets\":false": {
+        "match": [
+          "{\"streakpets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"streakpets\":true}"
+        ]
+      },
+      "\"streakpets\":true": {
+        "match": [
+          "{\"streakpets\":true}"
+        ],
+        "noMatch": [
+          "{\"streakpets\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "streakpets result (switch off): would 28600=1, fixed 28601=0, errors 28602=0"
+        ],
+        "noMatch": [
+          "streakpets result (switch on): would 28600=1, fixed 28601=1, errors 28602=0",
+          "streakpets result (switch off): would 28600=0, fixed 28601=0, errors 28602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streakpets result (switch on): would 28600=1, fixed 28601=1, errors 28602=0"
+        ],
+        "noMatch": [
+          "streakpets result (switch off): would 28600=1, fixed 28601=0, errors 28602=0",
+          "streakpets result (switch on): would 28600=1, fixed 28601=1, errors 28602=2",
+          "streakpets result (switch on): would 28600=1, fixed 28601=0, errors 28602=0"
+        ]
+      }
+    }
   }
 ]
