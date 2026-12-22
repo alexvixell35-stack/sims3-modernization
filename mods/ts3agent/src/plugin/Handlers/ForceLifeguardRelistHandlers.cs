@@ -29,6 +29,7 @@ namespace Ts3Agent
 
         const int kLgfDropped = 29160, kLgfPruned = 29161, kLgfWouldDrop = 29162, kLgfWouldPrune = 29163, kLgfErr = 29164;
         const BindingFlags kLgfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate List<Sim> LgfCandFn();
         static object sLgfJob;
         static List<Sim> sLgfValid;
         static int[] sLgfBase, sLgfAfter;
@@ -103,7 +104,7 @@ namespace Ts3Agent
                 List<ulong> all = new List<ulong>();
                 foreach (Sim s in sLgfValid) if (s != null && !s.HasBeenDestroyed) all.Add(s.SimDescription.SimDescriptionId);
                 pushedF.SetValue(sLgfJob, all);
-                List<Sim> found = candM.Invoke(sLgfJob, null) as List<Sim>;
+                List<Sim> found = ((LgfCandFn)Delegate.CreateDelegate(typeof(LgfCandFn), sLgfJob, candM))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 sLgfFound = found != null ? found.Count : 0;
                 sLgfAfter = (int[])LgfCounters().Clone();
                 pushedF.SetValue(sLgfJob, null);
