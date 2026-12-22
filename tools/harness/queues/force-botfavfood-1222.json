@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro botfavfood-force (2026-12-22): botfavfood off then on (runtime switch, default on): asks for a meal; off = BROKEN (would 89036), on = FIXED (fixed 89037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-botfavfood",
+      "note": "[est 8 min] botfavfood off then on (runtime switch, default on): asks for a meal; off = BROKEN (would 89036), on = FIXED (fixed 89037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botfavfood-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBotfavfood(, |$)": 1,
+        "^ts3fixes: botfavfood result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: botfavfood result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: botfavfood result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBotfavfood(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBotfavfood, kZzz",
+            "ts3fixes: settings on: kBotfavfood"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBotfavfoodX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: botfavfood result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botfavfood result (switch off): would 89036=0, fixed 89037=0, errors 89038=0",
+            "ts3fixes: botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0",
+            "botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0"
+          ]
+        },
+        "^ts3fixes: botfavfood result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botfavfood result (switch on): would 89036=1, fixed 89037=0, errors 89038=0",
+            "ts3fixes: botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0",
+            "botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0"
+          ]
+        },
+        "^ts3fixes: botfavfood result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0",
+            "ts3fixes: botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

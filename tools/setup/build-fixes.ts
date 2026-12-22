@@ -27,6 +27,14 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kSketchbookback value="True" />
+    <kFetchjigroom value="True" />
+    <kBotfavfood value="True" />
+    <kPracticeskill value="True" />
+    <kDaresims value="True" />
+    <kInviteallguests value="True" />
+    <kDarerefuse value="True" />
+    <kDarerant value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

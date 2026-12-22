@@ -273863,5 +273863,1637 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "sketchbookback-force",
+    "bug": "the step before the social takes the sketchbook out of the inventory and marks it as used by both Sims; only the nude version also sets a clean-up that gives it back (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: sketchbookback (default on, EA bug fix), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: When the social is cancelled before its first loop, reset, or the other Sim is gone, the step after the social is skipped and the book is lost to the Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89030 up). on: 'verdict: FIXED' (fixed 89031 up). errors 89032 = 0.",
+    "switches": [
+      "sketchbookback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sketchbookback": false
+        },
+        "mustMatch": "\"sketchbookback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs, one with a sketchbook"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks off a sketch before the first stroke"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SketchbookbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sketchbookback": true
+        },
+        "mustMatch": "\"sketchbookback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs, one with a sketchbook"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks off a sketch before the first stroke"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SketchbookbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sketchbookback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sketchbookback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sketchbookback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sketchbookback force (switch off): a sketch was broken off, the book is back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sketchbookback force (switch on): a sketch was broken off, the book is back in the inventory False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sketchbookback force (switch off): a sketch was broken off, the book is back in the inventory False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sketchbookback force (switch on): a sketch was broken off, the book is back in the inventory False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sketchbookback force (switch off): a sketch was broken off, the book is back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sketchbookback force (switch on): a sketch was broken off, the book is back in the inventory False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sketchbookback\":false": {
+        "match": [
+          "{\"sketchbookback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sketchbookback\":true}"
+        ]
+      },
+      "\"sketchbookback\":true": {
+        "match": [
+          "{\"sketchbookback\":true}"
+        ],
+        "noMatch": [
+          "{\"sketchbookback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sketchbookback result (switch off): would 89030=1, fixed 89031=0, errors 89032=0"
+        ],
+        "noMatch": [
+          "sketchbookback result (switch on): would 89030=1, fixed 89031=1, errors 89032=0",
+          "sketchbookback result (switch off): would 89030=0, fixed 89031=0, errors 89032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sketchbookback result (switch on): would 89030=1, fixed 89031=1, errors 89032=0"
+        ],
+        "noMatch": [
+          "sketchbookback result (switch off): would 89030=1, fixed 89031=0, errors 89032=0",
+          "sketchbookback result (switch on): would 89030=1, fixed 89031=1, errors 89032=2",
+          "sketchbookback result (switch on): would 89030=1, fixed 89031=0, errors 89032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fetchjigroom-force",
+    "bug": "the helper object of the game is made first and removed only when the game cannot be queued, not when it finds no place (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: fetchjigroom (default on, EA bug fix), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Each try indoors or on a small lot leaves one invisible object. The two werewolf versions do nothing at all, although their notice is in the game. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89033 up). on: 'verdict: FIXED' (fixed 89034 up). errors 89035 = 0.",
+    "switches": [
+      "fetchjigroom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fetchjigroom": false
+        },
+        "mustMatch": "\"fetchjigroom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a game of fetch that finds no room"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FetchjigroomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fetchjigroom": true
+        },
+        "mustMatch": "\"fetchjigroom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a game of fetch that finds no room"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FetchjigroomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fetchjigroom": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fetchjigroom": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fetchjigroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fetchjigroom force (switch off): there was no room for a game of fetch, the helper object is left behind True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fetchjigroom force (switch on): there was no room for a game of fetch, the helper object is left behind True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fetchjigroom force (switch off): there was no room for a game of fetch, the helper object is left behind True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fetchjigroom force (switch on): there was no room for a game of fetch, the helper object is left behind True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fetchjigroom force (switch off): there was no room for a game of fetch, the helper object is left behind True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fetchjigroom force (switch on): there was no room for a game of fetch, the helper object is left behind True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fetchjigroom\":false": {
+        "match": [
+          "{\"fetchjigroom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fetchjigroom\":true}"
+        ]
+      },
+      "\"fetchjigroom\":true": {
+        "match": [
+          "{\"fetchjigroom\":true}"
+        ],
+        "noMatch": [
+          "{\"fetchjigroom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fetchjigroom result (switch off): would 89033=1, fixed 89034=0, errors 89035=0"
+        ],
+        "noMatch": [
+          "fetchjigroom result (switch on): would 89033=1, fixed 89034=1, errors 89035=0",
+          "fetchjigroom result (switch off): would 89033=0, fixed 89034=0, errors 89035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fetchjigroom result (switch on): would 89033=1, fixed 89034=1, errors 89035=0"
+        ],
+        "noMatch": [
+          "fetchjigroom result (switch off): would 89033=1, fixed 89034=0, errors 89035=0",
+          "fetchjigroom result (switch on): would 89033=1, fixed 89034=1, errors 89035=2",
+          "fetchjigroom result (switch on): would 89033=1, fixed 89034=0, errors 89035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botfavfood-force",
+    "bug": "EA hands the fridge the translated name of the recipe; the fridge looks for the key, finds nothing and takes a random recipe (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: botfavfood (default on, EA bug fix), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In English 42 of the 53 favourite foods never match, in other languages nearly none does. Without a favourite food the call stops with an error. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89036 up). on: 'verdict: FIXED' (fixed 89037 up). errors 89038 = 0.",
+    "switches": [
+      "botfavfood"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botfavfood": false
+        },
+        "mustMatch": "\"botfavfood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cook who knows hot dogs and an owner who loves them"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for a meal"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotfavfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botfavfood": true
+        },
+        "mustMatch": "\"botfavfood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cook who knows hot dogs and an owner who loves them"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for a meal"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotfavfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botfavfood": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botfavfood": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botfavfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botfavfood\":false": {
+        "match": [
+          "{\"botfavfood\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botfavfood\":true}"
+        ]
+      },
+      "\"botfavfood\":true": {
+        "match": [
+          "{\"botfavfood\":true}"
+        ],
+        "noMatch": [
+          "{\"botfavfood\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0"
+        ],
+        "noMatch": [
+          "botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0",
+          "botfavfood result (switch off): would 89036=0, fixed 89037=0, errors 89038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=0"
+        ],
+        "noMatch": [
+          "botfavfood result (switch off): would 89036=1, fixed 89037=0, errors 89038=0",
+          "botfavfood result (switch on): would 89036=1, fixed 89037=1, errors 89038=2",
+          "botfavfood result (switch on): would 89036=1, fixed 89037=0, errors 89038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "practiceskill-force",
+    "bug": "the first skill in the order of learning for which there is something to do is taken, also when it is finished (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: practiceskill (default on, better logic from EA's own shuffle, no invented number), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen told to practice does the same thing every time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89039 up). on: 'verdict: FIXED' (fixed 89040 up). errors 89041 = 0.",
+    "switches": [
+      "practiceskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceskill": false
+        },
+        "mustMatch": "\"practiceskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with four skills"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks eight times to practice"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PracticeskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceskill": true
+        },
+        "mustMatch": "\"practiceskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with four skills"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks eight times to practice"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PracticeskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "practiceskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"practiceskill force (switch off): asked eight times to practice, it is always the first skill of the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"practiceskill force (switch on): asked eight times to practice, it is always the first skill of the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"practiceskill force (switch off): asked eight times to practice, it is always the first skill of the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"practiceskill force (switch on): asked eight times to practice, it is always the first skill of the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"practiceskill force (switch off): asked eight times to practice, it is always the first skill of the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"practiceskill force (switch on): asked eight times to practice, it is always the first skill of the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"practiceskill\":false": {
+        "match": [
+          "{\"practiceskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"practiceskill\":true}"
+        ]
+      },
+      "\"practiceskill\":true": {
+        "match": [
+          "{\"practiceskill\":true}"
+        ],
+        "noMatch": [
+          "{\"practiceskill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "practiceskill result (switch off): would 89039=1, fixed 89040=0, errors 89041=0"
+        ],
+        "noMatch": [
+          "practiceskill result (switch on): would 89039=1, fixed 89040=1, errors 89041=0",
+          "practiceskill result (switch off): would 89039=0, fixed 89040=0, errors 89041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "practiceskill result (switch on): would 89039=1, fixed 89040=1, errors 89041=0"
+        ],
+        "noMatch": [
+          "practiceskill result (switch off): would 89039=1, fixed 89040=0, errors 89041=0",
+          "practiceskill result (switch on): would 89039=1, fixed 89040=1, errors 89041=2",
+          "practiceskill result (switch on): would 89039=1, fixed 89040=0, errors 89041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daresims-force",
+    "bug": "the list of Sims for a dare takes everybody on the lot and never asks for a person (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: daresims (default on, better logic; nobody the dare could work with is taken off), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dog can be picked for \"Imply Mother is a Llama\"; the social then fails without a word. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89042 up). on: 'verdict: FIXED' (fixed 89043 up). errors 89044 = 0.",
+    "switches": [
+      "daresims"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daresims": false
+        },
+        "mustMatch": "\"daresims\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs and an animal beside them"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lists the Sims for a dare to insult somebody"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaresimsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daresims": true
+        },
+        "mustMatch": "\"daresims\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs and an animal beside them"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lists the Sims for a dare to insult somebody"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaresimsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daresims": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daresims": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daresims_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daresims\":false": {
+        "match": [
+          "{\"daresims\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daresims\":true}"
+        ]
+      },
+      "\"daresims\":true": {
+        "match": [
+          "{\"daresims\":true}"
+        ],
+        "noMatch": [
+          "{\"daresims\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daresims result (switch off): would 89042=1, fixed 89043=0, errors 89044=0"
+        ],
+        "noMatch": [
+          "daresims result (switch on): would 89042=1, fixed 89043=1, errors 89044=0",
+          "daresims result (switch off): would 89042=0, fixed 89043=0, errors 89044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daresims result (switch on): would 89042=1, fixed 89043=1, errors 89044=0"
+        ],
+        "noMatch": [
+          "daresims result (switch off): would 89042=1, fixed 89043=0, errors 89044=0",
+          "daresims result (switch on): would 89042=1, fixed 89043=1, errors 89044=2",
+          "daresims result (switch on): would 89042=1, fixed 89043=0, errors 89044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "inviteallguests-force",
+    "bug": "\"Invite In\" does not send pets in to talk and \"Ask Everyone to Leave\" passes over photographers, imaginary friends and daycare children; \"Invite Everyone In\" does neither (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: inviteallguests (default on, the same exclusions as EA's sibling socials), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The paparazzi outside are asked in with the guests, and a dog is sent in to talk. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89045 up). on: 'verdict: FIXED' (fixed 89046 up). errors 89047 = 0.",
+    "switches": [
+      "inviteallguests"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inviteallguests": false
+        },
+        "mustMatch": "\"inviteallguests\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC at home and an animal at the door"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: invites everyone in"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InviteallguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inviteallguests": true
+        },
+        "mustMatch": "\"inviteallguests\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC at home and an animal at the door"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: invites everyone in"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InviteallguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inviteallguests": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inviteallguests": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "inviteallguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"inviteallguests\":false": {
+        "match": [
+          "{\"inviteallguests\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"inviteallguests\":true}"
+        ]
+      },
+      "\"inviteallguests\":true": {
+        "match": [
+          "{\"inviteallguests\":true}"
+        ],
+        "noMatch": [
+          "{\"inviteallguests\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0"
+        ],
+        "noMatch": [
+          "inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0",
+          "inviteallguests result (switch off): would 89045=0, fixed 89046=0, errors 89047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0"
+        ],
+        "noMatch": [
+          "inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0",
+          "inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=2",
+          "inviteallguests result (switch on): would 89045=1, fixed 89046=0, errors 89047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "darerefuse-force",
+    "bug": "the callback for a refused dare has no case for this one, so the balloon gets an empty picture name (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: darerefuse (default on, EA bug fix), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The other ten dares show what was refused. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89048 up). on: 'verdict: FIXED' (fixed 89049 up). errors 89050 = 0.",
+    "switches": [
+      "darerefuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerefuse": false
+        },
+        "mustMatch": "\"darerefuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: refuses the dare to rant about death"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarerefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerefuse": true
+        },
+        "mustMatch": "\"darerefuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: refuses the dare to rant about death"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarerefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerefuse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "darerefuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "darerefuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"darerefuse force (switch off): the dare to rant about death was refused, the balloon is empty True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"darerefuse force (switch on): the dare to rant about death was refused, the balloon is empty True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"darerefuse force (switch off): the dare to rant about death was refused, the balloon is empty True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"darerefuse force (switch on): the dare to rant about death was refused, the balloon is empty True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"darerefuse force (switch off): the dare to rant about death was refused, the balloon is empty True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"darerefuse force (switch on): the dare to rant about death was refused, the balloon is empty True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"darerefuse\":false": {
+        "match": [
+          "{\"darerefuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"darerefuse\":true}"
+        ]
+      },
+      "\"darerefuse\":true": {
+        "match": [
+          "{\"darerefuse\":true}"
+        ],
+        "noMatch": [
+          "{\"darerefuse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "darerefuse result (switch off): would 89048=1, fixed 89049=0, errors 89050=0"
+        ],
+        "noMatch": [
+          "darerefuse result (switch on): would 89048=1, fixed 89049=1, errors 89050=0",
+          "darerefuse result (switch off): would 89048=0, fixed 89049=0, errors 89050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "darerefuse result (switch on): would 89048=1, fixed 89049=1, errors 89050=0"
+        ],
+        "noMatch": [
+          "darerefuse result (switch off): would 89048=1, fixed 89049=0, errors 89050=0",
+          "darerefuse result (switch on): would 89048=1, fixed 89049=1, errors 89050=2",
+          "darerefuse result (switch on): would 89048=1, fixed 89049=0, errors 89050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "darerant-force",
+    "bug": "the callback for an accepted dare to rant about death is empty; the other ten dares lead to something (docs/10201)",
+    "fix": "ts3fixes SocialActs.cs: darerant (default off), docs/10201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim accepts and does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89051 up). on: 'verdict: FIXED' (fixed 89052 up). errors 89053 = 0.",
+    "switches": [
+      "darerant"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerant": false
+        },
+        "mustMatch": "\"darerant\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs, one with a megaphone"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the dare to rant about death"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarerantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerant": true
+        },
+        "mustMatch": "\"darerant\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs, one with a megaphone"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the dare to rant about death"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarerantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darerant": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "darerant": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "darerant_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"darerant force (switch off): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"darerant force (switch on): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"darerant force (switch off): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"darerant force (switch on): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"darerant force (switch off): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"darerant force (switch on): the dare to rant about death was taken with a megaphone at hand, the Sim goes to rant False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"darerant\":false": {
+        "match": [
+          "{\"darerant\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"darerant\":true}"
+        ]
+      },
+      "\"darerant\":true": {
+        "match": [
+          "{\"darerant\":true}"
+        ],
+        "noMatch": [
+          "{\"darerant\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "darerant result (switch off): would 89051=1, fixed 89052=0, errors 89053=0"
+        ],
+        "noMatch": [
+          "darerant result (switch on): would 89051=1, fixed 89052=1, errors 89053=0",
+          "darerant result (switch off): would 89051=0, fixed 89052=0, errors 89053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "darerant result (switch on): would 89051=1, fixed 89052=1, errors 89053=0"
+        ],
+        "noMatch": [
+          "darerant result (switch off): would 89051=1, fixed 89052=0, errors 89053=0",
+          "darerant result (switch on): would 89051=1, fixed 89052=1, errors 89053=2",
+          "darerant result (switch on): would 89051=1, fixed 89052=0, errors 89053=0"
+        ]
+      }
+    }
   }
 ]

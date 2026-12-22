@@ -10,6 +10,14 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSketchbookback = true;  // ON by default (EA bug fix); sketchbookback (docs/10201): a "Sketch You" that is broken off gives the sketchbook back
+        [Tunable] public static bool kFetchjigroom = true;  // ON by default (EA bug fix); fetchjigroom (docs/10201): a game of fetch that finds no room leaves no invisible object behind, and the werewolf versions say why
+        [Tunable] public static bool kBotfavfood = true;  // ON by default (EA bug fix); botfavfood (docs/10201): a Plumbot asked to cook, or cooking by itself, makes the favourite food instead of something random
+        [Tunable] public static bool kPracticeskill = true;  // ON by default (better logic from EA's own shuffle, no invented number); practiceskill (docs/10201): "Practice Your Skills" takes a random skill and not always the first one
+        [Tunable] public static bool kDaresims = true;  // ON by default (better logic; nobody the dare could work with is taken off); daresims (docs/10201): a dare offers people only, and those for whom the dared social can happen
+        [Tunable] public static bool kInviteallguests = true;  // ON by default (the same exclusions as EA's sibling socials); inviteallguests (docs/10201): "Invite Everyone In" leaves out photographers, imaginary friends and daycare children, and only greets pets
+        [Tunable] public static bool kDarerefuse = true;  // ON by default (EA bug fix); darerefuse (docs/10201): refusing to rant about death shows a balloon with a picture
+        [Tunable] public static bool kDarerant = false;  // off by default; darerant (docs/10201): the dare to rant about death leads to EA's rant with a megaphone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

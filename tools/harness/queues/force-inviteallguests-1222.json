@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro inviteallguests-force (2026-12-22): inviteallguests off then on (runtime switch, default on): invites everyone in; off = BROKEN (would 89045), on = FIXED (fixed 89046). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-inviteallguests",
+      "note": "[est 8 min] inviteallguests off then on (runtime switch, default on): invites everyone in; off = BROKEN (would 89045), on = FIXED (fixed 89046).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "inviteallguests-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInviteallguests(, |$)": 1,
+        "^ts3fixes: inviteallguests result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: inviteallguests result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: inviteallguests result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInviteallguests(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInviteallguests, kZzz",
+            "ts3fixes: settings on: kInviteallguests"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInviteallguestsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: inviteallguests result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: inviteallguests result (switch off): would 89045=0, fixed 89046=0, errors 89047=0",
+            "ts3fixes: inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0",
+            "inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0"
+          ]
+        },
+        "^ts3fixes: inviteallguests result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: inviteallguests result (switch on): would 89045=1, fixed 89046=0, errors 89047=0",
+            "ts3fixes: inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0",
+            "inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0"
+          ]
+        },
+        "^ts3fixes: inviteallguests result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=2"
+          ],
+          "noMatch": [
+            "ts3fixes: inviteallguests result (switch on): would 89045=1, fixed 89046=1, errors 89047=0",
+            "ts3fixes: inviteallguests result (switch off): would 89045=1, fixed 89046=0, errors 89047=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
