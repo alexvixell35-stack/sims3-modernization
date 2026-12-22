@@ -260,6 +260,7 @@ namespace Ts3Fixes
                 case "embezzleclamphh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "emptypick2": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
                 case "emptypick2hh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
+                case "enemiescount": return EpLive(typeof(EnCntHook), 2);
                 case "errfirstlog": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "errortraploop": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "etderefdiag": return EpLive(typeof(EtdHook), 1);

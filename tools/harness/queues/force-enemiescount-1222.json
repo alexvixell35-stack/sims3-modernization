@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro enemiescount-force (2026-12-22): enemiescount off then on (runtime switch, default on): the active Sim gets one MiniRelationship with no live pair, both HaveNEnemiesCountFunction (wish, challenge) called by reflection; off = InvalidCastException (would 29624), on = EA's progress text (wish 29625, challenge 29626). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-enemiescount",
+      "note": "[est 8 min] enemiescount off then on (runtime switch, default on): off = both count functions throw InvalidCastException (would 29624), on = both return EA's progress text (wish 29625, challenge 29626).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "enemiescount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEnemiesCount(, |$)": 1,
+        "^ts3fixes: enemiescount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: enemiescount result \\(switch on\\): .*wish \\d+=[1-9].*challenge \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: enemiescount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEnemiesCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEnemiesCount, kZzz",
+            "ts3fixes: settings on: kEnemiesCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEnemiesCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: enemiescount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0"
+          ],
+          "noMatch": [
+            "ts3fixes: enemiescount result (switch off): would 29624=0, wish 29625=0, challenge 29626=0, errors 29627=0",
+            "ts3fixes: enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0",
+            "enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0"
+          ]
+        },
+        "^ts3fixes: enemiescount result \\(switch on\\): .*wish \\d+=[1-9].*challenge \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0"
+          ],
+          "noMatch": [
+            "ts3fixes: enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=0, errors 29627=0",
+            "ts3fixes: enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0",
+            "enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0"
+          ]
+        },
+        "^ts3fixes: enemiescount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=2"
+          ],
+          "noMatch": [
+            "ts3fixes: enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0",
+            "ts3fixes: enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

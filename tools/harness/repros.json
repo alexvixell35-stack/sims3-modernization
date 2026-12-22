@@ -270679,6 +270679,209 @@
     ]
   },
   {
+    "id": "enemiescount-force",
+    "bug": "The wish and challenge \"have N enemies\" progress texts walk Relationship.GetMiniRelationships as Relationship; a MiniRelationship (a Sim known in another world) in that list throws InvalidCastException at home after any trip (docs/2198)",
+    "fix": "ts3fixes EnemiesCount.cs: enemiescount (default on, crash guard, restores EA intent), docs/2198",
+    "save": "Baseline-BP-Spring (any save with an active Sim in its home world)",
+    "note": "Case trace: GetMiniRelationships returns every live Relationship plus one MiniRelationship for each id in the owner's MiniSimDescription with no live pair; the step adds one such entry (Enemy, an id no Sim has) to the active Sim's MiniSimDescription (a bare one when it has none), so the list holds a non-Relationship. Both count functions run only when the current world is the owner's home world, which holds for the save's active Sim. The functions are called by reflection on bare nodes (ActiveDreamNode with owner and node instance, ChallengeNode with a Sim circumstance), input number 3: EA reads nothing else before the cast. The step removes the entry again.",
+    "expect": "off: 'verdict: BROKEN' (both threw InvalidCastException, would 29624 +2). on: 'verdict: FIXED' (both return EA's progress text; wish 29625 +1, challenge 29626 +1). errors 29627 = 0.",
+    "switches": [
+      "enemiescount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "enemiescount": false
+        },
+        "mustMatch": "\"enemiescount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets one MiniRelationship (Enemy) to an id with no live pair"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: both HaveNEnemiesCountFunction (wish, challenge) called by reflection on bare nodes owned by the active Sim"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnemiesCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: the MiniRelationship taken out again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "enemiescount": true
+        },
+        "mustMatch": "\"enemiescount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets one MiniRelationship (Enemy) to an id with no live pair"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: both HaveNEnemiesCountFunction (wish, challenge) called by reflection on bare nodes owned by the active Sim"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnemiesCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*wish \\d+=[1-9].*challenge \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: the MiniRelationship taken out again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "enemiescount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "enemiescount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "enemiescount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take the MiniRelationship out"
+      }
+    ],
+    "regexCases": {
+      "\"enemiescount\":false": {
+        "match": [
+          "{\"enemiescount\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"enemiescount\":true,\"counters\":{}}",
+          "{\"enemiescounthh\":false}"
+        ]
+      },
+      "\"enemiescount\":true": {
+        "match": [
+          "{\"enemiescount\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"enemiescount\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"enemiescount force (switch off): Sim Ann Lee, wish threw InvalidCastException, challenge threw InvalidCastException; would 2, wish 0, challenge 0, errors 0; verdict: BROKEN\",\"would_29624\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"enemiescount force (switch on): Sim Ann Lee, wish text \\\"1/3\\\", challenge text \\\"1/3\\\"; would 0, wish 1, challenge 1, errors 0; verdict: FIXED\",\"would_29624\":0}",
+          "{\"line\":\"enemiescount force (switch off): Sim Ann Lee, wish text \\\"1/3\\\", challenge text \\\"1/3\\\"; would 0, wish 0, challenge 0, errors 0; verdict: NOBUG\",\"would_29624\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"enemiescount force (switch on): Sim Ann Lee, wish text \\\"1/3\\\", challenge text \\\"1/3\\\"; would 0, wish 1, challenge 1, errors 0; verdict: FIXED\",\"would_29624\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"enemiescount force (switch off): Sim Ann Lee, wish threw InvalidCastException, challenge threw InvalidCastException; would 2, wish 0, challenge 0, errors 0; verdict: BROKEN\",\"would_29624\":2}",
+          "{\"line\":\"enemiescount force (switch on): Sim Ann Lee, wish threw NullReferenceException, challenge text \\\"1/3\\\"; would 0, wish 0, challenge 1, errors 1; verdict: NOBUG\",\"would_29624\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0"
+        ],
+        "noMatch": [
+          "enemiescount result (switch off): would 29624=0, wish 29625=0, challenge 29626=0, errors 29627=0",
+          "enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0"
+        ]
+      },
+      "\\(switch on\\): .*wish \\d+=[1-9].*challenge \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=0"
+        ],
+        "noMatch": [
+          "enemiescount result (switch on): would 29624=2, wish 29625=1, challenge 29626=1, errors 29627=1",
+          "enemiescount result (switch on): would 29624=2, wish 29625=0, challenge 29626=1, errors 29627=0",
+          "enemiescount result (switch off): would 29624=2, wish 29625=0, challenge 29626=0, errors 29627=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
