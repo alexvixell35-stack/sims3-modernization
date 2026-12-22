@@ -69,21 +69,21 @@ namespace Ts3Fixes
             Type[] ask = { typeof(Plant), typeof(Sim) };
             if (fruit)
             {
-                Patch(typeof(HarvestPlant), "HarvestTest", ask, typeof(GrnFruitHook), "TestHook", "TestOrig");
-                Patch(typeof(HarvestPlant), "OnSuctioned", new Type[] { typeof(Sim), typeof(bool) }, typeof(GrnSuckHook), "SuckHook", "SuckOrig");
+                Patch(typeof(HarvestPlant), "HarvestTest", ask, typeof(GrnFruitHook), "TestHook", "TestOrig");  // for forbiddenkeep
+                Patch(typeof(HarvestPlant), "OnSuctioned", new Type[] { typeof(Sim), typeof(bool) }, typeof(GrnSuckHook), "SuckHook", "SuckOrig");  // for forbiddenkeep
             }
             if (fruit || order)
                 Patch(typeof(Plant), "GetAPlantThatNeedsTending", new Type[] { typeof(Sim) }, typeof(GrnFindHook), "FindHook", "FindOrig");  // for forbiddenkeep, tendorder
             if (any || order) Patch(typeof(Plant), "TendTest", ask, typeof(GrnTendHook), "TestHook", "TestOrig");  // for tendanyplant, tendorder
             if (!order) return;
-            Patch(typeof(HarvestPlant), "HarvestTestWorldLot", ask, typeof(GrnWildHook), "TestHook", "TestOrig");
-            Patch(typeof(HarvestPlant), "HarvestTest", ask, typeof(GrnPickHook), "TestHook", "TestOrig");
-            Patch(typeof(Plant), "WaterTest", ask, typeof(GrnWaterHook), "TestHook", "TestOrig");
-            Patch(typeof(Plant), "WaterTestDisregardGardeningSkill", ask, typeof(GrnWetHook), "TestHook", "TestOrig");
-            Patch(typeof(Plant), "WeedTest", ask, typeof(GrnWeedHook), "TestHook", "TestOrig");
-            Patch(typeof(Plant.FertilizePlant), "CanActorFertilize", ask, typeof(GrnFeedHook), "TestHook", "TestOrig");
-            Patch(typeof(ToyBox), "GetToysEligibleForPutAway", new Type[] { typeof(Sim), typeof(List<ToyBoxToy>) }, typeof(GrnToyHook), "ToysHook", "ToysOrig");
-            Patch(typeof(Bookshelf), "FindClosestBookshelf", new Type[] { typeof(Sim), typeof(Book), typeof(bool) }, typeof(GrnShelfHook), "ShelfHook", "ShelfOrig");
+            Patch(typeof(HarvestPlant), "HarvestTestWorldLot", ask, typeof(GrnWildHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(HarvestPlant), "HarvestTest", ask, typeof(GrnPickHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(Plant), "WaterTest", ask, typeof(GrnWaterHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(Plant), "WaterTestDisregardGardeningSkill", ask, typeof(GrnWetHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(Plant), "WeedTest", ask, typeof(GrnWeedHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(Plant.FertilizePlant), "CanActorFertilize", ask, typeof(GrnFeedHook), "TestHook", "TestOrig");  // for tendorder
+            Patch(typeof(ToyBox), "GetToysEligibleForPutAway", new Type[] { typeof(Sim), typeof(List<ToyBoxToy>) }, typeof(GrnToyHook), "ToysHook", "ToysOrig");  // for tendorder
+            Patch(typeof(Bookshelf), "FindClosestBookshelf", new Type[] { typeof(Sim), typeof(Book), typeof(bool) }, typeof(GrnShelfHook), "ShelfHook", "ShelfOrig");  // for tendorder
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
