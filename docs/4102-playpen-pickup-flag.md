@@ -47,5 +47,5 @@ A live arm (put a toddler in, push Take Out, reset the adult mid-pickup) is the 
 
 ## 4. Not fixed here
 
-- TakeOut's own waits (`while (Target.CurrentInteraction != null && !(… is InPenIdle)) Sleep(5)` and the `CancelAllInteractions` loop) have no exit check. Fixing them needs a rewrite of EA's Run (lead).
+- TakeOut's own waits (`while (Target.CurrentInteraction != null && !(... is InPenIdle)) Sleep(5)` and the `CancelAllInteractions` loop) have no exit check. Fixing them needs a rewrite of EA's Run (lead).
 - A slot already stale in a save (left before this fix) is cleared only by a playpen reset. A `BeingPickedUp` exit for "no Sim in `ActorsUsingMe` runs TakeOut on this toddler" is a possible follow-up (lead).
