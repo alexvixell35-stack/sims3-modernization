@@ -270679,6 +270679,208 @@
     ]
   },
   {
+    "id": "feastlateguest-force",
+    "bug": "A feast party guest who arrives after the call to eat is frozen at full hunger again by FeastParty.OnGuestHasArrived and never eats (docs/2117)",
+    "fix": "ts3fixes FeastLateGuest.cs: feastlateguest (default on, restores EA intent), docs/2117",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim at home or on a community lot)",
+    "note": "Case trace: HouseParty.OnRouteToPartySucceeded calls OnGuestHasArrived for a guest whose travel ends; FeastParty's override always runs DisableHungerMotive, and only CallPartyToEat.Run and the 120-minute force in CheckIfGuestsNeedToGoHome (each once) or going home / a reset enable it again, so after a late arrival there is no later EA step that releases hunger. The force step calls that same OnGuestHasArrived on a FeastParty object that is in no list (made without a constructor: not registered, never saved) with mStartedEating set, for an NPC at home or on a community lot, and counts the hook's counters around that one synchronous call. Undo puts hunger back. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 27404 up; on fixed 27405 (NPC) up; errors 27407 = 0.",
+    "switches": [
+      "feastlateguest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastlateguest": false
+        },
+        "mustMatch": "\"feastlateguest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home or on a community lot with a running hunger motive"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FeastParty.OnGuestHasArrived on a feast that is already eating"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeastLateGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: hunger running again at its old value"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastlateguest": true
+        },
+        "mustMatch": "\"feastlateguest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home or on a community lot with a running hunger motive"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FeastParty.OnGuestHasArrived on a feast that is already eating"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeastLateGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: hunger running again at its old value"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastlateguest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "feastlateguest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "feastlateguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "hunger running again at its old value if a trigger is still open"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"feastlateguest force (switch off): Ann Lee arrived at a feast already eating, hunger frozen at 100 (was 40); late arrival seen and EA's freeze kept 1, hunger released 0, errors 0; verdict: BROKEN\",\"would_27404\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"feastlateguest force (switch on): Ann Lee arrived at a feast already eating, hunger running at -50 (was 40); late arrival seen and EA's freeze kept 0, hunger released 1, errors 0; verdict: FIXED\",\"would_27404\":0}",
+          "{\"line\":\"feastlateguest force (switch off): Ann Lee arrived at a feast already eating, hunger frozen at 100 (was 40); late arrival seen and EA's freeze kept 0, hunger released 0, errors 0; verdict: NOBUG\",\"would_27404\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"feastlateguest force (switch on): Ann Lee arrived at a feast already eating, hunger running at -50 (was 40); late arrival seen and EA's freeze kept 0, hunger released 1, errors 0; verdict: FIXED\",\"would_27404\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"feastlateguest force (switch off): Ann Lee arrived at a feast already eating, hunger frozen at 100 (was 40); late arrival seen and EA's freeze kept 1, hunger released 0, errors 0; verdict: BROKEN\",\"would_27404\":1}",
+          "{\"line\":\"feastlateguest force (switch on): Ann Lee arrived at a feast already eating, hunger frozen at 100 (was 40); late arrival seen and EA's freeze kept 0, hunger released 0, errors 0; verdict: NOBUG\",\"would_27404\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "feastlateguest result (switch off): would 27404=1, fixed 27405=0, fixed hh 27406=0, errors 27407=0"
+        ],
+        "noMatch": [
+          "feastlateguest result (switch off): would 27404=0, fixed 27405=0, fixed hh 27406=0, errors 27407=0",
+          "feastlateguest result (switch on): would 27404=1, fixed 27405=1, fixed hh 27406=0, errors 27407=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "feastlateguest result (switch on): would 27404=1, fixed 27405=1, fixed hh 27406=0, errors 27407=0"
+        ],
+        "noMatch": [
+          "feastlateguest result (switch on): would 27404=1, fixed 27405=0, fixed hh 27406=0, errors 27407=0",
+          "feastlateguest result (switch on): would 27404=1, fixed 27405=1, fixed hh 27406=0, errors 27407=2",
+          "feastlateguest result (switch off): would 27404=1, fixed 27405=0, fixed hh 27406=0, errors 27407=0"
+        ]
+      },
+      "\"feastlateguest\":false": {
+        "match": [
+          "{\"feastlateguest\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"feastlateguest\":true,\"counters\":{}}"
+        ]
+      },
+      "\"feastlateguest\":true": {
+        "match": [
+          "{\"feastlateguest\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"feastlateguest\":false,\"counters\":{}}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

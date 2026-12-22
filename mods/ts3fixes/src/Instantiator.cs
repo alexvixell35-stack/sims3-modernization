@@ -634,6 +634,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBandJam = true;            // bandjam (docs/559 §6): Sweet Move only for a playing jammer (a leaving one hung in the jam); jam music stopped when the last jammer is removed
         [Tunable] public static bool kStatueLine = true;         // statueline (docs/559 §7): Box of Danger statue line removes the cancelled performer, not the head; stale entries dropped
         [Tunable] public static bool kCleanFlag = true;          // cleanflag (docs/559 §8): fire pit Put Away / picnic basket Clean Up no longer leave BeingCleaned set (object unusable)
+        [Tunable] public static bool kFeastLateGuest = true;  // ON by default (restores EA's intended behavior); feastlateguest (docs/2117): a feast party guest who arrives after the call to eat gets hunger released with EA's own EnableHungerMotive (EA freezes it at full again); the hook goes in only when on at load
         [Tunable] public static bool kBonfireSpice = true;       // bonfirespice (docs/561 §6): Spice It Up gives the herb back on a failed route, destroys the used herb, and handles two Sims spicing at once
         [Tunable] public static bool kDjCleanup = true;         // djcleanup (docs/561 §7): a cancelled or failed DJ set / music request no longer ends another Sim's set or clears another patron's request
         [Tunable] public static bool kVampireHuntGlow = true;   // vampirehuntglow (docs/561 §7): hunt candidates that leave the lot lose the heat-vision glow
