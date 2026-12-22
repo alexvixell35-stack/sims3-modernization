@@ -194,6 +194,7 @@ namespace Ts3Fixes
                 case "dancetargetexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "dancetargetexithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
+                case "datecallhours": return EpLive(typeof(DchHook), 1, "sDchHandle", sDchHandle, null);
                 case "datenpcask": return EpLive(typeof(DfStartHook), 1);
                 case "datenpcaskhh": return EpLive(typeof(DfStartHook), 1);
                 case "dateresult": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
