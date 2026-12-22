@@ -26,6 +26,7 @@ namespace Ts3Agent
     //   {op: "undo"}    puts the NPCs' celebrity levels back.
     public static partial class Handlers
     {
+        delegate bool CpffHideFn(bool useTarget, InteractionInstanceParameters parameters, MenuItem item);
         static void RegisterForceCelebPickFilter() { Dispatcher.Register("celebpickfilter_force", ForceCelebPickFilter); }
 
         static Sim sCpffActor;
@@ -100,10 +101,10 @@ namespace Ts3Agent
                 item.mListObjs = new List<ObjectPicker.TabInfo>();
                 item.mListObjs.Add(new ObjectPicker.TabInfo("", "", rows));
                 InteractionInstanceParameters p = new InteractionInstanceParameters(null, sCpffActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                MethodInfo m = typeof(PieMenu).GetMethod("HideNonSocializableCelebritySimsAndPickerIfNecessary", BindingFlags.Static | BindingFlags.NonPublic);
+                MethodInfo m = typeof(Sim).Assembly.GetType("Sims3.Gameplay.UI.PieMenu").GetMethod("HideNonSocializableCelebritySimsAndPickerIfNecessary", BindingFlags.Static | BindingFlags.NonPublic);  // 12-22 load: the short name bound Sims3.UI.PieMenu; the gameplay one is internal
                 if (m == null) throw new McpException("celebpickfilter_force: PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary not found");
                 sCpffBase = (int[])CpffCounters().Clone();
-                sCpffAnswer = (bool)m.Invoke(null, new object[] { false, p, item });
+                sCpffAnswer = ((CpffHideFn)Delegate.CreateDelegate(typeof(CpffHideFn), m))(false, p, item);  // bind-ok: EA's concrete static method
                 sCpffAfter = (int[])CpffCounters().Clone();
                 sCpffRowsLeft = rows.Count;
                 Dictionary<string, object> t = Util.Obj();
