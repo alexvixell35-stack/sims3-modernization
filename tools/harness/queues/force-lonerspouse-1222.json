@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lonerspouse-force (2026-12-22): lonerspouse off then on (runtime switch, default on): asks whether the Loner may start a talk with each of the two; off = BROKEN (would 87060), on = FIXED (fixed 87061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lonerspouse",
+      "note": "[est 8 min] lonerspouse off then on (runtime switch, default on): asks whether the Loner may start a talk with each of the two; off = BROKEN (would 87060), on = FIXED (fixed 87061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lonerspouse-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLonerspouse(, |$)": 1,
+        "^ts3fixes: lonerspouse result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lonerspouse result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lonerspouse result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLonerspouse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLonerspouse, kZzz",
+            "ts3fixes: settings on: kLonerspouse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLonerspouseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lonerspouse result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerspouse result (switch off): would 87060=0, fixed 87061=0, errors 87062=0",
+            "ts3fixes: lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0",
+            "lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0"
+          ]
+        },
+        "^ts3fixes: lonerspouse result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerspouse result (switch on): would 87060=1, fixed 87061=0, errors 87062=0",
+            "ts3fixes: lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0",
+            "lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0"
+          ]
+        },
+        "^ts3fixes: lonerspouse result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0",
+            "ts3fixes: lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

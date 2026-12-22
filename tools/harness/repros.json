@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lonerspouse-force",
+    "bug": "a Loner may start a talk only with friends, and in the table of relationships Romantic Interest, Partner, Fiancee and Spouse are not marked as friendly (docs/10001)",
+    "fix": "ts3fixes CoupleRules.cs: lonerspouse (default on, EA bug fix), docs/10001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A married Loner answers when the spouse talks to him and never says a word on his own. In the same method the rule for celebrities asks for \"friends or romantic\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87060 up). on: 'verdict: FIXED' (fixed 87061 up). errors 87062 = 0.",
+    "switches": [
+      "lonerspouse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerspouse": false
+        },
+        "mustMatch": "\"lonerspouse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Loner, his spouse and an acquaintance, all NPCs"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the Loner may start a talk with each of the two"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerspouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerspouse": true
+        },
+        "mustMatch": "\"lonerspouse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Loner, his spouse and an acquaintance, all NPCs"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the Loner may start a talk with each of the two"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerspouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerspouse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerspouse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lonerspouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lonerspouse force (switch off): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lonerspouse force (switch on): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lonerspouse force (switch off): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lonerspouse force (switch on): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lonerspouse force (switch off): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lonerspouse force (switch on): a Loner may not talk to the own spouse by himself True, a stranger is still refused True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lonerspouse\":false": {
+        "match": [
+          "{\"lonerspouse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lonerspouse\":true}"
+        ]
+      },
+      "\"lonerspouse\":true": {
+        "match": [
+          "{\"lonerspouse\":true}"
+        ],
+        "noMatch": [
+          "{\"lonerspouse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0"
+        ],
+        "noMatch": [
+          "lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0",
+          "lonerspouse result (switch off): would 87060=0, fixed 87061=0, errors 87062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=0"
+        ],
+        "noMatch": [
+          "lonerspouse result (switch off): would 87060=1, fixed 87061=0, errors 87062=0",
+          "lonerspouse result (switch on): would 87060=1, fixed 87061=1, errors 87062=2",
+          "lonerspouse result (switch on): would 87060=1, fixed 87061=0, errors 87062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spousetopic-force",
+    "bug": "a topic is \"hated\" when it is about somebody who is not a friend. A spouse is not marked as one, and a death makes the spouse an \"ex\" (docs/10001)",
+    "fix": "ts3fixes CoupleRules.cs: spousetopic (default on, EA bug fix), docs/10001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At a funeral a guest praises the deceased to the widow and she is insulted; speaking ill of him pleases her. The same with any living partner as the topic. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87063 up). on: 'verdict: FIXED' (fixed 87064 up). errors 87065 = 0.",
+    "switches": [
+      "spousetopic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spousetopic": false
+        },
+        "mustMatch": "\"spousetopic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with a spouse and an enemy, and a widow, all NPCs"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for each of them whether the talk is about somebody he hates"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpousetopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spousetopic": true
+        },
+        "mustMatch": "\"spousetopic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with a spouse and an enemy, and a widow, all NPCs"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for each of them whether the talk is about somebody he hates"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpousetopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spousetopic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spousetopic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spousetopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spousetopic force (switch off): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spousetopic force (switch on): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spousetopic force (switch off): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spousetopic force (switch on): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spousetopic force (switch off): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spousetopic force (switch on): praise of the own spouse counts as a topic he hates True, of the dead husband True, of an enemy True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spousetopic\":false": {
+        "match": [
+          "{\"spousetopic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spousetopic\":true}"
+        ]
+      },
+      "\"spousetopic\":true": {
+        "match": [
+          "{\"spousetopic\":true}"
+        ],
+        "noMatch": [
+          "{\"spousetopic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spousetopic result (switch off): would 87063=1, fixed 87064=0, errors 87065=0"
+        ],
+        "noMatch": [
+          "spousetopic result (switch on): would 87063=1, fixed 87064=1, errors 87065=0",
+          "spousetopic result (switch off): would 87063=0, fixed 87064=0, errors 87065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spousetopic result (switch on): would 87063=1, fixed 87064=1, errors 87065=0"
+        ],
+        "noMatch": [
+          "spousetopic result (switch off): would 87063=1, fixed 87064=0, errors 87065=0",
+          "spousetopic result (switch on): would 87063=1, fixed 87064=1, errors 87065=2",
+          "spousetopic result (switch on): would 87063=1, fixed 87064=0, errors 87065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "couplesarefriends-force",
+    "bug": "the same question in six more places: a Shy Sim gets closer to the spouse more slowly and never looks at the spouse, the home of a partner is not a place to drive to by free will, a teen does not bring the boyfriend or girlfriend home from school as a friend, a Sim in his underwear is laughed at by the own spouse, and a partner who sings karaoke gets the listener reaction for strangers (docs/10001)",
+    "fix": "ts3fixes CoupleRules.cs: couplesarefriends (default on, EA bug fix), docs/10001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Each place asks `Relationship.AreFriends`, which is false for every couple. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87066 up). on: 'verdict: FIXED' (fixed 87067 up). errors 87068 = 0.",
+    "switches": [
+      "couplesarefriends"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplesarefriends": false
+        },
+        "mustMatch": "\"couplesarefriends\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Shy Sim and the own spouse, both NPCs"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the two get closer by ten points, without and with the trait"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouplesarefriendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplesarefriends": true
+        },
+        "mustMatch": "\"couplesarefriends\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Shy Sim and the own spouse, both NPCs"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the two get closer by ten points, without and with the trait"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouplesarefriendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplesarefriends": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "couplesarefriends": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "couplesarefriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"couplesarefriends force (switch off): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couplesarefriends force (switch on): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"couplesarefriends force (switch off): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"couplesarefriends force (switch on): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couplesarefriends force (switch off): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"couplesarefriends force (switch on): a Shy Sim gets closer to the own spouse more slowly True (8.5 instead of 10.0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"couplesarefriends\":false": {
+        "match": [
+          "{\"couplesarefriends\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"couplesarefriends\":true}"
+        ]
+      },
+      "\"couplesarefriends\":true": {
+        "match": [
+          "{\"couplesarefriends\":true}"
+        ],
+        "noMatch": [
+          "{\"couplesarefriends\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0"
+        ],
+        "noMatch": [
+          "couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0",
+          "couplesarefriends result (switch off): would 87066=0, fixed 87067=0, errors 87068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0"
+        ],
+        "noMatch": [
+          "couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0",
+          "couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=2",
+          "couplesarefriends result (switch on): would 87066=1, fixed 87067=0, errors 87068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "betrayedchase-force",
+    "bug": "each betrayal gives the victim a very strong wish to talk to the betrayer (3000; a party gives 50 to 1000). Only the end of the moodlet takes it away; a break-up after a second betrayal, a break-up when the betrayer leaves home and an instant romance do not (docs/10001)",
+    "fix": "ts3fixes CoupleRules.cs: betrayedchase (default on, EA bug fix), docs/10001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The victim walks up to the ex again and again, before almost anything else on the lot, until one of the two is reset or the game makes the Sim anew. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87069 up). on: 'verdict: FIXED' (fixed 87070 up). errors 87071 = 0.",
+    "switches": [
+      "betrayedchase"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayedchase": false
+        },
+        "mustMatch": "\"betrayedchase\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two partners, both NPCs"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets one of them be betrayed twice"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayedchaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayedchase": true
+        },
+        "mustMatch": "\"betrayedchase\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two partners, both NPCs"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets one of them be betrayed twice"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BetrayedchaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayedchase": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayedchase": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "betrayedchase_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"betrayedchase force (switch off): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayedchase force (switch on): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"betrayedchase force (switch off): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"betrayedchase force (switch on): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"betrayedchase force (switch off): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"betrayedchase force (switch on): after the break-up he still wants to follow the ex True (wish 3000, then 3000), the moodlet stays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"betrayedchase\":false": {
+        "match": [
+          "{\"betrayedchase\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayedchase\":true}"
+        ]
+      },
+      "\"betrayedchase\":true": {
+        "match": [
+          "{\"betrayedchase\":true}"
+        ],
+        "noMatch": [
+          "{\"betrayedchase\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "betrayedchase result (switch off): would 87069=1, fixed 87070=0, errors 87071=0"
+        ],
+        "noMatch": [
+          "betrayedchase result (switch on): would 87069=1, fixed 87070=1, errors 87071=0",
+          "betrayedchase result (switch off): would 87069=0, fixed 87070=0, errors 87071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "betrayedchase result (switch on): would 87069=1, fixed 87070=1, errors 87071=0"
+        ],
+        "noMatch": [
+          "betrayedchase result (switch off): would 87069=1, fixed 87070=0, errors 87071=0",
+          "betrayedchase result (switch on): would 87069=1, fixed 87070=1, errors 87071=2",
+          "betrayedchase result (switch on): would 87069=1, fixed 87070=0, errors 87071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jealouswalls-force",
+    "bug": "the jealousy of a partner reaches ten metres in all directions, through walls and floors (docs/10001)",
+    "fix": "ts3fixes CoupleRules.cs: jealouswalls (default off), docs/10001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One Sim flirts in the bedroom, and the partner in the garden or a floor below knows it at once. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87072 up). on: 'verdict: FIXED' (fixed 87073 up). errors 87074 = 0.",
+    "switches": [
+      "jealouswalls"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jealouswalls": false
+        },
+        "mustMatch": "\"jealouswalls\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 12,
+        "note": "off arm: a couple in different rooms; one of them talks to somebody"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the news of a kiss reach the partner outside, then next to them"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealouswallsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jealouswalls": true
+        },
+        "mustMatch": "\"jealouswalls\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 12,
+        "note": "on arm: a couple in different rooms; one of them talks to somebody"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the news of a kiss reach the partner outside, then next to them"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealouswallsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jealouswalls": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jealouswalls": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jealouswalls_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jealouswalls force (switch off): the partner is jealous through a wall True, in the same room True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jealouswalls force (switch on): the partner is jealous through a wall True, in the same room True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jealouswalls force (switch off): the partner is jealous through a wall True, in the same room True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jealouswalls force (switch on): the partner is jealous through a wall True, in the same room True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jealouswalls force (switch off): the partner is jealous through a wall True, in the same room True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jealouswalls force (switch on): the partner is jealous through a wall True, in the same room True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jealouswalls\":false": {
+        "match": [
+          "{\"jealouswalls\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jealouswalls\":true}"
+        ]
+      },
+      "\"jealouswalls\":true": {
+        "match": [
+          "{\"jealouswalls\":true}"
+        ],
+        "noMatch": [
+          "{\"jealouswalls\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jealouswalls result (switch off): would 87072=1, fixed 87073=0, errors 87074=0"
+        ],
+        "noMatch": [
+          "jealouswalls result (switch on): would 87072=1, fixed 87073=1, errors 87074=0",
+          "jealouswalls result (switch off): would 87072=0, fixed 87073=0, errors 87074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jealouswalls result (switch on): would 87072=1, fixed 87073=1, errors 87074=0"
+        ],
+        "noMatch": [
+          "jealouswalls result (switch off): would 87072=1, fixed 87073=0, errors 87074=0",
+          "jealouswalls result (switch on): would 87072=1, fixed 87073=1, errors 87074=2",
+          "jealouswalls result (switch on): would 87072=1, fixed 87073=0, errors 87074=0"
+        ]
+      }
+    }
   }
 ]

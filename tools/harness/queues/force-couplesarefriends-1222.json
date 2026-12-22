@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro couplesarefriends-force (2026-12-22): couplesarefriends off then on (runtime switch, default on): lets the two get closer by ten points, without and with the trait; off = BROKEN (would 87066), on = FIXED (fixed 87067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-couplesarefriends",
+      "note": "[est 8 min] couplesarefriends off then on (runtime switch, default on): lets the two get closer by ten points, without and with the trait; off = BROKEN (would 87066), on = FIXED (fixed 87067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "couplesarefriends-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCouplesarefriends(, |$)": 1,
+        "^ts3fixes: couplesarefriends result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: couplesarefriends result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: couplesarefriends result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCouplesarefriends(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCouplesarefriends, kZzz",
+            "ts3fixes: settings on: kCouplesarefriends"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCouplesarefriendsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: couplesarefriends result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couplesarefriends result (switch off): would 87066=0, fixed 87067=0, errors 87068=0",
+            "ts3fixes: couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0",
+            "couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0"
+          ]
+        },
+        "^ts3fixes: couplesarefriends result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couplesarefriends result (switch on): would 87066=1, fixed 87067=0, errors 87068=0",
+            "ts3fixes: couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0",
+            "couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0"
+          ]
+        },
+        "^ts3fixes: couplesarefriends result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: couplesarefriends result (switch on): would 87066=1, fixed 87067=1, errors 87068=0",
+            "ts3fixes: couplesarefriends result (switch off): would 87066=1, fixed 87067=0, errors 87068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
