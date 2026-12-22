@@ -9,6 +9,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
+            RegisterForceInfluenceUnlock(); // ForceInfluenceUnlockHandlers.cs, repro influenceunlock-force (docs/5301)
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
             RegisterSims();

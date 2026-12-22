@@ -417,6 +417,7 @@ namespace Ts3Fixes
                 case "icecreamdirect": return EpLive(typeof(IceCreamHook), 1);
                 case "igloolookats": return EpLive(typeof(B12IlHook), 1, "sIlIgloo", sIlIgloo, null);
                 case "indoorcap": return EpLive(typeof(IndoorPositionsHook), 1);
+                case "influenceunlock": return EpLive(typeof(IucHook), 2);
                 case "ingrpickfirst": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "ingrpickfirsthh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "initstacktrace": return EpLive(typeof(IstHook), 2, "sIstSearch", sIstSearch, null, "sIstFlags", sIstFlags, null, "sIstNextId", sIstNextId, typeof(ulong), "sIstNextId", sIstNextId, "static", "sIstNextId", sIstNextId, null, "sIstSelected", sIstSelected, null);
