@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Skills;
+using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
@@ -13,10 +14,13 @@ namespace Ts3Agent
     //                   Logic / Athletic / Writing with EA's AddElement when it has fewer; "undo" removes them); hides a
     //                   meter already up (EA's HideSkillMeter) so the arm starts from none.
     //   {op: "trigger"} EA's Skill.StartSkillGain on skill A, then on skill B (as an interaction that flows two visible
-    //                   skills does). The meter that is current after A is kept by reference: it is an orphan when it is
-    //                   neither current nor destroyed after B. (EA makes meters out of the world and GetObjects did not list
-    //                   them: the 12-22 load read 0 orphans although the hook counted one.) Then
-    //                   EA's StopSkillGain on both (hides the current meter) and EA's HideMeter on any meter left over.
+    //                   skills does). The meter that is current after A is kept by reference (EA makes meters out of the
+    //                   world, GetObjects does not list them). A game task looks at it three script ticks later: EA's
+    //                   HideMeter ends in Destroy, and the game takes a destroyed object away only at its next tick, so a look
+    //                   in the same call saw the hidden meter as still there (12-22 load, on arm: hidden 1, orphaned 1). It is
+    //                   an orphan when it is neither current nor gone then. The task ends with EA's StopSkillGain on both
+    //                   (hides the current meter) and EA's HideMeter on a meter left over. Three ticks are far less than the
+    //                   five sim-minutes after which a meter can hide itself.
     //   {op: "read"}    line "skillmeterleak force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas.
     //                   BROKEN = a meter was left orphaned and the would counter rose; FIXED = none left, the old meter hidden.
     //   {op: "undo"}    removes skills setup added.
@@ -30,6 +34,7 @@ namespace Ts3Agent
         static List<SkillNames> sSmfAdded = new List<SkillNames>();
         static int[] sSmfBase, sSmfAfter;
         static int sSmfOrphans = -1;
+        static bool sSmfCurrent;
         const int kSmfHidden = 40610, kSmfKept = 40611, kSmfWould = 40612, kSmfErr = 40613;
         const float kSmfRate = 0.001f;
 
@@ -94,25 +99,35 @@ namespace Ts3Agent
                 SkillMeter first = sSmfSimPick.SkillManager.SkillMeter;
                 sSmfB.StartSkillGain(kSmfRate);
                 sSmfAfter = (int[])SmfCounters().Clone();
-                bool lost = first != null && !first.HasBeenDestroyed && !ReferenceEquals(first, sSmfSimPick.SkillManager.SkillMeter);
-                sSmfOrphans = lost ? 1 : 0;
-                bool current = sSmfSimPick.SkillManager.SkillMeter != null;
-                sSmfB.StopSkillGain(kSmfRate);
-                sSmfA.StopSkillGain(kSmfRate);
-                if (lost && !first.HasBeenDestroyed) first.HideMeter();  // the off arm leaves nothing behind
+                sSmfOrphans = -1;
+                Skill skillA = sSmfA, skillB = sSmfB;
+                Sim sim = sSmfSimPick;
+                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                {
+                    for (int n = 0; n < 3; n++) Simulator.Sleep(0u);
+                    SkillMeter now = sim.SkillManager.SkillMeter;
+                    bool lost = first != null && !first.HasBeenDestroyed && !ReferenceEquals(first, now);
+                    sSmfCurrent = now != null;
+                    skillB.StopSkillGain(kSmfRate);
+                    skillA.StopSkillGain(kSmfRate);
+                    if (lost && !first.HasBeenDestroyed) first.HideMeter();  // the off arm leaves nothing behind
+                    sSmfOrphans = lost ? 1 : 0;
+                }));
                 Dictionary<string, object> t = Util.Obj();
-                t["first_meter"] = first != null; t["orphans"] = sSmfOrphans; t["current_meter"] = current;
+                t["first_meter"] = first != null;
+                if (first == null) throw new McpException("skillmeterleak_force: EA showed no meter for " + sSmfA.Guid + " (headline effects hidden?)");
                 return t;
             }
             if (op != "read") throw new McpException("skillmeterleak_force: op setup|trigger|read|undo");
             if (sSmfAfter == null) throw new McpException("skillmeterleak_force: run op trigger before read");
+            if (sSmfOrphans < 0) throw new McpException("skillmeterleak_force: the look at the meter has not run yet, read again");
             int[] c = sSmfAfter, b = sSmfBase;
             int would = c[kSmfWould] - b[kSmfWould], hid = c[kSmfHidden] - b[kSmfHidden], kept = c[kSmfKept] - b[kSmfKept], err = c[kSmfErr] - b[kSmfErr];
             bool? on = ModOn("skillmeterleak");
             string verdict = err > 0 ? "NOBUG" : sSmfOrphans >= 1 && would > 0 && hid == 0 ? "BROKEN" : sSmfOrphans == 0 && hid > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "skillmeterleak force (switch " + (on == true ? "on" : "off") + "): " + sSmfSimPick.FullName + ", StartSkillGain " + sSmfA.Guid + " then " + sSmfB.Guid
-                + "; meters left orphaned " + sSmfOrphans + "; would " + would + ", hidden " + hid + ", kept " + kept + ", errors " + err + "; verdict: " + verdict;
+                + "; meters left orphaned " + sSmfOrphans + ", a meter is current " + sSmfCurrent + "; would " + would + ", hidden " + hid + ", kept " + kept + ", errors " + err + "; verdict: " + verdict;
             res["would_40612"] = would; res["hidden_40610"] = hid; res["errors_40613"] = err;
             return res;
         }

@@ -1,6 +1,8 @@
 # 4501. Skill meter leak on a second visible skill gain (skillmeterleak)
 
-Status: built from code. One off arm in game (2026-12-22): the hook counted the overwritten live meter (would 1), so EA's overwrite is real; the step's own count read 0 because it searched with `GetObjects` (corrected: it keeps the first meter by reference). The on arm has not run. Switch `skillmeterleak` (tuning `kSkillMeterLeak`), default ON because it
+Status: built from code. Two loads (2026-12-22): off arm BROKEN (would 1, one meter orphaned). On arm: the hook hid the old meter
+(hidden 1, errors 0), but the step still counted it, so there is no FIXED verdict yet. The step was wrong, not the fix: EA's `HideMeter` ends in
+`Destroy`, the game takes a destroyed object away at its next script tick, and the step looked in the same call. It now looks three ticks later. Switch `skillmeterleak` (tuning `kSkillMeterLeak`), default ON because it
 restores EA's intended behavior. Source `mods/ts3fixes/src/SkillMeterLeak.cs`; counters 40610-40613 (block 40610-40619).
 
 ## Cause [verified, decompiled SkillManager.ShowSkillMeter, SkillMeter, Skill.StartSkillGain/StopSkillGain]
