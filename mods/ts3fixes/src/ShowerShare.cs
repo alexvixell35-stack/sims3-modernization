@@ -703,6 +703,12 @@ namespace Ts3Fixes
         {
             public void DistressHook(Sim sim, CommodityKind commodity)
             {
+                if (HemHunger(sim, commodity)) return;  // malepregsafe (docs/12190)
+                DistressHook_v036(sim, commodity);
+            }
+
+            public void DistressHook_v036(Sim sim, CommodityKind commodity)
+            {
                 if (commodity == CommodityKind.Bladder && sim != null && ShpDistress(sim)) return;
                 // docs/686 §36: bladder failures the game queues (the repro's accident count; once per failure)
                 if (commodity == CommodityKind.Bladder && sim != null && sim.InteractionQueue != null && !sim.InteractionQueue.HasInteractionOfType(Sim.BladderFailure.Singleton))
