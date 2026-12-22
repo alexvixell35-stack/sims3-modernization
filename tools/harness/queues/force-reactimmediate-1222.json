@@ -1,0 +1,89 @@
+{
+  "note": "Forced repro reactimmediate-force (2026-12-22): reactimmediate and neatimmediate off then on (runtime switches, default on): the Sink's own disgust broadcaster is built and its RequiresScoring read; a Neat active Sim and a dirty Sink run SpecialCaseTooltipTests with an immediate definition. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reactimmediate",
+      "note": "[est 8 min] reactimmediate + neatimmediate off then on: off = RequiresScoring True and Special_Tooltip_Dirty (would 32800, 32803), on = False and Pass (fixed 32801, passed 32804).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "reactimmediate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kReactImmediate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNeatImmediate(, |$)": 1,
+        "^ts3fixes: reactimmediate result \\(switches off, off\\): would \\d+=[1-9].*neat would \\d+=[1-9]": 1,
+        "^ts3fixes: reactimmediate result \\(switches on, on\\): .*fixed \\d+=[1-9].*neat passed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: reactimmediate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kReactImmediate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kReactImmediate, kZzz",
+            "ts3fixes: settings on: kReactImmediate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kReactImmediateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kNeatImmediate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNeatImmediate, kZzz",
+            "ts3fixes: settings on: kNeatImmediate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNeatImmediateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: reactimmediate result \\(switches off, off\\): would \\d+=[1-9].*neat would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reactimmediate result (switches off, off): would 32800=1, fixed 32801=0, errors 32802=0, neat would 32803=1, neat passed 32804=0, neat errors 32805=0"
+          ],
+          "noMatch": [
+            "reactimmediate result (switches off, off): would 32800=1, fixed 32801=0, errors 32802=0, neat would 32803=1, neat passed 32804=0, neat errors 32805=0",
+            "ts3fixes: reactimmediate result (switches off, off): would 32800=0, fixed 32801=0, errors 32802=0, neat would 32803=0, neat passed 32804=0, neat errors 32805=0"
+          ]
+        },
+        "^ts3fixes: reactimmediate result \\(switches on, on\\): .*fixed \\d+=[1-9].*neat passed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reactimmediate result (switches on, on): would 32800=1, fixed 32801=1, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reactimmediate result (switches on, on): would 32800=1, fixed 32801=0, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=0",
+            "ts3fixes: reactimmediate result (switches off, off): would 32800=1, fixed 32801=0, errors 32802=0, neat would 32803=1, neat passed 32804=0, neat errors 32805=0"
+          ]
+        },
+        "^ts3fixes: reactimmediate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reactimmediate result (switches on, on): would 32800=1, fixed 32801=1, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=2"
+          ],
+          "noMatch": [
+            "ts3fixes: reactimmediate result (switches on, on): would 32800=1, fixed 32801=1, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

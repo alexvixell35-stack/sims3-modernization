@@ -1540,6 +1540,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
+    <kNeatImmediate value="True" />
+    <kReactImmediate value="True" />
     <kHudSelectKeep value="True" />
     <kStaleLevel value="False" />
     <kStaleLevelHh value="False" />
