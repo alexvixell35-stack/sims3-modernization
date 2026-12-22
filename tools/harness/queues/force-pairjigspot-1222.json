@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro pairjigspot-force (2026-12-22): pairjigspot off then on (runtime switch, default on): another NPC gives it one Simoleon (EA's Give Simoleons); off = BROKEN (would 58060), on = FIXED (fixed 58061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pairjigspot",
+      "note": "[est 8 min] pairjigspot off then on (runtime switch, default on): another NPC gives it one Simoleon (EA's Give Simoleons); off = BROKEN (would 58060), on = FIXED (fixed 58061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pairjigspot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPairJigSpot(, |$)": 1,
+        "^ts3fixes: pairjigspot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pairjigspot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pairjigspot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPairJigSpot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPairJigSpot, kZzz",
+            "ts3fixes: settings on: kPairJigSpot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPairJigSpotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pairjigspot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pairjigspot result (switch off): would 58060=0, fixed 58061=0, errors 58062=0",
+            "ts3fixes: pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0",
+            "pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0"
+          ]
+        },
+        "^ts3fixes: pairjigspot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pairjigspot result (switch on): would 58060=1, fixed 58061=0, errors 58062=0",
+            "ts3fixes: pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0",
+            "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0"
+          ]
+        },
+        "^ts3fixes: pairjigspot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0",
+            "ts3fixes: pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

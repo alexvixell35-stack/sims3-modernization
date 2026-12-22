@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPairJigSpot = true;  // ON by default (EA bug fix); pairjigspot (docs/6902): Golden Touch and four more pair actions look for a place that fits both Sims
+        [Tunable] public static bool kBoneChatEnd = true;  // ON by default (EA bug fix); bonechatend (docs/6902): the chat with Bonehilda ends when she does not come
+        [Tunable] public static bool kConventionFlag = true;  // ON by default (EA bug fix); conventionflag (docs/6902): a convention cut off by a reset no longer excuses missed work
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

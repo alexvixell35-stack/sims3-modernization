@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bonechatend-force (2026-12-22): bonechatend off then on (runtime switch, default on): the chat, with her half cancelled while she walks; off = BROKEN (would 58063), on = FIXED (fixed 58064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bonechatend",
+      "note": "[est 8 min] bonechatend off then on (runtime switch, default on): the chat, with her half cancelled while she walks; off = BROKEN (would 58063), on = FIXED (fixed 58064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bonechatend-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoneChatEnd(, |$)": 1,
+        "^ts3fixes: bonechatend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bonechatend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bonechatend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoneChatEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoneChatEnd, kZzz",
+            "ts3fixes: settings on: kBoneChatEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoneChatEndX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bonechatend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonechatend result (switch off): would 58063=0, fixed 58064=0, errors 58065=0",
+            "ts3fixes: bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0",
+            "bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0"
+          ]
+        },
+        "^ts3fixes: bonechatend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonechatend result (switch on): would 58063=1, fixed 58064=0, errors 58065=0",
+            "ts3fixes: bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0",
+            "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0"
+          ]
+        },
+        "^ts3fixes: bonechatend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0",
+            "ts3fixes: bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
