@@ -6,16 +6,16 @@
 
 All claims below are `[verified]` in the decompiled `CrystalPlant` (Into the Future).
 
-- A charged crystal plant is meant to lose charge over time: `kLostChargeEPU` (-1) every `kLostChargeTime` (4 hours), down from `kEPUFullCharge` (5). At 0 the charge type goes back to Neutral.
+- A charged crystal plant is meant to lose charge over time: `kLostChargeEPU` (-10) every `kLostChargeTime` (8 hours), down from `kEPUFullCharge` (100) (shipped values; the code defaults are -1, 4 and 5). A full plant is neutral again after about 80 hours, and charges its flowers only while the level is 75 or more (`kEPUFlowerCharge`), about the first day. At 0 the charge type goes back to Neutral.
 - The timer is one alarm, "ReduceChargeAlarm" (`AlarmType.DeleteOnReset`), started by `StartReduceChargeAlarm`. Its only caller is `ModifyEPUs`, which runs when a Sim charges the plant, at creation from a charged seed, and from the alarm's own callback while the level is above 0.
 - `DoReset` runs the base reset (which deletes `DeleteOnReset` alarms) and then `Cleanup`, which removes the alarm and sets the handle invalid. The charge level and the charge type are kept. Nothing starts the alarm again: `OnStartup` only adds the two interactions, and there is no load fixup.
 - The alarm is persisted (`DeleteOnReset` sorts below `NeverPersisted`), so a healthy plant keeps it over save and load. A plant saved after a reset stays without it.
 
-In game: any reset of a charged crystal plant (the Sim using it is reset, a debug or mod reset, stuck recovery) freezes its charge. The plant keeps its charge type for good, keeps charging its crystal flowers (`ShouldChargeFlower`), and never drops by 1 every 4 hours as tuned. Only a Sim neutralizing it by hand ends that.
+In game: any reset of a charged crystal plant (the Sim using it is reset, a debug or mod reset, stuck recovery) freezes its charge. The plant keeps its charge type for good, keeps charging its crystal flowers if its level was 75 or more (`ShouldChargeFlower`), and never drops by 10 every 8 hours as tuned. Only a Sim neutralizing it by hand ends that.
 
 ## Fix
 
-- After EA's `DoReset`, a plant that is still charged (type not Neutral, level above 0), not destroyed, and has an invalid alarm handle gets EA's own `StartReduceChargeAlarm(kLostChargeTime)`: the same call `ModifyEPUs` makes. No value is changed; the 4 hours start over at the reset.
+- After EA's `DoReset`, a plant that is still charged (type not Neutral, level above 0), not destroyed, and has an invalid alarm handle gets EA's own `StartReduceChargeAlarm(kLostChargeTime)`: the same call `ModifyEPUs` makes. No value is changed; the 8 hours start over at the reset.
 - At every world load one pass over the world's crystal plants does the same for a plant that was saved without its alarm.
 - `Dispose` is not hooked, so a plant being destroyed is left alone.
 - The `DoReset` hook is installed only when the switch is on at load. With the hook in and the switch turned off at runtime, the case is only counted.
@@ -42,7 +42,7 @@ Repro `crystalrearm-force`, queue `tools/harness/queues/force-crystalrearm-1222.
 3. `read`: off arm `verdict: BROKEN` (still charged, handle invalid, would 27408 up); on arm `verdict: FIXED` (handle valid again, 27409 up); errors 0.
 4. `undo` destroys the plant.
 
-No 4-hour wait is needed: a charged plant with an invalid handle is the bug state, since only the alarm's callback lowers the level.
+No 8-hour wait is needed: a charged plant with an invalid handle is the bug state, since only the alarm's callback lowers the level.
 
 ## Overlap
 

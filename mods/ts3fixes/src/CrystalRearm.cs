@@ -9,7 +9,7 @@ namespace Ts3Fixes
 {
     // crystalrearm (tuning kCrystalRearm, ON by default, restores EA intent; docs/2114).
     //
-    // [verified, decompiled CrystalPlant] A charged crystal plant loses kLostChargeEPU (-1) every kLostChargeTime (4 h): ModifyEPUs
+    // [verified, decompiled CrystalPlant] A charged crystal plant loses kLostChargeEPU (-10) every kLostChargeTime (8 h): ModifyEPUs
     // starts the "ReduceChargeAlarm" (AlarmType.DeleteOnReset) while the level stays above 0, and its callback calls ModifyEPUs
     // again. ModifyEPUs is the only caller of StartReduceChargeAlarm. DoReset runs the base reset (which deletes the alarm) and
     // then Cleanup -> ClearReduceChargeAlarm; the charge level and type are kept and nothing starts the alarm again. OnStartup
