@@ -33,6 +33,8 @@ It makes three leftovers with the lightning's own call, and as controls the same
 world, and EA's sleeping jig (the same class) under an NPC who is passed out while the game is saved. Objects are counted by class before the save, after a
 load with the switch off and after a load of the same save with it on. Off: `BROKEN`, three leftovers. On: `FIXED`, none, and no control that the other load
 had is missing (`LOST`). `NOBUG` after the off load would mean that EA does not save these objects, and that the switch is not needed.
+r22-c1 (2026-12-22) stopped before the save: the NPC was told to pass out and was not on his jig after 120 s. He is brought to a free spot outside at home first now, with
+the spot search of `repro_ready`; the answer of op `ready` says whether he sleeps and how high above the ground he stands.
 
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off

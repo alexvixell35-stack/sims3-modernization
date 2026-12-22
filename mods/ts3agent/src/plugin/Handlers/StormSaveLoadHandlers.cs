@@ -17,7 +17,7 @@ namespace Ts3Agent
     // stormjigsweep_saveload {op}: stormjigsweep (docs/8403) with a real save and two loads of it, the switch off and then on.
     //   cansave: true when EA would write a save without asking first (a death or a move in the household: the autopilot would cancel it).
     //   make:    three leftovers as the lightning makes them, and the controls: the same object at a real place (free), at a real place with a Sim
-    //            entered in it, and outside the world. An NPC is told to pass out: EA's own SleepingJig, of the same class, is in use at the save.
+    //            entered in it, and outside the world. An NPC is brought home and told to pass out: EA's own SleepingJig, of the same class, is in use at the save.
     //   ready:   he sleeps on his jig, which is a control from then on. Asked until true.
     //   settled {load}: four sim-minutes have passed since this load (the first question with a new `load` starts the clock; the look comes after one).
     //   census {load?: off|on}: all objects by class, compared with op make, and every jig of the test. Verdict: MADE = all there before the save;
@@ -45,14 +45,12 @@ namespace Ts3Agent
             return g;
         }
 
+        // on the ground, with a way from there (repro_ready's search)
         static Vector3 SslPlace(Lot lot)
         {
-            for (int i = 0; i < 60; i++)
-            {
-                Vector3 at = lot.GetRandomPosition(false, true, TerrainType.LotTerrain);
-                if (at != Vector3.Invalid && at != Vector3.Empty && World.GetRoomId(at) == 0) return at;
-            }
-            throw new McpException("stormjigsweep_saveload: no free spot on the home lot");
+            Vector3 at;
+            if (!RrSpot(lot, null, false, out at)) throw new McpException("stormjigsweep_saveload: no free spot on the home lot");
+            return at;
         }
 
         static void SslMake()
@@ -73,7 +71,8 @@ namespace Ts3Agent
             ((SocialJig)SslJig(SslPlace(me.LotHome), "same object, a Sim entered", sSslControls)).RegisterParticipants(npc, null);
             SslJig(Vector3.OutOfWorld, "same object, outside the world", sSslControls);
             sSslSleeper = npc;
-            npc.InteractionQueue.CancelAllInteractions();
+            // he passes out where there is room for him: EA gives up when its jig finds no place near him or he has no way to it
+            SetupSimsAt(new List<Sim>(new Sim[] { npc }), me.LotHome, SslPlace(me.LotHome), true, false, false, false);
         }
 
         static bool SslReady()
@@ -81,10 +80,9 @@ namespace Ts3Agent
             Sim s = sSslSleeper;
             if (s == null || s.HasBeenDestroyed) throw new McpException("stormjigsweep_saveload: run op make first");
             if (sSslControls.ContainsValue("jig of a sleeping Sim")) return true;
-            ulong name = ResourceUtils.HashString64("SleepingJig");
             if (s.IsSleeping)
                 foreach (SocialJigOnePerson j in Sims3.Gameplay.Queries.GetObjects<SocialJigOnePerson>())
-                    if (j.InWorld && j.GetResourceKey().InstanceId == name && sSslSimA.GetValue(j) == (object)s) { sSslControls[j.ObjectId.Value] = "jig of a sleeping Sim"; return true; }
+                    if (j.InWorld && !sSslControls.ContainsKey(j.ObjectId.Value) && !sSslLeft.ContainsKey(j.ObjectId.Value) && sSslSimA.GetValue(j) == (object)s) { sSslControls[j.ObjectId.Value] = "jig of a sleeping Sim"; return true; }
             if (s.InteractionQueue.Count == 0)
             {
                 BuffExhausted.PassOut p = BuffExhausted.PassOut.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, false) as BuffExhausted.PassOut;
@@ -183,7 +181,7 @@ namespace Ts3Agent
                 return r;
             }
             if (op == "make") { SslMake(); r["sleeper"] = sSslSleeper.FullName; return r; }
-            if (op == "ready") { r["ready"] = SslReady(); r["doing"] = "" + sSslSleeper.CurrentInteraction; return r; }
+            if (op == "ready") { r["ready"] = SslReady(); r["doing"] = "" + sSslSleeper.CurrentInteraction; r["asleep"] = sSslSleeper.IsSleeping; r["height over the ground"] = Util.Round(sSslSleeper.Position.y - World.GetTerrainHeight(sSslSleeper.Position.x, sSslSleeper.Position.z)); return r; }
             if (op == "settled")
             {
                 float t = SimClock.ElapsedTime(TimeUnit.Minutes);
