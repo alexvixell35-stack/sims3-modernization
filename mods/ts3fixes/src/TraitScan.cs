@@ -152,6 +152,14 @@ namespace Ts3Fixes
             return d;
         }
 
+        // The dictionary's own instance: TraitManager.GetTraitFromDictionary hands out a Clone(), so a weight written there
+        // never reaches the traits EA's rolls enumerate (GetDictionaryTraits).
+        static Trait TrsDictTrait(TraitNames n)
+        {
+            foreach (Trait c in TraitManager.GetDictionaryTraits) if (c != null && c.Guid == n) return c;
+            return null;
+        }
+
         static void TrsSetWeight(Trait t, float w)
         {
             object box = sTrsNpd.GetValue(t);  // a struct: written through the boxed copy, then stored back
@@ -168,7 +176,7 @@ namespace Ts3Fixes
                 // would: a game roll with a listed trait still at EA's 0
                 foreach (TraitNames n in kTrsZeroWeight)
                 {
-                    Trait t0 = TraitManager.GetTraitFromDictionary(n);
+                    Trait t0 = TrsDictTrait(n);
                     if (t0 != null && t0.RandomWeight == 0f) { TrsCount(kTrsWeightWould); break; }
                 }
                 return;
@@ -176,7 +184,7 @@ namespace Ts3Fixes
             Dictionary<ulong, float> med = TrsMedians();
             foreach (TraitNames n in kTrsZeroWeight)
             {
-                Trait t = TraitManager.GetTraitFromDictionary(n);
+                Trait t = TrsDictTrait(n);
                 float m = 0f;
                 if (t == null || !med.TryGetValue((ulong)n, out m)) continue;
                 float w = TraitScanCore.RollWeight(true, t.RandomWeight, m);
