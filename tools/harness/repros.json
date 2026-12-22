@@ -273863,5 +273863,204 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "punisherbot-force",
+    "bug": "Punishment.GetValidPunisher picks a household Plumbot without the RoboNanny chip to scold a child or teen; the social 'Punishment Scold' requires that chip of a robot, so the queue refuses it, TryToScold ignores that and drops its retry: trouble points rise, no scold and no punishment (docs/2116)",
+    "fix": "ts3fixes PunisherBot.cs: punisherbot (default on, restores EA intent), docs/2116",
+    "save": "Baseline-BP-Spring (any world with Into the Future installed; the step makes the Plumbot)",
+    "note": "Case trace: GetValidPunisher returns null on a world lot, else sorts the lot's Sims that pass IsSimValidPunisher (selectable, YoungAdultOrAbove, awake) by same room then distance to its owner and returns the first; there is no second filter. TryToScold pushes 'Punishment Scold' on that Sim with Sim.ForceSocial and ignores the result; SocialInteractionA's test runs ActionData.Test, which returns Social_AD_MissingTrait for a robot actor without a listed bot trait (ATREQ RoboNannyChip in the shipped tuning), and no other Sim is tried. The force step puts a Plumbot without the chip (EA's OccultRobot.MakeRobot, Adult) in the active household next to the selected Sim and calls EA's GetValidPunisher on a bare Punishment whose owner is the bot itself, so the bot is in the owner's room at distance 0 and sorts first whatever else is on the lot. Off: the bot is returned (BROKEN, would 28412). On: another Sim EA's filter accepts, or nobody (FIXED, fixed 28410). The cleanup removes the bot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28412 up; on fixed 28410 up; errors 28413 = 0.",
+    "switches": [
+      "punisherbot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ]
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "a selected Sim on its lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "punisherbot": false
+        },
+        "mustMatch": "\"punisherbot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Plumbot without the RoboNanny chip (made with EA's MakeRobot if there is none)"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Punishment.GetValidPunisher, the bot nearest"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PunisherBotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "punisherbot": true
+        },
+        "mustMatch": "\"punisherbot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Plumbot without the RoboNanny chip (made with EA's MakeRobot if there is none)"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Punishment.GetValidPunisher, the bot nearest"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PunisherBotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "punisherbot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "punisherbot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "punisherbot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the Plumbot if setup made it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"punisherbot force (switch off): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked the bot; would 28412 +1, fixed 28410 +0, none_left 28411 +0, errors 28413 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"punisherbot force (switch on): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked Ann Lee; would 28412 +0, fixed 28410 +1, none_left 28411 +0, errors 28413 +0; verdict: FIXED\"}",
+          "{\"line\":\"punisherbot force (switch off): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked the bot; would 28412 +1, fixed 28410 +0, none_left 28411 +0, errors 28413 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"punisherbot force (switch on): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked Ann Lee; would 28412 +0, fixed 28410 +1, none_left 28411 +0, errors 28413 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"punisherbot force (switch off): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked the bot; would 28412 +1, fixed 28410 +0, none_left 28411 +0, errors 28413 +0; verdict: BROKEN\"}",
+          "{\"line\":\"punisherbot force (switch on): Unit 7 (Plumbot, no RoboNanny chip, made for the test) nearest; GetValidPunisher picked Ann Lee; would 28412 +0, fixed 28410 +1, none_left 28411 +0, errors 28413 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"punisherbot\":false": {
+        "match": [
+          "{\"punisherbot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"punisherbot\":true}"
+        ]
+      },
+      "\"punisherbot\":true": {
+        "match": [
+          "{\"punisherbot\":true}"
+        ],
+        "noMatch": [
+          "{\"punisherbot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "punisherbot result (switch off): would 28412=1, fixed 28410=0, none left 28411=0, errors 28413=0"
+        ],
+        "noMatch": [
+          "punisherbot result (switch on): would 28412=1, fixed 28410=1, none left 28411=0, errors 28413=0",
+          "punisherbot result (switch off): would 28412=0, fixed 28410=0, none left 28411=0, errors 28413=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "punisherbot result (switch on): would 28412=1, fixed 28410=1, none left 28411=0, errors 28413=0"
+        ],
+        "noMatch": [
+          "punisherbot result (switch off): would 28412=1, fixed 28410=0, none left 28411=0, errors 28413=0",
+          "punisherbot result (switch on): would 28412=1, fixed 28410=1, none left 28411=0, errors 28413=2",
+          "punisherbot result (switch on): would 28412=1, fixed 28410=0, none left 28411=0, errors 28413=0"
+        ]
+      }
+    }
   }
 ]
