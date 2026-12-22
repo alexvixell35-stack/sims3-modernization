@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro chocfountainslots-force (2026-12-22): chocfountainslots off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-chocfountainslots",
+      "note": "[est 8 min] chocfountainslots off then on (runtime switch, default on): a fountain on a table with one reserved slot, another object's placed-in-lot callback; off = reservation cleared (would 43000), on = kept (fixed 43001); then the fountain is destroyed and its handler must be gone (removed 43003).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chocfountainslots-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChocFountainSlots(, |$)": 1,
+        "^ts3fixes: chocfountainslots result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chocfountainslots result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chocfountainslots result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChocFountainSlots(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChocFountainSlots, kZzz",
+            "ts3fixes: settings on: kChocFountainSlots"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChocFountainSlotsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chocfountainslots result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chocfountainslots result (switch off): would 43000=0, fixed 43001=0, removed 43003=0, errors 43002=0",
+            "ts3fixes: chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0",
+            "chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0"
+          ]
+        },
+        "^ts3fixes: chocfountainslots result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chocfountainslots result (switch on): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0",
+            "ts3fixes: chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0",
+            "chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0"
+          ]
+        },
+        "^ts3fixes: chocfountainslots result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0",
+            "ts3fixes: chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

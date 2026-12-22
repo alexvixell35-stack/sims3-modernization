@@ -273863,5 +273863,226 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "chocfountainslots-force",
+    "bug": "EA's ChocolateFountain.OnPlacedInWorldHandler runs SetupRoutingSlots (ends in mTableSlotsInUse.Clear()) for every object placed anywhere, so a table slot a Sim took is free again and two Sims pick the same spot; Dispose never removes the handler (docs/4900)",
+    "fix": "ts3fixes ChocFountainSlots.cs: chocfountainslots (default on), docs/4900",
+    "save": "Baseline-BP-Spring (the active household's home lot)",
+    "note": "Case trace: World.OnObjectPlacedInLot (engine callback, private static) invokes every subscribed fountain's OnPlacedInWorldHandler; EA tests placed == this only for the spoil part and then always calls SetupRoutingSlots, whose last statement clears mTableSlotsInUse whenever the fountain sits on an ISurface slot. No other path re-adds the reservation: RouteToFountain adds it once when the Sim picks the slot. The force step buys a dining table and a fountain (buy_object), parents the fountain to a free surface slot (ParentToSlot, as the hand tool does), reserves one slot the way RouteToFountain does, then raises the engine callback for a bystander object on the lot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 43000 up; on fixed 43001 up; errors 43002 = 0.",
+    "switches": [
+      "chocfountainslots"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TableDining",
+          "name": "table",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a dining table on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChocolateFountain",
+          "name": "chocolate",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a chocolate fountain (store content)"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fountain onto a free table slot, EA's SetupRoutingSlots, a bystander object"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chocfountainslots": false
+        },
+        "mustMatch": "\"chocfountainslots\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one slot reserved, then the engine's placed-in-lot callback for the bystander"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChocFountainSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chocfountainslots": true
+        },
+        "mustMatch": "\"chocfountainslots\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one slot reserved, then the engine's placed-in-lot callback for the bystander"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChocFountainSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "dispose"
+        },
+        "waitS": 3,
+        "note": "on: the fountain destroyed (as selling it does)"
+      },
+      {
+        "cmd": "chocfountainslots_force",
+        "args": {
+          "op": "gone"
+        },
+        "mustMatch": "handler left 0\\b",
+        "note": "on: its handler is off the static list"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chocfountainslots": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chocfountainslots": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"chocfountainslots force (switch off): x; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"chocfountainslots force (switch on): x; verdict: FIXED\"}",
+          "{\"line\":\"chocfountainslots force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"chocfountainslots force (switch on): x; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"chocfountainslots force (switch off): x; verdict: BROKEN\"}",
+          "{\"line\":\"chocfountainslots force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\"chocfountainslots\":false": {
+        "match": [
+          "{\"chocfountainslots\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chocfountainslots\":true}"
+        ]
+      },
+      "\"chocfountainslots\":true": {
+        "match": [
+          "{\"chocfountainslots\":true}"
+        ],
+        "noMatch": [
+          "{\"chocfountainslots\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0"
+        ],
+        "noMatch": [
+          "chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0",
+          "chocfountainslots result (switch off): would 43000=0, fixed 43001=0, removed 43003=0, errors 43002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=0"
+        ],
+        "noMatch": [
+          "chocfountainslots result (switch off): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0",
+          "chocfountainslots result (switch on): would 43000=1, fixed 43001=1, removed 43003=0, errors 43002=2",
+          "chocfountainslots result (switch on): would 43000=1, fixed 43001=0, removed 43003=0, errors 43002=0"
+        ]
+      },
+      "handler left 0\\b": {
+        "match": [
+          "{\"line\":\"chocfountainslots gone: destroyed True, handler left 0, removed 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"chocfountainslots gone: destroyed True, handler left 1, removed 0\"}",
+          "{\"line\":\"chocfountainslots gone: destroyed True, handler left 10, removed 0\"}"
+        ]
+      }
+    }
   }
 ]
