@@ -341,6 +341,8 @@ namespace Ts3Fixes
         }
 
         // ---- 4: retest in travel worlds -------------------------------------------------------------------------------------
+        delegate void WfRetestNodeFn(ActiveDreamNode node, int i, List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList);
+
         static bool WfAway(DreamsAndPromisesManager m)
         {
             if (sWfForceAway) return true;
@@ -357,13 +359,16 @@ namespace Ts3Fixes
                 List<ActiveDreamNode> waiting = WfList(sWfDreamNodes, m);
                 if (waiting == null || waiting.Count == 0) return;
                 bool on = ShortcutOn("wishretestaway");
+                // EA's RetestNode, with wishnodelife's hook when that fix is in too. Bound, not Invoke: Invoke on a hooked method
+                // throws TargetException (12-22 load, errors 1).
+                WfRetestNodeFn retest = (WfRetestNodeFn)Bind(typeof(WfRetestNodeFn), m, sWfRetestNode);
                 foreach (ActiveDreamNode n in new List<ActiveDreamNode>(waiting))
                 {
                     if (n == null || n.IsPromised) continue;  // promised wishes keep EA's travel behaviour
                     if (!on) { c[kWfAwayWould]++; continue; }
                     int before = timeoutList.Count + completedList.Count;
                     bool wasWaiting = waiting.Contains(n);
-                    sWfRetestNode.Invoke(m, new object[] { n, -1, timeoutList, completedList });  // EA's RetestNode
+                    retest(n, -1, timeoutList, completedList);
                     c[kWfAwayFixed]++;
                     if (timeoutList.Count + completedList.Count != before || (wasWaiting && !waiting.Contains(n))) c[kWfAwayDropped]++;
                 }

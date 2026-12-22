@@ -192,7 +192,7 @@ namespace Ts3Fixes
             list.Add(sn);
             Dictionary<Event, List<DreamsAndPromisesManager.ScoredNode>> d = new Dictionary<Event, List<DreamsAndPromisesManager.ScoredNode>>();
             d.Add(new Event(EventTypeId.kEventNone), list);
-            ((WfSelectFn)Delegate.CreateDelegate(typeof(WfSelectFn), m, sWfSelect))(d);  // bind-ok: EA's concrete SelectDreamsToDisplay (our hook runs first)
+            ((WfSelectFn)Bind(typeof(WfSelectFn), m, sWfSelect))(d);  // EA's concrete SelectDreamsToDisplay (our hook runs first)
             return sn;
         }
 
@@ -268,7 +268,7 @@ namespace Ts3Fixes
             sWfTestMgr = m; sWfForceAway = true;
             List<ActiveNodeBase> timeout = new List<ActiveNodeBase>(), completed = new List<ActiveNodeBase>();
             int[] b = WfSnap();
-            ((WfRetestFn)Delegate.CreateDelegate(typeof(WfRetestFn), m, sWfRetest))(timeout, completed);  // bind-ok: EA's concrete RetestVisibleNodes (our hook wraps it)
+            ((WfRetestFn)Bind(typeof(WfRetestFn), m, sWfRetest))(timeout, completed);  // EA's concrete RetestVisibleNodes (our hook wraps it)
             bool dropped = timeout.Contains(n);
             int would = WfDelta(b, s[1]), fix = WfDelta(b, s[0]), err = WfDelta(b, s[2]);
             return "offered wish " + n.NodeInstance.PrimitiveId + " about its owner, retest away from home: " + (dropped ? "timed out by EA's RetestNode" : "kept")
