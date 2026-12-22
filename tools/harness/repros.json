@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "heckledstuck-force",
+    "bug": "Sim+Heckle sets the target's saved Heckled flag and arms the 10-minute reset on the heckler's Sim object; when the heckler despawns inside it the target stays Heckled (nobody can heckle it, BuffFeelingUnlucky treats it as Unlucky) until its own Sim object is re-created (docs/2140)",
+    "fix": "ts3fixes HeckledStuck.cs: heckledstuck (default on, restores EA intent), docs/2140",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: Heckle.Run sets Target.Heckled and Actor.AddAlarm(kHeckleCooldown, HeckleReset); HeckleReset is the only clear outside a stage show (the show's own Cleanup clears its performer), and AlarmManager drops a disposed owner's alarms. Setup writes exactly that state (Heckled, no HeckleReset timer naming the target). The trigger calls EA's own Heckle Definition.Test, whose start is the fix's hook; EA's body only reads (its result depends on the actor's traits and is not used).",
+    "expect": "off: 'verdict: BROKEN' (would 28629 up, Heckled kept). on: 'verdict: FIXED' (fixed 28628 up, Heckled cleared). errors 28630 = 0.",
+    "switches": [
+      "heckledstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckledstuck": false
+        },
+        "mustMatch": "\"heckledstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs; the target gets Heckled with EA's setter and no reset alarm (the state a heckler despawned inside the cooldown leaves)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim+Heckle+Definition.Test (actor, target; the fix runs at its start)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeckledStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the target's Heckled flag cleared if setup set it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckledstuck": true
+        },
+        "mustMatch": "\"heckledstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs; the target gets Heckled with EA's setter and no reset alarm (the state a heckler despawned inside the cooldown leaves)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim+Heckle+Definition.Test (actor, target; the fix runs at its start)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeckledStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the target's Heckled flag cleared if setup set it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckledstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "heckledstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "heckledstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the target's Heckled flag cleared if setup set it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"heckledstuck force (switch off): Ann Lee by Bo Ray, Test returned False; Heckled after: kept; stale kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_28629\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"heckledstuck force (switch on): Ann Lee by Bo Ray, Test returned True; Heckled after: cleared; stale kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_28629\":1}",
+          "{\"line\":\"heckledstuck force (switch off): Ann Lee by Bo Ray, Test returned False; Heckled after: kept; stale kept 1, cleared 0, errors 0; verdict: NOBUG\",\"would_28629\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"heckledstuck force (switch on): Ann Lee by Bo Ray, Test returned True; Heckled after: cleared; stale kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_28629\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"heckledstuck force (switch off): Ann Lee by Bo Ray, Test returned False; Heckled after: kept; stale kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_28629\":1}",
+          "{\"line\":\"heckledstuck force (switch on): Ann Lee by Bo Ray, Test returned True; Heckled after: cleared; stale kept 0, cleared 1, errors 0; verdict: NOBUG\",\"would_28629\":1}"
+        ]
+      },
+      "\"heckledstuck\":false": {
+        "match": [
+          "{\"heckledstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"heckledstuck\":true}"
+        ]
+      },
+      "\"heckledstuck\":true": {
+        "match": [
+          "{\"heckledstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"heckledstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0"
+        ],
+        "noMatch": [
+          "heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0",
+          "heckledstuck result (switch off): would 28629=0, fixed 28628=0, errors 28630=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0"
+        ],
+        "noMatch": [
+          "heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0",
+          "heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=2",
+          "heckledstuck result (switch on): would 28629=1, fixed 28628=0, errors 28630=0"
+        ]
+      }
+    }
   }
 ]

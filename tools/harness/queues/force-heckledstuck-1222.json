@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro heckledstuck-force (2026-12-22): heckledstuck off then on (runtime switch, default on): an NPC left Heckled with no reset alarm reaches EA's Heckle Definition.Test; off = flag kept (would 28629), on = cleared (fixed 28628). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-heckledstuck",
+      "note": "[est 8 min] heckledstuck off then on (runtime switch, default on): an NPC left Heckled with no reset alarm reaches EA's Heckle Definition.Test; off = flag kept (would 28629), on = cleared (fixed 28628).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "heckledstuck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHeckledStuck(, |$)": 1,
+        "^ts3fixes: heckledstuck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: heckledstuck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: heckledstuck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHeckledStuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHeckledStuck, kZzz",
+            "ts3fixes: settings on: kHeckledStuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHeckledStuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: heckledstuck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heckledstuck result (switch off): would 28629=0, fixed 28628=0, errors 28630=0",
+            "ts3fixes: heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0",
+            "heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0"
+          ]
+        },
+        "^ts3fixes: heckledstuck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heckledstuck result (switch on): would 28629=1, fixed 28628=0, errors 28630=0",
+            "ts3fixes: heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0",
+            "heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0"
+          ]
+        },
+        "^ts3fixes: heckledstuck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=2"
+          ],
+          "noMatch": [
+            "ts3fixes: heckledstuck result (switch on): would 28629=1, fixed 28628=1, errors 28630=0",
+            "ts3fixes: heckledstuck result (switch off): would 28629=1, fixed 28628=0, errors 28630=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

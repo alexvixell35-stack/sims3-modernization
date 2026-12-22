@@ -1533,6 +1533,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBunkMakeBedHousehold value="True" />
     <kBarCloseOrphan value="True" />
     <kSprinklerBasement value="True" />
+    <kHeckledStuck value="True" />
     <kVenueIntensity value="True" />
     <kFrontDoorNull value="True" />
     <kFrontDoorNullHh value="False" />
