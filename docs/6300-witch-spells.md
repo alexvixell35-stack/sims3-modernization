@@ -30,8 +30,9 @@ stays immune. Sunlight Charm and a kiss cure it as usual.
 ## freezezombiesocial
 
 `BuffFrozenSolid.FreezeSim` always counts one socials block. `BreakOutSim` gives it back only when the Sim is no zombie. The block
-is a counter, and the zombie holds its own. After the cure the freeze's block stays, so the Sim cannot be talked to until it is
-rebuilt. Fix: a thawed zombie gives back the freeze's block. `ShowSocialsOnSim` stays off while it is a zombie, as in EA's code.
+is a counter. It also leaves `ShowSocialsOnSim` off. Nothing gives either back later, so after the cure the Sim cannot be talked to until it is
+rebuilt. Fix: a thawed zombie gets both back, and is as open as a zombie that was never frozen. (Corrected 2026-12-22: the first version gave back
+the counter only, so `SocialInteractionA`'s test would still have refused the cured Sim.)
 
 ## convertfishkeep
 
@@ -129,3 +130,12 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 `trashpileleak` has no forced repro (`fix-repro-check` EXEMPT): the spots are random and one pile must fail while others fit.
 
 Repro built, not yet run in game.
+
+Load of 2026-12-22: `toadbackfire`, `motivecharmoccult`, `sunlightmagic`, `plaguegohomehh`, `applequality` and `hauntrepick` BROKEN off, FIXED on.
+No verdict for four, after which their steps were corrected (not run since):
+- `restorelot`: the fix moved the aim by 1.4 m, which is right. The step measured EA's circle with the 2 m of the code; the shipped tuning says 1 m.
+- `freezezombiesocial`: the thaw saw no zombie, because the bare flag had gone in the 8 s before. The step sets it again at the thaw. The fix had a real
+  gap too, see above.
+- `unbreakablespell`: the hook counted the break of the Unbreakable sink (would 1), but 12 s later the sink was whole. What repaired it is not known. In
+  the code nothing stops that break. The step now looks in every tick of the spell.
+- `convertfishkeep`: EA's code still ran after 8 s. The repro now polls for its end.

@@ -270720,8 +270720,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "off arm: runs EA's CastToadify preparation with the critical failure set"
+        "note": "off arm: runs EA's CastToadify preparation with the critical failure set",
+        "until": {
+          "cmd": "toadbackfire_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "toadbackfire_force",
@@ -270772,8 +270785,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "on arm: runs EA's CastToadify preparation with the critical failure set"
+        "note": "on arm: runs EA's CastToadify preparation with the critical failure set",
+        "until": {
+          "cmd": "toadbackfire_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "toadbackfire_force",
@@ -270916,7 +270942,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
+        "waitS": 2,
         "note": "off arm: an NPC flagged as a zombie is frozen solid"
       },
       {
@@ -270968,7 +270994,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
+        "waitS": 2,
         "note": "on arm: an NPC flagged as a zombie is frozen solid"
       },
       {
@@ -271128,8 +271154,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "off arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
+        "note": "off arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails",
+        "until": {
+          "cmd": "convertfishkeep_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "convertfishkeep_force",
@@ -271180,8 +271219,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "on arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
+        "note": "on arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails",
+        "until": {
+          "cmd": "convertfishkeep_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "convertfishkeep_force",
@@ -271944,8 +271996,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "off arm: runs EA's CastRestoration.OnSpellEpicFailure there"
+        "note": "off arm: runs EA's CastRestoration.OnSpellEpicFailure there",
+        "until": {
+          "cmd": "unbreakablespell_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "unbreakablespell_force",
@@ -271996,8 +272061,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "on arm: runs EA's CastRestoration.OnSpellEpicFailure there"
+        "note": "on arm: runs EA's CastRestoration.OnSpellEpicFailure there",
+        "until": {
+          "cmd": "unbreakablespell_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "unbreakablespell_force",

@@ -198,8 +198,11 @@ namespace Ts3Fixes
                 Sim s = ((BuffFrozenSolid.BuffInstancFrozenSolid)(object)this).mFrozenSim;
                 bool zombie = s != null && s.SimDescription != null && s.SimDescription.IsZombie;
                 ThawOrig();
-                // FreezeSim always counts one block; EA gives it back only for a Sim that is no zombie
-                if (zombie && WspOn("freezezombiesocial", kWspFreeze)) s.EnableSocialsOnSim();
+                // FreezeSim always counts one block and switches the socials off; EA gives both back only for a Sim that is no zombie, and
+                // nothing else ever does. A zombie that was never frozen has neither, so a thawed one goes back to that.
+                if (!zombie || !WspOn("freezezombiesocial", kWspFreeze)) return;
+                s.EnableSocialsOnSim();
+                s.SimDescription.ShowSocialsOnSim = true;
             }
             public void ThawOrig() { }
         }

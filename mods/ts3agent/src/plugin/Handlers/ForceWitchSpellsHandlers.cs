@@ -125,12 +125,14 @@ namespace Ts3Agent
             }));
         }
 
-        static bool WsfRingOnLot(Vector3 p, Lot lot)
+        static bool sWsfBroke;
+
+        static bool WsfRingOnLot(Vector3 p, Lot lot, float r)
         {
             for (int i = 0; i < 8; i++)
             {
                 double a = Math.PI / 4.0 * i;
-                if (LotManager.GetLotAtPoint(p + new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)) * 2f) != lot) return false;
+                if (LotManager.GetLotAtPoint(p + new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)) * r) != lot) return false;
             }
             return true;
         }
@@ -213,9 +215,11 @@ namespace Ts3Agent
             }
             else if (part == 1)
             {
+                if (!a.BuffManager.HasElement(BuffNames.FrozenSolid)) throw new McpException("freezezombiesocial_force: the Sim has thawed by himself (the moodlet lasts 90 sim-minutes)");
+                a.SimDescription.IsZombie = true;  // again: something takes the bare flag away within seconds (12-22 load: the thaw saw no zombie)
                 a.BuffManager.RemoveElement(BuffNames.FrozenSolid);
                 a.SimDescription.IsZombie = false;  // the cure
-                bool open = a.CanBeSocializedWith;
+                bool open = a.CanBeSocializedWith && a.SimDescription.ShowSocialsOnSim;
                 sWsfBroken = !open; sWsfOk = open;
                 sWsfDetail = a.FullName + " thawed and cured, can be talked to " + open;
             }
@@ -237,7 +241,7 @@ namespace Ts3Agent
                 if (a.SkillManager.GetElement(SkillNames.Spellcasting) == null) sWsfSkill = true;
                 ((WsfBool)WsfBind(typeof(WsfBool), cast, typeof(MagicWand.CastRestoration), "Run"))();  // no wand: EA returns before the walk
                 Vector3 aim = cast.GetTargetPosition();
-                bool inside = WsfRingOnLot(aim, lot);
+                bool inside = WsfRingOnLot(aim, lot, (float)WsfField(typeof(MagicWand.CastRestoration), "kRoutingDistance").GetValue(null));  // 1 m in the shipped tuning, 2 m in the code
                 sWsfBroken = !inside; sWsfOk = inside;
                 sWsfDetail = "click 0.6 m inside a lot corner, aim moved " + (aim - at).Length().ToString("0.0") + " m, route circle on the lot " + inside;
             }
@@ -264,7 +268,14 @@ namespace Ts3Agent
                 if (a.LotCurrent != sWsfThing.LotCurrent) throw new McpException("unbreakablespell_force: the NPC is not on the object's lot");
                 InteractionInstance cast = MagicWand.CastRestoration.Singleton.CreateInstance(Terrain.Singleton, a, p, false, true);
                 WsfVoid bad = (WsfVoid)WsfBind(typeof(WsfVoid), cast, typeof(MagicWand.CastRestoration), "OnSpellEpicFailure");
+                // looked at in every tick of the spell: the object breaks at its start, and a Sim may repair it before op read
+                sWsfBroke = false;
+                GameObject thing = sWsfThing;
                 WsfTask(bad);
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    while (!sWsfDone && !thing.HasBeenDestroyed && !sWsfBroke) { sWsfBroke = thing.Repairable.Broken; Simulator.Sleep(0u); }
+                }));
             }
             else if (part == 7)
             {
@@ -333,7 +344,8 @@ namespace Ts3Agent
                 r["triggered"] = true;
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "over") { r["over"] = sWsfBase != null && sWsfDone; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sWsfBase == null) throw new McpException(sw + "_force: run op trigger first");
             if (!sWsfDone) throw new McpException(sw + "_force: EA's code still runs");
             if (sWsfError != null) throw new McpException(sw + "_force: EA's code threw " + sWsfError);
@@ -351,9 +363,9 @@ namespace Ts3Agent
             }
             else if (part == 6)
             {
-                bool broke = sWsfThing.Repairable.Broken;
+                bool now = sWsfThing.Repairable.Broken, broke = sWsfBroke || now;
                 sWsfBroken = broke; sWsfOk = !broke;
-                sWsfDetail = "Unbreakable " + sWsfThing.GetType().Name + " after Restoration's backfire, broken " + broke;
+                sWsfDetail = "Unbreakable " + sWsfThing.GetType().Name + " after Restoration's backfire, broken " + broke + " (now " + now + ")";
             }
             int[] c = WsfCounters();
             int ws = kWsfSlot[part];
