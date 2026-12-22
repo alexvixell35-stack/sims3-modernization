@@ -27,6 +27,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sWfLinked = typeof(DreamsAndPromisesManager).GetField("sLinkedWishes", kStaticAll);
         static readonly MethodInfo sWfSelect = typeof(DreamsAndPromisesManager).GetMethod("SelectDreamsToDisplay", kInstAll);
         static readonly MethodInfo sWfRetest = typeof(DreamsAndPromisesManager).GetMethod("RetestVisibleNodes", kInstAll);
+        // the checks call EA's methods through delegates bound to the manager: MethodInfo.Invoke on a hooked method throws
+        // TargetException (12-22 load: wishrecentmemory, wishrelevance, wishretestaway)
+        delegate bool WfSelectFn(Dictionary<Event, List<DreamsAndPromisesManager.ScoredNode>> completed);
+        delegate void WfRetestFn(List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList);
 
         static int[] WfSlots(string sw)
         {
@@ -188,7 +192,7 @@ namespace Ts3Fixes
             list.Add(sn);
             Dictionary<Event, List<DreamsAndPromisesManager.ScoredNode>> d = new Dictionary<Event, List<DreamsAndPromisesManager.ScoredNode>>();
             d.Add(new Event(EventTypeId.kEventNone), list);
-            sWfSelect.Invoke(m, new object[] { d });  // EA's SelectDreamsToDisplay (our hook runs first)
+            ((WfSelectFn)Delegate.CreateDelegate(typeof(WfSelectFn), m, sWfSelect))(d);  // bind-ok: EA's concrete SelectDreamsToDisplay (our hook runs first)
             return sn;
         }
 
@@ -264,7 +268,7 @@ namespace Ts3Fixes
             sWfTestMgr = m; sWfForceAway = true;
             List<ActiveNodeBase> timeout = new List<ActiveNodeBase>(), completed = new List<ActiveNodeBase>();
             int[] b = WfSnap();
-            sWfRetest.Invoke(m, new object[] { timeout, completed });  // EA's RetestVisibleNodes (our hook wraps it)
+            ((WfRetestFn)Delegate.CreateDelegate(typeof(WfRetestFn), m, sWfRetest))(timeout, completed);  // bind-ok: EA's concrete RetestVisibleNodes (our hook wraps it)
             bool dropped = timeout.Contains(n);
             int would = WfDelta(b, s[1]), fix = WfDelta(b, s[0]), err = WfDelta(b, s[2]);
             return "offered wish " + n.NodeInstance.PrimitiveId + " about its owner, retest away from home: " + (dropped ? "timed out by EA's RetestNode" : "kept")
