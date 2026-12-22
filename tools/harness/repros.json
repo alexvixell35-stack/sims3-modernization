@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "opppickorder-force",
+    "bug": "OpportunityManager.GetRandomOpportunityForSim runs Opportunity.IsAvailable (repeat check, chain walk, every requirement) on every table entry before the cheap availability-mask, disallowed and ChanceToGetOnPhone filters (docs/3507)",
+    "fix": "ts3fixes OppPickOrder.cs: opppickorder (default on), docs/3507",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: the 4-arg overload copies the category table and tests IsAvailable && mask && !disallowed, then weight > 0. The step builds the Skill phone candidate list both ways for the active Sim and checks they match, then times 50 EA phone picks. Read-only.",
+    "expect": "off: 'verdict: BROKEN' (would 34656 +50). on: 'verdict: FIXED' (fast 34657 +50, skipped 34658 up, same candidates). errors 34659 = 0.",
+    "switches": [
+      "opppickorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "opppickorder": false
+        },
+        "mustMatch": "\"opppickorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim; the Skill phone candidates built both ways"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 50 EA phone picks for the active Sim, timed"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppPickOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "opppickorder": true
+        },
+        "mustMatch": "\"opppickorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim; the Skill phone candidates built both ways"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 50 EA phone picks for the active Sim, timed"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppPickOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppPickOrderCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: EA's table per category and the cheap filters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "opppickorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "opppickorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "opppickorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing to put back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"opppickorder force (switch off): picks 50, ms 40, same candidates True (12); would 50, fast 0, skipped 0, errors 0; verdict: BROKEN\",\"would_34656\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"opppickorder force (switch on): picks 50, ms 9, same candidates True (12); would 0, fast 50, skipped 9000, errors 0; verdict: FIXED\",\"would_34656\":0}",
+          "{\"line\":\"opppickorder force (switch off): picks 50, ms 40, same candidates True (12); would 50, fast 0, skipped 0, errors 0; verdict: NOBUG\",\"would_34656\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"opppickorder force (switch on): picks 50, ms 9, same candidates True (12); would 0, fast 50, skipped 9000, errors 0; verdict: FIXED\",\"would_34656\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"opppickorder force (switch off): picks 50, ms 40, same candidates True (12); would 50, fast 0, skipped 0, errors 0; verdict: BROKEN\",\"would_34656\":1}",
+          "{\"line\":\"opppickorder force (switch on): picks 50, ms 9, same candidates True (12); would 0, fast 50, skipped 9000, errors 0; verdict: NOBUG\",\"would_34656\":0}"
+        ]
+      },
+      "\"opppickorder\":false": {
+        "match": [
+          "{\"opppickorder\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"opppickorder\":true,\"counters\":{}}",
+          "{\"opppickorderhh\":false}"
+        ]
+      },
+      "\"opppickorder\":true": {
+        "match": [
+          "{\"opppickorder\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"opppickorder\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "opppickorder result (switch off): would 34656=1, fast 34657=0, skipped 34658=0, errors 34659=0"
+        ],
+        "noMatch": [
+          "opppickorder result (switch on): would 34656=1, fast 34657=1, skipped 34658=0, errors 34659=0",
+          "opppickorder result (switch off): would 34656=0, fast 34657=0, skipped 34658=0, errors 34659=0"
+        ]
+      },
+      "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "opppickorder result (switch on): would 34656=1, fast 34657=1, skipped 34658=0, errors 34659=0"
+        ],
+        "noMatch": [
+          "opppickorder result (switch off): would 34656=1, fast 34657=0, skipped 34658=0, errors 34659=0",
+          "opppickorder result (switch on): would 34656=1, fast 34657=1, skipped 34658=0, errors 34659=2",
+          "opppickorder result (switch on): would 34656=1, fast 34657=0, skipped 34658=0, errors 34659=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "opppickorder check (switch on): rows=True; would 34656=1, fast 34657=1, skipped 34658=1, errors 34659=0"
+        ],
+        "noMatch": [
+          "opppickorder check (switch on): rows=False; would 34656=1, fast 34657=1, skipped 34658=1, errors 34659=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
