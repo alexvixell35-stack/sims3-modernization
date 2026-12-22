@@ -35,6 +35,13 @@ namespace Ts3Agent
     {
         static void RegisterForceTombFogCache() { Dispatcher.Register("tombfogcache_force", ForceTombFogCache); }
 
+        delegate bool TfcfConnRcoFn(RoomConnectionObject o);
+        delegate bool TfcfConnStairsFn(Stairs s);
+        delegate void TfcfAddFn(Route r, Lot lot, RoomConnectionObject doorException, Stairs stairsException);
+        delegate bool TfcfFogFn(short roomId, bool useCachedValues);
+        delegate void TfcfCacheFn(IGameObject obj);
+        delegate void TfcfAdjFn(Sim actor, short roomId, Lot lot);
+
         const BindingFlags kTfcfInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static Lot sTfcfLot;
         static short sTfcfRoom;
@@ -105,23 +112,35 @@ namespace Ts3Agent
                 MethodInfo cache = typeof(Autonomy).GetMethod("CacheValuesToOptimizeTestFunctions", kTfcfInst);
                 MethodInfo adj = typeof(TombRoomManager).GetMethod("UnfogAdjacentRooms", kTfcfInst);
                 if (add == null || rco == null || st == null || fog == null || cache == null || adj == null) throw new McpException("tombfogcache_force: an EA method was not found");
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfConnRcoFn rcoFn = (TfcfConnRcoFn)Delegate.CreateDelegate(typeof(TfcfConnRcoFn), m, rco);
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfConnStairsFn stFn = (TfcfConnStairsFn)Delegate.CreateDelegate(typeof(TfcfConnStairsFn), m, st);
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfAddFn addFn = (TfcfAddFn)Delegate.CreateDelegate(typeof(TfcfAddFn), add);
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfFogFn fogFn = (TfcfFogFn)Delegate.CreateDelegate(typeof(TfcfFogFn), m, fog);
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfCacheFn cacheFn = (TfcfCacheFn)Delegate.CreateDelegate(typeof(TfcfCacheFn), sTfcfNpc.Autonomy, cache);
+                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
+                TfcfAdjFn adjFn = (TfcfAdjFn)Delegate.CreateDelegate(typeof(TfcfAdjFn), m, adj);
                 int expected = 0;
-                foreach (RoomConnectionObject o in sTfcfLot.GetObjects<RoomConnectionObject>()) if ((bool)rco.Invoke(m, new object[] { o })) expected++;
-                foreach (Stairs s in sTfcfLot.GetObjects<Stairs>()) if ((bool)st.Invoke(m, new object[] { s })) expected++;
+                foreach (RoomConnectionObject o in sTfcfLot.GetObjects<RoomConnectionObject>()) if (rcoFn(o)) expected++;
+                foreach (Stairs s in sTfcfLot.GetObjects<Stairs>()) if (stFn(s)) expected++;
                 sTfcfExpected = expected;
                 int addedBefore = TfcfCounters()[41233];
                 for (int k = 0; k < 3; k++)
                 {
                     Route route = sTfcfSel.CreateRoute();
-                    add.Invoke(null, new object[] { route, sTfcfLot, null, null });
+                    addFn(route, sTfcfLot, null, null);
                 }
                 sTfcfAdded = TfcfCounters()[41233] - addedBefore;
                 // 2. uncached fog test
-                for (int k = 0; k < 20; k++) fog.Invoke(m, new object[] { sTfcfRoom, false });
+                for (int k = 0; k < 20; k++) fogFn(sTfcfRoom, false);
                 // 3. autonomy cache
-                cache.Invoke(sTfcfNpc.Autonomy, new object[] { sTfcfNpc });
+                cacheFn(sTfcfNpc);
                 List<ulong> first = sTfcfNpc.Autonomy.CachedSimHouseholdMembers;
-                cache.Invoke(sTfcfNpc.Autonomy, new object[] { sTfcfNpc });
+                cacheFn(sTfcfNpc);
                 bool sameRef = first != null && ReferenceEquals(first, sTfcfNpc.Autonomy.CachedSimHouseholdMembers);
                 // 4. explore for the active household
                 sTfcfMembers = sTfcfSel.SimDescription.HouseholdMembers;
@@ -140,11 +159,11 @@ namespace Ts3Agent
                 sTfcfSavedCache = sTfcfSel.Autonomy.CachedSimHouseholdMembers;
                 sTfcfCacheSet = true;
                 sTfcfSel.Autonomy.CachedSimHouseholdMembers = stale;
-                sTfcfStaleAnswer = (bool)fog.Invoke(m, new object[] { sTfcfRoom, true });
+                sTfcfStaleAnswer = fogFn(sTfcfRoom, true);
                 sTfcfSel.Autonomy.CachedSimHouseholdMembers = sTfcfSavedCache;
                 sTfcfCacheSet = false;
                 // 6. adjacent rooms with nothing fogged
-                adj.Invoke(m, new object[] { sTfcfSel, sTfcfRoom, sTfcfLot });
+                adjFn(sTfcfSel, sTfcfRoom, sTfcfLot);
                 sTfcfAfter = (int[])TfcfCounters().Clone();
                 Dictionary<string, object> tr = Util.Obj();
                 tr["expected_portals"] = expected; tr["added_portals"] = sTfcfAdded; tr["stale_answer"] = sTfcfStaleAnswer; tr["same_ref"] = sameRef; tr["marked"] = sTfcfMarked.Count;
