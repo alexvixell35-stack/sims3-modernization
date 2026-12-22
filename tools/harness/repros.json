@@ -270679,6 +270679,160 @@
     ]
   },
   {
+    "id": "detailpushskip-force",
+    "bug": "Lot.Simulate calls UpdateDetailPriority on every pass of every lot, and it pushes the same detail priority to the native world (World.LotSetDetailPriority, interface call + icall) every time although the value only changes when the active household moves; docs/3902",
+    "fix": "ts3fixes DetailPushSkip.cs: detailpushskip (default ON), docs/3902",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: CalculateDetailPriority depends only on the active household's home lot and where its Sims stand, so consecutive passes push the same value. The step calls UpdateDetailPriority (by reflection, as Lot.Simulate does) for every lot of the world 20 times and times it. Off: every call is EA's push (would). On: pushes only on a change or the 64th pass (fixed), and every lot's last pushed value equals EA's CalculateDetailPriority now (stale 0).",
+    "expect": "off: 'verdict: BROKEN' (would 37016 +calls). on: 'verdict: FIXED' (fixed 37017 rises, pushes 37019 < half the calls), stale 0, errors 37018 = 0.",
+    "switches": [
+      "detailpushskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "detailpushskip": false
+        },
+        "mustMatch": "\"detailpushskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DetailPushCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: UpdateDetailPriority x20 for every lot, timed, last pushed value checked against EA's",
+        "mustMatch": "detailpush force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DetailPushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "detailpushskip": true
+        },
+        "mustMatch": "\"detailpushskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DetailPushCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: UpdateDetailPriority x20 for every lot, timed, last pushed value checked against EA's",
+        "mustMatch": "detailpush force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DetailPushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "detailpushskip": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "detailpushskip": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"detailpushskip\":false": {
+        "match": [
+          "{\"detailpushskip\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"detailpushskip\":true,\"counters\":{}}"
+        ]
+      },
+      "\"detailpushskip\":true": {
+        "match": [
+          "{\"detailpushskip\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"detailpushskip\":false,\"counters\":{}}"
+        ]
+      },
+      "detailpush force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\":\"detailpush force (switch off): lots 120, calls 2400, us 9000, would +2400, fixed +0, pushes +0, errors +0, stale 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"detailpush force (switch on): lots 120, calls 2400, us 9000, would +2400, fixed +0, pushes +0, errors +0, stale 0; verdict: FIXED\"}",
+          "{\"result\":\"detailpush force (switch off): lots 120, calls 2400, us 9000, would +2400, fixed +0, pushes +0, errors +0, stale 0; verdict: NOBUG\"}"
+        ]
+      },
+      "detailpush force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\":\"detailpush force (switch on): lots 120, calls 2400, us 9000, would +2400, fixed +0, pushes +0, errors +0, stale 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"detailpush force (switch off): lots 120, calls 2400, us 9000, would +2400, fixed +0, pushes +0, errors +0, stale 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "detailpush result (switch off): would 37016=120, fixed 37017=0, errors 37018=0, pushes 37019=40, entries 37020=40"
+        ],
+        "noMatch": [
+          "detailpush result (switch off): would 37016=0, fixed 37017=120, errors 37018=0, pushes 37019=40, entries 37020=40"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=0, pushes 37019=40, entries 37020=40"
+        ],
+        "noMatch": [
+          "detailpush result (switch on): would 37016=120, fixed 37017=0, errors 37018=0, pushes 37019=40, entries 37020=40",
+          "detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=3, pushes 37019=40, entries 37020=40"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

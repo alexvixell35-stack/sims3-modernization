@@ -1,0 +1,77 @@
+{
+  "note": "Forced repro detailpushskip-force (2026-12-22): detailpushskip off then on (runtime switch, default on). UpdateDetailPriority x20 for every lot, timed, last pushed value checked against EA's Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-detailpushskip",
+      "note": "[est 6 min] detailpushskip off then on: off = would 37016 (BROKEN), on = fixed 37017 (FIXED), errors 37018 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "detailpushskip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDetailPushSkip(, |$)": 1,
+        "^ts3fixes: detailpush result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: detailpush result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: detailpush result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDetailPushSkip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDetailPushSkip, kZzz",
+            "ts3fixes: settings on: kDetailPushSkip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDetailPushSkipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: detailpush result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: detailpush result (switch off): would 37016=120, fixed 37017=0, errors 37018=0, pushes 37019=40, entries 37020=40"
+          ],
+          "noMatch": [
+            "detailpush result (switch off): would 37016=120, fixed 37017=0, errors 37018=0, pushes 37019=40, entries 37020=40"
+          ]
+        },
+        "^ts3fixes: detailpush result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=0, pushes 37019=40, entries 37020=40"
+          ],
+          "noMatch": [
+            "ts3fixes: detailpush result (switch on): would 37016=120, fixed 37017=0, errors 37018=0, pushes 37019=40, entries 37020=40",
+            "ts3fixes: detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=3, pushes 37019=40, entries 37020=40"
+          ]
+        },
+        "^ts3fixes: detailpush result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=3, pushes 37019=40, entries 37020=40"
+          ],
+          "noMatch": [
+            "ts3fixes: detailpush result (switch on): would 37016=120, fixed 37017=120, errors 37018=0, pushes 37019=40, entries 37020=40"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
