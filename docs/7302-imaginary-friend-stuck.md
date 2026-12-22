@@ -89,3 +89,6 @@ Same gap elsewhere, low (a Sim reset also resets the target), follow-up: `BeCall
 `<switch>-force` (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on
 `verdict: FIXED`, errors 0. `imfrrealwait-force` cannot stop the animation event for real: it builds the waiting pair and lets the timer
 look at it.
+
+Load of 2026-12-22: `imfrdollout` had no verdict, nobody of the household was awake inside at home. The repro now wakes one or brings one home
+first (step `home`, polled for at most 90 s).

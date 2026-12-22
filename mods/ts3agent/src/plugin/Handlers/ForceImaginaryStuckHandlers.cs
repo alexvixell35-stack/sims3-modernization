@@ -24,6 +24,7 @@ namespace Ts3Agent
     //   imfrdollout_force:  a household Sim with a living friend; trigger is EA's "household left" and the next try to come alive.
     //                       BROKEN = the doll is still in the owner's inventory.
     //   cleanupbase_force:  Turn Live cut after it took the doll in use; trigger is its clean-up. BROKEN = the doll is still in use.
+    // home (imfrdollout only) wakes a household Sim or brings one home, and answers {ready}: the repro polls it before setup.
     // undo removes the test doll and the friend with his description.
     public static partial class Handlers
     {
@@ -63,12 +64,41 @@ namespace Ts3Agent
         delegate SimDescription IsfMakeFn();
         delegate void IsfVoidFn();
 
-        // An adult of the player household, at home and awake, without a doll.
+        static bool IsfHomeFits(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.TeenOrAbove && !s.SimInRabbitHolePosture && ImaginaryDoll.GetImaginaryDollForSim(s.SimDescription) == null;
+        }
+
+        static bool IsfHomeReady(Sim s) { return IsfHomeFits(s) && s.IsAtHome && !s.IsSleeping && s.RoomId != 0; }
+
+        // A teen or adult of the player household, at home, inside and awake, without a doll.
         static Sim IsfHome()
         {
-            foreach (Sim s in Household.ActiveHousehold.Sims)
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsAtHome && !s.IsSleeping && s.SimDescription.TeenOrAbove && s.RoomId != 0 && ImaginaryDoll.GetImaginaryDollForSim(s.SimDescription) == null) return s;
-            throw new McpException("no awake teen or adult of the player household inside at home");
+            foreach (Sim s in Household.ActiveHousehold.Sims) if (IsfHomeReady(s)) return s;
+            throw new McpException("no awake teen or adult of the player household inside at home (poll op home first)");
+        }
+
+        static Sim sIsfCalled;
+
+        // Makes IsfHome's Sim: wakes one or brings one in with the setup_sims steps (EA's Teleport Me Here, motives full). Polled until it answers true.
+        static bool IsfCallHome()
+        {
+            Household hh = Household.ActiveHousehold;
+            foreach (Sim s in hh.Sims) if (IsfHomeReady(s)) { sIsfCalled = null; return true; }
+            if (sIsfCalled != null && !sIsfCalled.HasBeenDestroyed && !sIsfCalled.InteractionQueue.IsInteractionQueueEmpty() && sIsfCalled.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
+            foreach (Sim s in hh.Sims)
+            {
+                if (!IsfHomeFits(s)) continue;
+                for (int i = 0; i < 60; i++)
+                {
+                    Vector3 p = hh.LotHome.GetRandomPosition(true, false, TerrainType.LotFloor);
+                    if (p == Vector3.Invalid || World.GetRoomId(p) == 0 || !s.IsPointInLotSafelyRoutable(hh.LotHome, p)) continue;
+                    SetupSimsAt(new List<Sim>(new Sim[] { s }), hh.LotHome, p, true, true, false, true);
+                    sIsfCalled = s;
+                    return false;
+                }
+            }
+            throw new McpException("no teen or adult of the player household who can come home");
         }
 
         // EA's doll with EA's living friend for this owner; the friend stands beside him with the doll in his inventory.
@@ -123,13 +153,14 @@ namespace Ts3Agent
             RequireLive();
             string sw = kIsfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
+            if (op == "home") { r["ready"] = IsfCallHome(); return r; }
             if (op == "setup") { IsfUndo(); sIsfSet = true; IsfSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sIsfSet; IsfUndo(); return r; }
             if (!sIsfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 62054) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sIsfBase = (int[])c.Clone(); IsfTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op home|setup|trigger|read|undo");
             if (sIsfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kIsfWould[part];
             int would = c[ws] - sIsfBase[ws], fixd = c[ws + 1] - sIsfBase[ws + 1], err = c[ws + 2] - sIsfBase[ws + 2];

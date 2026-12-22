@@ -274508,6 +274508,27 @@
       {
         "cmd": "imfrdollout_force",
         "args": {
+          "op": "home"
+        },
+        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
+        "until": {
+          "cmd": "imfrdollout_force",
+          "args": {
+            "op": "home"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
           "op": "setup"
         },
         "waitS": 1,
@@ -274556,6 +274577,27 @@
         "mustMatch": "\"imfrdollout\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "home"
+        },
+        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
+        "until": {
+          "cmd": "imfrdollout_force",
+          "args": {
+            "op": "home"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
       },
       {
         "cmd": "imfrdollout_force",
