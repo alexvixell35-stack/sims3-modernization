@@ -26,6 +26,7 @@ namespace Ts3Agent
     //                   FIXED = a Sim on the cat's lot chosen, not the cat (fixed 46001 up).
     public static partial class Handlers
     {
+        delegate bool CplRunFn();
         static void RegisterForceCatPresentLot() { Dispatcher.Register("catpresentlot_force", ForceCatPresentLot); }
 
         static Sim sCplCat;
@@ -79,8 +80,9 @@ namespace Ts3Agent
                     InteractionInstance ii = def.CreateInstance(prey, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
                     sCplBase = (int[])CplCounters().Clone();
                     sCplThrew = null;
-                    try { run.Invoke(ii, null); }
-                    catch (TargetInvocationException e) { sCplThrew = e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name; }
+                    // bind-ok: EA's concrete RunFromInventory (hooked: Invoke threw TargetException, 12-22 load)
+                    try { ((CplRunFn)Delegate.CreateDelegate(typeof(CplRunFn), ii, run))(); }
+                    catch (Exception e) { if (e is Sims3.SimIFace.ResetException) throw; sCplThrew = e.GetType().Name; }
                     sCplAfter = (int[])CplCounters().Clone();
                     sCplPicked = pick.GetValue(ii) as Sim;
                 }
