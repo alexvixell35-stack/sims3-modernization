@@ -86,7 +86,7 @@ namespace Ts3Fixes
                 {
                     PatchCounters()[12791]++;
                     object self = this;
-                    sFpLeave.Invoke(self, null);
+                    ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), self, sFpLeave))();  // not Invoke: ServiceFix.cs hooks it
                     return;
                 }
                 if (d == 2) PatchCounters()[12792]++;
