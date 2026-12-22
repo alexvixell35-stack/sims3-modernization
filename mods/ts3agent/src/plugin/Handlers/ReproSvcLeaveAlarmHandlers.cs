@@ -15,7 +15,7 @@ namespace Ts3Agent
     {
         static void RegisterReproSvcLeaveAlarm() { Dispatcher.Register("repro_svcleavealarm", ReproSvcLeaveAlarm); }
 
-        // repro_svcleavealarm {} (repro svcleavealarm-forced, docs/2137): live mode on the active household's home lot. Makes a
+        // repro_svcleavealarm {} (repro svcleavealarm-forced, docs/12100): live mode on the active household's home lot. Makes a
         // new adult NPC Sim, hires her as the lot's maid with EA's MaidSituation(Maid.Instance, lot, worker, 0) constructor,
         // dismisses her with EA's MaidSituation.SetToLeave (state LeaveLot`1, as the player's "dismiss" does), then fires EA's
         // finish-alarm callback MaidSituation.TimeToFinish (the method the 2-6 h alarm of OnStartCleaning calls; CleanUp is the

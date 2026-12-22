@@ -270680,7 +270680,7 @@
   },
   {
     "id": "svcleavealarm-check",
-    "bug": "docs/2137: MaidSituation.TimeToFinish and BabysitterSituationBase+Babysitting.CheckForChild keep running after the worker is dismissed, fired or done (alarms removed only in CleanUp / EndService): the fired maid's FireSim is dropped and the lot is cleaned for free, the leaving babysitter restarts her leave or is pulled back to a child",
+    "bug": "docs/12100: MaidSituation.TimeToFinish and BabysitterSituationBase+Babysitting.CheckForChild keep running after the worker is dismissed, fired or done (alarms removed only in CleanUp / EndService): the fired maid's FireSim is dropped and the lot is cleaned for free, the leaving babysitter restarts her leave or is pulled back to a child",
     "fix": "ts3fixes SvcLeaveAlarm.cs: svcleavealarm (default off) skips both callbacks while the situation is in LeaveLot or NPCIsFired and removes the babysitter alarm once the situation has exited",
     "save": "any world (arm and status check)",
     "note": "Arms the switch and reads the hooks and counters back. Live maid case: hire an inappropriate maid (2-6 h finish alarm) and dismiss her once she has cleaned for ~2 h; on, maidskipped +1 and the lot keeps its mess. Live babysitter case: hire a babysitter for a child, age the child up to teen while she is there (no child left): off, a new LeaveLot every 10 sim-minutes; on, sitterskipped grows.",
@@ -273921,7 +273921,7 @@
   },
   {
     "id": "svcleavealarm-forced",
-    "bug": "docs/2137: MaidSituation's finish alarm (OnStartCleaning, removed only in CleanUp) still fires after the maid was dismissed or fired; TimeToFinish cleans the lot and replaces the running LeaveLot / NPCIsFired state (the leave restarts; a fired maid's OnFinished is dropped, so Service.FireSim never runs)",
+    "bug": "docs/12100: MaidSituation's finish alarm (OnStartCleaning, removed only in CleanUp) still fires after the maid was dismissed or fired; TimeToFinish cleans the lot and replaces the running LeaveLot / NPCIsFired state (the leave restarts; a fired maid's OnFinished is dropped, so Service.FireSim never runs)",
     "fix": "ts3fixes SvcLeaveAlarm.cs: svcleavealarm skips TimeToFinish (and the babysitter's CheckForChild) while the situation is in LeaveLot or NPCIsFired; off, the same decision counts svcleavealarm_would (maid) / svcleavealarm_sitterwould",
     "save": "Baseline-BP (base game; any world with an active household home lot)",
     "note": "Case check (decompiled Sims3GameplaySystems, MaidSituation): OnStartCleaning arms mTimeToFinishHandle (AlarmManager.AddAlarm(.., TimeToFinish, ..)), and only CleanUp removes it; SetToLeave does SetState(new LeaveLot<MaidSituation>(this)) and leaves the alarm; TimeToFinish does Lot.MagicallyCleanUp(), NPCLeavingMessage and SetState(new LeaveLot<MaidSituation>(this)). Step repro_svcleavealarm hires a new NPC maid with EA's MaidSituation(Maid.Instance, lot, worker, 0) constructor, dismisses her with EA's SetToLeave (child state LeaveLot`1) and runs EA's TimeToFinish, the callback the alarm fires. SvcLeaveAlarmCore.Decide(on, \"LeaveLot`1\", exited=false) is kSkip: off, EA replaces the LeaveLot state (restarted=true) and svcleavealarm_would rises; on, the hook skips it (restarted=false, maidskipped +1). The babysitter half (CheckForChild during LeaveLot) is not forced here; its would counter svcleavealarm_sitterwould shows it in play. The step ends the situation (EA's EndService) and destroys its Sim after each arm.",

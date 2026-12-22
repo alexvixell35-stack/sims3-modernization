@@ -6,7 +6,7 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // svcleavealarm (tuning kSvcLeaveAlarm, default off; docs/2137). EA bug fix: a service situation's work alarm keeps
+    // svcleavealarm (tuning kSvcLeaveAlarm, default off; docs/12100). EA bug fix: a service situation's work alarm keeps
     // firing after the worker's leave is decided [verified, decompiled + ilspycmd].
     //   MaidSituation.mTimeToFinishHandle: armed in OnStartCleaning (2 h, 2-6 h for an inappropriate maid), removed only in
     //     the situation's CleanUp. Dismissed (SetToLeave -> LeaveLot) or fired (SetToFire -> NPCIsFired) before it fires, the
@@ -77,7 +77,7 @@ namespace Ts3Fixes
         }
 
         // Agent check (repro svcleavealarm-check): hooks in place, switch and counters. The live cases need a maid dismissed
-        // or fired before her finish alarm, or a babysitter leaving with a lonely / hungry child or no child left (docs/2137 §4).
+        // or fired before her finish alarm, or a babysitter leaving with a lonely / hungry child or no child left (docs/12100 §4).
         public static string SvcLeaveAlarmCheck(string what)
         {
             int[] c = PatchCounters();

@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of SvcLeaveAlarmCore (docs/2137).
+// Offline self-check of SvcLeaveAlarmCore (docs/12100).
 static class SvcLeaveAlarmTest
 {
     static int sFails;

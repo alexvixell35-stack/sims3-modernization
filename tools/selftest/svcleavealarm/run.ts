@@ -1,4 +1,4 @@
-// Offline self-check of svcleavealarm (mods/ts3fixes/src/SvcLeaveAlarmCore.cs, docs/2137): which states skip a service
+// Offline self-check of svcleavealarm (mods/ts3fixes/src/SvcLeaveAlarmCore.cs, docs/12100): which states skip a service
 // work alarm, when the babysitter alarm is removed, and the switch.
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/svcleavealarm/run.ts

@@ -1,4 +1,4 @@
-# 2137. Service work alarms that outlive the work: `svcleavealarm`
+# 12100. Service work alarms that outlive the work: `svcleavealarm`
 
 Built 2026-12-19 from decompiled code (confirmed with ilspycmd), not run in game. Default off. Counters 10650-10653
 (`kCounterSlots` 10654). Code: `mods/ts3fixes/src/SvcLeaveAlarm.cs`, rule `SvcLeaveAlarmCore.cs`, self-check

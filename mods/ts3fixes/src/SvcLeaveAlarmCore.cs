@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rule of svcleavealarm (SvcLeaveAlarm.cs, docs/2137). Self-check: tools/selftest/svcleavealarm.
+    // Game-independent rule of svcleavealarm (SvcLeaveAlarm.cs, docs/12100). Self-check: tools/selftest/svcleavealarm.
     public static class SvcLeaveAlarmCore
     {
         // What a work-alarm callback (MaidSituation.TimeToFinish, BabysitterSituationBase.Babysitting.CheckForChild) does.
