@@ -219,10 +219,8 @@ namespace Ts3Fixes
 
         // ---- the next task ---------------------------------------------------------------------------------------------------
 
-        static readonly BuffNames[] sAcoNeeds = { BuffNames.Hungry, BuffNames.VeryHungry, BuffNames.Starving, BuffNames.Tired, BuffNames.Sleepy, BuffNames.Exhausted, BuffNames.HasToPee, BuffNames.ReallyHasToPee, BuffNames.OnFire };
-
-        // EA's own low-need moods, and EA's own switch for free will.
-        static bool AcoFit(Sim s) { return s.SimDescription != null && !s.BuffManager.HasAnyElement(sAcoNeeds) && !s.Motives.InMotiveDistress && !s.IsSleeping && AutonomyRestrictions.IsLocalAutonomyEnabled(s); }
+        // EA's own low-need moods, also those of an occult or a robot (UrgentNeeds.cs), and EA's own switch for free will.
+        static bool AcoFit(Sim s) { return s.SimDescription != null && !UrgentNeed(s) && !s.IsSleeping && AutonomyRestrictions.IsLocalAutonomyEnabled(s); }
 
         // wait: the next one is there but not ready yet (a ghost is still angry with the hunter, a gnome is moving).
         static void AcoNext(AcoState st, bool now)
