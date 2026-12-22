@@ -10,6 +10,20 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOrdersfirst = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); ordersfirst (docs/9000): a reaction or an urgent action goes in front of the orders in the queue, it does not throw them out
+        [Tunable] public static bool kProtestorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); protestorders (docs/9000): a protest that starts, is broken up or ends keeps the orders the player gave
+        [Tunable] public static bool kVenueorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); venueorders (docs/9000): a bar or venue that closes only cancels what the Sim was going to do there
+        [Tunable] public static bool kGuestorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); guestorders (docs/9000): a guest whose host has left, who may not be in a resort room or who leaves a group keeps his orders for elsewhere
+        [Tunable] public static bool kShoworders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); showorders (docs/9000): a performer keeps what the player queued for after the show
+        [Tunable] public static bool kBandorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); bandorders (docs/9000): a Sim who is asked to a jam session or a gig, or a robot who is called to the arena, keeps the orders
+        [Tunable] public static bool kThieforders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); thieforders (docs/9000): a Sim who catches a laundry thief deals with him first and then goes on with his orders
+        [Tunable] public static bool kMishaporders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); mishaporders (docs/9000): lightning, a short circuit, an explosion next to him or a daze interrupt a Sim, but he keeps his orders
+        [Tunable] public static bool kPetcallorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); petcallorders (docs/9000): a pet that is called to its bowl or shooed from food goes on with its orders afterwards
+        [Tunable] public static bool kJetpackorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); jetpackorders (docs/9000): a flight with the jetpack keeps the orders the player queued for after it
+        [Tunable] public static bool kFilmorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); filmorders (docs/9000): a Sim who is sent out of a film shot steps aside first and then goes on with his orders
+        [Tunable] public static bool kEmergencyorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); emergencyorders (docs/9000): the end of a fire or earthquake call keeps the orders the player gave
+        [Tunable] public static bool kExperimentstation = true;  // ON by default (EA bug fix); experimentstation (docs/9000): an insect, herb, plant or seed is taken to a research station that works and is free
+        [Tunable] public static bool kCapturephone = true;  // ON by default (EA bug fix); capturephone (docs/9000): the smartphone of a Sim who is reset while he takes a picture is removed
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

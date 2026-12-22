@@ -27,6 +27,20 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kOrdersfirst value="True" />
+    <kProtestorders value="True" />
+    <kVenueorders value="True" />
+    <kGuestorders value="True" />
+    <kShoworders value="True" />
+    <kBandorders value="True" />
+    <kThieforders value="True" />
+    <kMishaporders value="True" />
+    <kPetcallorders value="True" />
+    <kJetpackorders value="True" />
+    <kFilmorders value="True" />
+    <kEmergencyorders value="True" />
+    <kExperimentstation value="True" />
+    <kCapturephone value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

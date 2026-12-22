@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro experimentstation-force (2026-12-22): experimentstation off then on (runtime switch, default on): starts an experiment with a herb from the pocket; off = BROKEN (would 77036), on = FIXED (fixed 77037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-experimentstation",
+      "note": "[est 8 min] experimentstation off then on (runtime switch, default on): starts an experiment with a herb from the pocket; off = BROKEN (would 77036), on = FIXED (fixed 77037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "experimentstation-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kExperimentstation(, |$)": 1,
+        "^ts3fixes: experimentstation result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: experimentstation result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: experimentstation result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kExperimentstation(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kExperimentstation, kZzz",
+            "ts3fixes: settings on: kExperimentstation"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kExperimentstationX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: experimentstation result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: experimentstation result (switch off): would 77036=1, fixed 77037=0, errors 77038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: experimentstation result (switch off): would 77036=0, fixed 77037=0, errors 77038=0",
+            "ts3fixes: experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=0",
+            "experimentstation result (switch off): would 77036=1, fixed 77037=0, errors 77038=0"
+          ]
+        },
+        "^ts3fixes: experimentstation result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: experimentstation result (switch on): would 77036=1, fixed 77037=0, errors 77038=0",
+            "ts3fixes: experimentstation result (switch off): would 77036=1, fixed 77037=0, errors 77038=0",
+            "experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=0"
+          ]
+        },
+        "^ts3fixes: experimentstation result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=0",
+            "ts3fixes: experimentstation result (switch off): would 77036=1, fixed 77037=0, errors 77038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro guestorders-force (2026-12-22): guestorders off then on (runtime switch, default on): runs the reminder for a guest who is alone in the house while he has two orders for other places; off = BROKEN (would 77009), on = FIXED (fixed 77010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-guestorders",
+      "note": "[est 8 min] guestorders off then on (runtime switch, default on): runs the reminder for a guest who is alone in the house while he has two orders for other places; off = BROKEN (would 77009), on = FIXED (fixed 77010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "guestorders-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGuestorders(, |$)": 1,
+        "^ts3fixes: guestorders result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: guestorders result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: guestorders result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGuestorders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGuestorders, kZzz",
+            "ts3fixes: settings on: kGuestorders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGuestordersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: guestorders result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guestorders result (switch off): would 77009=1, fixed 77010=0, errors 77011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guestorders result (switch off): would 77009=0, fixed 77010=0, errors 77011=0",
+            "ts3fixes: guestorders result (switch on): would 77009=1, fixed 77010=1, errors 77011=0",
+            "guestorders result (switch off): would 77009=1, fixed 77010=0, errors 77011=0"
+          ]
+        },
+        "^ts3fixes: guestorders result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guestorders result (switch on): would 77009=1, fixed 77010=1, errors 77011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guestorders result (switch on): would 77009=1, fixed 77010=0, errors 77011=0",
+            "ts3fixes: guestorders result (switch off): would 77009=1, fixed 77010=0, errors 77011=0",
+            "guestorders result (switch on): would 77009=1, fixed 77010=1, errors 77011=0"
+          ]
+        },
+        "^ts3fixes: guestorders result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guestorders result (switch on): would 77009=1, fixed 77010=1, errors 77011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: guestorders result (switch on): would 77009=1, fixed 77010=1, errors 77011=0",
+            "ts3fixes: guestorders result (switch off): would 77009=1, fixed 77010=0, errors 77011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

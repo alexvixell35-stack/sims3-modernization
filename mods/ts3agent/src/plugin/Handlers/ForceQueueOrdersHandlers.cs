@@ -1,0 +1,531 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.SimIFace.CAS;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.FoodObjects;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/9000 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // Test Sims are NPCs that count as Sims of the player for the test. Nothing of the player's household is touched.
+    public static partial class Handlers
+    {
+        static void RegisterForceQueueOrders()
+        {
+            Dispatcher.Register("ordersfirst_force", delegate (Args a) { return FoqRun(a, 0); });
+            Dispatcher.Register("protestorders_force", delegate (Args a) { return FoqRun(a, 1); });
+            Dispatcher.Register("venueorders_force", delegate (Args a) { return FoqRun(a, 2); });
+            Dispatcher.Register("guestorders_force", delegate (Args a) { return FoqRun(a, 3); });
+            Dispatcher.Register("showorders_force", delegate (Args a) { return FoqRun(a, 4); });
+            Dispatcher.Register("bandorders_force", delegate (Args a) { return FoqRun(a, 5); });
+            Dispatcher.Register("thieforders_force", delegate (Args a) { return FoqRun(a, 6); });
+            Dispatcher.Register("mishaporders_force", delegate (Args a) { return FoqRun(a, 7); });
+            Dispatcher.Register("petcallorders_force", delegate (Args a) { return FoqRun(a, 8); });
+            Dispatcher.Register("jetpackorders_force", delegate (Args a) { return FoqRun(a, 9); });
+            Dispatcher.Register("filmorders_force", delegate (Args a) { return FoqRun(a, 10); });
+            Dispatcher.Register("emergencyorders_force", delegate (Args a) { return FoqRun(a, 11); });
+            Dispatcher.Register("experimentstation_force", delegate (Args a) { return FoqRun(a, 12); });
+            Dispatcher.Register("capturephone_force", delegate (Args a) { return FoqRun(a, 13); });
+        }
+
+        static readonly string[] kFoqSwitch = { "ordersfirst", "protestorders", "venueorders", "guestorders", "showorders", "bandorders", "thieforders", "mishaporders", "petcallorders", "jetpackorders", "filmorders", "emergencyorders", "experimentstation", "capturephone" };
+        static readonly int[] kFoqWould = { 77000, 77003, 77006, 77009, 77012, 77015, 77018, 77021, 77024, 77027, 77030, 77033, 77036, 77039 };
+        const BindingFlags kFoqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFoqBase;
+        static bool sFoqSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FoqPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T FoqObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sFoqMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sFoqMade = new List<GameObject>();
+        delegate void FoqVoidFn();
+        static object FoqGet(object o, Type t, string f) { return t.GetField(f, kFoqAll).GetValue(o); }
+        static void FoqSet(object o, Type t, string f, object v) { t.GetField(f, kFoqAll).SetValue(o, v); }
+        static Delegate FoqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFoqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FoqMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFoqAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        static readonly Sim[] sFoqSims = new Sim[1];
+        static PhoneSmart sFoqPhone;
+        static bool sFoqBug;
+        static string sFoqWhat;
+        delegate bool FoqCloseFn(Lot lot, bool hasShownTns, string tnsMessage);
+
+        static MethodInfo FoqFixes(string name)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                MethodInfo m = t != null ? t.GetMethod(name, kFoqAll) : null;
+                if (m != null) return m;
+            }
+            throw new McpException("Ts3Fixes.Fixes." + name + " not found");
+        }
+
+        // From here on ts3fixes treats this NPC as a Sim of the player (null ends it).
+        static void FoqTest(Sim s)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                FieldInfo f = t != null ? t.GetField("sOrdTest", kFoqAll) : null;
+                if (f != null) { f.SetValue(null, s); return; }
+            }
+        }
+
+        // The frame that the hook of this switch opens (docs/9000), for the events whose own action needs a stage, a machine or a job.
+        static object FoqFrame(int part, int mode) { return FoqFixes("OrdIn").Invoke(null, new object[] { part, mode, null, null }); }
+
+        static bool FoqIdle(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimDescription.IsGhost && !s.SimDescription.IsPregnant;
+        }
+
+        // Two orders with the flag of a menu click: visit a community lot elsewhere. The last one is the one to look for.
+        static InteractionInstance FoqOrders(Sim s)
+        {
+            FoqTest(s);
+            InteractionInstance last = null;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(VisitCommunityLot.Singleton, l), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+                InteractionInstance i = VisitCommunityLot.Singleton.CreateInstanceFromParameters(ref p);
+                if (!s.InteractionQueue.Add(i)) continue;
+                if (last != null) return i;
+                last = i;
+            }
+            throw new McpException("two orders for a community lot elsewhere could not be given");
+        }
+
+        // An action that is no order of the player; it never runs, undo takes it out.
+        static InteractionInstance FoqEvent(Sim s, InteractionPriorityLevel level)
+        {
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                InteractionInstance i = VisitCommunityLot.Singleton.CreateInstance(l, s, new InteractionPriority(level), false, true);
+                if (i.Test()) return i;
+            }
+            throw new McpException("no action for the event");
+        }
+
+        // Is the order still there, and does the event come before it?
+        static void FoqJudge(Sim s, InteractionInstance order, InteractionInstance ev)
+        {
+            int at = -1, first = -1, n = 0;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                if (i == order && !i.Cancelled) at = n;
+                if (i == ev && ev != null && !i.Cancelled) first = n;
+                n++;
+            }
+            sFoqBug = at < 0;
+            sFoqWhat = "the order of the player is still in the queue " + (at >= 0) + ", the event comes first " + (ev == null || first >= 0 && (at < 0 || first < at));
+            if (at >= 0 && ev != null && (first < 0 || first > at)) sFoqBug = true;  // kept, but the event would wait for it
+        }
+
+        static void FoqStation()
+        {
+            GameObject s = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.HobbiesSkills.DefaultResearchStation", null) as GameObject;  // any model will do
+            if (!(s is IResearchStation)) throw new McpException("no research station");
+            sFoqMade.Add(s);
+            s.SetPosition(sFoqSims[0].Position); s.AddToWorld();
+        }
+
+        static object FoqRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFoqSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FoqUndo(); sFoqSet = true; FoqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFoqSet; FoqUndo(); return r; }
+            if (!sFoqSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 77041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFoqBase = (int[])c.Clone(); FoqTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFoqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFoqWould[part];
+            int would = c[ws] - sFoqBase[ws], fixd = c[ws + 1] - sFoqBase[ws + 1], err = c[ws + 2] - sFoqBase[ws + 2];
+            bool bug;
+            string detail = FoqRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FoqSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFoqSwitch[part];
+            switch (sw)
+            {
+                case "ordersfirst":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "protestorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "venueorders":
+                {
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsCommunityLot && !s.IsOutside && s.RabbitHoleCurrent == null) { sFoqSims[0] = s; break; }
+                    if (sFoqSims[0] == null) throw new McpException("venueorders_force: no NPC indoors on a community lot");
+                    break;
+                }
+                case "guestorders":
+                {
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && s.LotCurrent != s.LotHome && !s.IsOutside && !s.IsInPublicResidentialRoom && s.InteractionQueue.Count == 0) { sFoqSims[0] = s; break; }
+                    if (sFoqSims[0] == null)
+                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom) { sFoqSims[0] = s; break; }
+                    if (sFoqSims[0] == null) throw new McpException("guestorders_force: no NPC indoors on a home lot");
+                    break;
+                }
+                case "showorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "bandorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "thieforders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "mishaporders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "petcallorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "jetpackorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "filmorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "emergencyorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "experimentstation":
+                {
+                    sFoqSims[0] = FoqPick();
+                    FoqStation(); FoqStation();
+                    break;
+                }
+                case "capturephone":
+                {
+                    sFoqSims[0] = FoqPick();
+
+                    PhoneSmart p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9) as PhoneSmart;
+                    if (p == null) throw new McpException("capturephone_force: no smartphone (University Life missing?)");
+                    sFoqMade.Add(p);
+                    if (!sFoqSims[0].Inventory.TryToAdd(p)) throw new McpException("capturephone_force: the phone does not fit in the pocket");
+                    sFoqPhone = p;
+                    break;
+                }
+            }
+        }
+
+        static void FoqTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFoqSwitch[part];
+            switch (sw)
+            {
+                case "ordersfirst":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s), ev = FoqEvent(s, InteractionPriorityLevel.High);
+                    s.InteractionQueue.Add(ev);  // as EA adds its reactions: at the end, with a higher priority than an order
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "protestorders":
+                {
+                    Sim s = sFoqSims[0];
+                    ImprovedProtestSituation p = (ImprovedProtestSituation)Activator.CreateInstance(typeof(ImprovedProtestSituation), true);
+                    ((List<ulong>)FoqGet(p, typeof(ImprovedProtestSituation), "mProtesters")).Add(s.SimDescription.SimDescriptionId);
+                    ImprovedProtestSituation.StandardProtest st = new ImprovedProtestSituation.StandardProtest(p);
+                    InteractionInstance last = FoqOrders(s);
+                    st.Dispose();  // the protest is over
+                    FoqJudge(s, last, null);
+                    p.Dispose();
+                    break;
+                }
+                case "venueorders":
+                {
+                    Sim s = sFoqSims[0];
+                    VenueFlowUtility v = (VenueFlowUtility)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(VenueFlowUtility));
+                    InteractionInstance last = FoqOrders(s);
+                    ((FoqCloseFn)FoqFn(typeof(FoqCloseFn), v, typeof(VenueFlowUtility), "Close"))(s.LotCurrent, true, "VenueClosing");
+                    FoqJudge(s, last, null);
+                    break;
+                }
+                case "guestorders":
+                {
+                    Sim s = sFoqSims[0];
+                    VisitSituation v = (VisitSituation)Activator.CreateInstance(typeof(VisitSituation), true);
+                    Type root = typeof(VisitSituation);
+                    while (root.Name != "RootSituation") root = root.BaseType;
+                    FoqSet(v, root, "mLot", s.LotCurrent);
+                    FoqSet(v, root, "mLotId", s.LotCurrent.LotId);
+                    FoqSet(v, typeof(VisitSituation), "mGuest", s);
+                    Type t = typeof(VisitSituation).GetNestedType("GuestLeftAlone", kFoqAll);
+                    object left = Activator.CreateInstance(t, kFoqAll, null, new object[] { v }, null);
+                    FoqSet(left, t, "mTimeStarted", SimClock.CurrentTime());
+                    s.InteractionQueue.CancelAllInteractions();
+                    InteractionInstance here = new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);  // what he does in the house now
+                    s.InteractionQueue.Add(here);
+                    InteractionInstance last = FoqOrders(s);
+                    FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+                    try { ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), left, t, "AddInteractionToGoOutside"))(); }
+                    finally { FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); }
+                    FoqJudge(s, last, null);
+                    ((Situation)left).Dispose(); v.Dispose();
+                    break;
+                }
+                case "showorders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(4, 1);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.CriticalNPCBehavior);
+                        s.InteractionQueue.AddNext(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "bandorders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(5, 1);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.NonCriticalNPCBehavior);
+                        s.InteractionQueue.Add(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "thieforders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(6, 1);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.High);
+                        s.InteractionQueue.Add(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "mishaporders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    s.PushGetStruckByLightning();
+                    InteractionInstance ev = s.InteractionQueue.GetHeadInteraction();
+                    FoqJudge(s, last, ev != null && ev.GetType().Name == "GetStruckByLightning" ? ev : FoqEvent(s, InteractionPriorityLevel.High));
+                    s.InteractionQueue.CancelAllInteractions();  // he is not really struck
+                    break;
+                }
+                case "petcallorders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(8, 1);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.NonCriticalNPCBehavior);
+                        s.InteractionQueue.AddNext(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "jetpackorders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(9, 2);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.RequiredNPCBehavior);
+                        s.InteractionQueue.AddNext(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "filmorders":
+                {
+                    Sim s = sFoqSims[0];
+                    InteractionInstance last = FoqOrders(s);
+                    object f = FoqFrame(10, 1);
+                    InteractionInstance ev;
+                    try
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        ev = FoqEvent(s, InteractionPriorityLevel.UserDirected);
+                        s.InteractionQueue.Add(ev);
+                    }
+                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
+                    FoqJudge(s, last, ev);
+                    break;
+                }
+                case "emergencyorders":
+                {
+                    Sim s = sFoqSims[0];
+                    FirefighterEmergencySituation f = new FirefighterEmergencySituation();
+                    f.Victims = new Dictionary<SimDescription, FirefighterEmergencySituation.VictimState>();
+                    f.Victims.Add(s.SimDescription, FirefighterEmergencySituation.VictimState.ConvincedToRun);
+                    f.Firefighters = new List<Sim>();
+                    s.AssignRole(f);
+                    InteractionInstance last = FoqOrders(s);
+                    ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), f, typeof(FirefighterEmergencySituation), "CleanUp"))();  // the emergency is over
+                    FoqJudge(s, last, null);
+                    f.Dispose();
+                    break;
+                }
+                case "experimentstation":
+                {
+                    IResearchStation[] all = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(sFoqSims[0].LotCurrent);
+                    FoqSet(all[0].Repairable, typeof(RepairableComponent), "mBroken", true);
+                    for (int n = 1; n < all.Length; n++) FoqSet(all[n].Repairable, typeof(RepairableComponent), "mBroken", false);
+                    Herb.HerbalMedicineExperiment e = (Herb.HerbalMedicineExperiment)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Herb.HerbalMedicineExperiment));
+                    FoqSet(e, typeof(InteractionInstance), "mbOnStartCalled", true);  // only what happens before EA's part
+                    e.CallCallbackOnStart(sFoqSims[0]);
+                    sFoqBug = e.ResearchStation == null || e.ResearchStation.Repairable.Broken;  // nothing set: EA takes the first one
+                    sFoqWhat = "of " + all.Length + " stations, the first one broken, the experiment goes to the broken one " + sFoqBug;
+                    break;
+                }
+                case "capturephone":
+                {
+                    sFoqWhat = "the test did not run";
+                    sFoqBug = false;
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        try
+                        {
+                            Sim s = sFoqSims[0];
+                            List<PhoneSmart> before = new List<PhoneSmart>(Sims3.Gameplay.Queries.GetObjects<PhoneSmart>());
+                            InteractionInstance i = Phone.CaptureTheMoment.Singleton.CreateInstance(sFoqPhone, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                            s.InteractionQueue.AddNext(i);
+                            PhoneSmart hand = null;
+                            for (int n = 0; n < 600 && hand == null; n++)
+                            {
+                                Simulator.Sleep(0u);
+                                foreach (PhoneSmart x in Sims3.Gameplay.Queries.GetObjects<PhoneSmart>()) if (!before.Contains(x) && !x.InInventory && x != sFoqPhone) hand = x;
+                            }
+                            if (hand == null) { sFoqWhat = "he never took the picture"; return; }
+                            sFoqMade.Add(hand);
+                            Simulator.Sleep(5u);
+                            s.SetObjectToReset();  // in the middle of the picture
+                            for (int n = 0; n < 30; n++) Simulator.Sleep(0u);
+                            sFoqBug = !hand.HasBeenDestroyed;
+                            sFoqWhat = "after a reset the phone in the hand is left in the world " + sFoqBug;
+                        }
+                        catch (Exception e) { sFoqBug = false; sFoqWhat = "stopped with " + e.GetType().Name; }
+                    }));
+                    break;
+                }
+            }
+        }
+
+        static string FoqRead(int part, out bool bug)
+        {
+            bug = sFoqBug;
+            return sFoqWhat;
+        }
+
+        static void FoqUndo()
+        {
+            foreach (Sim s in sFoqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            FoqTest(null);
+            foreach (GameObject g in sFoqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFoqMade.Clear();
+            sFoqSims[0] = null; sFoqPhone = null; sFoqWhat = null; sFoqBug = false;
+            sFoqSet = false; sFoqBase = null;
+        }
+    }
+}

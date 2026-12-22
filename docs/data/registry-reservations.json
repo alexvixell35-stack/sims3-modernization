@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-9000",
+      "kind": "doc",
+      "from": 9000,
+      "to": 9000,
+      "by": "queueorders-build-1222",
+      "what": "ordersfirst, protestorders, venueorders, guestorders, showorders, bandorders, thieforders, mishaporders, petcallorders, jetpackorders, filmorders, emergencyorders, experimentstation, capturephone",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-77000",
+      "kind": "fixes",
+      "from": 77000,
+      "to": 77059,
+      "by": "queueorders-build-1222",
+      "what": "ordersfirst 77000-77002, protestorders 77003-77005, venueorders 77006-77008, guestorders 77009-77011, showorders 77012-77014, bandorders 77015-77017, thieforders 77018-77020, mishaporders 77021-77023, petcallorders 77024-77026, jetpackorders 77027-77029, filmorders 77030-77032, emergencyorders 77033-77035, experimentstation 77036-77038, capturephone 77039-77041, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

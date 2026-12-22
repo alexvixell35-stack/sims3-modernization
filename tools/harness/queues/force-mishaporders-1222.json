@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mishaporders-force (2026-12-22): mishaporders off then on (runtime switch, default on): lets lightning strike a Sim with two orders in the queue; the strike itself is taken out again; off = BROKEN (would 77021), on = FIXED (fixed 77022). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mishaporders",
+      "note": "[est 8 min] mishaporders off then on (runtime switch, default on): lets lightning strike a Sim with two orders in the queue; the strike itself is taken out again; off = BROKEN (would 77021), on = FIXED (fixed 77022).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mishaporders-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMishaporders(, |$)": 1,
+        "^ts3fixes: mishaporders result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mishaporders result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mishaporders result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMishaporders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMishaporders, kZzz",
+            "ts3fixes: settings on: kMishaporders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMishapordersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mishaporders result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mishaporders result (switch off): would 77021=1, fixed 77022=0, errors 77023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mishaporders result (switch off): would 77021=0, fixed 77022=0, errors 77023=0",
+            "ts3fixes: mishaporders result (switch on): would 77021=1, fixed 77022=1, errors 77023=0",
+            "mishaporders result (switch off): would 77021=1, fixed 77022=0, errors 77023=0"
+          ]
+        },
+        "^ts3fixes: mishaporders result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mishaporders result (switch on): would 77021=1, fixed 77022=1, errors 77023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mishaporders result (switch on): would 77021=1, fixed 77022=0, errors 77023=0",
+            "ts3fixes: mishaporders result (switch off): would 77021=1, fixed 77022=0, errors 77023=0",
+            "mishaporders result (switch on): would 77021=1, fixed 77022=1, errors 77023=0"
+          ]
+        },
+        "^ts3fixes: mishaporders result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mishaporders result (switch on): would 77021=1, fixed 77022=1, errors 77023=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mishaporders result (switch on): would 77021=1, fixed 77022=1, errors 77023=0",
+            "ts3fixes: mishaporders result (switch off): would 77021=1, fixed 77022=0, errors 77023=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

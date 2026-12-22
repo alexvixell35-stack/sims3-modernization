@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jetpackorders-force (2026-12-22): jetpackorders off then on (runtime switch, default on): starts a flight with two orders behind it, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77027), on = FIXED (fixed 77028). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jetpackorders",
+      "note": "[est 8 min] jetpackorders off then on (runtime switch, default on): starts a flight with two orders behind it, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77027), on = FIXED (fixed 77028).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jetpackorders-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJetpackorders(, |$)": 1,
+        "^ts3fixes: jetpackorders result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jetpackorders result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jetpackorders result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJetpackorders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJetpackorders, kZzz",
+            "ts3fixes: settings on: kJetpackorders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJetpackordersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jetpackorders result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jetpackorders result (switch off): would 77027=1, fixed 77028=0, errors 77029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jetpackorders result (switch off): would 77027=0, fixed 77028=0, errors 77029=0",
+            "ts3fixes: jetpackorders result (switch on): would 77027=1, fixed 77028=1, errors 77029=0",
+            "jetpackorders result (switch off): would 77027=1, fixed 77028=0, errors 77029=0"
+          ]
+        },
+        "^ts3fixes: jetpackorders result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jetpackorders result (switch on): would 77027=1, fixed 77028=1, errors 77029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jetpackorders result (switch on): would 77027=1, fixed 77028=0, errors 77029=0",
+            "ts3fixes: jetpackorders result (switch off): would 77027=1, fixed 77028=0, errors 77029=0",
+            "jetpackorders result (switch on): would 77027=1, fixed 77028=1, errors 77029=0"
+          ]
+        },
+        "^ts3fixes: jetpackorders result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jetpackorders result (switch on): would 77027=1, fixed 77028=1, errors 77029=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jetpackorders result (switch on): would 77027=1, fixed 77028=1, errors 77029=0",
+            "ts3fixes: jetpackorders result (switch off): would 77027=1, fixed 77028=0, errors 77029=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

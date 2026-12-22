@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro thieforders-force (2026-12-22): thieforders off then on (runtime switch, default on): lets a Sim with two orders in the queue catch the thief, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77018), on = FIXED (fixed 77019). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-thieforders",
+      "note": "[est 8 min] thieforders off then on (runtime switch, default on): lets a Sim with two orders in the queue catch the thief, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77018), on = FIXED (fixed 77019).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "thieforders-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kThieforders(, |$)": 1,
+        "^ts3fixes: thieforders result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: thieforders result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: thieforders result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kThieforders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kThieforders, kZzz",
+            "ts3fixes: settings on: kThieforders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kThiefordersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: thieforders result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: thieforders result (switch off): would 77018=1, fixed 77019=0, errors 77020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: thieforders result (switch off): would 77018=0, fixed 77019=0, errors 77020=0",
+            "ts3fixes: thieforders result (switch on): would 77018=1, fixed 77019=1, errors 77020=0",
+            "thieforders result (switch off): would 77018=1, fixed 77019=0, errors 77020=0"
+          ]
+        },
+        "^ts3fixes: thieforders result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: thieforders result (switch on): would 77018=1, fixed 77019=1, errors 77020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: thieforders result (switch on): would 77018=1, fixed 77019=0, errors 77020=0",
+            "ts3fixes: thieforders result (switch off): would 77018=1, fixed 77019=0, errors 77020=0",
+            "thieforders result (switch on): would 77018=1, fixed 77019=1, errors 77020=0"
+          ]
+        },
+        "^ts3fixes: thieforders result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: thieforders result (switch on): would 77018=1, fixed 77019=1, errors 77020=2"
+          ],
+          "noMatch": [
+            "ts3fixes: thieforders result (switch on): would 77018=1, fixed 77019=1, errors 77020=0",
+            "ts3fixes: thieforders result (switch off): would 77018=1, fixed 77019=0, errors 77020=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

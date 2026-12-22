@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ordersfirst-force (2026-12-22): ordersfirst off then on (runtime switch, default on): adds an action with a high priority at the end of a queue that holds two orders, as EA does for its reactions; off = BROKEN (would 77000), on = FIXED (fixed 77001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ordersfirst",
+      "note": "[est 8 min] ordersfirst off then on (runtime switch, default on): adds an action with a high priority at the end of a queue that holds two orders, as EA does for its reactions; off = BROKEN (would 77000), on = FIXED (fixed 77001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ordersfirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOrdersfirst(, |$)": 1,
+        "^ts3fixes: ordersfirst result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ordersfirst result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ordersfirst result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOrdersfirst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOrdersfirst, kZzz",
+            "ts3fixes: settings on: kOrdersfirst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOrdersfirstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ordersfirst result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ordersfirst result (switch off): would 77000=1, fixed 77001=0, errors 77002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ordersfirst result (switch off): would 77000=0, fixed 77001=0, errors 77002=0",
+            "ts3fixes: ordersfirst result (switch on): would 77000=1, fixed 77001=1, errors 77002=0",
+            "ordersfirst result (switch off): would 77000=1, fixed 77001=0, errors 77002=0"
+          ]
+        },
+        "^ts3fixes: ordersfirst result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ordersfirst result (switch on): would 77000=1, fixed 77001=1, errors 77002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ordersfirst result (switch on): would 77000=1, fixed 77001=0, errors 77002=0",
+            "ts3fixes: ordersfirst result (switch off): would 77000=1, fixed 77001=0, errors 77002=0",
+            "ordersfirst result (switch on): would 77000=1, fixed 77001=1, errors 77002=0"
+          ]
+        },
+        "^ts3fixes: ordersfirst result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ordersfirst result (switch on): would 77000=1, fixed 77001=1, errors 77002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ordersfirst result (switch on): would 77000=1, fixed 77001=1, errors 77002=0",
+            "ts3fixes: ordersfirst result (switch off): would 77000=1, fixed 77001=0, errors 77002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
