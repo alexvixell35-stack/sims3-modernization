@@ -197,17 +197,24 @@ namespace Ts3Fixes
             public bool ImportHook(IPropertyStreamReader r)
             {
                 bool ok = ImportOrig(r);
-                int n; bool fresh;
-                r.ReadInt32(kPcrKeyBloomed, out n, 0);
-                r.ReadBool(kPcrKeyNew, out fresh, true);
-                PcrSkillSet(this, n, fresh);
+                try
+                {
+                    int n; bool fresh;
+                    r.ReadInt32(kPcrKeyBloomed, out n, 0);
+                    r.ReadBool(kPcrKeyNew, out fresh, true);
+                    PcrSkillSet(this, n, fresh);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kPcrSkill + 2]++; }
                 return ok;
             }
             public bool ImportOrig(IPropertyStreamReader r) { return false; }
             public void MergeHook(Skill other)
             {
                 MergeOrig(other);
-                if (other is GardeningSkill) PcrSkillSet(this, (int)sPcrBloomed.GetValue(other), (bool)sPcrNew.GetValue(other));
+                try { if (other is GardeningSkill) PcrSkillSet(this, (int)sPcrBloomed.GetValue(other), (bool)sPcrNew.GetValue(other)); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kPcrSkill + 2]++; }  // an error here must not stop the rest of this Sim's way home (#1419)
             }
             public void MergeOrig(Skill other) { }
         }
