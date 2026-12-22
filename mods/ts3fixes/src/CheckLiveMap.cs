@@ -501,6 +501,7 @@ namespace Ts3Fixes
                 case "ltwretest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "ltwretesthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
+                case "magicideal": return EpLive(typeof(MgiHook), 0);
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
