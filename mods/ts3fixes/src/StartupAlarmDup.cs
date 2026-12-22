@@ -67,12 +67,14 @@ namespace Ts3Fixes
             if (sSadIndex == null) sSadIndex = typeof(AlarmManager).GetField("mGameObjectIndex", kInstAll);
             if (sSadTimers == null) sSadTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
             IDictionary index = (IDictionary)sSadIndex.GetValue(mgr), timers = (IDictionary)sSadTimers.GetValue(mgr);
-            List<AlarmHandle> mine = index[owner] as List<AlarmHandle>;
+            // The game's Dictionary throws KeyNotFoundException from IDictionary's indexer for an absent key. An object on a
+            // lot keeps its alarms in the lot's manager only, so the world manager has no entry for it.
+            List<AlarmHandle> mine = index.Contains(owner) ? index[owner] as List<AlarmHandle> : null;
             if (mine == null) return;
             foreach (AlarmHandle h in mine)
             {
                 string name = null;
-                IEnumerable list = timers[h] as IEnumerable;
+                IEnumerable list = timers.Contains(h) ? timers[h] as IEnumerable : null;
                 if (list != null)
                     foreach (object t in list)
                     {
@@ -121,7 +123,17 @@ namespace Ts3Fixes
                 if (n > 0) c[on ? kSadRemoved : kSadWould] += n;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kSadErrors]++; }
+            catch (Exception e) { c[kSadErrors]++; SadErrLog(e); }
+        }
+
+        // The text of an error, once per kind (type and message), so that [29372] says what threw.
+        static readonly List<string> sSadErrSeen = new List<string>();
+        static void SadErrLog(Exception e)
+        {
+            string kind = e.GetType().Name + ": " + e.Message;
+            if (sSadErrSeen.Count >= 8 || sSadErrSeen.Contains(kind)) return;
+            sSadErrSeen.Add(kind);
+            DiagLine("startupalarmdup: error " + OwnBugsCore.Brief(kind, e.StackTrace));
         }
 
         public class SadStadiumHook

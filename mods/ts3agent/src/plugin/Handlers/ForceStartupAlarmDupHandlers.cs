@@ -44,12 +44,12 @@ namespace Ts3Agent
             AlarmManager mgr = AlarmManager.Global;
             IDictionary index = (IDictionary)typeof(AlarmManager).GetField("mGameObjectIndex", all).GetValue(mgr);
             IDictionary timers = (IDictionary)typeof(AlarmManager).GetField("mTimers", all).GetValue(mgr);
-            List<AlarmHandle> mine = index[owner] as List<AlarmHandle>;
+            List<AlarmHandle> mine = index.Contains(owner) ? index[owner] as List<AlarmHandle> : null;  // the indexer throws for an absent key
             int n = 0;
             if (mine != null)
                 foreach (AlarmHandle h in mine)
                 {
-                    IEnumerable list = timers[h] as IEnumerable;
+                    IEnumerable list = timers.Contains(h) ? timers[h] as IEnumerable : null;
                     if (list == null) continue;
                     foreach (object t in list)
                     {

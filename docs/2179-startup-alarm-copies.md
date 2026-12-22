@@ -40,6 +40,10 @@ body:
 - The swaps go in only when the switch is on at load.
 - An old save that already holds many copies is cleaned at its next load: all but one copy per callback go.
 - AlarmManager's two maps are private; the fix reads them by reflection and changes them only through `RemoveAlarm`.
+  An object on a lot has its alarms in the lot's manager only. The game's `Dictionary` throws `KeyNotFoundException` for an
+  absent key, also through `IDictionary`, so both reads ask `Contains` first. Before 2026-12-22 they did not: the world
+  manager is read first, the read threw, and nothing was removed for such an object (seen as errors 29372 = 1 at the load
+  of a play session).
 - Save data: nothing new is saved, the save format is untouched. Fewer timers are written.
 - Cost: once per stadium / solar panel per load, over that object's own handles.
 - Unbounded worlds: per-object work at that object's startup; nothing tied to world size.
@@ -50,7 +54,7 @@ body:
 |------|---------|
 | 29370 | older alarm copies removed |
 | 29371 | would: copies seen with the switch off (left, as vanilla) |
-| 29372 | errors |
+| 29372 | errors; the text of each kind goes to the log once |
 
 ## Siblings looked at
 
