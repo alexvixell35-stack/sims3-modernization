@@ -273863,5 +273863,658 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "pvzrepair-force",
+    "bug": "PeaShooter.PeaShooterRepairable clears the plant in OnBroken and has no OnRepaired; PvZSunFlowerRepairable.OnRepaired forgets SetBroadcaster (docs/6704)",
+    "fix": "ts3fixes PvzZombie.cs: pvzrepair (default on, EA bug fix), docs/6704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ForceRepaired only calls the base OnRepaired, which sends an event. Nothing else sets the model, the state machine or the broadcaster before a reset or a load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56080 up). on: 'verdict: FIXED' (fixed 56081 up). errors 56082 = 0.",
+    "switches": [
+      "pvzrepair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PeaShooter",
+          "name": "pea",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a Peashooter on the home lot (store content, class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pvzrepair": false
+        },
+        "mustMatch": "\"pvzrepair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broken Peashooter"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: repairs it with EA's ForceRepaired"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PvzRepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pvzrepair": true
+        },
+        "mustMatch": "\"pvzrepair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broken Peashooter"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: repairs it with EA's ForceRepaired"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PvzRepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pvzrepair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pvzrepair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pvzrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pvzrepair\":false": {
+        "match": [
+          "{\"pvzrepair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pvzrepair\":true}"
+        ]
+      },
+      "\"pvzrepair\":true": {
+        "match": [
+          "{\"pvzrepair\":true}"
+        ],
+        "noMatch": [
+          "{\"pvzrepair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pvzrepair result (switch off): would 56080=1, fixed 56081=0, errors 56082=0"
+        ],
+        "noMatch": [
+          "pvzrepair result (switch on): would 56080=1, fixed 56081=1, errors 56082=0",
+          "pvzrepair result (switch off): would 56080=0, fixed 56081=0, errors 56082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pvzrepair result (switch on): would 56080=1, fixed 56081=1, errors 56082=0"
+        ],
+        "noMatch": [
+          "pvzrepair result (switch off): would 56080=1, fixed 56081=0, errors 56082=0",
+          "pvzrepair result (switch on): would 56080=1, fixed 56081=1, errors 56082=2",
+          "pvzrepair result (switch on): would 56080=1, fixed 56081=0, errors 56082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "peashooterperma-force",
+    "bug": "PeaShooter tests BuffNames.Zombie alone in Attack's name and score, in PlayCatch's Test and in ZombieNearCB (docs/6704)",
+    "fix": "ts3fixes PvzZombie.cs: peashooterperma (default on, EA bug fix), docs/6704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A permanent zombie has only the PermaZombie moodlet. BecomeHuman and the attack's state machine in the same file handle both. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56083 up). on: 'verdict: FIXED' (fixed 56084 up). errors 56085 = 0.",
+    "switches": [
+      "peashooterperma"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PeaShooter",
+          "name": "pea",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a Peashooter on the home lot (store content, class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peashooterperma": false
+        },
+        "mustMatch": "\"peashooterperma\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: an NPC with the permanent zombie moodlet"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's Play Catch test for it"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeashooterPermaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peashooterperma": true
+        },
+        "mustMatch": "\"peashooterperma\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: an NPC with the permanent zombie moodlet"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's Play Catch test for it"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeashooterPermaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peashooterperma": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "peashooterperma": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "peashooterperma_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"peashooterperma force (switch off): permanent zombie may play catch with the plant true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peashooterperma force (switch on): permanent zombie may play catch with the plant true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"peashooterperma force (switch off): permanent zombie may play catch with the plant true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"peashooterperma force (switch on): permanent zombie may play catch with the plant true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peashooterperma force (switch off): permanent zombie may play catch with the plant true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"peashooterperma force (switch on): permanent zombie may play catch with the plant true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"peashooterperma\":false": {
+        "match": [
+          "{\"peashooterperma\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"peashooterperma\":true}"
+        ]
+      },
+      "\"peashooterperma\":true": {
+        "match": [
+          "{\"peashooterperma\":true}"
+        ],
+        "noMatch": [
+          "{\"peashooterperma\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "peashooterperma result (switch off): would 56083=1, fixed 56084=0, errors 56085=0"
+        ],
+        "noMatch": [
+          "peashooterperma result (switch on): would 56083=1, fixed 56084=1, errors 56085=0",
+          "peashooterperma result (switch off): would 56083=0, fixed 56084=0, errors 56085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "peashooterperma result (switch on): would 56083=1, fixed 56084=1, errors 56085=0"
+        ],
+        "noMatch": [
+          "peashooterperma result (switch off): would 56083=1, fixed 56084=0, errors 56085=0",
+          "peashooterperma result (switch on): would 56083=1, fixed 56084=1, errors 56085=2",
+          "peashooterperma result (switch on): would 56083=1, fixed 56084=0, errors 56085=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "voodoopermazombie-force",
+    "bug": "VoodooDoll.Curse.ApplyVoodooEffect adds the Zombie moodlet without looking for PermaZombie (docs/6704)",
+    "fix": "ts3fixes PvzZombie.cs: voodoopermazombie (default on, EA bug fix), docs/6704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both have priority 2 in EA's data, so ShouldBlock lets it in, and BuffTransformation.OnAddition removes the older transformation. The new moodlet ends after 6 hours. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56086 up). on: 'verdict: FIXED' (fixed 56087 up). errors 56088 = 0.",
+    "switches": [
+      "voodoopermazombie"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "VoodooDoll",
+          "name": "doll",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a voodoo doll on the home lot (store content, class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoopermazombie": false
+        },
+        "mustMatch": "\"voodoopermazombie\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: an NPC with the permanent zombie moodlet, bound to the doll"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: runs the Curse's effect"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooPermaZombieCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoopermazombie": true
+        },
+        "mustMatch": "\"voodoopermazombie\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: an NPC with the permanent zombie moodlet, bound to the doll"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: runs the Curse's effect"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooPermaZombieCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoopermazombie": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoopermazombie": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "voodoopermazombie_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"voodoopermazombie force (switch off): curse ended the permanent zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"voodoopermazombie force (switch on): curse ended the permanent zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"voodoopermazombie force (switch off): curse ended the permanent zombie true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"voodoopermazombie force (switch on): curse ended the permanent zombie true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"voodoopermazombie force (switch off): curse ended the permanent zombie true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"voodoopermazombie force (switch on): curse ended the permanent zombie true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"voodoopermazombie\":false": {
+        "match": [
+          "{\"voodoopermazombie\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"voodoopermazombie\":true}"
+        ]
+      },
+      "\"voodoopermazombie\":true": {
+        "match": [
+          "{\"voodoopermazombie\":true}"
+        ],
+        "noMatch": [
+          "{\"voodoopermazombie\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "voodoopermazombie result (switch off): would 56086=1, fixed 56087=0, errors 56088=0"
+        ],
+        "noMatch": [
+          "voodoopermazombie result (switch on): would 56086=1, fixed 56087=1, errors 56088=0",
+          "voodoopermazombie result (switch off): would 56086=0, fixed 56087=0, errors 56088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "voodoopermazombie result (switch on): would 56086=1, fixed 56087=1, errors 56088=0"
+        ],
+        "noMatch": [
+          "voodoopermazombie result (switch off): would 56086=1, fixed 56087=0, errors 56088=0",
+          "voodoopermazombie result (switch on): would 56086=1, fixed 56087=1, errors 56088=2",
+          "voodoopermazombie result (switch on): would 56086=1, fixed 56087=0, errors 56088=0"
+        ]
+      }
+    }
   }
 ]

@@ -616,6 +616,7 @@ namespace Ts3Fixes
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);
                 case "partyoutcome": return EpLive(typeof(PfOutcomeHook), 2);
+                case "peashooterperma": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PzCatchHook), 0), EpLive(typeof(PzCurseHook), 0)), EpLive(typeof(PzNameHook), 0)), EpLive(typeof(PzNearHook), 0)), EpLive(typeof(PzRepairHook), 0, "sPzPeaIdle", sPzPeaIdle, 0, "sPzPeaCast", sPzPeaCast, 0, "sPzSunCast", sPzSunCast, 0)), EpLive(typeof(PzScoreHook), 0, "sPzBoost", sPzBoost, typeof(float), "sPzBoost", sPzBoost, "static"));
                 case "penwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "penwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);
@@ -692,6 +693,7 @@ namespace Ts3Fixes
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
+                case "pvzrepair": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PzCatchHook), 0), EpLive(typeof(PzCurseHook), 0)), EpLive(typeof(PzNameHook), 0)), EpLive(typeof(PzNearHook), 0)), EpLive(typeof(PzRepairHook), 0, "sPzPeaIdle", sPzPeaIdle, 0, "sPzPeaCast", sPzPeaCast, 0, "sPzSunCast", sPzSunCast, 0)), EpLive(typeof(PzScoreHook), 0, "sPzBoost", sPzBoost, typeof(float), "sPzBoost", sPzBoost, "static"));
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
@@ -1033,6 +1035,7 @@ namespace Ts3Fixes
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
                 case "visitwalkfinish": return EpLive(typeof(VisitCarHook), 1);
                 case "voodoobindwait": return EpLive(typeof(E500BindHook), 1);
+                case "voodoopermazombie": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PzCatchHook), 0), EpLive(typeof(PzCurseHook), 0)), EpLive(typeof(PzNameHook), 0)), EpLive(typeof(PzNearHook), 0)), EpLive(typeof(PzRepairHook), 0, "sPzPeaIdle", sPzPeaIdle, 0, "sPzPeaCast", sPzPeaCast, 0, "sPzSunCast", sPzSunCast, 0)), EpLive(typeof(PzScoreHook), 0, "sPzBoost", sPzBoost, typeof(float), "sPzBoost", sPzBoost, "static"));
                 case "wakepark": return EpLive(typeof(WpLotHook), 0);
                 case "wakepoll": return EpLive(typeof(WpLotHook), 0);
                 case "wakeprobe": return EpLive(typeof(WpLotHook), 0);

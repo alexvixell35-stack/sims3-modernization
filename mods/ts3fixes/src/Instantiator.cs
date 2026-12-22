@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPvzRepair = true;  // ON by default (EA bug fix); pvzrepair (docs/6704): a repaired Peashooter or Sunflower works and looks repaired
+        [Tunable] public static bool kPeashooterPerma = true;  // ON by default (EA bug fix); peashooterperma (docs/6704): the Peashooter treats a permanent zombie as a zombie
+        [Tunable] public static bool kVoodooPermaZombie = true;  // ON by default (EA bug fix); voodoopermazombie (docs/6704): a voodoo doll's curse no longer cures a permanent zombie
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
