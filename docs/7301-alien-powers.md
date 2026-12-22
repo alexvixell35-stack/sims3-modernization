@@ -52,6 +52,11 @@ come at the same hour. Now the hour is drawn again after each night, always for 
 - **Alien repair** (`RepairableComponent.AlienRepair`) and the **alien and UFO wishes** (16 callbacks) were read in full: clean. All their events are
   sent, and the wish checks look at the lot, all inventories and the family inventory.
 
+## With unbreakablemore (docs/6903, #1673), corrected 2026-12-22
+
+Both fixes swap `AlienShockwave.ApplyShockwave`. `shockwavelot` runs its own loop when something of another lot is in range, so the mark that `unbreakablemore` sets in its own hook could be missing, and Unbreakable
+objects broke again. `AlpHit` now asks for Unbreakable itself while `unbreakablemore` is on. The order of the two hooks, and of the merges, no longer matters.
+
 ## Repros
 
 `<switch>-force` (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on

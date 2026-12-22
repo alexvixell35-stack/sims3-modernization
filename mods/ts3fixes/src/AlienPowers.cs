@@ -69,10 +69,16 @@ namespace Ts3Fixes
         }
 
         // ---- shockwavelot ----
+        // The switch of a fix on another branch: false while that fix is not in the build.
+        static bool AlpOther(string sw) { return ShortcutOn(sw); }
+
         static bool AlpHit(GameObject o, Sim alien)
         {
             Sim s = o as Sim;
             if (s != null) return s != alien && s.IsHuman && s.SimDescription.ChildOrAbove;
+            // unbreakablemore (docs/6903) marks the alien in a hook of the same method, which our own loop can pass by: asked here, the order
+            // of the two hooks does not matter. Without that fix in the build the switch is not known, and this is EA's rule.
+            if (o.Upgradable != null && o.Upgradable.Unbreakable && AlpOther("unbreakablemore")) return false;
             return o.Repairable != null && !o.Repairable.Broken && o.Repairable.CanBreak();
         }
 
