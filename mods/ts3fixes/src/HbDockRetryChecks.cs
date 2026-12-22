@@ -24,7 +24,8 @@ namespace Ts3Fixes
             bool rows = HdrRetry(false, true, true, true, false, 0) && HdrRetry(false, true, true, true, false, kHdrTries - 1)
                 && !HdrRetry(false, true, true, true, false, kHdrTries) && !HdrRetry(true, true, true, true, false, 0)
                 && !HdrRetry(false, false, true, true, false, 0) && !HdrRetry(false, true, false, true, false, 0)
-                && !HdrRetry(false, true, true, false, false, 0) && !HdrRetry(false, true, true, true, true, 0);
+                && !HdrRetry(false, true, true, false, false, 0) && !HdrRetry(false, true, true, true, true, 0)
+                && HdrAutoEnds(false, false) && HdrAutoEnds(true, true) && !HdrAutoEnds(true, false);
             return "hbdockretry check (switch " + sw + ", tries " + kHdrTries + ", wait " + kHdrWaitMinutes + " sim-min): rows=" + rows
                 + "; verdict: " + (!rows ? "UNEXPECTED" : sw == "on" ? "FIXED" : "BROKEN") + "; " + counters;
         }

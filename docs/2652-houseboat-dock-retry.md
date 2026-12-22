@@ -16,21 +16,25 @@
 
 ## 2. Change (`HbDockRetry.cs`)
 
-`Gangway.EnableDockingFootprint` is swapped (stub `EnableOrig` holds EA's body). When EA's step fails and the current task is a
-Sim (the helm interaction's actor, the driver EA passes on):
+`Gangway.EnableDockingFootprint` is swapped (stub `EnableOrig` holds EA's body). When EA's step fails and the boat is driven, by a
+Sim at the helm (the current task is the helm interaction's actor, the driver EA passes on) or by the autopilot (no driver, the
+boat's own worker, `Houseboat.IsAutopiloting`):
 - wait 2 sim-minutes (EA's own wait shape: `Simulator.Sleep(10)` rounds, as in `WaitForSafeToRoute`) and run EA's step again,
   its own push included; at most 3 retries (about 6 sim-minutes);
 - an exit reason on the driver (`ExitReason.Default`: the player cancels, a higher-priority push) or a gone driver ends it at
   once with EA's failure; after 3 retries EA's failure stands;
 - no Sim is moved by anything but EA's push; nothing is skipped or faked, so it applies to all drivers, household included
   (docs/1024). The player's order is finished, not changed;
-- the autopilot (no driver Sim, `AutopilotReturnToPort`) keeps EA's single try.
+- on autopilot the wait ends like EA's own `WaitForSafeToRoute`: when a stop was asked for (`mAutopilotStopRequested`), or when the
+  boat or its goals are gone. Corrected 2026-12-22: the autopilot first kept EA's single try, but `houseboathelmend` (docs/711)
+  sends stalled NPC boats home on it and EA uses it at the end of a rental, so exactly the boats with nobody to order the dock
+  step again stayed in front of a blocked gangway.
 
 The hook goes in only when the switch is on at load; flipped off at runtime the hook keeps EA's single try and counts "would".
 Default ON (water / boats rule 12-22: improvements here ship on).
 
 Counters 28720-28727: docked after a retry (ReturnToPort), cleared after a retry (LeavePort), would, errors, gave up, ended by
-exit reason, no driver, retries run. `HbDockRetryCheck run|result`.
+exit reason or stop, neither driver nor autopilot, retries run (the autopilot counts in the same slots). `HbDockRetryCheck run|result`.
 
 ## 3. Overlap
 
