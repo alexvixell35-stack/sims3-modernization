@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMotodeathpark = true;  // ON by default (EA bug fix); motodeathpark (docs/8700): the motorcycle of a Sim who is gone goes to a parking space at home or to the family
+        [Tunable] public static bool kMotoresetstay = true;  // ON by default (EA bug fix); motoresetstay (docs/8700): a parked motorcycle that is reset stays where it stands
+        [Tunable] public static bool kMotospacekeep = true;  // ON by default (EA bug fix); motospacekeep (docs/8700): the home space of a motorcycle is held for it, and lent when another household vehicle finds nothing else
+        [Tunable] public static bool kMotosnow = true;  // ON by default (EA bug fix); motosnow (docs/8700): a motorcycle ride wears the snow off the roads
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
