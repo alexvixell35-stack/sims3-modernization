@@ -42,7 +42,7 @@ namespace Ts3Agent
                 sit.SetToLeave();
                 Situation before = sit.Child;
                 string state = before != null ? before.GetType().Name : "";
-                finish.Invoke(sit, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sit, finish))();  // bind-ok: concrete; hooked, so Invoke would throw
                 bool restarted = sit.Child != before;
                 r["state"] = state;
                 r["restarted"] = restarted;
