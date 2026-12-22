@@ -90,6 +90,7 @@ namespace Ts3Fixes
                 case "bouncerskip": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bowlcosmicalarm": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3LaneHook), 0)), EpLive(typeof(S3RelicHook), 0));
                 case "bowlinglane": return EpJoin(EpLive(typeof(BlBowlHook), 0), EpLive(typeof(BlLaneHook), 0));
+                case "bowlingturn": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HgmBowlHook), 0, "sHgmTurn", sHgmTurn, null, "sHgmTurn", sHgmTurn, typeof(ulong)), EpLive(typeof(HgmGiveHook), 0)), EpLive(typeof(HgmRemoveHook), 0)), EpLive(typeof(HgmSelfHook), 0));
                 case "boxstallwait": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "boxstallwaithh": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "brainfreezechance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccFreezeHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
@@ -157,6 +158,7 @@ namespace Ts3Fixes
                 case "ceremonylistenhh": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
+                case "chessrankstale": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HgmChessHook), 0, "sHgmRanked", sHgmRanked, typeof(bool), "sHgmRanked", sHgmRanked, null), EpLive(typeof(HgmGiveHook), 0)), EpLive(typeof(HgmRemoveHook), 0)), EpLive(typeof(HgmSelfHook), 0));
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
@@ -561,6 +563,7 @@ namespace Ts3Fixes
                 case "movereachguardhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "movesharegiverhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "muralstartover": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HgmGiveHook), 0), EpLive(typeof(HgmMuralHook), 0, "sHgmOver", sHgmOver, typeof(bool), "sHgmTimes", sHgmTimes, null, "sHgmTimes", sHgmTimes, "static")), EpLive(typeof(HgmRemoveHook), 0)), EpLive(typeof(HgmSelfHook), 0));
                 case "namecache": return EpLive(typeof(NameCacheHook), 0);
                 case "napseat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "napseathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
@@ -906,6 +909,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
+                case "tattoolate": return EpJoin(EpJoin(EpLive(typeof(HgmGiveHook), 0), EpLive(typeof(HgmRemoveHook), 0)), EpLive(typeof(HgmSelfHook), 0));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);

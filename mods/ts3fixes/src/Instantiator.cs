@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kChessrankstale = true;  // ON by default (EA bug fix); chessrankstale (docs/8205): a ranked chess challenge that never happened does not count for the next two players at the table
+        [Tunable] public static bool kBowlingturn = true;  // ON by default (crash guard); bowlingturn (docs/8205): a bowler who has thrown all his frames gets no further turn
+        [Tunable] public static bool kTattoolate = true;  // ON by default (EA bug fix); tattoolate (docs/8205): a tattoo or its removal that was cut off does not go on by alarm
+        [Tunable] public static bool kMuralstartover = true;  // ON by default (restores EA's intent); muralstartover (docs/8205): "Start Over" on a mural cleans in the tuned share of the time
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -273863,5 +273863,851 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "chessrankstale-force",
+    "bug": "Challenge for Rank marks the table and stores both Sims before anyone sits down; the end of any two-player game reads the mark and never compares the players, and no reset clears it (docs/8205)",
+    "fix": "ts3fixes HobbyGames.cs: chessrankstale (default on, EA bug fix), docs/8205",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: If the opponent never comes and the challenger wins alone, the mark stays. The next two Sims to finish a game there decide a ranked match they do not play: the stored challenger gets the win, the rank and the notice, or the loss. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69130 up). on: 'verdict: FIXED' (fixed 69131 up). errors 69132 = 0.",
+    "switches": [
+      "chessrankstale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChessTable",
+          "name": "chess table",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a chess table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chessrankstale": false
+        },
+        "mustMatch": "\"chessrankstale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a chess table and four adult NPCs"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: marks the table for a ranked match of two Sims and lets two others finish a normal game with EA's own ending"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChessrankstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chessrankstale": true
+        },
+        "mustMatch": "\"chessrankstale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a chess table and four adult NPCs"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: marks the table for a ranked match of two Sims and lets two others finish a normal game with EA's own ending"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChessrankstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chessrankstale": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chessrankstale": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chessrankstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chessrankstale force (switch off): a normal game was booked as the ranked match of two others True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chessrankstale force (switch on): a normal game was booked as the ranked match of two others True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chessrankstale force (switch off): a normal game was booked as the ranked match of two others True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chessrankstale force (switch on): a normal game was booked as the ranked match of two others True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chessrankstale force (switch off): a normal game was booked as the ranked match of two others True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chessrankstale force (switch on): a normal game was booked as the ranked match of two others True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chessrankstale\":false": {
+        "match": [
+          "{\"chessrankstale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chessrankstale\":true}"
+        ]
+      },
+      "\"chessrankstale\":true": {
+        "match": [
+          "{\"chessrankstale\":true}"
+        ],
+        "noMatch": [
+          "{\"chessrankstale\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0"
+        ],
+        "noMatch": [
+          "chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0",
+          "chessrankstale result (switch off): would 69130=0, fixed 69131=0, errors 69132=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0"
+        ],
+        "noMatch": [
+          "chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0",
+          "chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=2",
+          "chessrankstale result (switch on): would 69130=1, fixed 69131=0, errors 69132=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bowlingturn-force",
+    "bug": "StopBowling gives the turn to the first name in the list, without asking whether that bowler has frames left (docs/8205)",
+    "fix": "ts3fixes HobbyGames.cs: bowlingturn (default on, crash guard), docs/8205",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two players, five frames: one has thrown all five, the other quits before his last throw. The first throws a sixth ball and runs past his score list: script error, reset, no score. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69133 up). on: 'verdict: FIXED' (fixed 69134 up). errors 69135 = 0.",
+    "switches": [
+      "bowlingturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BowlingLane",
+          "name": "bowling lane",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bowling lane on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlingturn": false
+        },
+        "mustMatch": "\"bowlingturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bowling lane and four adult NPCs"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 170,
+        "note": "off arm: lets two of them bowl, makes one done and hands him the turn, as when the other quits before the last throw"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlingturn": true
+        },
+        "mustMatch": "\"bowlingturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bowling lane and four adult NPCs"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 170,
+        "note": "on arm: lets two of them bowl, makes one done and hands him the turn, as when the other quits before the last throw"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlingturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlingturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bowlingturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bowlingturn force (switch off): a bowler who is done threw again, past his last frame; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bowlingturn force (switch on): a bowler who is done threw again, past his last frame; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bowlingturn force (switch off): a bowler who is done threw again, past his last frame; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bowlingturn force (switch on): a bowler who is done threw again, past his last frame; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bowlingturn force (switch off): a bowler who is done threw again, past his last frame; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bowlingturn force (switch on): a bowler who is done threw again, past his last frame; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bowlingturn\":false": {
+        "match": [
+          "{\"bowlingturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bowlingturn\":true}"
+        ]
+      },
+      "\"bowlingturn\":true": {
+        "match": [
+          "{\"bowlingturn\":true}"
+        ],
+        "noMatch": [
+          "{\"bowlingturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bowlingturn result (switch off): would 69133=1, fixed 69134=0, errors 69135=0"
+        ],
+        "noMatch": [
+          "bowlingturn result (switch on): would 69133=1, fixed 69134=1, errors 69135=0",
+          "bowlingturn result (switch off): would 69133=0, fixed 69134=0, errors 69135=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bowlingturn result (switch on): would 69133=1, fixed 69134=1, errors 69135=0"
+        ],
+        "noMatch": [
+          "bowlingturn result (switch off): would 69133=1, fixed 69134=0, errors 69135=0",
+          "bowlingturn result (switch on): would 69133=1, fixed 69134=1, errors 69135=2",
+          "bowlingturn result (switch on): would 69133=1, fixed 69134=0, errors 69135=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tattoolate-force",
+    "bug": "the alarms \"Display CAS\" and \"Remove Tattoos\" sit on the chair; the Cleanup of the tattooist does not take them off (docs/8205)",
+    "fix": "ts3fixes HobbyGames.cs: tattoolate (default on, EA bug fix), docs/8205",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: When only the tattooist is reset, the alarm still fires: the tattoo screen opens and the money goes for a tattoo nobody is making, or it throws because the partner is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69136 up). on: 'verdict: FIXED' (fixed 69137 up). errors 69138 = 0.",
+    "switches": [
+      "tattoolate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoolate": false
+        },
+        "mustMatch": "\"tattoolate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: fires the removal alarm of an action that is no longer running"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TattoolateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoolate": true
+        },
+        "mustMatch": "\"tattoolate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: fires the removal alarm of an action that is no longer running"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TattoolateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoolate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoolate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tattoolate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tattoolate force (switch off): tattoos removed by the alarm of an action that was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tattoolate force (switch on): tattoos removed by the alarm of an action that was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tattoolate force (switch off): tattoos removed by the alarm of an action that was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tattoolate force (switch on): tattoos removed by the alarm of an action that was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tattoolate force (switch off): tattoos removed by the alarm of an action that was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tattoolate force (switch on): tattoos removed by the alarm of an action that was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tattoolate\":false": {
+        "match": [
+          "{\"tattoolate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tattoolate\":true}"
+        ]
+      },
+      "\"tattoolate\":true": {
+        "match": [
+          "{\"tattoolate\":true}"
+        ],
+        "noMatch": [
+          "{\"tattoolate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tattoolate result (switch off): would 69136=1, fixed 69137=0, errors 69138=0"
+        ],
+        "noMatch": [
+          "tattoolate result (switch on): would 69136=1, fixed 69137=1, errors 69138=0",
+          "tattoolate result (switch off): would 69136=0, fixed 69137=0, errors 69138=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tattoolate result (switch on): would 69136=1, fixed 69137=1, errors 69138=0"
+        ],
+        "noMatch": [
+          "tattoolate result (switch off): would 69136=1, fixed 69137=0, errors 69138=0",
+          "tattoolate result (switch on): would 69136=1, fixed 69137=1, errors 69138=2",
+          "tattoolate result (switch on): would 69136=1, fixed 69137=0, errors 69138=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "muralstartover-force",
+    "bug": "kStartOverReducedMultiplyer shortens only the moment the picture changes; the loop ends at the full kDurationCleanup (docs/8205)",
+    "fix": "ts3fixes HobbyGames.cs: muralstartover (default on, restores EA's intent), docs/8205",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The tuned 0.5 for starting over is read and half used, so the Sim goes on wiping a clean wall. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69139 up). on: 'verdict: FIXED' (fixed 69140 up). errors 69141 = 0.",
+    "switches": [
+      "muralstartover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": false
+        },
+        "mustMatch": "\"muralstartover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's cleaning loop for Start Over at three quarters of the full time"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralstartoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": true
+        },
+        "mustMatch": "\"muralstartover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's cleaning loop for Start Over at three quarters of the full time"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MuralstartoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "muralstartover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "muralstartover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"muralstartover force (switch off): start over still cleans after three quarters of the full time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralstartover force (switch on): start over still cleans after three quarters of the full time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"muralstartover force (switch off): start over still cleans after three quarters of the full time True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"muralstartover force (switch on): start over still cleans after three quarters of the full time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"muralstartover force (switch off): start over still cleans after three quarters of the full time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"muralstartover force (switch on): start over still cleans after three quarters of the full time True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"muralstartover\":false": {
+        "match": [
+          "{\"muralstartover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"muralstartover\":true}"
+        ]
+      },
+      "\"muralstartover\":true": {
+        "match": [
+          "{\"muralstartover\":true}"
+        ],
+        "noMatch": [
+          "{\"muralstartover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "muralstartover result (switch off): would 69139=1, fixed 69140=0, errors 69141=0"
+        ],
+        "noMatch": [
+          "muralstartover result (switch on): would 69139=1, fixed 69140=1, errors 69141=0",
+          "muralstartover result (switch off): would 69139=0, fixed 69140=0, errors 69141=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "muralstartover result (switch on): would 69139=1, fixed 69140=1, errors 69141=0"
+        ],
+        "noMatch": [
+          "muralstartover result (switch off): would 69139=1, fixed 69140=0, errors 69141=0",
+          "muralstartover result (switch on): would 69139=1, fixed 69140=1, errors 69141=2",
+          "muralstartover result (switch on): would 69139=1, fixed 69140=0, errors 69141=0"
+        ]
+      }
+    }
   }
 ]

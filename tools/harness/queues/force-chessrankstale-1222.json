@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro chessrankstale-force (2026-12-22): chessrankstale off then on (runtime switch, default on): marks the table for a ranked match of two Sims and lets two others finish a normal game with EA's own ending; off = BROKEN (would 69130), on = FIXED (fixed 69131). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-chessrankstale",
+      "note": "[est 8 min] chessrankstale off then on (runtime switch, default on): marks the table for a ranked match of two Sims and lets two others finish a normal game with EA's own ending; off = BROKEN (would 69130), on = FIXED (fixed 69131).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chessrankstale-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChessrankstale(, |$)": 1,
+        "^ts3fixes: chessrankstale result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chessrankstale result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chessrankstale result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChessrankstale(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChessrankstale, kZzz",
+            "ts3fixes: settings on: kChessrankstale"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChessrankstaleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chessrankstale result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chessrankstale result (switch off): would 69130=0, fixed 69131=0, errors 69132=0",
+            "ts3fixes: chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0",
+            "chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0"
+          ]
+        },
+        "^ts3fixes: chessrankstale result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chessrankstale result (switch on): would 69130=1, fixed 69131=0, errors 69132=0",
+            "ts3fixes: chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0",
+            "chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0"
+          ]
+        },
+        "^ts3fixes: chessrankstale result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=2"
+          ],
+          "noMatch": [
+            "ts3fixes: chessrankstale result (switch on): would 69130=1, fixed 69131=1, errors 69132=0",
+            "ts3fixes: chessrankstale result (switch off): would 69130=1, fixed 69131=0, errors 69132=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
