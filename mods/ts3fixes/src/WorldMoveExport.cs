@@ -20,12 +20,12 @@ namespace Ts3Fixes
     // fails, nothing else is done (EA's behavior); the failure is counted and logged. A move whose export worked is not
     // touched. Only the active household is involved; nothing is teleported or faked.
     //
-    // Counters: [28856] would (switch off: a move left with no exported household), [28857] fixed (export made after
-    // EA's skipped one), [28858] errors, [28859] second export failed too (left to EA), [28860] world moves seen.
+    // Counters: [47040] would (switch off: a move left with no exported household), [47041] fixed (export made after
+    // EA's skipped one), [47042] errors, [47043] second export failed too (left to EA), [47044] world moves seen.
     // Check: WorldMoveExportCheck (below).
     public static partial class Fixes
     {
-        const int kWmxWould = 28856, kWmxFixed = 28857, kWmxErrors = 28858, kWmxFailed = 28859, kWmxMoves = 28860;
+        const int kWmxWould = 47040, kWmxFixed = 47041, kWmxErrors = 47042, kWmxFailed = 47043, kWmxMoves = 47044;
         static readonly FieldInfo sWmxData = typeof(GameStates).GetField("sMovingWorldData", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly Type sWmxModel = typeof(Bin).Assembly.GetType("Sims3.Gameplay.BinModel");
         static readonly PropertyInfo sWmxSingleton = sWmxModel == null ? null : sWmxModel.GetProperty("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
@@ -104,7 +104,7 @@ namespace Ts3Fixes
 
         // WorldMoveExportCheck (harness, docs/2755). A world move cannot be forced by the harness, so there is no force op.
         //   run     rule rows + the move data handle; one line with a verdict
-        //   result  one line "worldmoveexport result (switch on|off): would 28856=, fixed 28857=, errors 28858=, ..." (also to
+        //   result  one line "worldmoveexport result (switch on|off): would 47040=, fixed 47041=, errors 47042=, ..." (also to
         //           ts3native.log)
         public static object WorldMoveExportCheck(string what)
         {

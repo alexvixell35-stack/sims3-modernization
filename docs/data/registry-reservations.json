@@ -14173,12 +14173,12 @@
       "worktree": "<worktree>"
     },
     {
-      "id": "fixes-28856",
+      "id": "fixes-47040",
       "kind": "fixes",
-      "from": 28856,
-      "to": 28863,
+      "from": 47040,
+      "to": 47047,
       "by": "save-transit-1222",
-      "what": "worldmoveexport (fix/worldmoveexport, docs/2755): 28856 would (switch off: a world move left with no exported household), 28857 fixed (EA's export run again after its skipped one), 28858 errors, 28859 second export failed too (left to EA), 28860 world moves seen; 28861-28863 spare; written by hand under the registry lock",
+      "what": "worldmoveexport (fix/worldmoveexport, docs/2755): 47040 would (switch off: a world move left with no exported household), 47041 fixed (EA's export run again after its skipped one), 47042 errors, 47043 second export failed too (left to EA), 47044 world moves seen; 47045-47047 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }
