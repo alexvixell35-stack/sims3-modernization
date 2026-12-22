@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stagelayoutedit-force (2026-12-22): stagelayoutedit off then on (runtime switch, default on): sells a prop that the first show had taken into its picture of the stage, and leaves Build/Buy; off = BROKEN (would 73129), on = FIXED (fixed 73130). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stagelayoutedit",
+      "note": "[est 8 min] stagelayoutedit off then on (runtime switch, default on): sells a prop that the first show had taken into its picture of the stage, and leaves Build/Buy; off = BROKEN (would 73129), on = FIXED (fixed 73130).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stagelayoutedit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStagelayoutedit(, |$)": 1,
+        "^ts3fixes: stagelayoutedit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stagelayoutedit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stagelayoutedit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStagelayoutedit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStagelayoutedit, kZzz",
+            "ts3fixes: settings on: kStagelayoutedit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStagelayouteditX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stagelayoutedit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutedit result (switch off): would 73129=0, fixed 73130=0, errors 73131=0",
+            "ts3fixes: stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0",
+            "stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0"
+          ]
+        },
+        "^ts3fixes: stagelayoutedit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutedit result (switch on): would 73129=1, fixed 73130=0, errors 73131=0",
+            "ts3fixes: stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0",
+            "stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0"
+          ]
+        },
+        "^ts3fixes: stagelayoutedit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutedit result (switch on): would 73129=1, fixed 73130=1, errors 73131=0",
+            "ts3fixes: stagelayoutedit result (switch off): would 73129=1, fixed 73130=0, errors 73131=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

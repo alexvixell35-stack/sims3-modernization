@@ -226,6 +226,7 @@ namespace Ts3Fixes
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
+                case "djshowmusic": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
@@ -405,6 +406,7 @@ namespace Ts3Fixes
                 case "hoursmemoverify": return EpLive(typeof(HoursMemoHook), 0);
                 case "houseboatgangwayrescue": return EpLive(typeof(RouteBackoffHook), 4);
                 case "houseboatlegmemo": return EpLive(typeof(RouteBackoffHook), 4);
+                case "houselights": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
                 case "hovertraintest": return EpJoin(EpJoin(EpLive(typeof(HtRunHook), 1), EpLive(typeof(HtStationHook), 0)), EpLive(typeof(HtTestHook), 1));
                 case "hsgradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));
                 case "hudselectkeep": return EpLive(typeof(HskHook), 0);
@@ -878,6 +880,11 @@ namespace Ts3Fixes
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
+                case "stageabort": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
+                case "stageindoorroute": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgRouteHook), 0)), EpLive(typeof(StgStageEditHook), 0));
+                case "stagelayoutedit": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
+                case "stagelightrandom": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
+                case "stagepropsback": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
