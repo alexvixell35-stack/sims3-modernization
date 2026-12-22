@@ -26,8 +26,7 @@ namespace Ts3Fixes
     // With every player gone mTeams is null, and the next Join sets mShouldRestart: SetupForNewGame(true) resets the board
     // (pucks, rounds) as after any EA quit. An ended Sim's autonomous Join tests on any board fail for
     // kShuffleboardNpcCapCooldownHours, so autonomy does not restart the streak at once; user-directed joins are EA's.
-    // Household rule: a cut, so HouseholdExempt and IsPlayerSim; any household, selected or unknown-scope player keeps the
-    // whole board on EA's path, and such a Sim is never refused a Join.
+    // Household rule (docs/1024): a cap, not a teleport or fake, so it applies to every player, household and selected included.
     // Counters [4090] Plays ended, [4091] round starts left to EA for an exempt player, [4092] errors, [4093] autonomous
     // re-joins refused during the cooldown. Log "shuffleboardnpccap: ...", at most 10 a real minute.
     public static partial class Fixes
@@ -61,7 +60,7 @@ namespace Ts3Fixes
             if (sSncLogged++ < 10) DiagLine("shuffleboardnpccap: " + s);
         }
 
-        static bool SncExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+        static bool SncExempt(Sim s) { return false; }  // docs/1024: a cap applies to every Sim
 
         static long SncTicks(float hours) { return hours > 0f ? SimClock.ConvertToTicks(hours, TimeUnit.Hours) : 0; }
 

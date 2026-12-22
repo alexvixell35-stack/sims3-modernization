@@ -1,0 +1,18 @@
+# docs/992: portals whose GetStartSlotsForApproachingSim always answers "not the planned lane".
+# PortalAnimateThroughAction.DoPortal then replans the walk to the lane start for every use and returns
+# ContinueAndPopPathAndReplan after it, so a replan request during that walk is paid twice (LadderKeep.cs).
+# A conditional assignment (elevator interior, a lane that is busy) is the game's lane-switch case and is not matched.
+#   semgrep --config tools/static/portal-lane-replan.semgrep.yml $(grep -rl GetStartSlotsForApproachingSim game-copy/decompiled mods)
+rules:
+  - id: portal-never-planned-lane
+    languages: [csharp]
+    severity: INFO
+    message: GetStartSlotsForApproachingSim clears preferredLaneSelected on every call (the route is replanned after every use of this portal)
+    patterns:
+      - pattern-inside: |
+          $RET GetStartSlotsForApproachingSim(...) { ... }
+      - pattern: preferredLaneSelected = false;
+      - pattern-not-inside: |
+          if (...) { ... }
+      - pattern-not-inside: |
+          if (...) { ... } else { ... }
