@@ -64,7 +64,8 @@ namespace Ts3Agent
                     Lot left = lots[0];
                     foreach (Lot l in lots) if (MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType()) == null) { left = l; break; }
                     IDictionary m = (IDictionary)Activator.CreateInstance(fMap.FieldType);
-                    foreach (Lot l in lots) if (l != left) m[l.LotId] = null;
+                    MethodInfo setItem = fMap.FieldType.GetMethod("set_Item");  // IDictionary's indexer refuses a null value on this Mono (12-22: 'not of type')
+                    foreach (Lot l in lots) if (l != left) setItem.Invoke(m, new object[] { l.LotId, null });
                     fMap.SetValue(null, m);
                     MetaAutonomyVenueType vt = left.GetMetaAutonomyVenueType();
                     if (MetaAutonomyManager.GetTuning(vt) != null && tunings != null && tunings.Contains(vt)) { removedKey = vt; removedRow = tunings[vt]; tunings.Remove(vt); sCsfWhat += "tuning row " + vt + " out for the call; "; }
