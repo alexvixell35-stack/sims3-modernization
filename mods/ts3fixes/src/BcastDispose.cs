@@ -19,10 +19,14 @@ namespace Ts3Fixes
     // - Urnstone.mHeartBrokenBroadcaster: started by CreateGrave and never disposed anywhere.
     // - MoodLamp.mMoodLampBroadcaster / mMoodLampZombieBroadcaster: started by TurnOn, ended by TurnOff or a reset
     //   (CleanupBroadcasters); MoodLamp has no Dispose of its own, so a lit lamp that is deleted keeps both.
+    // - Dishwasher.mDishwasherNoiseBroadcast (added 2026-12-22): StartDishwasher / DebugForceRunDishwasher start it; only the
+    //   run-cycle alarm (DishwasherFinishedCallback) or StopDishwasher end it (RemoveNoiseBroadcaster). Dishwasher.Dispose
+    //   disposes the FX and sound only, and GameObject.Dispose removes the object's alarms (AlarmManager.OnDispose), so a running
+    //   dishwasher that is sold or deleted keeps it. WashingMachine.Dispose does end its own broadcaster: an EA miss in one class.
     // Each one stays on its lot's reaction list with a destroyed broadcasting object; Lot.UpdateReactions drops it only on a
     // full-lot update (a partial update walks only broadcasters with Sims in range), so it is a leak, not a visible reaction.
     // Fix: one hook at the top of GameObject.Dispose (installed only when the switch is on at load) ends these fields while
-    // the object still has its lot, with EA's own StopDisgustEffect / CleanupBroadcasters where one exists.
+    // the object still has its lot, with EA's own StopDisgustEffect / CleanupBroadcasters / RemoveNoiseBroadcaster where one exists.
     //
     // Counters: [13080] objects whose broadcasters were ended at Dispose, [13081] errors, [16350] would-fix (switch off at runtime,
     // hook installed because it was on at load).
@@ -41,7 +45,8 @@ namespace Ts3Fixes
             BcdAdd(l, typeof(Sink), "StopDisgustEffect", "mDisgustedEffectBroadcast");
             BcdAdd(l, typeof(Urnstone), null, "mHeartBrokenBroadcaster");
             BcdAdd(l, typeof(Sink).Assembly.GetType("Sims3.Gameplay.Objects.Lighting.MoodLamp"), "CleanupBroadcasters", "mMoodLampBroadcaster", "mMoodLampZombieBroadcaster");
-            if (l.Count == 0) { AppliedLog().Add("bcastdispose: not found: Sink / Urnstone / MoodLamp broadcaster fields"); return; }
+            BcdAdd(l, typeof(Sink).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Dishwasher"), "RemoveNoiseBroadcaster", "mDishwasherNoiseBroadcast");
+            if (l.Count == 0) { AppliedLog().Add("bcastdispose: not found: Sink / Urnstone / MoodLamp / Dishwasher broadcaster fields"); return; }
             sBcd = l.ToArray();
             Patch(typeof(GameObject), "Dispose", Type.EmptyTypes, typeof(BcdHook), "DisposeHook", "DisposeOrig");
         }

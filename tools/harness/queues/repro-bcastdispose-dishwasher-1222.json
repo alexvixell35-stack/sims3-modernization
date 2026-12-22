@@ -1,0 +1,27 @@
+{
+  "note": "2026-12-22: forced repro of the bcastdispose Dishwasher entry: OFF arm counts would-fix, ON arm fixed, errors 0. Built from code, not yet run in game.",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-bcastdispose-dishwasher-1222",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "bcastdispose-dishwasher"
+        }
+      }
+    }
+  ]
+}

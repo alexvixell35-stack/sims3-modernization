@@ -1,5 +1,207 @@
 [
   {
+    "id": "bcastdispose-dishwasher",
+    "bug": "A running dishwasher keeps its noise reaction broadcaster (Dishwasher.mDishwasherNoiseBroadcast, started by StartDishwasher) until its run-cycle alarm (DishwasherFinishedCallback) or StopDishwasher ends it; Dishwasher.Dispose ends only the FX and sound, and GameObject.Dispose removes the object's alarms, so a running dishwasher that is sold or deleted leaves the broadcaster on its lot's reaction list",
+    "fix": "ts3fixes BcastDispose.cs bcastdispose: a hook at the top of GameObject.Dispose (installed when on at load) ends these fields with EA's StopDisgustEffect / CleanupBroadcasters or a plain Dispose. Counters [13080] ended, [16350] would (switch off at runtime), [13081] errors",
+    "save": "Baseline-BP (home lot of the active household, base game)",
+    "note": "Forced with EA's own debug start DebugForceRunDishwasher(@sim) (the same alarm, sound and broadcaster as a real load), then EA's Destroy. The precondition read needs a broadcaster: EA makes none for a silent or upgraded-silent washer or a Heavy Sleeper / Turbo Sleep actor (docs/5701 dishnoiseactor), so the selected Sim must not be a Heavy Sleeper.",
+    "expect": "off: would-fix 16350 up (EA leaves the broadcaster). on: ended 13080 up, errors 13081 = 0.",
+    "fixesRequire": "bcastdispose_would>=1,bcastdispose_ended>=1,bcastdispose_errors<1",
+    "regexCases": {
+      "\"bcastdispose\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"bcastdispose\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true}"
+        ]
+      },
+      "\"bcastdispose_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"bcastdispose\":false,\"bcastdispose_would\":1,\"bcastdispose_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"bcastdispose\":false,\"bcastdispose_would\":0,\"bcastdispose_errors\":0}"
+        ]
+      },
+      "\"bcastdispose\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"bcastdispose\":false}"
+        ]
+      },
+      "\"bcastdispose_ended\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_ended\":2,\"bcastdispose_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_ended\":0,\"bcastdispose_errors\":0}"
+        ]
+      },
+      "\"bcastdispose_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_errors\":0}",
+          "{\"applied\":\"ok\",\"bcastdispose_errors\":0,\"bcastdispose\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_errors\":1}",
+          "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_errors\":10}"
+        ]
+      },
+      "ReactionBroadcaster> ": {
+        "match": [
+          "\"<ReactionBroadcaster> Sims3.Gameplay.ActorSystems.ReactionBroadcaster\""
+        ],
+        "noMatch": [
+          "null"
+        ]
+      }
+    },
+    "cleanup": [
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "anything left of the bought sinks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastdispose": true
+        },
+        "note": "back to the branch default (Instantiator.cs)",
+        "waitS": 1
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastdispose": false
+        },
+        "mustMatch": "\"bcastdispose\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dishwasher",
+          "name": "dishwasher",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2,
+        "note": "any catalogue dishwasher on the home lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:Dishwasher.DebugForceRunDishwasher",
+          "args": [
+            "@sim"
+          ]
+        },
+        "waitS": 1,
+        "note": "EA's own run start: alarm, sound and noise broadcaster"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@type:Dishwasher.mDishwasherNoiseBroadcast",
+          "depth": 0
+        },
+        "mustMatch": "ReactionBroadcaster> ",
+        "waitS": 1,
+        "note": "precondition: the broadcaster is set (the washer runs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:Dishwasher.Destroy",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"bcastdispose_would\":[1-9]",
+        "note": "OFF: would-fix counted (EA behaviour unchanged)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastdispose": true
+        },
+        "mustMatch": "\"bcastdispose\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dishwasher",
+          "name": "dishwasher",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2,
+        "note": "any catalogue dishwasher on the home lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:Dishwasher.DebugForceRunDishwasher",
+          "args": [
+            "@sim"
+          ]
+        },
+        "waitS": 1,
+        "note": "EA's own run start: alarm, sound and noise broadcaster"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@type:Dishwasher.mDishwasherNoiseBroadcast",
+          "depth": 0
+        },
+        "mustMatch": "ReactionBroadcaster> ",
+        "waitS": 1,
+        "note": "precondition: the broadcaster is set (the washer runs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:Dishwasher.Destroy",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"bcastdispose_ended\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"bcastdispose_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "rewind-s1-smoke-sv",
     "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
     "fix": "harness only (queue.ts rewindAt S1)",

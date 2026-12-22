@@ -4,7 +4,7 @@ Status: built from code, default ON since 2026-12-21, **not yet run in game**. S
 
 ## 1. Scan
 
-The sibling scan lists every class with a `ReactionBroadcaster` field that its `Dispose` / `OnDestroy` / `Cleanup` (and the helpers they call) never touch: 76 classes. Most are false leads: the broadcaster lives for one interaction and that interaction ends it (TV, stereo, instruments, hot tub, karaoke), or another method ends it on every path that turns the object off (fireplace and bonfire `StopFire`, dishwasher, gnome, `CleanableComponent`), or it sits on a buff, situation or role that ends it. Three classes keep a broadcaster that outlives any interaction and is never ended when the object goes away.
+The sibling scan lists every class with a `ReactionBroadcaster` field that its `Dispose` / `OnDestroy` / `Cleanup` (and the helpers they call) never touch: 76 classes. Most are false leads: the broadcaster lives for one interaction and that interaction ends it (TV, stereo, instruments, hot tub, karaoke), or another method ends it on every path that turns the object off (fireplace and bonfire `StopFire`, gnome, `CleanableComponent`), or it sits on a buff, situation or role that ends it. Three classes (four with the dishwasher, added 2026-12-22, §6) keep a broadcaster that outlives any interaction and is never ended when the object goes away.
 
 ## 2. EA code [verified, decompiled]
 
@@ -35,3 +35,9 @@ None that a player sees.
 `o2-sink-start-disgust-disposes-old-broadcaster` (ilpatch, converted) ends an old sink broadcaster when a new bath starts; it does not cover a sink that is destroyed. No NRaas, zoezoe or other third-party code was used.
 
 **Default ON (2026-12-21).** `bcastdispose` now default to ON (`kBcastDispose` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
+
+## 6. Dishwasher (added 2026-12-22)
+
+[verified, decompiled Dishwasher / AlarmManager] The 12-21 triage put the dishwasher among the "turned off on every path" classes, but its turn-off runs from an alarm. `StartDishwasher` (and EA's `DebugForceRunDishwasher`) start `mDishwasherNoiseBroadcast` with the run-cycle alarm; only `DishwasherFinishedCallback` (that alarm) or `StopDishwasher` end it (`RemoveNoiseBroadcaster`). `Dishwasher.Dispose` ends the FX and the run sound only, and `GameObject.Dispose` removes the object's alarms (`AlarmManager.OnDispose`), so a running dishwasher that is sold or deleted keeps the broadcaster on its lot. `WashingMachine.Dispose` does end its own `mNoiseReactionBroadcaster`: an EA miss in one class.
+
+Fix: the same `GameObject.Dispose` hook and switch; the dishwasher entry calls EA's private `RemoveNoiseBroadcaster`. Same counters (13080 ended, 13081 errors, 16350 would-fix). Forced repro `bcastdispose-dishwasher`, queue `tools/harness/queues/repro-bcastdispose-dishwasher-1222.json`: buy a dishwasher, EA's `DebugForceRunDishwasher(@sim)`, destroy it; off counts would-fix, on counts ended, errors 0. The selected Sim must not be a Heavy Sleeper (EA makes no broadcaster then; docs/5701 `dishnoiseactor`).
