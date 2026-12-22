@@ -20,18 +20,17 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // Weddings (docs/9500). Six switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // Weddings (docs/9500). Five switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   ringsretry           [82000-82002] a failed ring exchange is no wedding, and the ceremony tries again
     //   weddinggather        [82003-82005] without an arch the couple waits together until the guests stand near them
     //   marryrefused         [82006-82008] a marriage the game refuses tells the player why
-    //   ceremonyload         [82009-82011] a ceremony loaded from a save still notices a death or a sold arch
     //   weddingguestpartner  [82012-82014] a parent who hosts the wedding invites the partner from outside
     //   weddingcakepick      [82015-82017] the couple cuts a fresh cake, not the one that is eaten already
     public static partial class Fixes
     {
-        const int kWdfRings = 82000, kWdfGather = 82003, kWdfRefused = 82006, kWdfLoad = 82009, kWdfPartner = 82012, kWdfCake = 82015;
+        const int kWdfRings = 82000, kWdfGather = 82003, kWdfRefused = 82006, kWdfPartner = 82012, kWdfCake = 82015;
         const BindingFlags kWdfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). WdfDone counts fixed, or an error when the changed state
@@ -51,9 +50,7 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static readonly FieldInfo sWdfArchL = typeof(WeddingCeremony).GetField("mListenerArchDisposed", kWdfAll), sWdfDiedL = typeof(WeddingCeremony).GetField("mListenerSimDied", kWdfAll);
-        static readonly MethodInfo sWdfArchM = typeof(WeddingCeremony).GetMethod("OnArchDisposed", kWdfAll), sWdfDiedM = typeof(WeddingCeremony).GetMethod("OnSimDied", kWdfAll),
-            sWdfRingsM = typeof(WeddingCeremony.ExchangeRings).GetMethod("RingsExchanged", kWdfAll);
+        static readonly MethodInfo sWdfRingsM = typeof(WeddingCeremony.ExchangeRings).GetMethod("RingsExchanged", kWdfAll);
         const float kWdfEvery = 5f;  // minutes, the step EA's own check of the guests uses
         public static bool sWdfNoMove;                        // forced repro: the household cannot move now
         public static SimDescription sWdfEngaged, sWdfOutside;  // forced repro: this couple is engaged
@@ -76,9 +73,6 @@ namespace Ts3Fixes
                 Patch(typeof(WeddingCeremony.GatherRound), "CheckIfAudienceIsGatheredRound", Type.EmptyTypes, typeof(WdfGatherHook), "CheckHook", "CheckOrig");
                 Patch(typeof(WeddingCeremony.GatherRound), "CleanUp", Type.EmptyTypes, typeof(WdfGatherHook), "CleanUpHook", "CleanUpOrig");
             }
-            if (ShortcutOn("ceremonyload") && WdfHave("ceremonyload", sWdfArchL, "WeddingCeremony.mListenerArchDisposed") && WdfHave("ceremonyload", sWdfDiedL, "WeddingCeremony.mListenerSimDied")
-                && WdfHave("ceremonyload", sWdfArchM, "WeddingCeremony.OnArchDisposed") && WdfHave("ceremonyload", sWdfDiedM, "WeddingCeremony.OnSimDied"))
-                Patch(typeof(WeddingCeremony), "PostLoad", Type.EmptyTypes, typeof(WdfLoadHook), "LoadHook", "LoadOrig");
             if (ShortcutOn("weddingguestpartner"))
                 Patch(typeof(Phone.CallThrowParty), "EnsureFianceeIsInvitedToWeddingParty", new Type[] { typeof(Sim), typeof(List<SimDescription>) }, typeof(WdfPartnerHook), "EnsureHook", "EnsureOrig");
             if (ShortcutOn("weddingcakepick"))
@@ -359,29 +353,6 @@ namespace Ts3Fixes
         {
             InteractionInstance i = s != null && !s.HasBeenDestroyed && s.InteractionQueue != null ? WdfWaiting(s, other) : null;
             if (i != null) s.InteractionQueue.CancelInteraction(i, true);
-        }
-
-        // ---- ceremonyload ------------------------------------------------------------------------------------------------
-
-        public class WdfLoadHook
-        {
-            public void LoadHook()
-            {
-                LoadOrig();
-                try
-                {
-                    WeddingCeremony c = (WeddingCeremony)(object)this;
-                    // neither is saved, so both are gone after a load, and EA only renews one that is there
-                    if (c.SituationExited || sWdfDiedL.GetValue(this) != null || !WdfTry("ceremonyload", kWdfLoad)) return;
-                    sWdfDiedL.SetValue(this, EventTracker.AddListener(EventTypeId.kSelectableSimDied, (ProcessEventDelegate)Bind(typeof(ProcessEventDelegate), this, sWdfDiedM)));
-                    if (c.WeddingArch != null && sWdfArchL.GetValue(this) == null)
-                        sWdfArchL.SetValue(this, EventTracker.AddListener(EventTypeId.kEventObjectDisposed, (ProcessEventDelegate)Bind(typeof(ProcessEventDelegate), this, sWdfArchM), null, c.WeddingArch as Sims3.Gameplay.Abstracts.GameObject));
-                    WdfDone(sWdfDiedL.GetValue(this) != null, kWdfLoad);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kWdfLoad + 2]++; }
-            }
-            public void LoadOrig() { }
         }
 
         // ---- weddingguestpartner -----------------------------------------------------------------------------------------

@@ -8,7 +8,6 @@ namespace Ts3Fixes
         public static object RingsretryCheck(string what) { return WdfCheck("ringsretry", what, kWdfRings); }
         public static object WeddinggatherCheck(string what) { return WdfCheck("weddinggather", what, kWdfGather); }
         public static object MarryrefusedCheck(string what) { return WdfCheck("marryrefused", what, kWdfRefused); }
-        public static object CeremonyloadCheck(string what) { return WdfCheck("ceremonyload", what, kWdfLoad); }
         public static object WeddingguestpartnerCheck(string what) { return WdfCheck("weddingguestpartner", what, kWdfPartner); }
         public static object WeddingcakepickCheck(string what) { return WdfCheck("weddingcakepick", what, kWdfCake); }
 

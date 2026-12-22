@@ -14168,7 +14168,7 @@
       "from": 9500,
       "to": 9500,
       "by": "events-build-1222",
-      "what": "ringsretry, weddinggather, marryrefused, ceremonyload, weddingguestpartner, weddingcakepick",
+      "what": "ringsretry, weddinggather, marryrefused, weddingguestpartner, weddingcakepick",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 82000,
       "to": 82029,
       "by": "events-build-1222",
-      "what": "ringsretry 82000-82002, weddinggather 82003-82005, marryrefused 82006-82008, ceremonyload 82009-82011, weddingguestpartner 82012-82014, weddingcakepick 82015-82017, the rest spare",
+      "what": "ringsretry 82000-82002, weddinggather 82003-82005, marryrefused 82006-82008, weddingguestpartner 82012-82014, weddingcakepick 82015-82017, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

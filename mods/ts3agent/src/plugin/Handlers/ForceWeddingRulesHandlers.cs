@@ -30,13 +30,12 @@ namespace Ts3Agent
             Dispatcher.Register("ringsretry_force", delegate (Args a) { return FwdRun(a, 0); });
             Dispatcher.Register("weddinggather_force", delegate (Args a) { return FwdRun(a, 1); });
             Dispatcher.Register("marryrefused_force", delegate (Args a) { return FwdRun(a, 2); });
-            Dispatcher.Register("ceremonyload_force", delegate (Args a) { return FwdRun(a, 3); });
-            Dispatcher.Register("weddingguestpartner_force", delegate (Args a) { return FwdRun(a, 4); });
-            Dispatcher.Register("weddingcakepick_force", delegate (Args a) { return FwdRun(a, 5); });
+            Dispatcher.Register("weddingguestpartner_force", delegate (Args a) { return FwdRun(a, 3); });
+            Dispatcher.Register("weddingcakepick_force", delegate (Args a) { return FwdRun(a, 4); });
         }
 
-        static readonly string[] kFwdSwitch = { "ringsretry", "weddinggather", "marryrefused", "ceremonyload", "weddingguestpartner", "weddingcakepick" };
-        static readonly int[] kFwdWould = { 82000, 82003, 82006, 82009, 82012, 82015 };
+        static readonly string[] kFwdSwitch = { "ringsretry", "weddinggather", "marryrefused", "weddingguestpartner", "weddingcakepick" };
+        static readonly int[] kFwdWould = { 82000, 82003, 82006, 82012, 82015 };
         const BindingFlags kFwdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFwdBase;
         static bool sFwdSet;
@@ -164,12 +163,6 @@ namespace Ts3Agent
                     FwdBeside(sFwdSims[1], 1f);
                     break;
                 }
-                case "ceremonyload":
-                {
-                    sFwdSims[0] = FwdPick(); sFwdSims[1] = FwdPick(sFwdSims);
-                    FwdBeside(sFwdSims[1], 1f);
-                    break;
-                }
                 case "weddingguestpartner":
                 {
                     sFwdSims[0] = FwdPick();
@@ -238,15 +231,6 @@ namespace Ts3Agent
                     string told = FwdMod().GetField("sWdfNotice", kFwdAll).GetValue(null) as string;
                     sFwdBug = told == null;
                     sFwdWhat = "the household cannot move, the marriage is refused, the player is told why " + (told != null);
-                    break;
-                }
-                case "ceremonyload":
-                {
-                    WeddingCeremony c = FwdCeremony();
-                    FwdSet(c, typeof(WeddingCeremony), "mListenerSimDied", null);  // not saved, so empty after a load
-                    c.PostLoad();
-                    sFwdBug = FwdGet(c, typeof(WeddingCeremony), "mListenerSimDied") == null;
-                    sFwdWhat = "after a load the ceremony notices a death " + !sFwdBug;
                     break;
                 }
                 case "weddingguestpartner":

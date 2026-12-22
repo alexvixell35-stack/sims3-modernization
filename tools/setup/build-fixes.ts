@@ -30,7 +30,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRingsretry value="True" />
     <kWeddinggather value="True" />
     <kMarryrefused value="True" />
-    <kCeremonyload value="True" />
     <kWeddingguestpartner value="True" />
     <kWeddingcakepick value="True" />
     <kInstantiator value="True" />

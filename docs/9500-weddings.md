@@ -9,11 +9,10 @@ otherwise.
 | `ringsretry` | on | 82000 / 82001 / 82002 | a failed ring exchange is no wedding, and the ceremony tries again |
 | `weddinggather` | on | 82003 / 82004 / 82005 | without an arch the couple waits together until the guests stand near them |
 | `marryrefused` | on | 82006 / 82007 / 82008 | a marriage the game refuses tells the player why |
-| `ceremonyload` | on | 82009 / 82010 / 82011 | a ceremony loaded from a save still notices a death or a sold arch |
 | `weddingguestpartner` | on | 82012 / 82013 / 82014 | a parent who hosts the wedding invites the partner from outside |
 | `weddingcakepick` | on | 82015 / 82016 / 82017 | the couple cuts a fresh cake, not the one that is eaten already |
 
-82018-82029 are spare.
+82009-82011 and 82018-82029 are spare.
 
 ## ringsretry
 
@@ -33,12 +32,6 @@ otherwise.
 - When: The kiss and the rings play and the couple is still engaged.
 - Fix: the reason is asked with EA's own two tests before OnMarried runs. When the marriage did not happen, the player gets it as a notice. EA has no text made for this. "Too many Sims for one household" fits as it is; for all other reasons the nearest one is "Your household is not allowed to move at this time", which EA shows for the same test in the moving menus. EA's texts per reason all speak of Edit Town and would confuse.
 
-## ceremonyload
-
-- Cause: both listeners of the ceremony are not saved, and PostLoad only renews one that is still there.
-- When: After a load in the middle of a wedding the death of the bride or groom does not end it, and a sold arch is still held.
-- Fix: after a load the two listeners are added again when they are missing (the one for the arch only when there is an arch).
-
 ## weddingguestpartner
 
 - Cause: the menu offers a wedding when anybody in the house is engaged, but only the partner of the host himself is put on the guest list.
@@ -54,6 +47,8 @@ otherwise.
 ## Overlap
 
 - `weddingcancel`, `weddingcleanup`, `weddingarchkeep` and `weddingstatecleanup` change other steps of the ceremony and work together with these.
+- A ceremony loaded from a save loses its two listeners: `ceremonylisten` (docs/2050) puts them back and is in the main branch, so it is
+  not done here.
 - `jiltbreakup` (docs/2050) hangs on the cancelled wedding, which is not touched here.
 - simler90's core mod does not change any of these methods.
 
