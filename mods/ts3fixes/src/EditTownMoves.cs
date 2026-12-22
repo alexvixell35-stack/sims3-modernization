@@ -205,9 +205,6 @@ namespace Ts3Fixes
                 sEtmA = src; sEtmB = dst;
                 try { EtmOrig(); }
                 finally { sEtmA = null; sEtmB = null; }
-                try { EtmPaid(); }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kEtmProps + 2]++; }
                 try
                 {
                     if (!EtmBrokeOff(started, mSourceHousehold != null) || !EtmTry("mergeguard", kEtmGuard)) return;
@@ -233,6 +230,12 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kEtmGuard + 2]++; }
+                finally
+                {
+                    try { EtmPaid(); }  // last: the funds are set now, by EA or above
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kEtmProps + 2]++; }
+                }
             }
             public void EtmOrig() { }
         }
