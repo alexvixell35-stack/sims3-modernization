@@ -181,23 +181,29 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[3449]++; }
         }
 
+        // The 30 sim-minute deadline alarm of a stair wait; kInvalidHandle when off or on an error. Its own method: the lambda's closure
+        // class (ours) must not sit on the StartHook frame while the Sim walks (a Sim saved there fails its whole save).
+        static AlarmHandle SweArmDeadline(Stairs.StairsPortalComponent pc, Sim s)
+        {
+            try
+            {
+                if (s != null && sSweMissing.Length == 0 && ShortcutOn("stairwaitend"))
+                {
+                    long t0 = SimClock.CurrentTicks;
+                    return AlarmManager.Global.AddAlarm(kStairWaitEndMinutes, TimeUnit.Minutes, delegate { SweFire(pc, s, t0); },
+                        "Ts3Fixes.StairWaitEnd", AlarmType.NeverPersisted, null);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[3449]++; }
+            return AlarmHandle.kInvalidHandle;
+        }
+
         public class SwePortalHook
         {
             public bool StartHook(Sim s)
             {
-                AlarmHandle h = AlarmHandle.kInvalidHandle;
-                try
-                {
-                    if (s != null && sSweMissing.Length == 0 && ShortcutOn("stairwaitend"))
-                    {
-                        Stairs.StairsPortalComponent pc = (object)this as Stairs.StairsPortalComponent;
-                        long t0 = SimClock.CurrentTicks;
-                        h = AlarmManager.Global.AddAlarm(kStairWaitEndMinutes, TimeUnit.Minutes, delegate { SweFire(pc, s, t0); },
-                            "Ts3Fixes.StairWaitEnd", AlarmType.NeverPersisted, null);
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[3449]++; }
+                AlarmHandle h = SweArmDeadline((object)this as Stairs.StairsPortalComponent, s);  // the alarm's closure lives in that helper, not on this sleeping frame
                 AlarmHandle hh = SweArmHh((object)this as Stairs.StairsPortalComponent, s);  // stairwaitendhh: household walk-through
                 SflStep((object)this as Stairs.StairsPortalComponent, s);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32): the first step
                 AlarmHandle g = SnrResetArm((object)this as Stairs.StairsPortalComponent, s);  // stairreset (StairNear.cs, docs/876): stairs gone or hidden
