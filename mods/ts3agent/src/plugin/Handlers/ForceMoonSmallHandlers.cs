@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.DreamsAndPromises;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Decorations;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/6705 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    //   lunacywitness_force:   two NPCs next to each other; trigger queues EA's lunacy freak-out on one. BROKEN = the other has no Shocked
+    //                          reaction in its queue or as its current action in the next seconds (watched every tick).
+    //   moondiallight_force:   a moon dial with its light set to a wrong strength; trigger resets it with EA's reset.
+    //                          BROKEN = the light still has the wrong strength.
+    //   harvestmoonwish_force: the job calls Fixes.HarvestMoonWishSync (what a world load runs) and reads the wish's event.
+    //                          BROKEN = the harvest wish waits for a rock.
+    // undo frees the NPCs. The dial keeps its light, which the next morning's event sets anyway.
+    public static partial class Handlers
+    {
+        static void RegisterForceMoonSmall()
+        {
+            Dispatcher.Register("lunacywitness_force", delegate (Args a) { return SmfRun(a, 0); });
+            Dispatcher.Register("moondiallight_force", delegate (Args a) { return SmfRun(a, 1); });
+            Dispatcher.Register("harvestmoonwish_force", delegate (Args a) { return SmfRun(a, 2); });
+        }
+
+        static readonly string[] kSmfSwitch = { "lunacywitness", "moondiallight", "harvestmoonwish" };
+        static readonly int[] kSmfWould = { 56100, 56103, 56106 };
+        const BindingFlags kSmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sSmfBase;
+        static bool sSmfSet;
+        const float kSmfWrong = 0.25f;  // no phase has this strength
+        static Sim sSmfA, sSmfB;
+        static MoonDial sSmfDial;
+        static bool sSmfReacted, sSmfHeld;
+        static string sSmfSeen;
+
+        // Watches the witness for 12 s: any interaction that was not there before counts, its autonomy is off.
+        static void SmfWatch()
+        {
+            for (int i = 0; i < 240 && sSmfB != null && !sSmfB.HasBeenDestroyed && !sSmfReacted; i++)
+            {
+                InteractionInstance now = sSmfB.InteractionQueue.GetHeadInteraction();
+                if (now != null) { sSmfReacted = true; sSmfSeen = now.GetType().Name; }
+                Simulator.Sleep(3u);
+            }
+        }
+
+        static object SmfRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kSmfSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { SmfUndo(); sSmfSet = true; SmfSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sSmfSet; SmfUndo(); return r; }
+            if (!sSmfSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 56108) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sSmfBase = (int[])c.Clone(); SmfTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sSmfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kSmfWould[part];
+            int would = c[ws] - sSmfBase[ws], fixd = c[ws + 1] - sSmfBase[ws + 1], err = c[ws + 2] - sSmfBase[ws + 2];
+            bool bug;
+            string detail = SmfRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void SmfSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kSmfSwitch[part];
+            if (part == 2) return;
+            if (part == 1)
+            {
+                foreach (MoonDial d in Sims3.Gameplay.Queries.GetObjects<MoonDial>()) if (d != null && d.InWorld && !d.InUse) { sSmfDial = d; break; }
+                if (sSmfDial == null) throw new McpException(sw + "_force: no moon dial (the repro's buy_object step buys one; Supernatural needed)");
+                World.LightSetDimmer(sSmfDial.ObjectId, kSmfWrong);
+                if (Math.Abs(World.LightGetDimmer(sSmfDial.ObjectId) - kSmfWrong) > 0.001f) throw new McpException(sw + "_force: the dial's light cannot be set");
+                return;
+            }
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null
+                    || s.SimDescription.AssignedRole != null || s.IsSleeping || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsOutside) continue;
+                if (sSmfA == null) sSmfA = s; else { sSmfB = s; break; }
+            }
+            if (sSmfB == null) throw new McpException(sw + "_force: not two free adult NPCs outside on a lot");
+            r["sim"] = sSmfA.FullName; r["witness"] = sSmfB.FullName;
+            foreach (Sim s in new Sim[] { sSmfA, sSmfB }) { s.Autonomy.IncrementAutonomyDisabled(); s.InteractionQueue.CancelAllInteractions(); }
+            sSmfHeld = true;
+            if (!GlobalFunctions.PlaceAtGoodLocation(sSmfB, new World.FindGoodLocationParams(sSmfA.Position), false)) throw new McpException(sw + "_force: no free spot next to " + sSmfA.FullName);
+        }
+
+        static void SmfTrigger(int part, Dictionary<string, object> r)
+        {
+            if (part == 2) return;
+            if (part == 1) { sSmfDial.SetObjectToReset(); return; }
+            if (sSmfB.InteractionQueue.GetHeadInteraction() != null) throw new McpException("lunacywitness_force: the witness is still busy");
+            if (!sSmfA.InteractionQueue.AddNext(((InteractionDefinition)Sim.LunacyFreakOut.Singleton).CreateInstance(sSmfA, sSmfA, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false)))
+                throw new McpException("lunacywitness_force: the freak-out was not queued");
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfWatch));
+        }
+
+        static string SmfRead(int part, out bool bug)
+        {
+            if (part == 0)
+            {
+                bug = !sSmfReacted;
+                return "nobody reacted to the freak-out " + bug + (sSmfReacted ? " (" + sSmfSeen + ")" : "");
+            }
+            if (part == 1)
+            {
+                float now = World.LightGetDimmer(sSmfDial.ObjectId), want = MoonDial.kLunarLightIntensity[World.GetLunarPhase()];
+                bug = Math.Abs(now - want) > 0.001f;
+                return "dial light after a reset wrong " + bug + " (" + now + ", tonight " + want + ")";
+            }
+            DreamNodePrimitive p;
+            if (!DreamsAndPromisesManager.sNodePrimitves.TryGetValue(203587028u, out p)) throw new McpException("harvestmoonwish_force: the wish is not there (Supernatural needed)");
+            bug = p.TriggerEvent != EventTypeId.kHarvestedHarvestable;
+            return "harvest wish waits for another event " + bug + " (" + p.TriggerEvent + ")";
+        }
+
+        static void SmfUndo()
+        {
+            if (sSmfHeld) foreach (Sim s in new Sim[] { sSmfA, sSmfB }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
+            sSmfA = null; sSmfB = null; sSmfDial = null; sSmfReacted = false; sSmfHeld = false; sSmfSeen = null;
+            sSmfSet = false; sSmfBase = null;
+        }
+    }
+}

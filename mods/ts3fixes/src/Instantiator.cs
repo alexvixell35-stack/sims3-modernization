@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLunacyWitness = true;  // ON by default (EA bug fix); lunacywitness (docs/6705): Sims nearby react to a lunacy freak-out
+        [Tunable] public static bool kMoonDialLight = true;  // ON by default (EA bug fix); moondiallight (docs/6705): a placed or reset moon dial has tonight's brightness at once
+        [Tunable] public static bool kHarvestMoonWish = true;  // ON by default (EA bug fix); harvestmoonwish (docs/6705): the wish Harvest a Plant During a Full Moon is fulfilled by harvesting
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
