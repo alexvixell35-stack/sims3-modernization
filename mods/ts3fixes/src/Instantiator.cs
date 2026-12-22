@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRefugechain = true;  // ON by default (EA bug fix); refugechain (docs/8305): asking about adventure at the resort desk goes on with the step that is missing
+        [Tunable] public static bool kResortnopool = true;  // ON by default (restores EA's intent); resortnopool (docs/8305): guests of a resort without a pool say so in their reviews
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
