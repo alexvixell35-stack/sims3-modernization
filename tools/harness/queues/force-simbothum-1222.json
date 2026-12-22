@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro simbothum-force (2026-12-22): simbothum off then on (runtime switch, default on): runs EA's SetupInstantiatedSim while the old sound is kept; off = BROKEN (would 61069), on = FIXED (fixed 61070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simbothum",
+      "note": "[est 8 min] simbothum off then on (runtime switch, default on): runs EA's SetupInstantiatedSim while the old sound is kept; off = BROKEN (would 61069), on = FIXED (fixed 61070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "simbothum-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSimBotHum(, |$)": 1,
+        "^ts3fixes: simbothum result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simbothum result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simbothum result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSimBotHum(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSimBotHum, kZzz",
+            "ts3fixes: settings on: kSimBotHum"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSimBotHumX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: simbothum result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simbothum result (switch off): would 61069=0, fixed 61070=0, errors 61071=0",
+            "ts3fixes: simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0",
+            "simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0"
+          ]
+        },
+        "^ts3fixes: simbothum result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simbothum result (switch on): would 61069=1, fixed 61070=0, errors 61071=0",
+            "ts3fixes: simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0",
+            "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0"
+          ]
+        },
+        "^ts3fixes: simbothum result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0",
+            "ts3fixes: simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
