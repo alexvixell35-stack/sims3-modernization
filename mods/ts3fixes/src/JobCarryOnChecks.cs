@@ -23,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = CryMay(false, false, false, false, false) && !CryMay(true, false, false, false, false) && !CryMay(false, true, false, false, false) && !CryMay(false, false, true, false, false) && !CryMay(false, false, false, true, false) && !CryMay(false, false, false, false, true) && CryGivenUp(true, false, 2, 2, true) && !CryGivenUp(true, false, 2, 3, true) && !CryGivenUp(true, false, 2, 2, false) && !CryGivenUp(false, false, -1, 0, true);
+            bool rows = CryMay(false, false, false, false, false) && !CryMay(true, false, false, false, false) && !CryMay(false, true, false, false, false) && !CryMay(false, false, true, false, false) && !CryMay(false, false, false, true, false) && !CryMay(false, false, false, false, true) && CryGivenUp(true, false, 2, 2, true) && !CryGivenUp(true, false, 2, 3, true) && !CryGivenUp(true, false, 2, 2, false) && !CryGivenUp(false, false, -1, 0, true) && UrnRows();
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

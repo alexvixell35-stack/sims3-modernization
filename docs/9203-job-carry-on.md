@@ -60,6 +60,12 @@ One look a minute at the played household, and only while one of them has such a
 - Starting the next job on the list: the player's choice.
 - Teachers and the self-employed have no jobs on the map.
 
+## Needs of occults and robots (corrected 2026-12-22)
+
+The first version did not see that a vampire who left the workplace to drink was seeing to a need, and could send him back before he had drunk. All fixes that let a Sim carry on now ask one shared helper, `UrgentNeeds.cs`: hunger, sleep and bladder, and what stands in their place, a vampire's thirst, a mermaid's hydration, an alien's
+brain power, a Plumbot's battery and upkeep, a PlantSim's water, and a SimBot's short circuit. It uses EA's own moodlets and thresholds (shipped motive tuning: Hungry and Thirsty both begin at -36, the
+stress limit for hunger is -62). The file is the same on every branch that has it (#1768, #1779, #1782, #1795), so they merge in any order. No switch and no counter of its own.
+
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off

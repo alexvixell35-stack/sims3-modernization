@@ -53,7 +53,6 @@ namespace Ts3Fixes
             return false;
         }
         static readonly FieldInfo sCrySpec = typeof(Job).GetField("Specification", kCryAll);
-        static readonly CommodityKind[] kCryNeeds = { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Energy, CommodityKind.Hygiene };
         static bool sCryWorld;
 
         // What the driver knows about one Sim.
@@ -145,13 +144,8 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool CryNeed(Sim s)
-        {
-            InteractionInstance i = s.InteractionQueue.GetCurrentInteraction();
-            if (i == null) return false;
-            foreach (CommodityKind k in kCryNeeds) if (i.IsInteractionProvidingSatiableMotive(k)) return true;
-            return false;
-        }
+        // He sees to a need, also to one that an occult or a robot has instead of ours (UrgentNeeds.cs).
+        static bool CryNeed(Sim s) { return SeesToNeed(s.InteractionQueue.GetCurrentInteraction()); }
 
         static bool CryQueued(Sim s, CryState st)
         {
