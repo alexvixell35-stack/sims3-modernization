@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro topicbind-force (2026-12-22): topicbind off then on (runtime switch, default on): every topic type with a test, 20 runs each, active Sim as both Sims Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-topicbind",
+      "note": "[est 6 min] topicbind off then on (runtime switch, default on): every topic type with a test, 20 runs each, active Sim as both Sims",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "topicbind-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTopicBind(, |$)": 1,
+        "^ts3fixes: topicbind result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: topicbind result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: topicbind result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTopicBind(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTopicBind, kZzz",
+            "ts3fixes: settings on: kTopicBind"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTopicBindX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: topicbind result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0",
+            "ts3fixes: topicbind result (switch off): would 34060=0, fixed 34061=0, errors 34062=0",
+            "topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0"
+          ]
+        },
+        "^ts3fixes: topicbind result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0",
+            "topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0"
+          ]
+        },
+        "^ts3fixes: topicbind result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=1"
+          ],
+          "noMatch": [
+            "ts3fixes: topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0",
+            "ts3fixes: topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

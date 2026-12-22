@@ -273863,5 +273863,154 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "topicbind-force",
+    "bug": "ActiveTopic.PassesTestFunction runs every topic test through MethodInfo.Invoke with a new object[2], checked for both Sims on every social pick (docs/3406)",
+    "fix": "ts3fixes TopicBind.cs: topicbind (default on), docs/3406",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: ActiveTopic.PassesTestFunction ends in data.TestFunction.Invoke(null, new object[]{mParameter, mActive}); callers Conversation, SocialComponent, SimActiveTopics, ActiveTopic. The step makes an ActiveTopic for each topic type with a test (active Sim as both Sims) and runs the test 20 times each; answers must match between arms.",
+    "expect": "off: 'verdict: BROKEN' (would 34060 +1). on: 'verdict: FIXED' (fixed 34061 +1). errors 34062 = 0.",
+    "switches": [
+      "topicbind"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topicbind": false
+        },
+        "mustMatch": "\"topicbind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "topicbind_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: every topic type with a test, 20 runs each, active Sim as both Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopicBindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "topicbind result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topicbind": true
+        },
+        "mustMatch": "\"topicbind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "topicbind_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: every topic type with a test, 20 runs each, active Sim as both Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopicBindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "topicbind result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topicbind": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "topicbind": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"topicbind\":false": {
+        "match": [
+          "{\"topicbind\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"topicbind\":true,\"counters\":{}}",
+          "{\"topicbindhh\":false}"
+        ]
+      },
+      "\"topicbind\":true": {
+        "match": [
+          "{\"topicbind\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"topicbind\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"topicbind force (switch off): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 5; would 600, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"topicbind force (switch on): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 2; would 0, fixed 600, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"topicbind force (switch off): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 5; would 600, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"topicbind force (switch on): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 2; would 0, fixed 600, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"topicbind force (switch off): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 5; would 600, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"topicbind force (switch on): topics 30, tests 600, answers 0a1b2c3d, thrown 0, ms 2; would 0, fixed 600, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "topicbind result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0"
+        ],
+        "noMatch": [
+          "topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0",
+          "topicbind result (switch off): would 34060=0, fixed 34061=0, errors 34062=0"
+        ]
+      },
+      "topicbind result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=0"
+        ],
+        "noMatch": [
+          "topicbind result (switch off): would 34060=1, fixed 34061=0, errors 34062=0",
+          "topicbind result (switch on): would 34060=1, fixed 34061=1, errors 34062=1"
+        ]
+      }
+    }
   }
 ]
