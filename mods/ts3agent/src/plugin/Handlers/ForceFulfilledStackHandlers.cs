@@ -80,9 +80,7 @@ namespace Ts3Agent
                 if (prim == 0) throw new McpException("fulfilledstack_force: no wish primitive on the Sim to build a one-off wish from");
                 ActiveDreamNode node = DreamsAndPromisesManager.CreateOneOffDream(sFsfSim, prim, 0, 0f, ActiveNodeBase.NodeSubject.Create(), SocialNodeInstance.SocialAction.kErrorValue);
                 if (node == null) throw new McpException("fulfilledstack_force: EA's CreateOneOffDream returned null");
-                FieldInfo promised = typeof(ActiveDreamNode).GetField("mPromised", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (promised == null) throw new McpException("fulfilledstack_force: ActiveDreamNode.mPromised not found");
-                promised.SetValue(node, true);
+node.mPromised = true; // EA's public property (12-22 load: a field lookup found nothing)
                 sFsfV0 = FsfValue();
                 sFsfBase = (int[])FsfCounters().Clone(); // deltas of this one synchronous call only
                 try { node.OnCompletion(); } // EA's (the fix runs after its body)
