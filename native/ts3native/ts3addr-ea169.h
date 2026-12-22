@@ -643,8 +643,6 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x007F3790, 0x00549E30},
     {0x00800C99, 0x007FFF59},
     {0x00801E51, 0x008010E1},
-    {0x00804580, 0x00000000},  // sacsre.cpp (docs/971): unresolved, [SacsReentry] SKIPs on other builds
-    {0x008047E0, 0x00000000},  // sacsre.cpp (docs/971): unresolved, [SacsReentry] SKIPs on other builds
     {0x008066C0, 0x00805960},
     {0x00806770, 0x00805A10},
     {0x00806BF0, 0x00805E90},
@@ -997,6 +995,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C7BF70, 0x00C7B2A0},
     {0x00C88D80, 0x00C88540},
     {0x00C88FD0, 0x00C88790},
+    {0x00C8AD90, 0x00000000},  // levelpin.cpp (docs/699): unresolved, [LevelPin] SKIPs on other builds
     {0x00C8EC50, 0x00C8E4A0},
     {0x00D442B0, 0x00D442C0},
     {0x00D4B150, 0x005C5250},
@@ -1722,8 +1721,6 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x004DAED1 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-ea-1.69-address native/ts3native/dirwatch.cpp
-// unresolved: 0x00804580 no-ea-1.69-address native/ts3native/sacsre.cpp
-// unresolved: 0x008047E0 no-ea-1.69-address native/ts3native/sacsre.cpp
 // unresolved: 0x00612640 no-ea-1.69-address native/ts3native/dxdiagcache.cpp ([Startup] DxDiagCache, no decrypted EA exe on hand)
 // unresolved: 0x0061BCE0 no-ea-1.69-address native/ts3native/routespeed.cpp (docs/663)
 // unresolved: 0x00631A60 no-ea-1.69-address native/ts3native/ts3native.cpp:4941
@@ -1826,4 +1823,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1712;
+constexpr int ts3addr_count = 1711;

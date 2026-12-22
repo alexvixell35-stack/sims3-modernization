@@ -29,13 +29,19 @@ enum { DWG_LINES = 32, DWG_PATH_LINES = 16, DWG_OBJS = 32 };
 static struct DwgCounters { LONG on, batches, records, cut, skipped, reason[DWG_REASONS], notOk, lines, pathLines; } g_dwgk;
 static volatile LONG g_dwgObj[DWG_OBJS];  // watcher objects whose path was logged
 
+static size_t CrScrub(const char* in, size_t n, char* out, size_t cap);  // crashreport.cpp (included later)
+
 static void DwgPath(const u8* obj, char* out, int n) {
     // obj+0xC: the watched directory, a NUL-terminated UTF-16 string the thread itself reads at 0x4DAF1B (room up to obj+0x20C)
     wchar_t w[257];
     int i = 0;
     for (; i < 256; i++) { w[i] = ((const wchar_t*)(obj + 0xC))[i]; if (!w[i]) break; }
     w[i] = 0;
-    if (!WideCharToMultiByte(CP_UTF8, 0, w, -1, out, n, nullptr, nullptr)) out[0] = '?', out[1] = 0;
+    char raw[260 * 3];
+    if (!WideCharToMultiByte(CP_UTF8, 0, w, -1, raw, sizeof(raw), nullptr, nullptr)) raw[0] = '?', raw[1] = 0;
+    // players share ts3native.log: the profile path never goes in it (<TS3User>, <home>, \Users\<user>; needles from
+    // [UserDiag]/[CrashReport], the \Users\ rule always)
+    CrScrub(raw, strlen(raw), out, (size_t)n);
 }
 
 // Called by DwgStub on the watch thread after a completed read. Returns the byte the game's `mov al` would load, or 0.
@@ -64,10 +70,10 @@ static BYTE __stdcall DwgBatch(u8* obj, u8* buf) {
         DwgPath(obj, path, sizeof(path));
         static const char* const kWhy[DWG_REASONS] = {"ok", "record header past the end", "name past the end", "name longer than 0x1FF bytes"};
         if (r.reason == DWG_OK)
-            Log("dir watch guard: watcher 0x%08lX watches \"%s\" (filter flags 0x%lX, subtree %lu); first batch %lu records, status 0x%08lX, "
+            Log("dir watch guard: watcher 0x%08lX watches \"%s\" (filter flags 0x%lX, subtree %lu); first batch %lu records, status 0x%08lX, "  // log-path: ok DwgPath scrubs (CrScrub)
                 "bytes %lu", (DWORD)(uintptr_t)obj, path, *(const DWORD*)(obj + 0x20C), *(const DWORD*)(obj + 0x210) & 1, r.kept, status, info);
         else
-            Log("dir watch guard: watcher 0x%08lX \"%s\": batch %s after %lu good records: %s at offset 0x%lX (name length 0x%lX), "
+            Log("dir watch guard: watcher 0x%08lX \"%s\": batch %s after %lu good records: %s at offset 0x%lX (name length 0x%lX), "  // log-path: ok DwgPath scrubs (CrScrub)
                 "status 0x%08lX, bytes %lu, walked to 0x%lX; totals batches %ld cut %ld skipped %ld", (DWORD)(uintptr_t)obj, path,
                 r.kept ? "cut" : "skipped", r.kept, kWhy[r.reason], r.badAt, r.badLen, status, info, r.limit, g_dwgk.batches, g_dwgk.cut,
                 g_dwgk.skipped);
