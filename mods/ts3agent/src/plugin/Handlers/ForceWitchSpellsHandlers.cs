@@ -156,7 +156,8 @@ namespace Ts3Agent
                     if (sWsfWand == null || !a.Inventory.TryToAdd(sWsfWand)) throw new McpException("convertfishkeep_force: no wand");
                 }
                 sWsfFish = Fish.MakeFish(FishType.Goldfish, false);
-                if (sWsfFish == null || !a.Inventory.TryToAdd(sWsfFish)) throw new McpException("convertfishkeep_force: no fish");
+                // TryToAdd destroys a fish given to an NPC and still says true: the first runs cast on a destroyed fish
+                if (sWsfFish == null || !a.Inventory.TryToAddTemporary(sWsfFish) || sWsfFish.HasBeenDestroyed || !sWsfFish.InInventory) throw new McpException("convertfishkeep_force: the NPC did not get the fish");
             }
             else if (part == 4)
             {

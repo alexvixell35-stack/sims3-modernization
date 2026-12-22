@@ -233,9 +233,12 @@ namespace Ts3Fixes
                     if (ShortcutOn("convertfishkeep")) fish.Destroy();  // the bowl was put down and holds its own fish: the old object is garbage
                     return;
                 }
-                if (a == null || a.HasBeenDestroyed || a.Inventory == null || !WspOn("convertfishkeep", kWspFish)) return;
-                if (!a.Inventory.TryToAdd(fish)) a.Inventory.ForceAdd(fish);
+                if (a == null || a.HasBeenDestroyed || a.Inventory == null) return;
+                if (!ShortcutOn("convertfishkeep")) { PatchCounters()[kWspFish]++; return; }
+                // TryToAdd destroys a fish given to an NPC and still says true (Inventory.AddInternal); TryToAddTemporary keeps it
+                if (!(a.IsNPC ? a.Inventory.TryToAddTemporary(fish) : a.Inventory.TryToAdd(fish))) a.Inventory.ForceAdd(fish);
                 bowl.Destroy();
+                PatchCounters()[!fish.HasBeenDestroyed && (fish.InInventory || fish.InWorld) ? kWspFish + 1 : kWspFish + 2]++;
             }
             catch (Exception) { PatchCounters()[kWspFish + 2]++; }
         }

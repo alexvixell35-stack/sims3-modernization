@@ -139,3 +139,6 @@ No verdict for four, after which their steps were corrected (not run since):
 - `unbreakablespell`: the hook counted the break of the Unbreakable sink (would 1), but 12 s later the sink was whole. What repaired it is not known. In
   the code nothing stops that break. The step now looks in every tick of the spell.
 - `convertfishkeep`: EA's code still ran after 8 s. The repro now polls for its end.
+  Two more faults, found in the code [verified, decompiled]: `Inventory.TryToAdd` destroys an ordinary item that is given to an NPC and still says yes. The
+  step gave its NPC the fish that way, so the spell was cast on a destroyed fish. The fix gave the fish back that way too: right for the player's Sims, but
+  an NPC's fish was destroyed and counted as fixed. Both use `TryToAddTemporary` now, and "fixed" counts only when the fish is still there.
