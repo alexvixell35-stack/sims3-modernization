@@ -273863,5 +273863,331 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "venuemotivelock-force",
+    "bug": "Sim.FreezeVenueSpecificMotivesForNpcs returns on IsSelectable before its restore half and Sim.OnBecameSelectable restores nothing, so an NPC made playable on a venue with the NPC motive lock (bars, lounges, dance clubs, coffee shop, ...) keeps Energy / Hygiene decay frozen.",
+    "fix": "ts3fixes VenueMotiveLock.cs: venuemotivelock (default on, restores EA intent), venuemotivelockown (default off, improvement), docs/2196",
+    "save": "Baseline-BP-Spring (any world with a lot whose venue has the NPC motive lock; Bridgeport has lounges and dance clubs)",
+    "note": "Case trace: EA's lock freezes the kinds of MetaAutonomyManager.kMotiveLockForNpcAtVenuesMotives (Motive.FreezeDecay, one saved bool) for a non-selectable Sim entering a lock venue and restores them in the same method when it leaves, but the method returns first for a selectable Sim, and OnBecameSelectable has no restore. The step freezes those kinds on the active Sim (the state such a Sim carries), then runs EA's leave path (the swapped method, by reflection) and the OnBecameSelectable hook's body (Fixes.VmlSelectCase; calling OnBecameSelectable on a played Sim would rebuild its managers). No fallback in EA's code restores them; undo restores only the kinds setup froze.",
+    "expect": "own arm (venuemotivelockown off then on, venuemotivelock on): SHARED then OWN, kept 29613 up. off: 'verdict: BROKEN' in both cases (kinds still frozen). on: 'verdict: FIXED' in both cases (decay back on). errors 0. Counters: off would 29608 / 29610 up; on fixed 29609 / 29611 up; errors 29615 = 0.",
+    "switches": [
+      "venuemotivelock",
+      "venuemotivelockown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelock": false
+        },
+        "mustMatch": "\"venuemotivelock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim stands in for an NPC made playable on a lock venue: Energy / Hygiene decay frozen as EA's lock does"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim.FreezeVenueSpecificMotivesForNpcs(venue lot, own lot's venue type) by reflection: the Sim leaves the venue"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\) leave:.*verdict: BROKEN",
+        "note": "off arm verdict (leave)"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim stands in for an NPC made playable on a lock venue: Energy / Hygiene decay frozen as EA's lock does"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "select"
+        },
+        "waitS": 1,
+        "note": "off arm: Fixes.VmlSelectCase(Sim, venue lot): the OnBecameSelectable hook's body"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\) select:.*verdict: BROKEN",
+        "note": "off arm verdict (select)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, own off\\): would leave \\d+=[1-9].*would select \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelock": true
+        },
+        "mustMatch": "\"venuemotivelock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim stands in for an NPC made playable on a lock venue: Energy / Hygiene decay frozen as EA's lock does"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim.FreezeVenueSpecificMotivesForNpcs(venue lot, own lot's venue type) by reflection: the Sim leaves the venue"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\) leave:.*verdict: FIXED",
+        "note": "on arm verdict (leave)"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim stands in for an NPC made playable on a lock venue: Energy / Hygiene decay frozen as EA's lock does"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "select"
+        },
+        "waitS": 1,
+        "note": "on arm: Fixes.VmlSelectCase(Sim, venue lot): the OnBecameSelectable hook's body"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\) select:.*verdict: FIXED",
+        "note": "on arm verdict (select)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, own off\\): .*fixed leave \\d+=[1-9].*fixed select \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelockown": false
+        },
+        "mustMatch": "\"venuemotivelockown\":false",
+        "waitS": 1,
+        "note": "improvement arm off (venuemotivelock on)"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "own"
+        },
+        "mustMatch": "\\(own off\\).*verdict: SHARED",
+        "note": "own off: an NPC enters and leaves a lock venue while another owner holds Hygiene frozen; EA's rule restores both"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelockown": true
+        },
+        "mustMatch": "\"venuemotivelockown\":true",
+        "waitS": 1,
+        "note": "improvement arm on"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "own"
+        },
+        "mustMatch": "\\(own on\\).*verdict: OWN",
+        "note": "own on: only Energy (frozen by the lock) restored, Hygiene kept, kept 29613 up"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelock": true,
+          "venuemotivelockown": false
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuemotivelock": true,
+          "venuemotivelockown": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venuemotivelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "restore the kinds setup froze"
+      }
+    ],
+    "regexCases": {
+      "\"venuemotivelock\":false": {
+        "match": [
+          "{\"venuemotivelock\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"venuemotivelock\":true,\"counters\":{}}",
+          "{\"venuemotivelockown\":false}"
+        ]
+      },
+      "\"venuemotivelock\":true": {
+        "match": [
+          "{\"venuemotivelock\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"venuemotivelock\":false,\"counters\":{}}",
+          "{\"venuemotivelockown\":true}"
+        ]
+      },
+      "\\(switch off\\) leave:.*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"venuemotivelock force (switch off) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 1, fixed 0 (kinds 0), errors 0; verdict: BROKEN\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock force (switch on) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 0; would 0, fixed 1 (kinds 2), errors 0; verdict: FIXED\",\"would\":0}",
+          "{\"line\":\"venuemotivelock force (switch off) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 0, fixed 0 (kinds 0), errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\\(switch on\\) leave:.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"venuemotivelock force (switch on) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 0; would 0, fixed 1 (kinds 2), errors 0; verdict: FIXED\",\"would\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock force (switch off) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 1, fixed 0 (kinds 0), errors 0; verdict: BROKEN\",\"would\":1}",
+          "{\"line\":\"venuemotivelock force (switch on) leave: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 0, fixed 0 (kinds 0), errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\\(switch off\\) select:.*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"venuemotivelock force (switch off) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 1, fixed 0 (kinds 0), errors 0; verdict: BROKEN\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock force (switch on) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 0; would 0, fixed 1 (kinds 2), errors 0; verdict: FIXED\",\"would\":0}",
+          "{\"line\":\"venuemotivelock force (switch off) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 0, fixed 0 (kinds 0), errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\\(switch on\\) select:.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"venuemotivelock force (switch on) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 0; would 0, fixed 1 (kinds 2), errors 0; verdict: FIXED\",\"would\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock force (switch off) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 1, fixed 0 (kinds 0), errors 0; verdict: BROKEN\",\"would\":1}",
+          "{\"line\":\"venuemotivelock force (switch on) select: Sim Ann Lee, venue The Grind, lock kinds frozen by setup 2, still frozen 2; would 0, fixed 0 (kinds 0), errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\\(switch off, own off\\): would leave \\d+=[1-9].*would select \\d+=[1-9]": {
+        "match": [
+          "{\"result\":\"venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"venuemotivelock result (switch off, own off): would leave 29608=0, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0\"}",
+          "{\"result\":\"venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0\"}"
+        ]
+      },
+      "\\(switch on, own off\\): .*fixed leave \\d+=[1-9].*fixed select \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "{\"result\":\"venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=1, kinds 29612=2, kept 29613=0, no memory 29614=0, errors 29615=0\"}",
+          "{\"result\":\"venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=3\"}",
+          "{\"result\":\"venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0\"}"
+        ]
+      },
+      "\\(own off\\).*verdict: SHARED": {
+        "match": [
+          "{\"line\":\"venuemotivelock own (own off): NPC Bo Ray, Energy frozen on entry True, after leaving Energy decay on, Hygiene (other owner) decay on; kept 0, errors 0; verdict: SHARED\",\"kept_29613\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock own (own on): NPC Bo Ray, Energy frozen on entry True, after leaving Energy decay on, Hygiene (other owner) decay off; kept 1, errors 0; verdict: OWN\",\"kept_29613\":1}"
+        ]
+      },
+      "\\(own on\\).*verdict: OWN": {
+        "match": [
+          "{\"line\":\"venuemotivelock own (own on): NPC Bo Ray, Energy frozen on entry True, after leaving Energy decay on, Hygiene (other owner) decay off; kept 1, errors 0; verdict: OWN\",\"kept_29613\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuemotivelock own (own off): NPC Bo Ray, Energy frozen on entry True, after leaving Energy decay on, Hygiene (other owner) decay on; kept 0, errors 0; verdict: SHARED\",\"kept_29613\":0}",
+          "{\"line\":\"venuemotivelock own (own on): NPC Bo Ray, Energy frozen on entry True, after leaving Energy decay on, Hygiene (other owner) decay on; kept 0, errors 0; verdict: NOBUG\",\"kept_29613\":0}"
+        ]
+      },
+      "\"venuemotivelockown\":false": {
+        "match": [
+          "{\"venuemotivelockown\":false}"
+        ],
+        "noMatch": [
+          "{\"venuemotivelockown\":true}"
+        ]
+      },
+      "\"venuemotivelockown\":true": {
+        "match": [
+          "{\"venuemotivelockown\":true}"
+        ],
+        "noMatch": [
+          "{\"venuemotivelockown\":false}"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro venuemotivelock-force (2026-12-22): venuemotivelock off then on (runtime switch, default on): the active Sim with the venue lock's Energy / Hygiene decay frozen; EA's leave path and the OnBecameSelectable hook body; off = still frozen (would 29608 / 29610), on = restored per kind (fixed 29609 / 29611).",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-venuemotivelock",
+      "note": "[est 8 min] venuemotivelock off then on (runtime switch, default on): leave and become-selectable cases; off BROKEN (would 29608 / 29610), on FIXED (fixed 29609 / 29611).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venuemotivelock-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueMotiveLock(, |$)": 1,
+        "^ts3fixes: venuemotivelock result \\(switch off, own off\\): would leave \\d+=[1-9].*would select \\d+=[1-9]": 1,
+        "^ts3fixes: venuemotivelock result \\(switch on, own off\\): .*fixed leave \\d+=[1-9].*fixed select \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venuemotivelock result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueMotiveLock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueMotiveLock, kZzz",
+            "ts3fixes: settings on: kVenueMotiveLock"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueMotiveLockOwn, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: venuemotivelock result \\(switch off, own off\\): would leave \\d+=[1-9].*would select \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuemotivelock result (switch off, own off): would leave 29608=0, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0",
+            "ts3fixes: venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0",
+            "venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0"
+          ]
+        },
+        "^ts3fixes: venuemotivelock result \\(switch on, own off\\): .*fixed leave \\d+=[1-9].*fixed select \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0",
+            "ts3fixes: venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0",
+            "venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0"
+          ]
+        },
+        "^ts3fixes: venuemotivelock result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuemotivelock result (switch on, own off): would leave 29608=1, fixed leave 29609=1, would select 29610=1, fixed select 29611=1, kinds 29612=4, kept 29613=0, no memory 29614=0, errors 29615=0",
+            "ts3fixes: venuemotivelock result (switch off, own off): would leave 29608=1, fixed leave 29609=0, would select 29610=1, fixed select 29611=0, kinds 29612=0, kept 29613=0, no memory 29614=0, errors 29615=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
