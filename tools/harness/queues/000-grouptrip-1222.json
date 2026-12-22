@@ -1,11 +1,11 @@
 {
-  "note": "The group trip, first of all jobs: on arm first, then off arm first. grouptrip-force (docs/9300): four household Sims, a two-seater, the order Visit With as a player gives it; off arm once, on arm near, far and busy. Not yet run in game.",
+  "note": "The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "grouptrip-onfirst",
-      "note": "[est 15 min] on arm first: grouptrip-force (docs/9300): four household Sims, a two-seater, the order Visit With as a player gives it; off arm once, on arm near, far and busy. Not yet run in game.",
+      "note": "[est 25 min] The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,12 +16,15 @@
       "run": {
         "repro": "grouptrip-onfirst-force"
       },
-      "timeoutMin": 45,
+      "timeoutMin": 75,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
         "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 1
+        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": 3,
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": 3,
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 3,
+        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": 3
       },
       "logForbid": {
         "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
@@ -76,19 +79,43 @@
             "SKIP uaf check: x"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
           ]
         }
       }
     },
     {
       "id": "grouptrip",
-      "note": "[est 15 min] grouptrip-force (docs/9300): four household Sims, a two-seater, the order Visit With as a player gives it; off arm once, on arm near, far and busy. Not yet run in game.",
+      "note": "[est 25 min] The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -99,12 +126,15 @@
       "run": {
         "repro": "grouptrip-force"
       },
-      "timeoutMin": 45,
+      "timeoutMin": 75,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
         "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 1
+        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": 1
       },
       "logForbid": {
         "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
@@ -159,12 +189,36 @@
             "SKIP uaf check: x"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
           ]
         }
       }

@@ -13,6 +13,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kGroupcarseats = true;  // ON by default (better car logic); groupcarseats (docs/9300): the leader of a group takes the household car that seats the most of them
         [Tunable] public static bool kGroupcarsecond = true;  // ON by default (better car logic); groupcarsecond (docs/9300): riders without a seat take a second household car, or a taxi together, in place of riding unseen
         [Tunable] public static bool kVehrespecttrip = true;  // ON by default (better car logic); vehrespecttrip (docs/9300): a car another member drove to this lot is taken only when no other car will do
+        [Tunable] public static bool kGroupfollowback = true;  // ON by default (better car logic); groupfollowback (docs/9300): a rider who loses the trip on the way is told to come after the group
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

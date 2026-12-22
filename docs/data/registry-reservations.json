@@ -14168,7 +14168,7 @@
       "from": 9300,
       "to": 9300,
       "by": "ambdeep2-build-1222",
-      "what": "groupcarseats, groupcarsecond, vehrespecttrip",
+      "what": "groupcarseats, groupcarsecond, vehrespecttrip, groupfollowback",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 80000,
       "to": 80029,
       "by": "ambdeep2-build-1222",
-      "what": "groupcarseats 80000-80002, groupcarsecond 80003-80005, vehrespecttrip 80006-80008, the rest spare",
+      "what": "groupcarseats 80000-80002, groupcarsecond 80003-80005, vehrespecttrip 80006-80008, groupfollowback 80009-80011, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

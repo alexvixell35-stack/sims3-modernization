@@ -19,18 +19,17 @@ namespace Ts3Agent
 {
     // Forced repros for docs/9300 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The cars are made for the test and removed in undo. groupcarsecond seats the selected Sim for some seconds.
+    // The cars are made for the test and removed in undo.
     public static partial class Handlers
     {
         static void RegisterForceCarSeats()
         {
             Dispatcher.Register("groupcarseats_force", delegate (Args a) { return FcsRun(a, 0); });
-            Dispatcher.Register("groupcarsecond_force", delegate (Args a) { return FcsRun(a, 1); });
-            Dispatcher.Register("vehrespecttrip_force", delegate (Args a) { return FcsRun(a, 2); });
+            Dispatcher.Register("vehrespecttrip_force", delegate (Args a) { return FcsRun(a, 1); });
         }
 
-        static readonly string[] kFcsSwitch = { "groupcarseats", "groupcarsecond", "vehrespecttrip" };
-        static readonly int[] kFcsWould = { 80000, 80003, 80006 };
+        static readonly string[] kFcsSwitch = { "groupcarseats", "vehrespecttrip" };
+        static readonly int[] kFcsWould = { 80000, 80006 };
         const BindingFlags kFcsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcsBase;
         static bool sFcsSet;
@@ -227,17 +226,6 @@ namespace Ts3Agent
                     if (sFcsCars[0].Value <= sFcsCars[1].Value) throw new McpException("groupcarseats_force: the sports car is not the dearer one");
                     break;
                 }
-                case "groupcarsecond":
-                {
-                    Sim me = Sim.ActiveActor;
-                    if (me == null || me.HasBeenDestroyed || !me.InWorld || me.LotHome == null) throw new McpException("groupcarsecond_force: no household Sim is selected in the world");
-                    if (!FcsReady(me)) throw new McpException("groupcarsecond_force: the selected Sim does not stand outside at home yet");
-                    sFcsSims[0] = me;
-                    me.InteractionQueue.CancelAllInteractions();
-                    sFcsSims[1] = FcsPick(); sFcsSims[2] = FcsPick(sFcsSims);
-                    sFcsCars[0] = FcsCar("CarSports", sFcsSims[0].LotHome);
-                    break;
-                }
                 case "vehrespecttrip":
                 {
                     Household h = FcsFamily(2);
@@ -282,28 +270,6 @@ namespace Ts3Agent
                     else if (v != null) v.Destroy();
                     break;
                 }
-                case "groupcarsecond":
-                {
-                    Vector3 dir, at = FcsRoad(sFcsSims[0].LotHome, out dir);
-                    sFcsWas = sFcsSims[0].Position;
-                    sFcsCars[0].PlaceAt(at, dir, sFcsSims[0]);
-                    sFcsCars[0].PutInDriver(sFcsSims[0]);
-                    for (int i = 1; i < 3; i++) { sFcsHome[i] = sFcsSims[i].Position; sFcsSims[i].SetPosition(at + new Vector3(1.5f * i, 0f, 2.5f)); }
-                    FcsGroup(sFcsSims[0], sFcsSims[1], sFcsSims[2]);
-                    Type st = typeof(GoHereWithSituation);
-                    sFcsSit.RouteToFollow.PlanToPointRadialRange(at, 1f, 12f);
-                    FcsSet(sFcsSit, st, "mbHasStarted", true); FcsSet(sFcsSit, st, "mbRunning", true);
-                    FcsSet(sFcsSit, typeof(Situation), "mChild", System.Runtime.Serialization.FormatterServices.GetUninitializedObject(st.GetNestedType("GoToPointState", kFcsAll)));
-                    for (int i = 1; i < 3; i++)
-                    {
-                        sFcsSit.FollowerInteractions[sFcsSims[i]] = (FollowerMeetUpAtPoint)((InteractionDefinition)new FollowerMeetUpAtPoint.Definition(sFcsSit)).CreateInstance(Terrain.Singleton, sFcsSims[i], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                        InteractionInstance g = GetInCarPassenger.Singleton.CreateInstance(sFcsCars[0], sFcsSims[i], new InteractionPriority(InteractionPriorityLevel.High), false, false);
-                        g.MustRun = true;
-                        sFcsSims[i].InteractionQueue.AddNext(g);
-                    }
-                    sFcsWhat = "the riders have not got in yet";
-                    break;
-                }
                 case "vehrespecttrip":
                 {
                     sFcsHome[1] = sFcsSims[1].Position;
@@ -321,18 +287,6 @@ namespace Ts3Agent
 
         static string FcsRead(int part, out bool bug)
         {
-            if (kFcsSwitch[part] == "groupcarsecond")
-            {
-                int unseen = 0, own = 0;
-                for (int i = 1; i < 3; i++)
-                {
-                    SittingInVehicle p = sFcsSims[i].Posture as SittingInVehicle;
-                    if (p != null && p.SeatSlot == Slot.None) unseen++;
-                    if (FcsGet(sFcsSit.FollowerInteractions[sFcsSims[i]], typeof(GoHereWithHoldingInteraction), "mRoutingCallback") != null) own++;
-                }
-                sFcsBug = unseen > 0 || own == 0;
-                sFcsWhat = "two riders and one seat: riding unseen " + unseen + ", sent on by another car " + own;
-            }
             bug = sFcsBug;
             return sFcsWhat;
         }

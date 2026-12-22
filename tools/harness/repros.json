@@ -274069,210 +274069,6 @@
     }
   },
   {
-    "id": "groupcarsecond-force",
-    "bug": "AddToVehiclePassenger gives a rider without a seat Slot.None, and SittingInVehicle.Idle then hides him (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond (default on, better car logic), docs/9300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The group is larger than any car of the household, or the player picked a small one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 80003 up). on: 'verdict: FIXED' (fixed 80004 up). errors 80005 = 0.",
-    "switches": [
-      "groupcarsecond"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the selected Sim at the wheel of a sports car, two NPCs as riders"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "off arm: lets both riders get into the car with one seat"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the selected Sim at the wheel of a sports car, two NPCs as riders"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "on arm: lets both riders get into the car with one seat"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "groupcarsecond_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"groupcarsecond force (switch off): two riders and one seat: riding unseen 1, sent on by another car 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupcarsecond force (switch on): two riders and one seat: riding unseen 1, sent on by another car 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"groupcarsecond force (switch off): two riders and one seat: riding unseen 1, sent on by another car 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"groupcarsecond force (switch on): two riders and one seat: riding unseen 1, sent on by another car 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"groupcarsecond force (switch off): two riders and one seat: riding unseen 1, sent on by another car 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"groupcarsecond force (switch on): two riders and one seat: riding unseen 1, sent on by another car 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"groupcarsecond\":false": {
-        "match": [
-          "{\"groupcarsecond\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"groupcarsecond\":true}"
-        ]
-      },
-      "\"groupcarsecond\":true": {
-        "match": [
-          "{\"groupcarsecond\":true}"
-        ],
-        "noMatch": [
-          "{\"groupcarsecond\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
-        ],
-        "noMatch": [
-          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
-          "groupcarsecond result (switch off): would 80003=0, fixed 80004=0, errors 80005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
-        ],
-        "noMatch": [
-          "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0",
-          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2",
-          "groupcarsecond result (switch on): would 80003=1, fixed 80004=0, errors 80005=0"
-        ]
-      }
-    }
-  },
-  {
     "id": "vehrespecttrip-force",
     "bug": "the search over the parking spaces of the lot takes every household car, also one that is the reserved vehicle of a member who is still there (docs/9300)",
     "fix": "ts3fixes CarSeats.cs: vehrespecttrip (default on, better car logic), docs/9300",
@@ -274477,15 +274273,16 @@
     }
   },
   {
-    "id": "grouptrip-force",
-    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupcarseats (default on), docs/9300",
+    "id": "grouptrip-onfirst-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen, and one who loses the trip on the way stays behind (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
     "save": "Baseline-BP-Spring",
-    "note": "The whole trip as a player orders it: Visit With on a community lot, three others picked in the menu. The test only sets the scene (four people, a sports car, no other vehicle) and watches; ts3native.log has a line per Sim every 3 sim-minutes with vehicle, seat, unseen or not, and place. The on arm runs three times: all near, one off the lot (as far as EA's picker allows), one busy. Not yet run in game.",
-    "expect": "off: at least one Sim rides without a seat (verdict BROKEN). on: nobody does and all four arrive (verdict FIXED), three times. errors 80005 = 0.",
+    "note": "On arm first, every case three times. The whole trip as a player orders it: Visit With on a community lot, three others picked in the menu. The test sets the scene (four people, a sports car, no other vehicle; in lost a fright for one of them) and watches. ts3native.log has, under a prefix per trip, a line per Sim every 3 sim-minutes and one for every change of what he does or of his exit reasons, and ts3fixes' own decisions as 'carseats: ...'. Not yet run in game with these rules.",
+    "expect": "off: somebody rides without a seat (near), the frightened one stays behind (lost): verdict BROKEN. on: nobody rides unseen and all four arrive, in every trip: verdict FIXED. errors 80005 and 80011 = 0.",
     "switches": [
       "groupcarseats",
-      "groupcarsecond"
+      "groupcarsecond",
+      "groupfollowback"
     ],
     "steps": [
       {
@@ -274496,83 +274293,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": false
-        },
-        "mustMatch": "\"groupcarseats\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": false
-        },
-        "mustMatch": "\"groupcarsecond\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "near"
-        },
-        "retryS": 180,
-        "waitS": 2,
-        "note": "off arm, near: four household Sims at home, a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "off arm, near: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
-        "note": "off arm, near: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm, near: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
       },
       {
         "cmd": "patches",
@@ -274593,6 +274313,15 @@
         "note": "arm on"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
         "cmd": "grouptrip_force",
         "args": {
           "op": "setup",
@@ -274600,7 +274329,7 @@
         },
         "retryS": 180,
         "waitS": 2,
-        "note": "on arm, near: four household Sims at home, a sports car, no other vehicle"
+        "note": "on arm, near 1: four household Sims at home, a sports car, no other vehicle"
       },
       {
         "cmd": "grouptrip_force",
@@ -274622,15 +274351,16 @@
           "everyS": 5,
           "maxS": 420
         },
-        "note": "on arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+        "note": "on arm, near 1: the leader gets the order Visit With on a community lot, the others are picked"
       },
       {
         "cmd": "grouptrip_force",
         "args": {
           "op": "read"
         },
+        "max": 700,
         "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
-        "note": "on arm, near: verdict"
+        "note": "on arm, near 1: verdict"
       },
       {
         "cmd": "grouptrip_force",
@@ -274638,7 +274368,105 @@
           "op": "undo"
         },
         "waitS": 2,
-        "note": "on arm, near: end of the trip, the car is gone"
+        "note": "on arm, near 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, near 2: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, near 2: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
+        "note": "on arm, near 2: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, near 2: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, near 3: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, near 3: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
+        "note": "on arm, near 3: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, near 3: end of the trip, the car is gone"
       },
       {
         "cmd": "grouptrip_force",
@@ -274648,7 +274476,7 @@
         },
         "retryS": 180,
         "waitS": 2,
-        "note": "on arm, far: four household Sims at home, a sports car, no other vehicle"
+        "note": "on arm, far 1: four household Sims at home, a sports car, no other vehicle"
       },
       {
         "cmd": "grouptrip_force",
@@ -274670,15 +274498,16 @@
           "everyS": 5,
           "maxS": 420
         },
-        "note": "on arm, far: the leader gets the order Visit With on a community lot, the others are picked"
+        "note": "on arm, far 1: the leader gets the order Visit With on a community lot, the others are picked"
       },
       {
         "cmd": "grouptrip_force",
         "args": {
           "op": "read"
         },
+        "max": 700,
         "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
-        "note": "on arm, far: verdict"
+        "note": "on arm, far 1: verdict"
       },
       {
         "cmd": "grouptrip_force",
@@ -274686,7 +274515,105 @@
           "op": "undo"
         },
         "waitS": 2,
-        "note": "on arm, far: end of the trip, the car is gone"
+        "note": "on arm, far 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, far 2: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, far 2: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
+        "note": "on arm, far 2: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, far 2: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, far 3: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, far 3: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
+        "note": "on arm, far 3: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, far 3: end of the trip, the car is gone"
       },
       {
         "cmd": "grouptrip_force",
@@ -274696,7 +274623,7 @@
         },
         "retryS": 180,
         "waitS": 2,
-        "note": "on arm, busy: four household Sims at home, a sports car, no other vehicle"
+        "note": "on arm, busy 1: four household Sims at home, a sports car, no other vehicle"
       },
       {
         "cmd": "grouptrip_force",
@@ -274718,15 +274645,16 @@
           "everyS": 5,
           "maxS": 420
         },
-        "note": "on arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
+        "note": "on arm, busy 1: the leader gets the order Visit With on a community lot, the others are picked"
       },
       {
         "cmd": "grouptrip_force",
         "args": {
           "op": "read"
         },
+        "max": 700,
         "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
-        "note": "on arm, busy: verdict"
+        "note": "on arm, busy 1: verdict"
       },
       {
         "cmd": "grouptrip_force",
@@ -274734,7 +274662,252 @@
           "op": "undo"
         },
         "waitS": 2,
-        "note": "on arm, busy: end of the trip, the car is gone"
+        "note": "on arm, busy 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, busy 2: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, busy 2: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
+        "note": "on arm, busy 2: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, busy 2: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, busy 3: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, busy 3: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
+        "note": "on arm, busy 3: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, busy 3: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, lost 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, lost 1: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
+        "note": "on arm, lost 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lost 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, lost 2: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, lost 2: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
+        "note": "on arm, lost 2: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lost 2: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, lost 3: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, lost 3: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
+        "note": "on arm, lost 3: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lost 3: end of the trip, the car is gone"
       },
       {
         "cmd": "reflect_call",
@@ -274748,6 +274921,164 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "off arm, near 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, near 1: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
+        "note": "off arm, near 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, near 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "off arm, lost 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, lost 1: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch off\\): lost,.*verdict: BROKEN",
+        "note": "off arm, lost 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, lost 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "groupcarseats": true
@@ -274758,6 +275089,13 @@
         "cmd": "patches",
         "args": {
           "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
         },
         "note": "switch back to the default"
       }
@@ -274778,6 +275116,13 @@
         "note": "switch back to the default"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
         "cmd": "grouptrip_force",
         "args": {
           "op": "undo"
@@ -274788,38 +275133,56 @@
     "regexCases": {
       "\\(switch off\\): near,.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 0), errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): lost,.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 1, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 1), errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 0), errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): near,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): far,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): busy,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): lost,.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\"groupcarseats\":true": {
@@ -274852,6 +275215,22 @@
         ],
         "noMatch": [
           "{\"groupcarsecond\":true}"
+        ]
+      },
+      "\"groupfollowback\":true": {
+        "match": [
+          "{\"groupfollowback\":true}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":false}"
+        ]
+      },
+      "\"groupfollowback\":false": {
+        "match": [
+          "{\"groupfollowback\":false}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":true}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -274876,15 +275255,16 @@
     }
   },
   {
-    "id": "grouptrip-onfirst-force",
-    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
-    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupcarseats (default on), docs/9300",
+    "id": "grouptrip-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen, and one who loses the trip on the way stays behind (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",
     "save": "Baseline-BP-Spring",
-    "note": "grouptrip-force with the arms the other way round: on (near, far, busy) before off, so that nothing the off arm leaves behind can decide the on arm. The whole trip as a player orders it: Visit With on a community lot, three others picked in the menu. The test only sets the scene (four people, a sports car, no other vehicle) and watches; ts3native.log has a line per Sim every 3 sim-minutes with vehicle, seat, unseen or not, and place. The on arm runs three times: all near, one off the lot (as far as EA's picker allows), one busy. Not yet run in game.",
-    "expect": "off: at least one Sim rides without a seat (verdict BROKEN). on: nobody does and all four arrive (verdict FIXED), three times. errors 80005 = 0.",
+    "note": "Off arm first, every case once. The whole trip as a player orders it: Visit With on a community lot, three others picked in the menu. The test sets the scene (four people, a sports car, no other vehicle; in lost a fright for one of them) and watches. ts3native.log has, under a prefix per trip, a line per Sim every 3 sim-minutes and one for every change of what he does or of his exit reasons, and ts3fixes' own decisions as 'carseats: ...'. Not yet run in game with these rules.",
+    "expect": "off: somebody rides without a seat (near), the frightened one stays behind (lost): verdict BROKEN. on: nobody rides unseen and all four arrive, in every trip: verdict FIXED. errors 80005 and 80011 = 0.",
     "switches": [
       "groupcarseats",
-      "groupcarsecond"
+      "groupcarsecond",
+      "groupfollowback"
     ],
     "steps": [
       {
@@ -274895,179 +275275,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarseats": true
-        },
-        "mustMatch": "\"groupcarseats\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupcarsecond": true
-        },
-        "mustMatch": "\"groupcarsecond\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "near"
-        },
-        "retryS": 180,
-        "waitS": 2,
-        "note": "on arm, near: four household Sims at home, a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, near: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
-        "note": "on arm, near: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, near: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "far"
-        },
-        "retryS": 180,
-        "waitS": 2,
-        "note": "on arm, far: four household Sims at home, a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, far: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
-        "note": "on arm, far: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, far: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "setup",
-          "who": "busy"
-        },
-        "retryS": 180,
-        "waitS": 2,
-        "note": "on arm, busy: four household Sims at home, a sports car, no other vehicle"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "until": {
-          "cmd": "grouptrip_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 420
-        },
-        "note": "on arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
-        "note": "on arm, busy: verdict"
-      },
-      {
-        "cmd": "grouptrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm, busy: end of the trip, the car is gone"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
       },
       {
         "cmd": "patches",
@@ -275088,6 +275295,15 @@
         "note": "arm off"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
         "cmd": "grouptrip_force",
         "args": {
           "op": "setup",
@@ -275095,7 +275311,7 @@
         },
         "retryS": 180,
         "waitS": 2,
-        "note": "off arm, near: four household Sims at home, a sports car, no other vehicle"
+        "note": "off arm, near 1: four household Sims at home, a sports car, no other vehicle"
       },
       {
         "cmd": "grouptrip_force",
@@ -275117,15 +275333,16 @@
           "everyS": 5,
           "maxS": 420
         },
-        "note": "off arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+        "note": "off arm, near 1: the leader gets the order Visit With on a community lot, the others are picked"
       },
       {
         "cmd": "grouptrip_force",
         "args": {
           "op": "read"
         },
+        "max": 700,
         "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
-        "note": "off arm, near: verdict"
+        "note": "off arm, near 1: verdict"
       },
       {
         "cmd": "grouptrip_force",
@@ -275133,7 +275350,56 @@
           "op": "undo"
         },
         "waitS": 2,
-        "note": "off arm, near: end of the trip, the car is gone"
+        "note": "off arm, near 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "off arm, lost 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, lost 1: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch off\\): lost,.*verdict: BROKEN",
+        "note": "off arm, lost 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, lost 1: end of the trip, the car is gone"
       },
       {
         "cmd": "reflect_call",
@@ -275147,6 +275413,262 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, near 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, near 1: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
+        "note": "on arm, near 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, near 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, far 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, far 1: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
+        "note": "on arm, far 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, far 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, busy 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, busy 1: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
+        "note": "on arm, busy 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, busy 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "lost"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, lost 1: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, lost 1: the leader gets the order Visit With on a community lot, the others are picked, and one of them is frightened on the way to the car"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 700,
+        "mustMatch": "\\(switch on\\): lost,.*verdict: FIXED",
+        "note": "on arm, lost 1: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lost 1: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "groupcarseats": true
@@ -275157,6 +275679,13 @@
         "cmd": "patches",
         "args": {
           "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
         },
         "note": "switch back to the default"
       }
@@ -275177,6 +275706,13 @@
         "note": "switch back to the default"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
         "cmd": "grouptrip_force",
         "args": {
           "op": "undo"
@@ -275187,38 +275723,56 @@
     "regexCases": {
       "\\(switch off\\): near,.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 0), errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): lost,.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 1, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 1), errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, told to come after 0 (would 0), errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): near,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): far,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\\(switch on\\): busy,.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): lost,.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       },
       "\"groupcarseats\":true": {
@@ -275251,6 +275805,22 @@
         ],
         "noMatch": [
           "{\"groupcarsecond\":true}"
+        ]
+      },
+      "\"groupfollowback\":true": {
+        "match": [
+          "{\"groupfollowback\":true}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":false}"
+        ]
+      },
+      "\"groupfollowback\":false": {
+        "match": [
+          "{\"groupfollowback\":false}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":true}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

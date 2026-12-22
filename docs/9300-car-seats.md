@@ -17,8 +17,9 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 | `groupcarseats` | on | 80000 / 80001 / 80002 | the leader of a group takes the household car that seats the most of them |
 | `groupcarsecond` | on | 80003 / 80004 / 80005 | riders without a seat take a second household car, or a taxi together, in place of riding unseen |
 | `vehrespecttrip` | on | 80006 / 80007 / 80008 | a car another member drove to this lot is taken only when no other car will do |
+| `groupfollowback` | on | 80009 / 80010 / 80011 | a rider who loses the trip on the way is told to come after the group |
 
-80009-80029 are spare.
+80012-80029 are spare.
 
 ## groupcarseats
 
@@ -30,13 +31,26 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 
 - Cause: AddToVehiclePassenger gives a rider without a seat Slot.None, and SittingInVehicle.Idle then hides him.
 - When: The group is larger than any car of the household, or the player picked a small one.
-- Fix: the seats are given out once, when the first rider comes to the leader's car. Children keep their seats as long as somebody older can go. Of the others, the one who can bring the household car with the most seats drives it; without one he calls a taxi. Up to as many as fit ride with him, and his car waits for them as the leader's does. A child nobody can take uses the street bike EA gives a child alone. Everybody stays in the group: the leader waits at the end as EA has it. The trip always takes place: a rider is sent on only when a plan shows that he can get to the goal by himself, a rider who waits for the second car goes on his own after 10 sim-minutes without a sign of it, and after any error, or without a way of his own, he gets into the leader's car as EA has it, seat or no seat. The order of a rider in the second car lasts until he gets out, so he does not take up the next meeting point of the group in a moving car. Only groups with a Sim of the player; trips to another world keep EA's way.
+- Fix: the seats are given out once, when the first rider comes to the leader's car. Children keep their seats as long as somebody older can go. Of the others, the one who can bring the household car with the most seats drives it; without one he calls a taxi. As many as fit ride with him.
+  - The second car waits at the curb for its riders, and only a car that waits is boarded.
+  - Its driver plans his way by car only. The subway and the hover train split a trip, and the riders would be left at the station.
+  - His order to get in lasts until he is at the goal. The leader is told at once that he counts as seated, and drives off.
+  - EA gives every follower the order to get in twice. The second one is left out while the leader stands at the curb, else he waits there until the second car has arrived.
+  - A rider whom the car sets down before the goal goes on from there by himself. While somebody is still on the way, EA's one-hour limit for the trip starts again.
+  - A rider waits 10 sim-minutes without a sign of the second car, then goes by himself. After an error, or when no plan leads to the goal, he takes EA's way into the leader's car, seat or no seat.
+  - Only groups with a Sim of the player; trips to another world keep EA's way.
 
 ## vehrespecttrip
 
 - Cause: the search over the parking spaces of the lot takes every household car, also one that is the reserved vehicle of a member who is still there.
 - When: Dad drives to the park and his daughter comes by bus: she leaves first in his car, and he goes home by taxi.
 - Fix: EA's order (inventory, this lot, home) is gone through again without the cars that a member who is still on the lot came in. If no other car is usable, EA's pick stands: never a taxi in its place. A driver who is part of the group does not count.
+
+## groupfollowback
+
+- Cause: a follower whose order ends (fright, a need, a failed way) is taken out of `GoHereWithSituation` for good.
+- When: a coward is frightened on the way to the car (r22-tr1): he runs, and then reads a book at home while the others are out.
+- Fix: every 5 sim-minutes he is looked after as long as the group is on its way or the leader is at the goal. When he has nothing ordered, does not sleep and is not in a building, he gets EA's own order to visit the lot (or to go home, when that is the goal), at most three times. Not after a cancel by the player, not for pets, toddlers or residents.
 
 ## Overlap
 
@@ -60,7 +74,7 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 `grouptrip-force` (agent step `grouptrip_force`, queue `000-grouptrip-1222`) is the whole trip: four household Sims, a sports car and no other vehicle, the order "Visit
 With" on a community lot as a player gives it on the map. The test makes the scene and watches. ts3native.log gets a line per Sim every 3 sim-minutes: vehicle, seat, riding
 unseen, place. Off arm: somebody rides without a seat. On arm: nobody does and all four arrive, with all of them near, with one off the home lot (as far as EA's
-picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), and with one in the middle of another order.
+picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), with one in the middle of another order, and with one who is frightened on the way to the car.
 
 ## Runs
 
@@ -76,3 +90,12 @@ before it gives the order. Every arm now starts from the same checked state (up 
 `grouptrip-onfirst-force` runs the on arm first. While a trip is watched, ts3fixes writes each decision ("carseats: ..."): the plan of the seats, who is sent
 on, who sits in the second car, who falls back to EA's way. `groupcarsecond-force` stopped because the riders' orders read their goal from the leader's order, which the
 test had not made.
+
+r22-tr1 (2026-12-22, Bridgeport): off arm BROKEN (two unseen). On arm: near and far with all four there and nobody unseen in one trip each, but
+- near, on arm first: three of four. Apollo Bloom, a coward, was frightened by somebody on the way out (`CowardTraitRunAway` at t+33) and was out of the group before the car was
+  boarded. This is EA's own rule and led to `groupfollowback`.
+- busy: three of four, one unseen. The taxi of the second party took EA's quickest way, by car to a subway station, by subway, and by a second taxi. The rider was set down at the
+  station [verified in the log of the near arm: 573/1580], and got into the driver's next taxi while that was driving; that taxi was gone later ("Taxi #0") [inferred, ts3native had stopped the per-Sim lines at 400], and she stood at 267/151
+  without a way to anywhere.
+- In every on arm the leader stood at the curb until the second party had arrived (near: t+17 to t+94), because of the second order to get in.
+All three are repaired above. `groupcarsecond-force` is gone: it built a group by hand whose riders did not take their orders, and `grouptrip-force` shows the switch in a real trip.
