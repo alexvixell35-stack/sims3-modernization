@@ -39,7 +39,9 @@ namespace Ts3Fixes
             "BeekeepingBox.ProduceHoney", "NectarRack.GenerateDailyBottles" };
 
         static FieldInfo sCxTimers, sCxTicks, sCxCb, sCxRepLen, sCxOwner;
-        static PropertyInfo sCxRepeating, sCxUnit, sCxYield, sCxCleared;
+        static PropertyInfo sCxRepeating, sCxUnit, sCxCleared;
+        static MethodInfo sCxYield;  // the getter GameSpeed78.cs swaps: called through Bind, a property read on it throws TargetException (docs/7800)
+        delegate bool CxYieldFn();
         static ulong sCxPick;   // harness: the lot the catch-up check compares (catchuppick)
 
         // docs/370 §63 kCloudedSpawnerCatchUp (random-equal, own sub-switch): spawner spawn / prune alarms. Spawn picks and
@@ -69,7 +71,7 @@ namespace Ts3Fixes
             Type tt = typeof(AlarmManager).GetNestedType("Timer", BindingFlags.NonPublic);
             if (sCxTimers == null || tt == null) return false;
             sCxTicks = tt.GetField("AlarmDateAndTime"); sCxCb = tt.GetField("CallBack"); sCxRepLen = tt.GetField("RepeatLength"); sCxOwner = tt.GetField("ObjectRef");
-            sCxRepeating = tt.GetProperty("Repeating"); sCxUnit = tt.GetProperty("UnitOfTime"); sCxYield = tt.GetProperty("YieldRequired");
+            sCxRepeating = tt.GetProperty("Repeating"); sCxUnit = tt.GetProperty("UnitOfTime"); sCxYield = tt.GetMethod("get_YieldRequired", kInstAll, null, Type.EmptyTypes, null);
             if (sCxTicks == null || sCxCb == null || sCxRepLen == null || sCxOwner == null || sCxRepeating == null || sCxUnit == null || sCxYield == null) return false;
             sCxCleared = tt.GetProperty("Cleared");
             return sCxCleared != null;
@@ -125,7 +127,7 @@ namespace Ts3Fixes
                     double period = rep ? (double)SimClock.ConvertToTicks((float)sCxRepLen.GetValue(t), (TimeUnit)sCxUnit.GetValue(t, null)) / tph : 0;
                     CloudedCore.CatchUpAlarm a = new CloudedCore.CatchUpAlarm();
                     a.Key = e.Key; a.Name = name; a.PeriodH = period; a.LeftH = Math.Max(0, (double)(ticks - nowT) / tph);
-                    a.Allowed = name != null && !(bool)sCxYield.GetValue(t, null);   // a yielding alarm needs its own task: not replayed
+                    a.Allowed = name != null && !((CxYieldFn)Bind(typeof(CxYieldFn), t, sCxYield))();   // a yielding alarm needs its own task: not replayed
                     if (a.Allowed) cbs[e.Key] = (AlarmTimerCallback)cb;
                     l.Add(a);
                 }

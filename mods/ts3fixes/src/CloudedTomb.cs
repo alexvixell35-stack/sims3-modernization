@@ -39,6 +39,14 @@ namespace Ts3Fixes
             Patch(typeof(TombRoomManager), "FogAppropriateRooms", typeof(CbTombMgrHook), "FogHook", "FogOrig");
         }
 
+        delegate void CbTombFn();
+        // EA's private TombRoomManager method on this manager. Bound, not Invoke: the methods are swapped (above), and Invoke on a
+        // swapped method throws TargetException (docs/7800).
+        static void CbTombCall(TombRoomManager mgr, string method)
+        {
+            ((CbTombFn)Bind(typeof(CbTombFn), mgr, typeof(TombRoomManager).GetMethod(method, kCbAny, null, Type.EmptyTypes, null)))();
+        }
+
         static bool CbBornLot(Lot lot)
         {
             try { return !sCbTombReplay && lot != null && CbLive() && CloudedNative.Expect(Lo(lot.LotId), Hi(lot.LotId), 0) != 0; }
@@ -80,7 +88,7 @@ namespace Ts3Fixes
             try
             {
                 if (TombRoomManager.CreateOrRemoveTombRoomManagerFromLotAsNecessary(lot))
-                    typeof(TombRoomManager).GetMethod("RetrieveTombRoomInfoFromTombRoomMarkers", kCbAny).Invoke(lot.TombRoomManager, null);
+                    CbTombCall(lot.TombRoomManager, "RetrieveTombRoomInfoFromTombRoomMarkers");
             }
             finally { sCbTombReplay = false; }
         }
@@ -94,8 +102,8 @@ namespace Ts3Fixes
                 sCbTombReplay = true;
                 try
                 {
-                    typeof(TombRoomManager).GetMethod("DeleteExtraneousDesiredOpacityEntries", kCbAny).Invoke(mgr, null);
-                    typeof(TombRoomManager).GetMethod("FogAppropriateRooms", kCbAny).Invoke(mgr, null);
+                    CbTombCall(mgr, "DeleteExtraneousDesiredOpacityEntries");
+                    CbTombCall(mgr, "FogAppropriateRooms");
                 }
                 finally { sCbTombReplay = false; }
             }
