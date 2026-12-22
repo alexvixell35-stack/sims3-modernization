@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kEarlybuffkeep = true;  // ON by default (EA bug fix); earlybuffkeep (docs/10702): a Sim sent home early keeps the moodlets that travel (the Mummy's Curse, a vampire bite, mourning, a broken heart ...), with the time that was left
+        [Tunable] public static bool kDropoutclean = true;  // ON by default (EA bug fix); dropoutclean (docs/10702): a student who leaves university early keeps the promised wishes and does not stay on the lot unseen
+        [Tunable] public static bool kEarlyonlyhome = true;  // ON by default (EA bug fix); earlyonlyhome (docs/10702): if only Sims who left early come home from a trip, they are placed at home and the family's needs are set
+        [Tunable] public static bool kTripclockstamp = true;  // ON by default (EA bug fix, small effect); tripclockstamp (docs/10702): dates cross from one world's clock to the other: how long a couple is together, the last flirt, the photo of the day, the neglected doll
+        [Tunable] public static bool kEarlycutoff = true;  // ON by default (EA bug fix); earlycutoff (docs/10702): a Sim whose way home is cut off before it left the family stays in the world and in the family
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripclockstamp-force (2026-12-22): tripclockstamp off then on (runtime switch, default on): makes a real trip to France; there the state of the two changes; off = BROKEN (would 94069), on = FIXED (fixed 94070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripclockstamp",
+      "note": "[est 8 min] tripclockstamp off then on (runtime switch, default on): makes a real trip to France; there the state of the two changes; off = BROKEN (would 94069), on = FIXED (fixed 94070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripclockstamp-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripclockstamp(, |$)": 1,
+        "^ts3fixes: tripclockstamp result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripclockstamp result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripclockstamp result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripclockstamp(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripclockstamp, kZzz",
+            "ts3fixes: settings on: kTripclockstamp"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripclockstampX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripclockstamp result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripclockstamp result (switch off): would 94069=0, fixed 94070=0, errors 94071=0",
+            "ts3fixes: tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0",
+            "tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0"
+          ]
+        },
+        "^ts3fixes: tripclockstamp result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripclockstamp result (switch on): would 94069=1, fixed 94070=0, errors 94071=0",
+            "ts3fixes: tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0",
+            "tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0"
+          ]
+        },
+        "^ts3fixes: tripclockstamp result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0",
+            "ts3fixes: tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

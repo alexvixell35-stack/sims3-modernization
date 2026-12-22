@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro earlybuffkeep-force (2026-12-22): earlybuffkeep off then on (runtime switch, default on): gives a broken heart and runs EA's two stores in a row: the Sim leaves early, then the trip ends; off = BROKEN (would 94060), on = FIXED (fixed 94061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-earlybuffkeep",
+      "note": "[est 8 min] earlybuffkeep off then on (runtime switch, default on): gives a broken heart and runs EA's two stores in a row: the Sim leaves early, then the trip ends; off = BROKEN (would 94060), on = FIXED (fixed 94061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "earlybuffkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEarlybuffkeep(, |$)": 1,
+        "^ts3fixes: earlybuffkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: earlybuffkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: earlybuffkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEarlybuffkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEarlybuffkeep, kZzz",
+            "ts3fixes: settings on: kEarlybuffkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEarlybuffkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: earlybuffkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlybuffkeep result (switch off): would 94060=0, fixed 94061=0, errors 94062=0",
+            "ts3fixes: earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0",
+            "earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0"
+          ]
+        },
+        "^ts3fixes: earlybuffkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlybuffkeep result (switch on): would 94060=1, fixed 94061=0, errors 94062=0",
+            "ts3fixes: earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0",
+            "earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0"
+          ]
+        },
+        "^ts3fixes: earlybuffkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0",
+            "ts3fixes: earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro earlycutoff-force (2026-12-22): earlycutoff off then on (runtime switch, default on): ends the order \"Return Home\" before it did anything; off = BROKEN (would 94072), on = FIXED (fixed 94073). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-earlycutoff",
+      "note": "[est 8 min] earlycutoff off then on (runtime switch, default on): ends the order \"Return Home\" before it did anything; off = BROKEN (would 94072), on = FIXED (fixed 94073).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "earlycutoff-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEarlycutoff(, |$)": 1,
+        "^ts3fixes: earlycutoff result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: earlycutoff result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: earlycutoff result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEarlycutoff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEarlycutoff, kZzz",
+            "ts3fixes: settings on: kEarlycutoff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEarlycutoffX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: earlycutoff result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlycutoff result (switch off): would 94072=0, fixed 94073=0, errors 94074=0",
+            "ts3fixes: earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0",
+            "earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0"
+          ]
+        },
+        "^ts3fixes: earlycutoff result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlycutoff result (switch on): would 94072=1, fixed 94073=0, errors 94074=0",
+            "ts3fixes: earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0",
+            "earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0"
+          ]
+        },
+        "^ts3fixes: earlycutoff result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=2"
+          ],
+          "noMatch": [
+            "ts3fixes: earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0",
+            "ts3fixes: earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

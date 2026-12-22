@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro earlyonlyhome-force (2026-12-22): earlyonlyhome off then on (runtime switch, default on): tells EA's return home that nobody comes by car and one Sim had left early; off = BROKEN (would 94066), on = FIXED (fixed 94067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-earlyonlyhome",
+      "note": "[est 8 min] earlyonlyhome off then on (runtime switch, default on): tells EA's return home that nobody comes by car and one Sim had left early; off = BROKEN (would 94066), on = FIXED (fixed 94067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "earlyonlyhome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEarlyonlyhome(, |$)": 1,
+        "^ts3fixes: earlyonlyhome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: earlyonlyhome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: earlyonlyhome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEarlyonlyhome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEarlyonlyhome, kZzz",
+            "ts3fixes: settings on: kEarlyonlyhome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEarlyonlyhomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: earlyonlyhome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlyonlyhome result (switch off): would 94066=0, fixed 94067=0, errors 94068=0",
+            "ts3fixes: earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0",
+            "earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0"
+          ]
+        },
+        "^ts3fixes: earlyonlyhome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlyonlyhome result (switch on): would 94066=1, fixed 94067=0, errors 94068=0",
+            "ts3fixes: earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0",
+            "earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0"
+          ]
+        },
+        "^ts3fixes: earlyonlyhome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0",
+            "ts3fixes: earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

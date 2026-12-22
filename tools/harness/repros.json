@@ -273863,5 +273863,1597 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "earlybuffkeep-force",
+    "bug": "the moodlets are stored and taken off when the Sim leaves. When the trip ends for the others the store runs once more for the whole family; it starts with an empty list, so the first one is lost (docs/10702)",
+    "fix": "ts3fixes TripHome.cs: earlybuffkeep (default on, EA bug fix), docs/10702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"Return Home\" for one Sim during a trip, or leaving university early, while the others stay. It cures the Mummy's Curse and every other moodlet EA marks as travelling. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94060 up). on: 'verdict: FIXED' (fixed 94061 up). errors 94062 = 0.",
+    "switches": [
+      "earlybuffkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlybuffkeep": false
+        },
+        "mustMatch": "\"earlybuffkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives a broken heart and runs EA's two stores in a row: the Sim leaves early, then the trip ends"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlybuffkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlybuffkeep": true
+        },
+        "mustMatch": "\"earlybuffkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives a broken heart and runs EA's two stores in a row: the Sim leaves early, then the trip ends"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlybuffkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlybuffkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlybuffkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "earlybuffkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"earlybuffkeep force (switch off): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlybuffkeep force (switch on): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"earlybuffkeep force (switch off): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"earlybuffkeep force (switch on): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlybuffkeep force (switch off): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"earlybuffkeep force (switch on): the Sim left the trip early with a broken heart; at the end of the trip it is lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"earlybuffkeep\":false": {
+        "match": [
+          "{\"earlybuffkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"earlybuffkeep\":true}"
+        ]
+      },
+      "\"earlybuffkeep\":true": {
+        "match": [
+          "{\"earlybuffkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"earlybuffkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0"
+        ],
+        "noMatch": [
+          "earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0",
+          "earlybuffkeep result (switch off): would 94060=0, fixed 94061=0, errors 94062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=0"
+        ],
+        "noMatch": [
+          "earlybuffkeep result (switch off): would 94060=1, fixed 94061=0, errors 94062=0",
+          "earlybuffkeep result (switch on): would 94060=1, fixed 94061=1, errors 94062=2",
+          "earlybuffkeep result (switch on): would 94060=1, fixed 94061=0, errors 94062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dropoutclean-force",
+    "bug": "the World Adventures way home saves the wishes and takes the Sim out of the world. The one for university does neither: the Sim is only faded out and stands there until the term ends (docs/10702)",
+    "fix": "ts3fixes TripHome.cs: dropoutclean (default on, EA bug fix), docs/10702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One of two students leaves university before the end of the term. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94063 up). on: 'verdict: FIXED' (fixed 94064 up). errors 94065 = 0.",
+    "switches": [
+      "dropoutclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutclean": false
+        },
+        "mustMatch": "\"dropoutclean\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a family with two who can study"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a real term with both; then one leaves early"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 1200
+        },
+        "note": "at university"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "leave"
+        },
+        "waitS": 5,
+        "note": "one of the two leaves"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "left"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "dropoutclean_force",
+          "args": {
+            "op": "do",
+            "what": "left"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "the student is gone"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "left"
+        },
+        "waitS": 2,
+        "note": "what is left of the student?"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DropoutcleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutclean": true
+        },
+        "mustMatch": "\"dropoutclean\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a family with two who can study"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a real term with both; then one leaves early"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 1200
+        },
+        "note": "at university"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "leave"
+        },
+        "waitS": 5,
+        "note": "one of the two leaves"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "left"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "dropoutclean_force",
+          "args": {
+            "op": "do",
+            "what": "left"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "the student is gone"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "do",
+          "what": "left"
+        },
+        "waitS": 2,
+        "note": "what is left of the student?"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DropoutcleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutclean": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutclean": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dropoutclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dropoutclean force (switch off): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dropoutclean force (switch on): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dropoutclean force (switch off): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dropoutclean force (switch on): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dropoutclean force (switch off): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dropoutclean force (switch on): a student left university early; the wishes are saved False, the unseen body still stands on the lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dropoutclean\":false": {
+        "match": [
+          "{\"dropoutclean\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dropoutclean\":true}"
+        ]
+      },
+      "\"dropoutclean\":true": {
+        "match": [
+          "{\"dropoutclean\":true}"
+        ],
+        "noMatch": [
+          "{\"dropoutclean\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dropoutclean result (switch off): would 94063=1, fixed 94064=0, errors 94065=0"
+        ],
+        "noMatch": [
+          "dropoutclean result (switch on): would 94063=1, fixed 94064=1, errors 94065=0",
+          "dropoutclean result (switch off): would 94063=0, fixed 94064=0, errors 94065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dropoutclean result (switch on): would 94063=1, fixed 94064=1, errors 94065=0"
+        ],
+        "noMatch": [
+          "dropoutclean result (switch off): would 94063=1, fixed 94064=0, errors 94065=0",
+          "dropoutclean result (switch on): would 94063=1, fixed 94064=1, errors 94065=2",
+          "dropoutclean result (switch on): would 94063=1, fixed 94064=0, errors 94065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "earlyonlyhome-force",
+    "bug": "the alarm that brings the family home, places the early leavers and sets everyone's needs is only started when at least one Sim comes by car (docs/10702)",
+    "fix": "ts3fixes TripHome.cs: earlyonlyhome (default on, EA bug fix), docs/10702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One parent goes home early and the other dies on the trip. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94066 up). on: 'verdict: FIXED' (fixed 94067 up). errors 94068 = 0.",
+    "switches": [
+      "earlyonlyhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyonlyhome": false
+        },
+        "mustMatch": "\"earlyonlyhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: tells EA's return home that nobody comes by car and one Sim had left early"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlyonlyhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyonlyhome": true
+        },
+        "mustMatch": "\"earlyonlyhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: tells EA's return home that nobody comes by car and one Sim had left early"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlyonlyhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyonlyhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyonlyhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "earlyonlyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"earlyonlyhome force (switch off): only a Sim who had left early comes home; nobody places the Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlyonlyhome force (switch on): only a Sim who had left early comes home; nobody places the Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"earlyonlyhome force (switch off): only a Sim who had left early comes home; nobody places the Sim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"earlyonlyhome force (switch on): only a Sim who had left early comes home; nobody places the Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlyonlyhome force (switch off): only a Sim who had left early comes home; nobody places the Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"earlyonlyhome force (switch on): only a Sim who had left early comes home; nobody places the Sim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"earlyonlyhome\":false": {
+        "match": [
+          "{\"earlyonlyhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"earlyonlyhome\":true}"
+        ]
+      },
+      "\"earlyonlyhome\":true": {
+        "match": [
+          "{\"earlyonlyhome\":true}"
+        ],
+        "noMatch": [
+          "{\"earlyonlyhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0"
+        ],
+        "noMatch": [
+          "earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0",
+          "earlyonlyhome result (switch off): would 94066=0, fixed 94067=0, errors 94068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=0"
+        ],
+        "noMatch": [
+          "earlyonlyhome result (switch off): would 94066=1, fixed 94067=0, errors 94068=0",
+          "earlyonlyhome result (switch on): would 94066=1, fixed 94067=1, errors 94068=2",
+          "earlyonlyhome result (switch on): would 94066=1, fixed 94067=0, errors 94068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripclockstamp-force",
+    "bug": "every world has its own clock. These dates are taken over as they are, or left behind, so on the other side they lie in the future or far in the past (docs/10702)",
+    "fix": "ts3fixes TripHome.cs: tripclockstamp (default on, EA bug fix, small effect), docs/10702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every trip. A couple married on the trip does not count as newly wed at home; one married just before it counts as newly wed for the whole trip. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94069 up). on: 'verdict: FIXED' (fixed 94070 up). errors 94071 = 0.",
+    "switches": [
+      "tripclockstamp"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclockstamp": false
+        },
+        "mustMatch": "\"tripclockstamp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two of the family are together for ten days"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a real trip to France; there the state of the two changes"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "do",
+          "what": "change"
+        },
+        "waitS": 2,
+        "note": "something changes between the two"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripclockstampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclockstamp": true
+        },
+        "mustMatch": "\"tripclockstamp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two of the family are together for ten days"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a real trip to France; there the state of the two changes"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "do",
+          "what": "change"
+        },
+        "waitS": 2,
+        "note": "something changes between the two"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripclockstampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclockstamp": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclockstamp": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripclockstamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripclockstamp force (switch off): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripclockstamp force (switch on): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripclockstamp force (switch off): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripclockstamp force (switch on): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripclockstamp force (switch off): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripclockstamp force (switch on): a couple that married during the trip counts at home as together for the old time True (10.5 days); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripclockstamp\":false": {
+        "match": [
+          "{\"tripclockstamp\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripclockstamp\":true}"
+        ]
+      },
+      "\"tripclockstamp\":true": {
+        "match": [
+          "{\"tripclockstamp\":true}"
+        ],
+        "noMatch": [
+          "{\"tripclockstamp\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0"
+        ],
+        "noMatch": [
+          "tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0",
+          "tripclockstamp result (switch off): would 94069=0, fixed 94070=0, errors 94071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=0"
+        ],
+        "noMatch": [
+          "tripclockstamp result (switch off): would 94069=1, fixed 94070=0, errors 94071=0",
+          "tripclockstamp result (switch on): would 94069=1, fixed 94070=1, errors 94071=2",
+          "tripclockstamp result (switch on): would 94069=1, fixed 94070=0, errors 94071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "earlycutoff-force",
+    "bug": "the clean-up of the order takes the Sim out of the world, also when the order was stopped before the Sim had left the family. If it had only waved, it is on EA's list of early leavers as well and would be added to the family twice (docs/10702)",
+    "fix": "ts3fixes TripHome.cs: earlycutoff (default on, EA bug fix), docs/10702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset during the goodbye wave. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94072 up). on: 'verdict: FIXED' (fixed 94073 up). errors 94074 = 0.",
+    "switches": [
+      "earlycutoff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlycutoff": false
+        },
+        "mustMatch": "\"earlycutoff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the order \"Return Home\" before it did anything"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlycutoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlycutoff": true
+        },
+        "mustMatch": "\"earlycutoff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle played Sim"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the order \"Return Home\" before it did anything"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EarlycutoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlycutoff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlycutoff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "earlycutoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"earlycutoff force (switch off): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlycutoff force (switch on): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"earlycutoff force (switch off): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"earlycutoff force (switch on): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlycutoff force (switch off): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"earlycutoff force (switch on): the way home was cut off before the Sim left the family; the Sim is gone from the world True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"earlycutoff\":false": {
+        "match": [
+          "{\"earlycutoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"earlycutoff\":true}"
+        ]
+      },
+      "\"earlycutoff\":true": {
+        "match": [
+          "{\"earlycutoff\":true}"
+        ],
+        "noMatch": [
+          "{\"earlycutoff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0"
+        ],
+        "noMatch": [
+          "earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0",
+          "earlycutoff result (switch off): would 94072=0, fixed 94073=0, errors 94074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=0"
+        ],
+        "noMatch": [
+          "earlycutoff result (switch off): would 94072=1, fixed 94073=0, errors 94074=0",
+          "earlycutoff result (switch on): would 94072=1, fixed 94073=1, errors 94074=2",
+          "earlycutoff result (switch on): would 94072=1, fixed 94073=0, errors 94074=0"
+        ]
+      }
+    }
   }
 ]
