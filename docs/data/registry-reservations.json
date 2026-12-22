@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-5200",
+      "kind": "doc",
+      "from": 5200,
+      "to": 5200,
+      "by": "mood-1222",
+      "what": "motivetrigflip: overlapping motive buff triggers add and remove a moodlet every update",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-44800",
+      "kind": "fixes",
+      "from": 44800,
+      "to": 44809,
+      "by": "mood-1222",
+      "what": "motivetrigflip 44800 would, 44801 fixed, 44802 errors, 44803 conflicting calls seen, 44804-44809 spare",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

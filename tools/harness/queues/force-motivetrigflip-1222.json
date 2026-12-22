@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro motivetrigflip-force (2026-12-22): motivetrigflip off then on (runtime switch, default on). EA's Motive.UpdateMotiveBuffs on an NPC human, VampireThirst value -81 (the overlap of the Madly and Very Thirsty triggers) Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-motivetrigflip",
+      "note": "[est 6 min] motivetrigflip off then on: off: 'verdict: BROKEN' (would 44800 +1). on: 'verdict: FIXED' (fixed 44801 +1). End VeryThirsty True, MadlyThirsty False in both; errors 44802 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "motivetrigflip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMotiveTrigFlip(, |$)": 1,
+        "^ts3fixes: motivetrigflip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: motivetrigflip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: motivetrigflip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMotiveTrigFlip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMotiveTrigFlip, kZzz",
+            "ts3fixes: settings on: kMotiveTrigFlip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMotiveTrigFlipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: motivetrigflip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivetrigflip result (switch off): would 44800=1, fixed 44801=0, errors 44802=0, seen 44803=1"
+          ],
+          "noMatch": [
+            "ts3fixes: motivetrigflip result (switch off): would 44800=0, fixed 44801=0, errors 44802=0, seen 44803=0",
+            "ts3fixes: motivetrigflip result (switch on): would 44800=1, fixed 44801=1, errors 44802=0, seen 44803=2",
+            "motivetrigflip result (switch off): would 44800=1, fixed 44801=0, errors 44802=0, seen 44803=1"
+          ]
+        },
+        "^ts3fixes: motivetrigflip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: motivetrigflip result (switch on): would 44800=1, fixed 44801=1, errors 44802=0, seen 44803=2"
+          ],
+          "noMatch": [
+            "ts3fixes: motivetrigflip result (switch on): would 44800=1, fixed 44801=0, errors 44802=0, seen 44803=1",
+            "ts3fixes: motivetrigflip result (switch off): would 44800=1, fixed 44801=0, errors 44802=0, seen 44803=1",
+            "motivetrigflip result (switch on): would 44800=1, fixed 44801=1, errors 44802=0, seen 44803=2"
+          ]
+        },
+        "^ts3fixes: motivetrigflip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivetrigflip result (switch on): would 44800=1, fixed 44801=1, errors 44802=3, seen 44803=2"
+          ],
+          "noMatch": [
+            "ts3fixes: motivetrigflip result (switch on): would 44800=1, fixed 44801=1, errors 44802=0, seen 44803=2",
+            "ts3fixes: motivetrigflip result (switch off): would 44800=1, fixed 44801=0, errors 44802=0, seen 44803=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
