@@ -273863,5 +273863,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "promrelated-force",
+    "bug": "While a prom exists, Phone.FindCallParticipants (kAskToProm) calls Sim.IsRelated(callerDescription.CreatedSim), which throws for every teen caller who is not instantiated; about 3 in 4 random chat attempts lose their call (docs/3601, root cause of docs/573 §3)",
+    "fix": "ts3fixes PromRelated.cs: promrelated (default on, EA bug fix), docs/3601",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: ConsiderGeneratingPhoneCall -> FindCallParticipants(kLTRThresholdForSimToBeCalledChatMin, kAskToProm) -> for each household Sim, GetAppropriateCallers -> IsGoingToProm(sim) && IsGoingToProm(desc) -> sim.IsRelated(desc.CreatedSim) -> NullReferenceException for an uninstantiated caller. The force step needs a teen in the active household (VacationCheck maketeen ages a child up if there is none), puts a bare prom record in PromSituation.sInstance when no prom exists (no alarms, no notice), raises an uninstantiated outside teen's liking with the household teen to 50, and calls EA's FindCallParticipants(-25, kAskToProm) by reflection. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35210 up (EA threw); on fixed 35211 up (the uninstantiated teen tested, no throw); errors 35213 = 0.",
+    "switches": [
+      "promrelated"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "after school, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacationCheck",
+          "args": [
+            "maketeen"
+          ]
+        },
+        "setup": true,
+        "waitS": 45,
+        "note": "precondition: a teen in the active household (a child is aged up if there is none)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promrelated": false
+        },
+        "mustMatch": "\"promrelated\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: household teen, prom record if none, an uninstantiated outside teen liked 50"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FindCallParticipants(-25, kAskToProm)"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromRelatedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promrelated": true
+        },
+        "mustMatch": "\"promrelated\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: household teen, prom record if none, an uninstantiated outside teen liked 50"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FindCallParticipants(-25, kAskToProm)"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromRelatedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promrelated": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promrelated": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promrelated_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "restore the liking, take out a prom record setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"promrelated force (switch off): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"promrelated force (switch on): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"promrelated force (switch off): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"promrelated force (switch on): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"promrelated force (switch off): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"promrelated force (switch on): household teen Ann Lee, uninstantiated teen Bo Lee (prom record added); FindCallParticipants(kAskToProm) returned True (Bo Lee); would 0, tested instead of throwing 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"promrelated\":false": {
+        "match": [
+          "{\"promrelated\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"promrelated\":true}"
+        ]
+      },
+      "\"promrelated\":true": {
+        "match": [
+          "{\"promrelated\":true}"
+        ],
+        "noMatch": [
+          "{\"promrelated\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0"
+        ],
+        "noMatch": [
+          "promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0",
+          "promrelated result (switch off): would 35210=0, fixed 35211=0, runs 35212=1, errors 35213=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0"
+        ],
+        "noMatch": [
+          "promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0",
+          "promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=2",
+          "promrelated result (switch on): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0"
+        ]
+      }
+    }
   }
 ]

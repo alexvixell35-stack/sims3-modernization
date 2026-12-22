@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro promrelated-force (2026-12-22): promrelated off then on (runtime switch, default on): EA's ask-to-prom caller search with an uninstantiated teen caller; off = it throws (would 35210), on = the teen is tested on descriptions (fixed 35211). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-promrelated",
+      "note": "[est 8 min] promrelated off then on: EA's ask-to-prom caller search with an uninstantiated teen caller; off = it throws (would 35210), on = the teen is tested on descriptions (fixed 35211).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "promrelated-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPromRelated(, |$)": 1,
+        "^ts3fixes: promrelated result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: promrelated result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: promrelated result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPromRelated(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPromRelated, kZzz",
+            "ts3fixes: settings on: kPromRelated"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPromRelatedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: promrelated result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promrelated result (switch off): would 35210=0, fixed 35211=0, runs 35212=1, errors 35213=0",
+            "ts3fixes: promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0",
+            "promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0"
+          ]
+        },
+        "^ts3fixes: promrelated result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promrelated result (switch on): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0",
+            "ts3fixes: promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0",
+            "promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0"
+          ]
+        },
+        "^ts3fixes: promrelated result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=2"
+          ],
+          "noMatch": [
+            "ts3fixes: promrelated result (switch on): would 35210=1, fixed 35211=1, runs 35212=1, errors 35213=0",
+            "ts3fixes: promrelated result (switch off): would 35210=1, fixed 35211=0, runs 35212=1, errors 35213=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
