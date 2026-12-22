@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro horsecompfreeze-force (2026-12-22): horsecompfreeze off then on (runtime switch, default on): EA's competition freezes then Cleanup (a reset inside the race); off = Fun stays frozen (would 29616), on = restored per kind (fixed 29617); then the horsecompfreezekinds arm on the normal-path resume.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-horsecompfreeze",
+      "note": "[est 8 min] horsecompfreeze off then on (runtime switch, default on): competition freeze + Cleanup; off BROKEN (would 29616), on FIXED (fixed 29617); horsecompfreezekinds SHARED then OWN.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "horsecompfreeze-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHorseCompFreeze(, |$)": 1,
+        "^ts3fixes: horsecompfreeze result \\(switch off, kinds off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: horsecompfreeze result \\(switch on, kinds off\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: horsecompfreeze result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHorseCompFreeze(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHorseCompFreeze, kZzz",
+            "ts3fixes: settings on: kHorseCompFreeze"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHorseCompFreezeKinds, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: horsecompfreeze result \\(switch off, kinds off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsecompfreeze result (switch off, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsecompfreeze result (switch off, kinds off): would 29616=0, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0",
+            "ts3fixes: horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0",
+            "horsecompfreeze result (switch off, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0"
+          ]
+        },
+        "^ts3fixes: horsecompfreeze result \\(switch on, kinds off\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0"
+          ],
+          "noMatch": [
+            "ts3fixes: horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0",
+            "ts3fixes: horsecompfreeze result (switch off, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0",
+            "horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0"
+          ]
+        },
+        "^ts3fixes: horsecompfreeze result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=2"
+          ],
+          "noMatch": [
+            "ts3fixes: horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0",
+            "ts3fixes: horsecompfreeze result (switch off, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

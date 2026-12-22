@@ -273863,5 +273863,217 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "horsecompfreeze-force",
+    "bug": "EquestrianCenter.EnterEquestrianCompetition.InRabbitHole freezes the rider's and the horse's Fun (FreezeRiderMotives / FreezeHorseMotives) and resumes them only on the normal path; Cleanup does not, so a reset or error inside the race leaves Fun frozen.",
+    "fix": "ts3fixes HorseCompFreeze.cs: horsecompfreeze (default on, restores EA intent), horsecompfreezekinds (default off, improvement), docs/2197",
+    "save": "Baseline-BP-Spring (any save with an active Sim; a horse is used when the world has one, else another Sim stands in)",
+    "note": "Case trace: InRabbitHole calls FreezeRiderMotives(Actor) and FreezeHorseMotives(Horse) after the pre-race wait, then DoLoop, then ResumeMotives(Horse) / ResumeMotives(Actor) (blanket RestoreDecays). A reset ends InRabbitHole inside DoLoop; InteractionQueue.OnReset then runs Cleanup, which only hides the panel and clears the rabbit hole flag; nothing else restores the decay. The step calls EA's two freeze methods on a new competition instance and then Cleanup (no rabbit hole: EA's Cleanup ends with a NullReferenceException on its Target, caught by the step after the hook ran), and puts the touched kinds back per kind.",
+    "expect": "off: 'verdict: BROKEN' (Fun still frozen, would 29616 up). on: 'verdict: FIXED' (Fun back on, fixed 29617 up). errors 29623 = 0. Improvement arm (horsecompfreeze on): horsecompfreezekinds off SHARED, on OWN (29619 up).",
+    "switches": [
+      "horsecompfreeze",
+      "horsecompfreezekinds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsecompfreeze": false,
+          "horsecompfreezekinds": false
+        },
+        "mustMatch": "\"horsecompfreeze\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "horsecompfreeze_force",
+        "args": {
+          "op": "run",
+          "case": "reset"
+        },
+        "mustMatch": "\\(switch off\\) reset:.*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: EA's FreezeRiderMotives / FreezeHorseMotives on a new competition, then Cleanup as a reset in the race runs it; Fun stays frozen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseCompFreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, kinds off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsecompfreeze": true
+        },
+        "mustMatch": "\"horsecompfreeze\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "horsecompfreeze_force",
+        "args": {
+          "op": "run",
+          "case": "reset"
+        },
+        "mustMatch": "\\(switch on\\) reset:.*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: Cleanup restores Fun per kind for rider and horse"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseCompFreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, kinds off\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horsecompfreeze_force",
+        "args": {
+          "op": "run",
+          "case": "resume"
+        },
+        "mustMatch": "\\(kinds off\\) resume:.*verdict: SHARED",
+        "waitS": 1,
+        "note": "improvement off: EA's normal-path ResumeMotives (blanket) also ends the rider's Hunger freeze another owner holds"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsecompfreezekinds": true
+        },
+        "mustMatch": "\"horsecompfreezekinds\":true",
+        "waitS": 1,
+        "note": "improvement arm on"
+      },
+      {
+        "cmd": "horsecompfreeze_force",
+        "args": {
+          "op": "run",
+          "case": "resume"
+        },
+        "mustMatch": "\\(kinds on\\) resume:.*verdict: OWN",
+        "waitS": 1,
+        "note": "improvement on: only Fun restored, Hunger kept frozen, 29619 up"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsecompfreeze": true,
+          "horsecompfreezekinds": false
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsecompfreeze": true,
+          "horsecompfreezekinds": false
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "regexCases": {
+      "\"horsecompfreeze\":false": {
+        "match": [
+          "{\"horsecompfreeze\":false,\"horsecompfreezekinds\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"horsecompfreeze\":true,\"counters\":{}}",
+          "{\"horsecompfreezekinds\":false}"
+        ]
+      },
+      "\"horsecompfreeze\":true": {
+        "match": [
+          "{\"horsecompfreeze\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"horsecompfreeze\":false,\"counters\":{}}",
+          "{\"horsecompfreezekinds\":true}"
+        ]
+      },
+      "\"horsecompfreezekinds\":true": {
+        "match": [
+          "{\"horsecompfreezekinds\":true}"
+        ],
+        "noMatch": [
+          "{\"horsecompfreezekinds\":false}"
+        ]
+      },
+      "\\(switch off\\) reset:.*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"horsecompfreeze force (switch off) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider off, horse off; would 1, fixed 0 (kinds 0), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsecompfreeze force (switch on) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider on, horse on; would 0, fixed 1 (kinds 2), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: FIXED\"}",
+          "{\"line\":\"horsecompfreeze force (switch off) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider off, horse off; would 0, fixed 0 (kinds 0), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\) reset:.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"horsecompfreeze force (switch on) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider on, horse on; would 0, fixed 1 (kinds 2), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsecompfreeze force (switch off) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider off, horse off; would 1, fixed 0 (kinds 0), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: BROKEN\"}",
+          "{\"line\":\"horsecompfreeze force (switch on) reset: rider Ann Lee, horse Star, Fun frozen by the competition True/True, after Cleanup Fun decay rider off, horse off; would 0, fixed 0 (kinds 0), errors 0, EA cleanup tail NullReferenceException (no rabbit hole); verdict: NOBUG\"}"
+        ]
+      },
+      "\\(kinds off\\) resume:.*verdict: SHARED": {
+        "match": [
+          "{\"line\":\"horsecompfreeze force (kinds off) resume: rider Ann Lee, horse Star, after ResumeMotives Fun decay rider on, horse on, rider Hunger (other owner) on; resume per kind 0, Cleanup fixed 0, errors 0, EA cleanup tail none; verdict: SHARED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsecompfreeze force (kinds on) resume: rider Ann Lee, horse Star, after ResumeMotives Fun decay rider on, horse on, rider Hunger (other owner) off; resume per kind 1, Cleanup fixed 0, errors 0, EA cleanup tail none; verdict: OWN\"}"
+        ]
+      },
+      "\\(kinds on\\) resume:.*verdict: OWN": {
+        "match": [
+          "{\"line\":\"horsecompfreeze force (kinds on) resume: rider Ann Lee, horse Star, after ResumeMotives Fun decay rider on, horse on, rider Hunger (other owner) off; resume per kind 1, Cleanup fixed 0, errors 0, EA cleanup tail none; verdict: OWN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsecompfreeze force (kinds off) resume: rider Ann Lee, horse Star, after ResumeMotives Fun decay rider on, horse on, rider Hunger (other owner) on; resume per kind 0, Cleanup fixed 0, errors 0, EA cleanup tail none; verdict: SHARED\"}",
+          "{\"line\":\"horsecompfreeze force (kinds on) resume: rider Ann Lee, horse Star, after ResumeMotives Fun decay rider on, horse on, rider Hunger (other owner) on; resume per kind 0, Cleanup fixed 0, errors 0, EA cleanup tail none; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off, kinds off\\): would \\d+=[1-9]": {
+        "match": [
+          "{\"result\":\"horsecompfreeze result (switch off, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"horsecompfreeze result (switch off, kinds off): would 29616=0, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0\"}",
+          "{\"result\":\"horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0\"}"
+        ]
+      },
+      "\\(switch on, kinds off\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "{\"result\":\"horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=0, kinds 29618=0, resume per kind 29619=0, other owner 29620=0, errors 29623=0\"}",
+          "{\"result\":\"horsecompfreeze result (switch on, kinds off): would 29616=1, fixed 29617=1, kinds 29618=2, resume per kind 29619=0, other owner 29620=0, errors 29623=3\"}"
+        ]
+      }
+    }
   }
 ]
