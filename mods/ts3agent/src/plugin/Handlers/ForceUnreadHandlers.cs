@@ -177,7 +177,7 @@ namespace Ts3Agent
             }
             else
             {
-                ToyBox t = WutObj<ToyBox>("ToyBox", "ToyBoxCheap", "ToyboxContemporary");
+                ToyBox t = WutObj<ToyBox>("toyboxGen", "ToyboxChest", "ToyboxContemporary");
                 float adult = t.GetEnvironmentScore(s);
                 sWutChildish = s.TraitManager.AddElement(TraitNames.Childish);
                 if (!s.TraitManager.HasElement(TraitNames.Childish)) throw new McpException("childtoyscore_force: the NPC did not get the Childish trait");
