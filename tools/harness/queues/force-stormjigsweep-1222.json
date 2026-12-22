@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stormjigsweep-force (2026-12-22): stormjigsweep off then on (runtime switch, default on): runs the look a minute after a load; off = BROKEN (would 71090), on = FIXED (fixed 71091). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stormjigsweep",
+      "note": "[est 8 min] stormjigsweep off then on (runtime switch, default on): runs the look a minute after a load; off = BROKEN (would 71090), on = FIXED (fixed 71091).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stormjigsweep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStormjigsweep(, |$)": 1,
+        "^ts3fixes: stormjigsweep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stormjigsweep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stormjigsweep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStormjigsweep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStormjigsweep, kZzz",
+            "ts3fixes: settings on: kStormjigsweep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStormjigsweepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stormjigsweep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stormjigsweep result (switch off): would 71090=0, fixed 71091=0, errors 71092=0",
+            "ts3fixes: stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0",
+            "stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0"
+          ]
+        },
+        "^ts3fixes: stormjigsweep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stormjigsweep result (switch on): would 71090=1, fixed 71091=0, errors 71092=0",
+            "ts3fixes: stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0",
+            "stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0"
+          ]
+        },
+        "^ts3fixes: stormjigsweep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0",
+            "ts3fixes: stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
