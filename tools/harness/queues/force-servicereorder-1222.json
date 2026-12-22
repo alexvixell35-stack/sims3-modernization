@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro servicereorder-force (2026-12-22): servicereorder off then on (runtime switch, default on): orders the maid again; off = BROKEN (would 81036), on = FIXED (fixed 81037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-servicereorder",
+      "note": "[est 8 min] servicereorder off then on (runtime switch, default on): orders the maid again; off = BROKEN (would 81036), on = FIXED (fixed 81037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "servicereorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kServicereorder(, |$)": 1,
+        "^ts3fixes: servicereorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: servicereorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: servicereorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kServicereorder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kServicereorder, kZzz",
+            "ts3fixes: settings on: kServicereorder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kServicereorderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: servicereorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: servicereorder result (switch off): would 81036=0, fixed 81037=0, errors 81038=0",
+            "ts3fixes: servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0",
+            "servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0"
+          ]
+        },
+        "^ts3fixes: servicereorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: servicereorder result (switch on): would 81036=1, fixed 81037=0, errors 81038=0",
+            "ts3fixes: servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0",
+            "servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0"
+          ]
+        },
+        "^ts3fixes: servicereorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0",
+            "ts3fixes: servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

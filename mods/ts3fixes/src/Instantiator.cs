@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSvcbirthdayjob = true;  // ON by default (EA bug fix; household services); svcbirthdayjob (docs/9401): a worker whose birthday is near finishes his job first; the butler has his birthday in the house
+        [Tunable] public static bool kSitterbutler = true;  // ON by default (EA bug fix, EA's own count of carers; household); sitterbutler (docs/9401): no babysitter comes by herself while the butler or Bonehilda looks after the children
+        [Tunable] public static bool kServicereorder = true;  // ON by default (EA bug fix; household services); servicereorder (docs/9401): a maid or paper cancelled by mistake can be ordered again at once
+        [Tunable] public static bool kDeliveryretry = true;  // ON by default (better logic; one more try a day); deliveryretry (docs/9401): a worker who never got to the house is sent once more on the same day
+        [Tunable] public static bool kServicesenter = true;  // ON by default (EA bug fix); servicesenter (docs/9401): Enter in the services list respects the greyed-out button
+        [Tunable] public static bool kMailreachnote = true;  // ON by default (EA bug fix); mailreachnote (docs/9401): the note that the mailbox cannot be reached is shown to the player
+        [Tunable] public static bool kMaidchecklazy = true;  // ON by default (less work, same answer); maidchecklazy (docs/9401): the maid is not checked against the whole house while she is cleaning something
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

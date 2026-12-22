@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "svcbirthdayjob-force",
+    "bug": "a worker is taken out of service one day before he grows older, so that he does not do so on the way to work; nobody asks whether he is at work at that moment (docs/9401)",
+    "fix": "ts3fixes ServiceWork.cs: svcbirthdayjob (default on, EA bug fix; household services), docs/9401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Ages go up shortly after midnight, so it hits whoever works then: always the butler who lives in, once per life stage, and at times a babysitter, burglar, officer, firefighter or a hired bartender. He fades out on the spot, without a word, pay or replacement. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81030 up). on: 'verdict: FIXED' (fixed 81031 up). errors 81032 = 0.",
+    "switches": [
+      "svcbirthdayjob"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcbirthdayjob": false
+        },
+        "mustMatch": "\"svcbirthdayjob\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a butler on an empty lot, half a day before his birthday"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the butler service take its turn"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcbirthdayjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcbirthdayjob": true
+        },
+        "mustMatch": "\"svcbirthdayjob\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a butler on an empty lot, half a day before his birthday"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the butler service take its turn"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcbirthdayjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcbirthdayjob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcbirthdayjob": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "svcbirthdayjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"svcbirthdayjob force (switch off): half a day before his birthday: the butler is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcbirthdayjob force (switch on): half a day before his birthday: the butler is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"svcbirthdayjob force (switch off): half a day before his birthday: the butler is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"svcbirthdayjob force (switch on): half a day before his birthday: the butler is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcbirthdayjob force (switch off): half a day before his birthday: the butler is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"svcbirthdayjob force (switch on): half a day before his birthday: the butler is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"svcbirthdayjob\":false": {
+        "match": [
+          "{\"svcbirthdayjob\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"svcbirthdayjob\":true}"
+        ]
+      },
+      "\"svcbirthdayjob\":true": {
+        "match": [
+          "{\"svcbirthdayjob\":true}"
+        ],
+        "noMatch": [
+          "{\"svcbirthdayjob\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0"
+        ],
+        "noMatch": [
+          "svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0",
+          "svcbirthdayjob result (switch off): would 81030=0, fixed 81031=0, errors 81032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0"
+        ],
+        "noMatch": [
+          "svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0",
+          "svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=2",
+          "svcbirthdayjob result (switch on): would 81030=1, fixed 81031=0, errors 81032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sitterbutler-force",
+    "bug": "four places call a babysitter by themselves and count only the members of the family; the part of EA's code that watches over babies also counts the butler and Bonehilda (docs/9401)",
+    "fix": "ts3fixes ServiceWork.cs: sitterbutler (default on, EA bug fix, EA's own count of carers; household), docs/9401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Children at home, the parents out, the butler there: loading or switching to the family, a death, or an adoption brings a babysitter as well, who is paid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81033 up). on: 'verdict: FIXED' (fixed 81034 up). errors 81035 = 0.",
+    "switches": [
+      "sitterbutler"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterbutler": false
+        },
+        "mustMatch": "\"sitterbutler\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a butler at work, and a child whose family is out"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: switches to this family"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterbutlerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterbutler": true
+        },
+        "mustMatch": "\"sitterbutler\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a butler at work, and a child whose family is out"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: switches to this family"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterbutlerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterbutler": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterbutler": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sitterbutler_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sitterbutler force (switch off): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sitterbutler force (switch on): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sitterbutler force (switch off): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sitterbutler force (switch on): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sitterbutler force (switch off): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sitterbutler force (switch on): a child alone with the butler: a babysitter is called too True (told the player True, child at home True); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sitterbutler\":false": {
+        "match": [
+          "{\"sitterbutler\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sitterbutler\":true}"
+        ]
+      },
+      "\"sitterbutler\":true": {
+        "match": [
+          "{\"sitterbutler\":true}"
+        ],
+        "noMatch": [
+          "{\"sitterbutler\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sitterbutler result (switch off): would 81033=1, fixed 81034=0, errors 81035=0"
+        ],
+        "noMatch": [
+          "sitterbutler result (switch on): would 81033=1, fixed 81034=1, errors 81035=0",
+          "sitterbutler result (switch off): would 81033=0, fixed 81034=0, errors 81035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sitterbutler result (switch on): would 81033=1, fixed 81034=1, errors 81035=0"
+        ],
+        "noMatch": [
+          "sitterbutler result (switch off): would 81033=1, fixed 81034=0, errors 81035=0",
+          "sitterbutler result (switch on): would 81033=1, fixed 81034=1, errors 81035=2",
+          "sitterbutler result (switch on): would 81033=1, fixed 81034=0, errors 81035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "servicereorder-force",
+    "bug": "the services list shows a service as ordered while a worker is still on the lot, also after it was cancelled (docs/9401)",
+    "fix": "ts3fixes ServiceWork.cs: servicereorder (default on, EA bug fix; household services), docs/9401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the maid or the paper while she is there and choose it again: the game says \"cancelled\" once more and nothing changes until she has left. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81036 up). on: 'verdict: FIXED' (fixed 81037 up). errors 81038 = 0.",
+    "switches": [
+      "servicereorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicereorder": false
+        },
+        "mustMatch": "\"servicereorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a maid at work whose service was cancelled"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the maid again"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServicereorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicereorder": true
+        },
+        "mustMatch": "\"servicereorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a maid at work whose service was cancelled"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the maid again"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServicereorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicereorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servicereorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "servicereorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"servicereorder force (switch off): the maid is ordered again while today's maid is still here: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"servicereorder force (switch on): the maid is ordered again while today's maid is still here: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"servicereorder force (switch off): the maid is ordered again while today's maid is still here: refused True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"servicereorder force (switch on): the maid is ordered again while today's maid is still here: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"servicereorder force (switch off): the maid is ordered again while today's maid is still here: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"servicereorder force (switch on): the maid is ordered again while today's maid is still here: refused True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"servicereorder\":false": {
+        "match": [
+          "{\"servicereorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"servicereorder\":true}"
+        ]
+      },
+      "\"servicereorder\":true": {
+        "match": [
+          "{\"servicereorder\":true}"
+        ],
+        "noMatch": [
+          "{\"servicereorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0"
+        ],
+        "noMatch": [
+          "servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0",
+          "servicereorder result (switch off): would 81036=0, fixed 81037=0, errors 81038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=0"
+        ],
+        "noMatch": [
+          "servicereorder result (switch off): would 81036=1, fixed 81037=0, errors 81038=0",
+          "servicereorder result (switch on): would 81036=1, fixed 81037=1, errors 81038=2",
+          "servicereorder result (switch on): would 81036=1, fixed 81037=0, errors 81038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deliveryretry-force",
+    "bug": "the day counts as done from the moment the worker is sent, and a single call is closed then, whether he arrives or not (docs/9401)",
+    "fix": "ts3fixes ServiceWork.cs: deliveryretry (default on, better logic; one more try a day), docs/9401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The drive fails (four tries, the pizza only one), or the mail and the paper find no way: no maid, mail or paper until tomorrow, and the pizza or the repairman never comes at all. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81039 up). on: 'verdict: FIXED' (fixed 81040 up). errors 81041 = 0.",
+    "switches": [
+      "deliveryretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deliveryretry": false
+        },
+        "mustMatch": "\"deliveryretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a maid on her way"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets her last drive fail"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeliveryretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deliveryretry": true
+        },
+        "mustMatch": "\"deliveryretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a maid on her way"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets her last drive fail"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeliveryretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deliveryretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deliveryretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "deliveryretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"deliveryretry force (switch off): the maid never got here: the day counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deliveryretry force (switch on): the maid never got here: the day counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"deliveryretry force (switch off): the maid never got here: the day counts as done True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"deliveryretry force (switch on): the maid never got here: the day counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deliveryretry force (switch off): the maid never got here: the day counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"deliveryretry force (switch on): the maid never got here: the day counts as done True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"deliveryretry\":false": {
+        "match": [
+          "{\"deliveryretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"deliveryretry\":true}"
+        ]
+      },
+      "\"deliveryretry\":true": {
+        "match": [
+          "{\"deliveryretry\":true}"
+        ],
+        "noMatch": [
+          "{\"deliveryretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deliveryretry result (switch off): would 81039=1, fixed 81040=0, errors 81041=0"
+        ],
+        "noMatch": [
+          "deliveryretry result (switch on): would 81039=1, fixed 81040=1, errors 81041=0",
+          "deliveryretry result (switch off): would 81039=0, fixed 81040=0, errors 81041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "deliveryretry result (switch on): would 81039=1, fixed 81040=1, errors 81041=0"
+        ],
+        "noMatch": [
+          "deliveryretry result (switch off): would 81039=1, fixed 81040=0, errors 81041=0",
+          "deliveryretry result (switch on): would 81039=1, fixed 81040=1, errors 81041=2",
+          "deliveryretry result (switch on): would 81039=1, fixed 81040=0, errors 81041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "maidchecklazy-force",
+    "bug": "every two minutes the game searches the whole house for dirt, puddles, burnt tiles and unmade beds, and only then looks whether the maid is cleaning, which alone gives the same answer (docs/9401)",
+    "fix": "ts3fixes ServiceWork.cs: maidchecklazy (default on, less work, same answer), docs/9401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All day while a maid is in the house; the search grows with the number of objects. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81048 up). on: 'verdict: FIXED' (fixed 81049 up). errors 81050 = 0.",
+    "switches": [
+      "maidchecklazy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidchecklazy": false
+        },
+        "mustMatch": "\"maidchecklazy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a maid who is cleaning"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the two-minute check run"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidchecklazyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidchecklazy": true
+        },
+        "mustMatch": "\"maidchecklazy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a maid who is cleaning"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the two-minute check run"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidchecklazyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidchecklazy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "maidchecklazy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "maidchecklazy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"maidchecklazy force (switch off): the maid is at work: the whole house is searched for more work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"maidchecklazy force (switch on): the maid is at work: the whole house is searched for more work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"maidchecklazy force (switch off): the maid is at work: the whole house is searched for more work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"maidchecklazy force (switch on): the maid is at work: the whole house is searched for more work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"maidchecklazy force (switch off): the maid is at work: the whole house is searched for more work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"maidchecklazy force (switch on): the maid is at work: the whole house is searched for more work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"maidchecklazy\":false": {
+        "match": [
+          "{\"maidchecklazy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"maidchecklazy\":true}"
+        ]
+      },
+      "\"maidchecklazy\":true": {
+        "match": [
+          "{\"maidchecklazy\":true}"
+        ],
+        "noMatch": [
+          "{\"maidchecklazy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0"
+        ],
+        "noMatch": [
+          "maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0",
+          "maidchecklazy result (switch off): would 81048=0, fixed 81049=0, errors 81050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0"
+        ],
+        "noMatch": [
+          "maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0",
+          "maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=2",
+          "maidchecklazy result (switch on): would 81048=1, fixed 81049=0, errors 81050=0"
+        ]
+      }
+    }
   }
 ]

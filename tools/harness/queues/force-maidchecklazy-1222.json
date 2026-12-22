@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro maidchecklazy-force (2026-12-22): maidchecklazy off then on (runtime switch, default on): lets the two-minute check run; off = BROKEN (would 81048), on = FIXED (fixed 81049). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-maidchecklazy",
+      "note": "[est 8 min] maidchecklazy off then on (runtime switch, default on): lets the two-minute check run; off = BROKEN (would 81048), on = FIXED (fixed 81049).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "maidchecklazy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMaidchecklazy(, |$)": 1,
+        "^ts3fixes: maidchecklazy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: maidchecklazy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: maidchecklazy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMaidchecklazy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMaidchecklazy, kZzz",
+            "ts3fixes: settings on: kMaidchecklazy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMaidchecklazyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: maidchecklazy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidchecklazy result (switch off): would 81048=0, fixed 81049=0, errors 81050=0",
+            "ts3fixes: maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0",
+            "maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0"
+          ]
+        },
+        "^ts3fixes: maidchecklazy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidchecklazy result (switch on): would 81048=1, fixed 81049=0, errors 81050=0",
+            "ts3fixes: maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0",
+            "maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0"
+          ]
+        },
+        "^ts3fixes: maidchecklazy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=2"
+          ],
+          "noMatch": [
+            "ts3fixes: maidchecklazy result (switch on): would 81048=1, fixed 81049=1, errors 81050=0",
+            "ts3fixes: maidchecklazy result (switch off): would 81048=1, fixed 81049=0, errors 81050=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -213,6 +213,7 @@ namespace Ts3Fixes
                 case "decayfreezerestorehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "decaymemoverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
+                case "deliveryretry": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkReaperHook), 0)), EpLive(typeof(SwkRetryHook), 0));
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
@@ -503,7 +504,9 @@ namespace Ts3Fixes
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
+                case "maidchecklazy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkMaidHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
+                case "mailreachnote": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkMailHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -786,7 +789,9 @@ namespace Ts3Fixes
                 case "servicechurnlog": return EpLive(typeof(ServiceWarmHook), 1);
                 case "servicefadewalk": return EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null);
                 case "serviceleave": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SlRepoHook), 0, "sSlRepoOut", sSlRepoOut, 2), EpLive(typeof(SlRepoTeleportHook), 1)), EpLive(typeof(SlRepoThroughHook), 0)), EpLive(typeof(SlResetHook), 1, "sSlActor", sSlActor, null));
+                case "servicereorder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgainHook), 0), EpLive(typeof(SwkAgeHook), 0)), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "servicerobotnull": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServiceNpcHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "servicesenter": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkEnterHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "serviceshowalarm": return EpLive(typeof(BSsHook), 1, "sSsShow", sSsShow, null, "sSsDestroy", sSsDestroy, typeof(bool), "sSsMakeVisible", sSsMakeVisible, 0);
                 case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "sharelanes": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
@@ -823,6 +828,7 @@ namespace Ts3Fixes
                 case "sinkfreelog": return EpJoin(EpLive(typeof(SnfHook), 1), EpLive(typeof(SnfWashHook), 1));
                 case "siteatchair": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SeChairHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "siteatchairhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SeChairHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
+                case "sitterbutler": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "skateloop": return EpLive(typeof(SkLoopHook), 1);
                 case "skateoccult": return EpLive(typeof(SkOccHook), 1, "sSoStarted", sSoStarted, null, "sSoLimit", sSoLimit, typeof(float));
                 case "skillstipendload": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
@@ -899,6 +905,7 @@ namespace Ts3Fixes
                 case "supervampelder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "supervampelderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "surfline": return EpLive(typeof(SurfLineHook), 1, "sSuQueue", sSuQueue, null);
+                case "svcbirthdayjob": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwkAgeHook), 0), EpLive(typeof(SwkAskHook), 0)), EpLive(typeof(SwkBasketHook), 0)), EpLive(typeof(SwkBirthHook), 0)), EpLive(typeof(SwkDeathHook), 0)), EpLive(typeof(SwkLotHook), 0)), EpLive(typeof(SwkReaperHook), 0));
                 case "swapdelegates": return EpJoin(EpLive(typeof(SnManyHook), 2), EpLive(typeof(SnOneHook), 2));
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);

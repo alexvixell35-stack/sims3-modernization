@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro svcbirthdayjob-force (2026-12-22): svcbirthdayjob off then on (runtime switch, default on): lets the butler service take its turn; off = BROKEN (would 81030), on = FIXED (fixed 81031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-svcbirthdayjob",
+      "note": "[est 8 min] svcbirthdayjob off then on (runtime switch, default on): lets the butler service take its turn; off = BROKEN (would 81030), on = FIXED (fixed 81031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "svcbirthdayjob-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSvcbirthdayjob(, |$)": 1,
+        "^ts3fixes: svcbirthdayjob result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: svcbirthdayjob result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: svcbirthdayjob result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSvcbirthdayjob(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSvcbirthdayjob, kZzz",
+            "ts3fixes: settings on: kSvcbirthdayjob"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSvcbirthdayjobX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: svcbirthdayjob result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svcbirthdayjob result (switch off): would 81030=0, fixed 81031=0, errors 81032=0",
+            "ts3fixes: svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0",
+            "svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0"
+          ]
+        },
+        "^ts3fixes: svcbirthdayjob result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svcbirthdayjob result (switch on): would 81030=1, fixed 81031=0, errors 81032=0",
+            "ts3fixes: svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0",
+            "svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0"
+          ]
+        },
+        "^ts3fixes: svcbirthdayjob result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: svcbirthdayjob result (switch on): would 81030=1, fixed 81031=1, errors 81032=0",
+            "ts3fixes: svcbirthdayjob result (switch off): would 81030=1, fixed 81031=0, errors 81032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
