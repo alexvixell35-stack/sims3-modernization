@@ -7,6 +7,7 @@ decompiled] unless marked otherwise.
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `glassrows` | on | 90020 / 90021 / 90022 | a Sim keeps his seat, or looks for one, to drink a glass from the Into the Future bar or a juice keg |
+| `carryseat` (docs/10300) | on | 90000 / 90001 / 90002 | also at the movie screen: with no seat free he goes to the cone before it, as for TV |
 | `tvsip` (docs/10300) | on | 90006 / 90007 / 90008 | also at the Store's movie screen (`MovieScreen.WatchMovie`) |
 
 90023-90029 are spare.
@@ -86,6 +87,10 @@ simler90's core mod does not replace the methods hooked here. It lets Sims who o
   to drink it, as at the end of an order, and must still be on the stool (the same in both arms).
 
 The repros hold the camera on the Sim and write PICTURE lines (docs/10300).
+
+The first run (r22-c1, 2026-12-22, Bridgeport test save) gave: `glassrows` off: stands with both glasses, would 2, errors 0: BROKEN; the on arm did
+not start, because a talk took the Sim off her seat. `drinkstools`: no verdict, a fault of `drinksit` (corrected in docs/10300) and a glass that ran dry
+during the test. The steps now run at normal speed with full needs, no work and a quiet family. Not run again yet.
 
 Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Not in a repro: a whole order with a bartender, the movie screen, a professional
 bar with counters.

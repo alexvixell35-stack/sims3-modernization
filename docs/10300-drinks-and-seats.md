@@ -1,6 +1,6 @@
 # 10300. Drinks and seats (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/DrinkSeats.cs`, checks in `DrinkSeatsChecks.cs`. A swap is installed, with an
+Status: `tvsip` proven in game (run r22-c1, below); `carryseat` and `drinksit` built from code, NOT RUN in game in this version. Source `mods/ts3fixes/src/DrinkSeats.cs`, checks in `DrinkSeatsChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -11,6 +11,8 @@ How EA picks a seat for WatchTV [verified, decompiled code and shipped tuning]:
 - All WatchTV and WatchTVAutonomously rows of all TVs: Sitting 1 (MutualFacing, MayCarryChild), Standing 0.5, CarryingChild 0, CarryingObject 0; most WatchTV files also Relaxing 1.5.
 - A Sim with empty hands: `StandingPosture.GetTransition` scores all rows. A seat 4 m away gets about 88 points times how well seat and TV face each other, standing about 49. `TV.ObjectFacingMe` wants the same lot and room, the shipped cone and distance, and no bar stool. A seat in use scores 0.
 - A Sim with a glass: `CarryingGlassPosture` has no `GetTransition` of its own. The base one returns "nothing to do" as soon as one row fits, and CarryingObject 0 always fits.
+- He does not even walk to the TV. With a glass in the hand nothing lies below the glass posture (`Sim.Posture` keeps the last one only when the new one is Compatible with it), so he does not satisfy Standing. `WatchTV.Run` sends only Sims who do to the cone before the TV. He watches from wherever he is: the picture of the report.
+- The first taste of a fresh drink is one short animation (`DrinkAndReact`), then the order to watch TV runs. After that a sip comes every 4 to 18 minutes, 4 to 8 in all. The Sim is not held up by a long drink; in the queue the round icon in front of Watch TV is the glass posture, not an action.
 - A Sim who already sits with a glass may watch TV and drink there: `Sit`, WatchTV and `Glass.Drink` all have the rows for it, and the Drink machine has poses for chair, sofa, bar stool and pool bar. So the seat was never forbidden, only never looked for.
 
 Other drinks and things in the hand:
@@ -29,9 +31,9 @@ Other drinks and things in the hand:
 
 ## carryseat
 
-- Cause: the tuning of WatchTV has a row for a Sim who carries something (CarryingObject, value 0). Posture.GetTransition only asks whether one of the rows fits the Sim as he is, and that one always does: no seat is looked for, and WatchTV.Run lets him stand before the TV.
-- When: A Sim with a juice watches TV, by order or by himself: he stands, two metres from an empty sofa. With empty hands StandingPosture compares the rows (sitting 1, standing 0.5) and he sits.
-- Fix: the hook on `Posture.GetTransition` acts only for a Sim who stands with such a glass and only for orders whose tuning has a Sitting row with a view (MutualFacing) that is worth more than Standing: WatchTV, WatchTVAutonomously and the Store's movie screen. It runs EA's own search (`FindTransitionInteraction`) over the Sitting and Standing rows. EA's later carrying postures (umbrella, cane, backpack, hoverboard) do the same in their own `GetTransition`. The answer is EA's `Sit`, or nothing: then he stands. A seat he did not get to is not asked for twice. During the search the glass's own score factor is left out: for a full glass it is 1 / float.Epsilon, infinity, and all seats would score the same.
+- Cause: the tuning of WatchTV has a row for a Sim who carries something (CarryingObject, value 0). Posture.GetTransition only asks whether one of the rows fits the Sim as he is, and that one always does: no seat is looked for, and he watches from where he is.
+- When: A Sim with a juice watches TV, by order or by himself: he stays on his feet where he is, two metres from an empty sofa. With empty hands StandingPosture compares the rows (sitting 1, standing 0.5) and he sits.
+- Fix: the hook on `Posture.GetTransition` acts only for a Sim who stands with such a glass and only for orders whose tuning has a Sitting row with a view (MutualFacing) that is worth more than Standing: WatchTV, WatchTVAutonomously and the Store's movie screen. It runs EA's own search (`FindTransitionInteraction`) over the Sitting and Standing rows. EA's later carrying postures (umbrella, cane, backpack, hoverboard) do the same in their own `GetTransition`. The answer is EA's `Sit`, or nothing. Then a hook on `WatchTV.Run` first sends him to the cone before the TV, with EA's `RouteToCone` and numbers, as every Sim without a glass goes there. During the search the standing posture is put below the glass, so that staying on his feet takes part in the comparison. A seat he did not get to is not asked for twice. During the search the glass's own score factor is left out: for a full glass it is 1 / float.Epsilon, infinity, and all seats would score the same.
 
 ## drinksit
 
@@ -55,7 +57,7 @@ Cost: one search per order to watch TV with a glass in the hand, and mostly one 
 
 ## Overlap
 
-- simler90's core mod replaces `Glass.OnDrink` (a sip has the lowest rank and none is taken while walking) and `TV.WatchTV.Run` (the remote is not used with something in the hand). The hook on `OnDrink` calls whichever body is there, and `WatchTV.Run` is not touched. With that mod a sip no longer ends a watch, but none is taken before the watch ends; `tvsip` helps there too. It does not change `Posture`, `DrinkAndReact` or `WatchTVDelegate`. It also lets guests order at the counters next to the bar; those stools are not kept free.
+- simler90's core mod replaces `Glass.OnDrink` (a sip has the lowest rank and none is taken while walking) and `TV.WatchTV.Run` (the remote is not used with something in the hand). The hooks on both call whichever body is there. With that mod a sip no longer ends a watch, but none is taken before the watch ends; `tvsip` helps there too. It does not change `Posture`, `DrinkAndReact` or `WatchTVDelegate`. It also lets guests order at the counters next to the bar; those stools are not kept free.
 - `kidstvtimer` (#1623), `tvwatchskill`: other methods of WatchTV. `seateatstand` (#1167), #924 (`cancelkeepseat`, `standdedupe`): Sims who already sit. `doorseat`, `seatreach`, `slotretry` help with the walk to the seat found here.
 - Footprint mods ("Sims need less space"): no part of the choice; only EA's `Sit` route sees footprints.
 
@@ -69,6 +71,16 @@ Cost: one search per order to watch TV with a glass in the hand, and mostly one 
 - Hot tub and pool bar: EA has its own places for the glass.
 - Single sips (`Glass.Drink`) never start a search: a Sim the player has sent somewhere stays there.
 - `sAutonomyScore` of the glass is built from the code's curve before the tuning is read. Known from another review; not touched here.
+
+## Proof
+
+Run r22-c1 (2026-12-22, Bridgeport test save):
+
+| Repro | Off | On | Errors |
+|---|---|---|---|
+| `tvsip-force` | sips 50 > 50 in 20 s, the watch goes on; would 5: BROKEN | sips 43 > 37 on the sofa, the same watch goes on; fixed 6: FIXED | 0 |
+
+`carryseat-force` read NOBUG in the off arm and showed a fault of the first version: it asked for a standing posture below the glass, which is never there, so `carryseat` and `drinksit` never acted. Corrected; both, and `drinkgroup-force`, have not run again yet. The test steps were made calm as well: normal speed, needs full and no work during the test, the family without a will of its own, a glass that does not run dry.
 
 ## Repros
 

@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro tvsip-force (2026-12-22): tvsip off then on (runtime switch, default on): lets the alarm of the glass ask for the next sip while the Sim watches TV; off = BROKEN (would 90006), on = FIXED (fixed 90007). Built from code, not yet run in game.",
+  "note": "Forced repro tvsip-force (2026-12-22): tvsip off then on (runtime switch, default on): lets the alarm of the glass ask for the next sip while the Sim watches TV; off = BROKEN (would 90006), on = FIXED (fixed 90007). Run r22-c1: off BROKEN, on FIXED.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
