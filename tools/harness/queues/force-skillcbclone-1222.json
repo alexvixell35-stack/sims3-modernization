@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillcbclone-force (2026-12-22): skillcbclone off then on (runtime switch, default on): two copies of a skill from EA's Clone, a test owner registered on one, EA's OnLoadFixup on both; off = shared list, owner wired into the other copy (would 40601/40603), on = own lists, stale registration dropped (fixed 40600/40602). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillcbclone",
+      "note": "[est 8 min] skillcbclone off then on (runtime switch, default on): two copies of a skill from EA's Clone, a test owner registered on one, EA's OnLoadFixup on both; off = shared list, owner wired into the other copy (would 40601/40603), on = own lists, stale registration dropped (fixed 40600/40602).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillcbclone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillCbClone(, |$)": 1,
+        "^ts3fixes: skillcbclone result \\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": 1,
+        "^ts3fixes: skillcbclone result \\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillcbclone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillCbClone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillCbClone, kZzz",
+            "ts3fixes: settings on: kSkillCbClone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillCbCloneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillcbclone result \\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
+            "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+          ]
+        },
+        "^ts3fixes: skillcbclone result \\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
+            "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+          ]
+        },
+        "^ts3fixes: skillcbclone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=1"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
