@@ -466,15 +466,13 @@ namespace Ts3Fixes
                         }
                         Lot lot = s.LotCurrent;
                         int before = c[39];
-                        SpotVerdicts vs = Verdicts(lot);
-                        RouteProfile prof = ProfileOf(s);
+                        bool cached;
+                        long sh = SpvHoldFor(s, lot, out cached);  // G4: the frame sleeps below, so it holds the SaveHold number, not SpotVerdicts / RouteProfile
                         // watchdoglockskip (docs/247 §12.4, the 477 ms CheckIdle hitch: rtLock 312 + rtPlanWait 157), in docs/250 §7.4's
                         // order (H4Core.WdRoute): (1) the verdict cache answers first (SpotVerdict's c[37] hit, no plan); (2) a job holds
                         // +0x918 and watchdoglockskip is on: skip the Sim this pass (it keeps its Still record, the next pass checks it);
                         // (3) the async check A1 (watchdogasync) if on and ts3native would start it; (4) else the sync check. The queue
                         // has no household or selected Sim (filtered above). Older ts3native and the game answer q 8 false: no skip.
-                        bool cachedOk;
-                        bool cached = prof.Ok && vs.Cells.TryGetValue(KeyOf(prof, s.Position), out cachedOk) && cachedOk;
                         // A1 (watchdogasync, docs/250 §7.1): the same check sent as an own-task job; this task sleeps until READY,
                         // so the verdict is the same planner's, one or more ticks later. Before acting on it, H4Core.WdFresh must
                         // hold (same Sim state as checked), else the verdict is dropped (watchdogasync_stale) and the next pass checks again.
@@ -484,7 +482,7 @@ namespace Ts3Fixes
                         bool eligible = !cached && a1On && !household;
                         int route = H4Core.WdRoute(cached, held, a1On, eligible && WdA1Would(), lockSkip, household);
                         if (eligible && route != H4Core.kWdA1) c[874]++;  // watchdogasync_refused
-                        if (route == H4Core.kWdSkip) { c[871]++; break; }  // wdLockSkip
+                        if (route == H4Core.kWdSkip) { SaveHold.Drop(sh); c[871]++; break; }  // wdLockSkip
                         Vector3 at = s.Position;
                         InteractionInstance cur0 = s.CurrentInteraction;
                         long t0 = SimClock.CurrentTicks;
@@ -492,8 +490,8 @@ namespace Ts3Fixes
                         bool stale = false;
                         if (route == H4Core.kWdA1) sWdA1Task = Simulator.CurrentTask.Value;
                         sInWdCheck = true;  // docs/250 §7.0: gvattr's watchdog class
-                        try { ok = SpotVerdict(s, lot, vs, prof, at, true, true, false); }
-                        finally { sWdA1Task = 0; sInWdCheck = false; }
+                        try { ok = SpotVerdictH(s, lot, sh, at, true, true, false); }  // record gone after a load: no verdict, the next pass checks again
+                        finally { sWdA1Task = 0; sInWdCheck = false; SaveHold.Drop(sh); }
                         if (route == H4Core.kWdA1)
                         {
                             c[875] += (int)(SimClock.CurrentTicks - t0);  // watchdogasync_ticks (started or not)
