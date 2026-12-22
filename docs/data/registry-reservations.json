@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-5501",
+      "kind": "doc",
+      "from": 5501,
+      "to": 5501,
+      "by": "elec-build-1222",
+      "what": "computerteardown, bubblebarstop, digsitecleanup: shared-object teardown skipped when an interaction ends without StandardExit",
+      "at": "2026-12-22T10:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-46610",
+      "kind": "fixes",
+      "from": 46610,
+      "to": 46629,
+      "by": "elec-build-1222",
+      "what": "computerteardown 46610-46613, bubblebarstop 46614-46616, digsitecleanup 46617-46619, 46620-46629 spare",
+      "at": "2026-12-22T10:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

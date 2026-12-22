@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro computerteardown-force (2026-12-22): computerteardown off then on (runtime switch, default on): a computer interaction cleaned up without StandardExit; off = loop sound left (would 46610), on = teardown run (fixed 46611). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-computerteardown",
+      "note": "[est 8 min] computerteardown off then on (runtime switch, default on): a computer interaction cleaned up without StandardExit; off = loop sound left (would 46610), on = teardown run (fixed 46611).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "computerteardown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kComputerTeardown(, |$)": 1,
+        "^ts3fixes: computerteardown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: computerteardown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: computerteardown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kComputerTeardown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kComputerTeardown, kZzz",
+            "ts3fixes: settings on: kComputerTeardown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kComputerTeardownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: computerteardown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+          ],
+          "noMatch": [
+            "ts3fixes: computerteardown result (switch off): would 46610=0, fixed 46611=0, errors 46613=0, own sound only 46612=0",
+            "ts3fixes: computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0",
+            "computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+          ]
+        },
+        "^ts3fixes: computerteardown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0"
+          ],
+          "noMatch": [
+            "ts3fixes: computerteardown result (switch on): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0",
+            "ts3fixes: computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0",
+            "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0"
+          ]
+        },
+        "^ts3fixes: computerteardown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=2, own sound only 46612=0"
+          ],
+          "noMatch": [
+            "ts3fixes: computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0",
+            "ts3fixes: computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
