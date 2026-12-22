@@ -74,5 +74,5 @@ static void InstallA10(const wchar_t* ini) {
     k.afKinds = fkinds & k.arReady;
     g_arWdKind2 = wd2 && (k.arReady & 2) ? 1 : 0;
     Log("route async A10: Kinds=%d KindsMode=%ld ForeignKinds=%d ForeignKindsMode=%ld, hooked mask %ld, WatchdogKind2=%d, own gate %s", kinds,
-        k.arMode, fkinds, k.afMode, k.arReady, g_arWdKind2, g_arOwnGate ? "unseen routes only, Mode 1 needs H2Ic + RefcountGuard" : "none (Kinds=0)");
+        k.arMode, fkinds, k.afMode, k.arReady, g_arWdKind2, g_arOwnGate ? "Mode 1 needs H2Ic + RefcountGuard" : "none (Kinds=0)");
 }
