@@ -162,7 +162,8 @@ namespace Ts3Fixes
                     u.Add(delegate
                     {
                         Household h = lot.Household;
-                        if (h != null && h.SharedFridgeInventory != null && h.SharedFridgeInventory.Inventory != null) h.SharedFridgeInventory.Inventory.DestroyItems(false);
+                        if (h != null && h.SharedFridgeInventory != null && h.SharedFridgeInventory.Inventory != null && !CtrKeepFridge(h))  // campfridge (docs/10700): not the family's fridge at the base camp
+                            h.SharedFridgeInventory.Inventory.DestroyItems(false);
                     });
             }
             u.Add(delegate
@@ -225,7 +226,7 @@ namespace Ts3Fixes
             {
                 Household.CleanupHighlightedDiveLotDictionary();
                 skip = Occupation.DoesLotHaveAnyActiveJobs(lot);
-                home = lot.CanSimTreatAsHome(Sim.ActiveActor);
+                home = lot.CanSimTreatAsHome(Sim.ActiveActor) && !CtrNotHome(lot);  // camprepair (docs/10700)
             });
             EaSpreadCore.AddFindThenAct<GameObject>(u, objects,
                 delegate(GameObject o) { return !skip && Lot.DoesObjectNeedCleaning(o); },
@@ -247,7 +248,7 @@ namespace Ts3Fixes
             });
             if (repair)
             {
-                u.Add(delegate { junkyard = lot.IsJunkyardLot; repairHome = lot.CanSimTreatAsHome(Sim.ActiveActor); });
+                u.Add(delegate { junkyard = lot.IsJunkyardLot; repairHome = lot.CanSimTreatAsHome(Sim.ActiveActor) && !CtrNotHome(lot); });
                 foreach (GameObject o in objects)
                 {
                     GameObject obj = o;

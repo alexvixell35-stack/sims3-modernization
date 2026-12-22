@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro campfridge-force (2026-12-22): campfridge off then on (runtime switch, default on): runs EA's 3:00 cleaning of all lots; off = BROKEN (would 94000), on = FIXED (fixed 94001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-campfridge",
+      "note": "[est 8 min] campfridge off then on (runtime switch, default on): runs EA's 3:00 cleaning of all lots; off = BROKEN (would 94000), on = FIXED (fixed 94001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "campfridge-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCampfridge(, |$)": 1,
+        "^ts3fixes: campfridge result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: campfridge result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: campfridge result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCampfridge(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCampfridge, kZzz",
+            "ts3fixes: settings on: kCampfridge"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCampfridgeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: campfridge result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: campfridge result (switch off): would 94000=1, fixed 94001=0, errors 94002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: campfridge result (switch off): would 94000=0, fixed 94001=0, errors 94002=0",
+            "ts3fixes: campfridge result (switch on): would 94000=1, fixed 94001=1, errors 94002=0",
+            "campfridge result (switch off): would 94000=1, fixed 94001=0, errors 94002=0"
+          ]
+        },
+        "^ts3fixes: campfridge result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: campfridge result (switch on): would 94000=1, fixed 94001=1, errors 94002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: campfridge result (switch on): would 94000=1, fixed 94001=0, errors 94002=0",
+            "ts3fixes: campfridge result (switch off): would 94000=1, fixed 94001=0, errors 94002=0",
+            "campfridge result (switch on): would 94000=1, fixed 94001=1, errors 94002=0"
+          ]
+        },
+        "^ts3fixes: campfridge result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: campfridge result (switch on): would 94000=1, fixed 94001=1, errors 94002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: campfridge result (switch on): would 94000=1, fixed 94001=1, errors 94002=0",
+            "ts3fixes: campfridge result (switch off): would 94000=1, fixed 94001=0, errors 94002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

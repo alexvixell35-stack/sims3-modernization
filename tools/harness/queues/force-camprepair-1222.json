@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro camprepair-force (2026-12-22): camprepair off then on (runtime switch, default on): runs EA's cleaning with repairs on that lot; off = BROKEN (would 94003), on = FIXED (fixed 94004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-camprepair",
+      "note": "[est 8 min] camprepair off then on (runtime switch, default on): runs EA's cleaning with repairs on that lot; off = BROKEN (would 94003), on = FIXED (fixed 94004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "camprepair-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCamprepair(, |$)": 1,
+        "^ts3fixes: camprepair result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: camprepair result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: camprepair result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCamprepair(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCamprepair, kZzz",
+            "ts3fixes: settings on: kCamprepair"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCamprepairX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: camprepair result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: camprepair result (switch off): would 94003=1, fixed 94004=0, errors 94005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: camprepair result (switch off): would 94003=0, fixed 94004=0, errors 94005=0",
+            "ts3fixes: camprepair result (switch on): would 94003=1, fixed 94004=1, errors 94005=0",
+            "camprepair result (switch off): would 94003=1, fixed 94004=0, errors 94005=0"
+          ]
+        },
+        "^ts3fixes: camprepair result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: camprepair result (switch on): would 94003=1, fixed 94004=1, errors 94005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: camprepair result (switch on): would 94003=1, fixed 94004=0, errors 94005=0",
+            "ts3fixes: camprepair result (switch off): would 94003=1, fixed 94004=0, errors 94005=0",
+            "camprepair result (switch on): would 94003=1, fixed 94004=1, errors 94005=0"
+          ]
+        },
+        "^ts3fixes: camprepair result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: camprepair result (switch on): would 94003=1, fixed 94004=1, errors 94005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: camprepair result (switch on): would 94003=1, fixed 94004=1, errors 94005=0",
+            "ts3fixes: camprepair result (switch off): would 94003=1, fixed 94004=0, errors 94005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

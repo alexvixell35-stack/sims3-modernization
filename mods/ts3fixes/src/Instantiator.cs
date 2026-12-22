@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCampfridge = true;  // ON by default (EA bug fix); campfridge (docs/10700): the nightly cleaning of community lots does not empty the fridge of the family that stays at the base camp
+        [Tunable] public static bool kCamprepair = true;  // ON by default (EA bug fix); camprepair (docs/10700): the nightly cleaning also repairs broken things and removes puddles and burnt floor at the base camp
+        [Tunable] public static bool kPackcamp = true;  // ON by default (EA bug fix); packcamp (docs/10700): sleeping bags the family put down come home from every trip, tents also from the future and from university; a tent a traveller carries stays with that Sim
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
