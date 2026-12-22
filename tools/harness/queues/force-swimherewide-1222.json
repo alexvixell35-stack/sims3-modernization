@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro swimherewide-force (2026-12-22): swimherewide off then on (runtime switch, default on): an NPC's EA SwimHere to a pool point whose 1 m ring is blocked; off = EA's edge walk and route failure (would 28761), on = wider spot in the same pool (fixed 28760). Built from code, not yet run in game.",
+  "note": "Forced repro swimherewide-force (2026-12-22): swimherewide off then on (runtime switch, default on): an NPC's EA SwimHere to a pool point whose 1 m ring is blocked; off = EA's edge walk and route failure (would 29171), on = wider spot in the same pool (fixed 29170). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-swimherewide",
-      "note": "[est 9 min] swimherewide off then on (runtime switch, default on): an NPC's SwimHere to a blocked pool point; off = would 28761, on = fixed 28760.",
+      "note": "[est 9 min] swimherewide off then on (runtime switch, default on): an NPC's SwimHere to a blocked pool point; off = would 29171, on = fixed 29170.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: swimherewide result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0"
+            "ts3fixes: swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0"
           ],
           "noMatch": [
-            "ts3fixes: swimherewide result (switch off): would 28761=0, fixed 28760=0, no spot 28762=0, errors 28763=0",
-            "ts3fixes: swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0",
-            "swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0"
+            "ts3fixes: swimherewide result (switch off): would 29171=0, fixed 29170=0, no spot 29172=0, errors 29173=0",
+            "ts3fixes: swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0",
+            "swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0"
           ]
         },
         "^ts3fixes: swimherewide result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0"
+            "ts3fixes: swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0"
           ],
           "noMatch": [
-            "ts3fixes: swimherewide result (switch on): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0",
-            "ts3fixes: swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0",
-            "swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0"
+            "ts3fixes: swimherewide result (switch on): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0",
+            "ts3fixes: swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0",
+            "swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0"
           ]
         },
         "^ts3fixes: swimherewide result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=2"
+            "ts3fixes: swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=2"
           ],
           "noMatch": [
-            "ts3fixes: swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0",
-            "ts3fixes: swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0"
+            "ts3fixes: swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0",
+            "ts3fixes: swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0"
           ]
         },
         "^FAIL\\b": {

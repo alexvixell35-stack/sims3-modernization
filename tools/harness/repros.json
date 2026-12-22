@@ -273866,11 +273866,11 @@
   },
   {
     "id": "swimherewide-force",
-    "bug": "SwimHere.RouteActorToDestination, pool branch: one plan to a 1 m ring around the clicked point; when every goal there is taken the Sim walks to the pool edge and plays the route failure, although the rest of the pool is free (the ocean branch already retries wider) (docs/2660)",
-    "fix": "ts3fixes SwimHereWide.cs: swimherewide (default on, water rule 2026-12-22), docs/2660",
+    "bug": "SwimHere.RouteActorToDestination, pool branch: one plan to a 1 m ring around the clicked point; when every goal there is taken the Sim walks to the pool edge and plays the route failure, although the rest of the pool is free (the ocean branch already retries wider) (docs/2692)",
+    "fix": "ts3fixes SwimHereWide.cs: swimherewide (default on, water rule 2026-12-22), docs/2692",
     "save": "Baseline-BP-Spring (any world with a pool lot and an instantiated NPC Sim)",
     "note": "Case trace: the hook copies EA's pool branch; on a goal-side failure (types 10 / 15 / 17) it counts would (switch off) or plans a 1-4 m ring and takes it only when its goal is in the clicked pool (fixed). The force step blocks a 2.6 m square around a point of a real pool with EA's own impassable discourage footprint (the LotManager pattern), checks with plans only that EA's 1 m ring fails on the goal side and the 1-4 m ring reaches the same pool (bug_state), then queues EA's SwimHere on an NPC at the pool edge.",
-    "expect": "setup: bug_state true in both arms. off: 'verdict: BROKEN' (would 28761 up). on: 'verdict: FIXED' (fixed 28760 up, the Sim swims). errors 28763 = 0.",
+    "expect": "setup: bug_state true in both arms. off: 'verdict: BROKEN' (would 29171 up). on: 'verdict: FIXED' (fixed 29170 up, the Sim swims). errors 29173 = 0.",
     "switches": [
       "swimherewide"
     ],
@@ -274035,39 +274035,39 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: BROKEN\",\"would_28761\":1}"
+          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: BROKEN\",\"would_29171\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: FIXED\",\"would_28761\":0}",
-          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: NOBUG\",\"would_28761\":1}"
+          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: FIXED\",\"would_29171\":0}",
+          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: NOBUG\",\"would_29171\":1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: FIXED\",\"would_28761\":0}"
+          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: FIXED\",\"would_29171\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: BROKEN\",\"would_28761\":1}",
-          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: NOBUG\",\"would_28761\":0}"
+          "{\"line\":\"swimherewide force (switch off): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 1, fixed 0, no spot 0, errors 0, swimming False; verdict: BROKEN\",\"would_29171\":1}",
+          "{\"line\":\"swimherewide force (switch on): Ann Lee, pool 0x1A2B; setup: EA 1 m plan FailedBecauseDestinationPointsAreAllObstructed, 1-4 m plan Succeeded in the same pool, bug state yes; would 0, fixed 1, no spot 0, errors 0, swimming True; verdict: NOBUG\",\"would_29171\":0}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0"
+          "swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0"
         ],
         "noMatch": [
-          "swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0",
-          "swimherewide result (switch off): would 28761=0, fixed 28760=0, no spot 28762=0, errors 28763=0"
+          "swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0",
+          "swimherewide result (switch off): would 29171=0, fixed 29170=0, no spot 29172=0, errors 29173=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=0"
+          "swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=0"
         ],
         "noMatch": [
-          "swimherewide result (switch off): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0",
-          "swimherewide result (switch on): would 28761=1, fixed 28760=1, no spot 28762=0, errors 28763=2",
-          "swimherewide result (switch on): would 28761=1, fixed 28760=0, no spot 28762=0, errors 28763=0"
+          "swimherewide result (switch off): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0",
+          "swimherewide result (switch on): would 29171=1, fixed 29170=1, no spot 29172=0, errors 29173=2",
+          "swimherewide result (switch on): would 29171=1, fixed 29170=0, no spot 29172=0, errors 29173=0"
         ]
       }
     }

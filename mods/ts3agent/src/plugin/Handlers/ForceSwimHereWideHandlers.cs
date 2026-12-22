@@ -13,7 +13,7 @@ using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Agent
 {
-    // swimherewide_force (repro swimherewide-force, docs/2660): EA's SwimHere pool branch plans one 1 m ring around the
+    // swimherewide_force (repro swimherewide-force, docs/2692): EA's SwimHere pool branch plans one 1 m ring around the
     // clicked point; when every goal there is blocked it walks to the edge and fails, although the pool is free further away.
     //   {op: "setup"}   picks a pool with Inside and Outside lanes, a point D in it (centroid of its Inside slots, else the
     //                   first Inside slot) and an NPC Sim (not selectable, not in the active household, human, teen or older,
@@ -24,13 +24,13 @@ namespace Ts3Agent
     //                   bug state holds: 1 m fails on the goal side, the wide ring reaches the same pool.
     //   {op: "trigger"} queues EA's own SwimHere (SwimHere.Singleton, destination D) on the Sim; counters taken right before.
     //   {op: "read"}    line "swimherewide force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas.
-    //                   BROKEN = would 28761 up, nothing fixed; FIXED = fixed 28760 up, no would.
+    //                   BROKEN = would 29171 up, nothing fixed; FIXED = fixed 29170 up, no would.
     //   {op: "undo"}    removes the footprint and the hidden object.
     public static partial class Handlers
     {
         static void RegisterForceSwimHereWide() { Dispatcher.Register("swimherewide_force", ForceSwimHereWide); }
 
-        const int kShwFixed = 28760, kShwWould = 28761, kShwNone = 28762, kShwErr = 28763;
+        const int kShwFixed = 29170, kShwWould = 29171, kShwNone = 29172, kShwErr = 29173;
         static Sim sShwSim;
         static Pool sShwPool;
         static Vector3 sShwDest;
@@ -165,7 +165,7 @@ namespace Ts3Agent
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "swimherewide force (switch " + (on == true ? "on" : "off") + "): " + sShwSim.FullName + ", pool 0x" + sShwPool.ObjectId.Value.ToString("X")
                 + "; setup: " + sShwState + "; would " + would + ", fixed " + fixd + ", no spot " + none + ", errors " + err + ", swimming " + swimming + "; verdict: " + verdict;
-            res["would_28761"] = would; res["fixed_28760"] = fixd; res["nospot_28762"] = none; res["errors_28763"] = err;
+            res["would_29171"] = would; res["fixed_29170"] = fixd; res["nospot_29172"] = none; res["errors_29173"] = err;
             return res;
         }
 

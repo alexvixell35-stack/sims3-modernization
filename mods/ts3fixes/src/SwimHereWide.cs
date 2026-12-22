@@ -12,7 +12,7 @@ using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Fixes
 {
-    // swimherewide (tuning kSwimHereWide, ON by default; docs/2660). Swim Here into a pool fails at once when the clicked
+    // swimherewide (tuning kSwimHereWide, ON by default; docs/2692). Swim Here into a pool fails at once when the clicked
     // spot is taken.
     //
     // [verified, decompiled SwimHere.RouteActorToDestination] The pool branch plans one radial goal around the clicked
@@ -30,11 +30,11 @@ namespace Ts3Fixes
     // The hook copies EA's pool branch (hydrophobic balloon, Daredevil diving-board choice, ghost drop-in, on-fire exit)
     // and hands the ocean branch to EA's own body. It goes in only when the switch is on at load; flipped off later the
     // copy runs EA's path and counts "would".
-    // Counters: [28760] wider plan taken (fixed), [28761] would (switch off, goal-side failure seen), [28762] wider plan
-    // found no spot in the clicked pool (EA's failure kept), [28763] errors. Check: SwimHereWideChecks.cs.
+    // Counters: [29170] wider plan taken (fixed), [29171] would (switch off, goal-side failure seen), [29172] wider plan
+    // found no spot in the clicked pool (EA's failure kept), [29173] errors. Check: SwimHereWideChecks.cs.
     public static partial class Fixes
     {
-        const int kSwhFixed = 28760, kSwhWould = 28761, kSwhNone = 28762, kSwhErrors = 28763;
+        const int kSwhFixed = 29170, kSwhWould = 29171, kSwhNone = 29172, kSwhErrors = 29173;
         internal const float kSwhRadius = 4f, kSwhMinRadius = 1f, kSwhSpacing = 0.5f;
         static Type sSwhType;
         static PropertyInfo sSwhDelta;

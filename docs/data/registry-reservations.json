@@ -14163,22 +14163,22 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-2660",
+      "id": "doc-2692",
       "kind": "doc",
-      "from": 2660,
-      "to": 2660,
+      "from": 2692,
+      "to": 2692,
       "by": "water-boats-1222",
       "what": "swimherewide: Swim Here into a pool retries once wider inside the clicked pool (fix/swimherewide); registry.ts refuses (contributor doc ranges full), entered by hand",
       "at": "2026-12-22T02:40:00.000Z",
       "worktree": "<worktree>"
     },
     {
-      "id": "fixes-28760",
+      "id": "fixes-29170",
       "kind": "fixes",
-      "from": 28760,
-      "to": 28769,
+      "from": 29170,
+      "to": 29179,
       "by": "water-boats-1222",
-      "what": "swimherewide (fix/swimherewide): fixed, would, no spot, errors, spare; registry.ts refuses (no contributor block free), entered by hand",
+      "what": "swimherewide (fix/swimherewide): fixed, would, no spot, errors, 29174-29179 spare (moved from 28760, held by other branches); registry.ts refuses (no contributor block free), entered by hand",
       "at": "2026-12-22T02:40:00.000Z",
       "worktree": "<worktree>"
     }

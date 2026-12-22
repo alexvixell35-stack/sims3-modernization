@@ -1,4 +1,4 @@
-# 2660. Swim Here into a pool: one wider try inside the same pool (swimherewide, 2026-12-22)
+# 2692. Swim Here into a pool: one wider try inside the same pool (swimherewide, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `swimherewide` (tuning `kSwimHereWide`), default ON (water / swim rule of
 2026-12-22: improvements here ship on, each behind its own switch). Source `mods/ts3fixes/src/SwimHereWide.cs`, check
@@ -65,11 +65,11 @@ branch:
 
 | Slot | Meaning |
 |------|---------|
-| 28760 | wider plan taken (fixed) |
-| 28761 | would: goal-side failure seen with the runtime switch off |
-| 28762 | wider plan found no spot in the clicked pool (EA's failure kept) |
-| 28763 | errors (EA's failure path kept) |
-| 28764-28769 | spare |
+| 29170 | wider plan taken (fixed) |
+| 29171 | would: goal-side failure seen with the runtime switch off |
+| 29172 | wider plan found no spot in the clicked pool (EA's failure kept) |
+| 29173 | errors (EA's failure path kept) |
+| 29174-29179 | spare |
 
 ## Proof status
 
@@ -77,4 +77,4 @@ Forced repro `swimherewide-force`, queue `tools/harness/queues/force-swimherewid
 `swimherewide_force` blocks a 2.6 m square around a point of a real pool with EA's own impassable discourage footprint (the
 pattern `LotManager` uses to hold a Sim's spot), checks with plans only that EA's 1 m ring fails on the goal side while the
 1-4 m ring reaches the same pool, then queues EA's SwimHere on an NPC at the pool edge, off then on. Off must show `would`
-28761, on `fixed` 28760, errors 28763 at 0; `SwimHereWideCheck result` logs that line. Built from code, not yet run in game.
+29171, on `fixed` 29170, errors 29173 at 0; `SwimHereWideCheck result` logs that line. Built from code, not yet run in game.
