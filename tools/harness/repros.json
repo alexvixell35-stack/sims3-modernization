@@ -270681,7 +270681,7 @@
   {
     "id": "heirfamilyinv-force",
     "bug": "EA's Sim.MoveInventoryItemsToAFamilyMember picks the heir from Household.Sims, which lists only members that are in the world; with the other members away (boarding school, free vacation) it does nothing and the dead Sim's whole inventory is lost although the household lives on (docs/2183)",
-    "fix": "ts3fixes HeirFamilyInv.cs: heirfamilyinv (default off, improvement), docs/2183",
+    "fix": "ts3fixes HeirFamilyInv.cs: heirfamilyinv (default on, improvement), docs/2183",
     "save": "Baseline-BP-Spring (any save with an active household)",
     "note": "Case trace: MoveInventoryItemsToAFamilyMember returns early only on an empty inventory; the heir loop walks Household.Sims = Members.GetActorsOfType, which skips every member whose CreatedSim is null; MoveInventoryItemsToSim(null) returns at once, so EA has no fallback. The step builds that state without touching a real Sim: a new household of two young adults (EA's SimCreationSpec), only one put in the world, three toy boats in its inventory, then EA's own method called once. No Sim dies. The job needs the package built with --on kHeirFamilyInv (the hook goes in only when on at load); the arms flip the runtime switch. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (items stay with the Sim, family inventory unchanged). on: 'verdict: FIXED' (3 items in the family inventory). errors 0. Counters: off would 28816 up; on fixed 28817 up, items 28818 +3; errors 28819 = 0.",
@@ -270805,7 +270805,7 @@
       {
         "cmd": "patches",
         "args": {
-          "heirfamilyinv": false
+          "heirfamilyinv": true
         },
         "note": "switch back to the default"
       }
@@ -270814,7 +270814,7 @@
       {
         "cmd": "patches",
         "args": {
-          "heirfamilyinv": false
+          "heirfamilyinv": true
         },
         "note": "switch back to the default"
       },

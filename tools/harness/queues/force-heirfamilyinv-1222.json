@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro heirfamilyinv-force (2026-12-22): heirfamilyinv off then on (runtime switch): a throwaway two-member household with one member in the world; EA's MoveInventoryItemsToAFamilyMember keeps the items with the Sim when off (would 28816) and moves them to the family inventory when on (fixed 28817). Needs build/ts3fixes-on-kHeirFamilyInv.package (node tools/setup/build-fixes.ts --on kHeirFamilyInv): the hook goes in only with the switch on at load; the arms flip the runtime switch. Built from code, not yet run in game.",
+  "note": "Forced repro heirfamilyinv-force (2026-12-22): heirfamilyinv off then on (runtime switch): a throwaway two-member household with one member in the world; EA's MoveInventoryItemsToAFamilyMember keeps the items with the Sim when off (would 28816) and moves them to the family inventory when on (fixed 28817). The switch is on by default, so the hook is in at load; the arms flip the runtime switch. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -13,7 +13,6 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
-      "fixesPackage": "build/ts3fixes-on-kHeirFamilyInv.package",
       "run": {
         "repro": "heirfamilyinv-force"
       },

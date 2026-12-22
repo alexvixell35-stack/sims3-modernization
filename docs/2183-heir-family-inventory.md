@@ -1,7 +1,7 @@
 # 2183. A dead Sim's inventory with no heir in the world (heirfamilyinv, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `heirfamilyinv` (tuning `kHeirFamilyInv`), default OFF: it is an
-improvement that goes beyond what EA's code does, not a restored EA behavior. Source `mods/ts3fixes/src/HeirFamilyInv.cs`,
+Status: built from code, NOT RUN in game. Switch `heirfamilyinv` (tuning `kHeirFamilyInv`), default ON: it is an
+improvement that goes beyond what EA's code does, not a restored EA behavior, and ON because it is a clear improvement. Source `mods/ts3fixes/src/HeirFamilyInv.cs`,
 check `Fixes.HeirFamilyInvCheck run|result` (`HeirFamilyInvChecks.cs`).
 
 ## How EA does it
@@ -68,8 +68,8 @@ range is full (`tools/registry.ts reserve --contributor fixes` has no free block
 
 ## Proof status
 
-Forced repro `heirfamilyinv-force`, queue `tools/harness/queues/force-heirfamilyinv-1222.json` (needs
-`build-fixes.ts --on kHeirFamilyInv`: the hook goes in only when on at load). The agent step `heirfamilyinv_force` makes a
+Forced repro `heirfamilyinv-force`, queue `tools/harness/queues/force-heirfamilyinv-1222.json` (the default
+package: the switch is on at load, so the hook is in). The agent step `heirfamilyinv_force` makes a
 throwaway household of two young adults, puts one in the world with three toy boats and calls EA's method on it; no real
 Sim is touched and nobody dies. Off must show `would` 28816 and the items still with the Sim; on must show `fixed` 28817,
 three items in the family inventory and errors 0. Built from code, not yet run in game.

@@ -675,7 +675,7 @@ namespace Ts3Fixes
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
-            ApplyHeirFamilyInv();  // HeirFamilyInv.cs (docs/2183): heirfamilyinv, off; swaps Sim.MoveInventoryItemsToAFamilyMember only when on at load
+            ApplyHeirFamilyInv();  // HeirFamilyInv.cs (docs/2183): heirfamilyinv, on; swaps Sim.MoveInventoryItemsToAFamilyMember only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
@@ -2880,7 +2880,7 @@ namespace Ts3Fixes
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
-                case "heirfamilyinv": return Instantiator.kHeirFamilyInv;  // HeirFamilyInv.cs (docs/2183): no heir in the world at death -> the family inventory takes the items, off
+                case "heirfamilyinv": return Instantiator.kHeirFamilyInv;  // HeirFamilyInv.cs (docs/2183): no heir in the world at death -> the family inventory takes the items, ON (a clear improvement)
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off

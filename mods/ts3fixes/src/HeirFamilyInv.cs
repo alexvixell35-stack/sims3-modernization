@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // heirfamilyinv (tuning kHeirFamilyInv, off by default; docs/2183). An improvement, not an EA bug fix.
+    // heirfamilyinv (tuning kHeirFamilyInv, ON by default; docs/2183). An improvement, not an EA bug fix, and a clear one.
     //
     // [verified, decompiled Sim] Sim.MoveInventoryItemsToAFamilyMember (death by the Grim Reaper, a playable ghost going back
     // to its grave; all three callers require an active household) picks the heir from Household.Sims. That list is built by
