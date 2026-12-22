@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // burnttilefloor (tuning kBurntTileFloor, off by default; docs/277 §3, §4.1, §8). EA bug fix.
+    // burnttilefloor (tuning kBurntTileFloor, ON by default since 2026-12-03, PR #837; docs/277 §3, §4.1, §8). EA bug fix.
     //
     // Sim+MopBurntTiles (MopFloor, solo, hidden "clean up burnt floor") asks its definition's GetMoppableLocations(lot)
     // = World.GetBurntTiles(lot) in both its Test (offer while any tile passes CanMopPuddle) and its Run (pushes

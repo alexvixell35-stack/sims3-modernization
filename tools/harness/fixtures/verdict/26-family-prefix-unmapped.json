@@ -1,0 +1,38 @@
+{
+ "note": "switch family YieldBodies reported, counters carry the yb_ prefix and nothing maps them (no proof line): unclear",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "script": [
+    "x.ts",
+    "--fixes-report",
+    "yieldbodies"
+   ]
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: x"
+  ],
+  "fixActivity": {
+   "counters": {
+    "yb_rows": {
+     "before": 0,
+     "after": 12
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

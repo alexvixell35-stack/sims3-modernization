@@ -66,7 +66,7 @@ export function onIn(f: Feature, id: string, ini: string, tuning: string): boole
   return log.length === 0;
 }
 
-const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8', maxBuffer: 256 << 20 });
+const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { windowsHide: true, encoding: 'utf8', maxBuffer: 256 << 20 });
 export function resolveRev(rev: string, map: FeatureMap): string {
   for (const r of [rev, map.releases[rev]].filter(Boolean)) { try { return git('rev-parse', '--verify', '--quiet', `${r}^{commit}`).trim(); } catch { /* next */ } }
   throw new Error(`no commit for ${rev} (not a tag/commit here and not in feature-repros.json releases)`);

@@ -132,6 +132,7 @@ namespace Ts3Fixes
             public void CleanupHook()
             {
                 CleanupOrig();
+                AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one
                 try
                 {
                     InteractionInstance ii = (InteractionInstance)(object)this;

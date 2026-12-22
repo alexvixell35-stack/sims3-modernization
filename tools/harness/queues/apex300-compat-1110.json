@@ -50,7 +50,7 @@
           "match": ["lptrim: #1 world load #1 world=Bridgeport.world cores 265 -> 22, slots 34185 free 34103 (99.8%), completely free 259: freed 243 (8.20 MiB), kept 16; locked 4.85 ms"],
           "noMatch": ["lptrim: skipped (world load #1), pool not read world=Bridgeport.world: stood down: Apex Radiance loaded; nothing changed", "lptrim: on (docs/541): lot message pool 0x011EB590, 15 s after each world load, keeps 16 completely free cores"]
         },
-        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
+        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
       }
     },
     {
@@ -120,7 +120,7 @@
           "match": ["diag: mem #5 mark ev=gc-after priv=1776! wPriv=1702 t=358", "diag: memsus #5 mark ev=gc-after cc=-1! t=358"],
           "noMatch": ["diag: mem #5 mark ev=gc-after priv=1776 wPriv=1702 wCom=2339 free=1501 big=1374? t=358"]
         },
-        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
+        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
       }
     },
     {
@@ -230,7 +230,7 @@
           "noMatch": ["ts3fixes: world quit"]
         },
         "^FAIL\\b": { "match": ["FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off", "FAIL uaf check: ring (err 8)"], "noMatch": ["OK   cas trim realm shape sites: 5 call sites", "FAILED to open x", "SKIP uaf check: EA heap Free not as expected"] },
-        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
+        "[\\\\/]Users[\\\\/][^<]": { "match": ["cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"], "noMatch": ["ts3native 0.36.236 2026-11-10 01:30:00", "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"] }
       }
     },
     {

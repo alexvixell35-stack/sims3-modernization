@@ -10,7 +10,7 @@
 // al = result (the caller ignores it). A 4-byte write to a target outside TS3W.exe's image that is not the current
 // [0x11ECBC4]+0xEC is the stale camera threshold (the only heap-target maintained write of size 4 in 1.6.3 [inferred: S3SS source,
 // the other two LotStreaming targets are exe globals 0x11ECBC0 / 0x1184328, BradyBunchBegone writes 12 bytes]): Steam 1.67 sends it
-// to the current WorldManager+0xEC (S3SS's own intent, same value), EA 1.69 skips it (+0xEC there not verified). Exe-global, live
+// to the current WorldManager+0xEC (S3SS's own intent, same value), EA 1.69 too (+0xEC verified there, docs/539 §22.1); retail skips it. Exe-global, live
 // and other-size targets pass untouched. No live WorldManager = skipped.
 // Step aside: only S3SS builds in kS3cBuggy (file sha256) are touched, and only when the call window and SafeReassert's head match
 // byte for byte (relocated absolute dwords masked); anything else logs "stands aside" and writes nothing. A fixed S3SS release has
@@ -35,8 +35,8 @@ static bool S3cFnMasked(int i) { return (i >= 6 && i <= 9) || (i >= 11 && i <= 1
 
 static const wchar_t* g_s3cModule = L"Sims3SettingsSetter.asi";  // selftest swaps it
 static const volatile DWORD* g_s3cWmSlot = (const volatile DWORD*)(uintptr_t)TS3A(0x011ECBC4);  // WorldManager
-#ifdef TS3A_TABLE
-static const bool kS3cRedirect = false;  // EA 1.69: WorldManager+0xEC not verified there, a stale write is skipped
+#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
+static const bool kS3cRedirect = false;  // retail 1.67: WorldManager+0xEC not checked there, a stale write is skipped (EA 1.69: verified, docs/539 §22.1)
 #else
 static const bool kS3cRedirect = true;
 #endif
