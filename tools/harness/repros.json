@@ -273863,5 +273863,159 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rolelotpick-force",
+    "bug": "Sim.GoToLotThatSatisfiesMyRole.Run adds the landmark tomb (explorer), wasteland (future hobo, time traveler) or recreation park lots on a passed tuned roll, then adds every venue that serves the role and picks from the whole list, so the tuned chance is diluted by the number of venues",
+    "fix": "ts3fixes RoleLotPick.cs (switch rolelotpick, default on, docs/5901): a passed roll tries the rolled lots first, venues after. Counters 49010 would, 49011 fixed, 49012 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the role object is made without its alarms or outfit and removed afterwards; one community lot's type field reads landmark tomb and the explorer's motives cover the venues for the call only. With V venues and one tomb EA picks the tomb on 0.6/(V+1) of the runs; 30 runs with V >= 1 leave would = 0 with probability under 1e-4. Each pushed visit is cancelled, so the NPC goes nowhere.",
+    "expect": "off: 'verdict: BROKEN' (passed rolls ended at venues, would > 0). on: 'verdict: FIXED' (fixed > 0, would 0, about 60 % tomb). errors 0.",
+    "switches": [
+      "rolelotpick"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolelotpick": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"rolelotpick\":false"
+      },
+      {
+        "cmd": "rolelotpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: 30 runs of EA's GoToLotThatSatisfiesMyRole.Run for an explorer, one landmark tomb among the venues"
+      },
+      {
+        "cmd": "rolelotpick_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "rolelotpick force \\(switch off\\).*?verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleLotPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged): rolelotpick",
+        "mustMatch": "rolelotpick result \\(switch off\\): would 49010=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolelotpick": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"rolelotpick\":true"
+      },
+      {
+        "cmd": "rolelotpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: 30 runs of EA's GoToLotThatSatisfiesMyRole.Run for an explorer, one landmark tomb among the venues"
+      },
+      {
+        "cmd": "rolelotpick_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "rolelotpick force \\(switch on\\).*?verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleLotPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged): rolelotpick",
+        "mustMatch": "rolelotpick result \\(switch on\\): .*?fixed 49011=[1-9]\\d*, errors 49012=0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolelotpick": true
+        }
+      }
+    ],
+    "regexCases": {
+      "rolelotpick force \\(switch off\\).*?verdict: BROKEN": {
+        "match": [
+          "rolelotpick force (switch off): 30 explorer lot picks with Park as the landmark tomb: 2 tomb, 28 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=3, fixed 49011=0, errors 49012=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rolelotpick force (switch on): 30 explorer lot picks with Park as the landmark tomb: 19 tomb, 11 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=0, fixed 49011=3, errors 49012=0; verdict: FIXED",
+          "rolelotpick force (switch off): 30 explorer lot picks with Park as the landmark tomb: 2 tomb, 28 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=0, fixed 49011=0, errors 49012=0; verdict: NOBUG"
+        ]
+      },
+      "rolelotpick result \\(switch off\\): would 49010=[1-9]": {
+        "match": [
+          "rolelotpick result (switch off): would 49010=2, fixed 49011=0, errors 49012=0"
+        ],
+        "noMatch": [
+          "rolelotpick result (switch off): would 49010=0, fixed 49011=0, errors 49012=0",
+          "rolelotpick result (switch on): would 49010=2, fixed 49011=1, errors 49012=0"
+        ]
+      },
+      "rolelotpick force \\(switch on\\).*?verdict: FIXED": {
+        "match": [
+          "rolelotpick force (switch on): 30 explorer lot picks with Park as the landmark tomb: 19 tomb, 11 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=0, fixed 49011=3, errors 49012=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rolelotpick force (switch off): 30 explorer lot picks with Park as the landmark tomb: 2 tomb, 28 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=3, fixed 49011=0, errors 49012=0; verdict: BROKEN",
+          "rolelotpick force (switch on): 30 explorer lot picks with Park as the landmark tomb: 19 tomb, 11 venue, 0 none (tuned tomb chance 0.6); deltas would 49010=0, fixed 49011=0, errors 49012=0; verdict: NOBUG"
+        ]
+      },
+      "rolelotpick result \\(switch on\\): .*?fixed 49011=[1-9]\\d*, errors 49012=0\\b": {
+        "match": [
+          "rolelotpick result (switch on): would 49010=2, fixed 49011=3, errors 49012=0"
+        ],
+        "noMatch": [
+          "rolelotpick result (switch on): would 49010=2, fixed 49011=0, errors 49012=0",
+          "rolelotpick result (switch on): would 49010=2, fixed 49011=3, errors 49012=1",
+          "rolelotpick result (switch off): would 49010=2, fixed 49011=3, errors 49012=0"
+        ]
+      },
+      "\"rolelotpick\":true": {
+        "match": [
+          "{\"rolelotpick\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"rolelotpick\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\"rolelotpick\":false": {
+        "match": [
+          "{\"rolelotpick\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"rolelotpick\":true,\"savestackmap\":true}"
+        ]
+      }
+    }
   }
 ]
