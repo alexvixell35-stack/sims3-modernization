@@ -36,10 +36,12 @@ namespace Ts3Agent
             Dispatcher.Register("quakereturn_force", delegate (Args a) { return FfrRun(a, 4); });
             Dispatcher.Register("firecrewalarms_force", delegate (Args a) { return FfrRun(a, 5); });
             Dispatcher.Register("fireretry_force", delegate (Args a) { return FfrRun(a, 6); });
+            Dispatcher.Register("fireboardwait_force", delegate (Args a) { return FfrRun(a, 7); });
+            Dispatcher.Register("firestray_force", delegate (Args a) { return FfrRun(a, 8); });
         }
 
-        static readonly string[] kFfrSwitch = { "ownenginedone", "firewalkcrew", "fireretnobusy", "fireresend", "quakereturn", "firecrewalarms", "fireretry" };
-        static readonly int[] kFfrWould = { 78000, 78003, 78006, 78009, 78012, 78015, 78018 };
+        static readonly string[] kFfrSwitch = { "ownenginedone", "firewalkcrew", "fireretnobusy", "fireresend", "quakereturn", "firecrewalarms", "fireretry", "fireboardwait", "firestray" };
+        static readonly int[] kFfrWould = { 78000, 78003, 78006, 78009, 78012, 78015, 78018, 78021, 78024 };
         const BindingFlags kFfrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFfrBase;
         static bool sFfrSet;
@@ -172,7 +174,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFfrSet; FfrUndo(); return r; }
             if (!sFfrSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 78020) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 78026) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFfrBase = (int[])c.Clone(); FfrTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFfrBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -279,6 +281,21 @@ namespace Ts3Agent
                     FfrSet(f, typeof(Occupation), "mCurrentJobLocation", FfrLot(sFfrJob));
                     break;
                 }
+                case "firestray":
+                {
+                    Sim s = FfrHire(OccupationNames.Firefighter, 1);
+                    ActiveFireFighter f = (ActiveFireFighter)s.Occupation;
+                    FireEngine e = GlobalFunctions.CreateObjectOutOfWorld("carFireEngine", ProductVersion.EP2, null, null) as FireEngine;
+                    if (e == null) throw new McpException("firestray_force: no fire engine (Ambitions not installed)");
+                    sFfrMade.Add(e);
+                    e.CommunityVehicle = true;
+                    Vector3 at = Vector3.Zero;
+                    Quaternion turn = Quaternion.Identity;
+                    if (!World.FindPlaceOnRoad(e.Proxy, s.LotCurrent.EntryPoint(), 0u, ref at, ref turn)) throw new McpException("firestray_force: no place on the road");
+                    e.SetPosition(at);
+                    e.AddToWorld();
+                    break;
+                }
             }
         }
 
@@ -337,6 +354,23 @@ namespace Ts3Agent
                     ((FfrVoidFn)FfrFn(typeof(FfrVoidFn), f, typeof(ActiveFireFighter), "RespondToEmergencyCallback"))();
                     sFfrBug = AlarmManager.Global.GetTimeLeft((AlarmHandle)FfrGet(f, typeof(ActiveFireFighter), "mGoToEmergencyAlarm"), TimeUnit.Minutes) <= 0f;
                     sFfrWhat = "away from the station for a moment: the automatic answer is given up " + sFfrBug;
+                    break;
+                }
+                case "fireboardwait":
+                {
+                    throw new McpException("no forced repro");
+                    break;
+                }
+                case "firestray":
+                {
+                    FireEngine e = (FireEngine)sFfrMade[0];
+                    foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        Type t = a.GetType("Ts3Fixes.Fixes");
+                        if (t != null) ((FfrVoidFn)Delegate.CreateDelegate(typeof(FfrVoidFn), t.GetMethod("FrsStrayPass", kFfrAll)))();  // bind-ok: our own static method
+                    }
+                    sFfrBug = !e.HasBeenDestroyed && e.Parent == null;
+                    sFfrWhat = "a fire engine without a crew stays on the road " + sFfrBug;
                     break;
                 }
             }

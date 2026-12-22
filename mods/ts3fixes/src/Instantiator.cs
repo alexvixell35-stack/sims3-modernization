@@ -17,6 +17,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kQuakereturn = true;  // ON by default (EA bug fix); quakereturn (docs/9100): after the last earthquake job the crew goes back to the station
         [Tunable] public static bool kFirecrewalarms = true;  // ON by default (EA bug fix); firecrewalarms (docs/9100): the way back, the thank-you call and the automatic answer survive a new Sim object
         [Tunable] public static bool kFireretry = true;  // ON by default (less clicking, EA's own action and waiting time); fireretry (docs/9100): the automatic answer to a call tries again while nobody has answered
+        [Tunable] public static bool kFireboardwait = true;  // ON by default (EA bug fix; vehicles); fireboardwait (docs/9100): the driver does not wait for ever for a firefighter who cannot come
+        [Tunable] public static bool kFirestray = true;  // ON by default (EA bug fix; vehicles); firestray (docs/9100): fire engines that were left on the road go back to the station
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

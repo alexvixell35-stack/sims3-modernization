@@ -18,7 +18,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // The way to a firefighter emergency and back (docs/9100). Seven switches, all ON by default. No tuning value changes.
+    // The way to a firefighter emergency and back (docs/9100). Nine switches, all ON by default. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   ownenginedone     [78000-78002] after an emergency in the family's own fire engine the Sim uses the usual car again
@@ -28,9 +28,11 @@ namespace Ts3Fixes
     //   quakereturn       [78012-78014] after the last earthquake job the crew goes back to the station
     //   firecrewalarms    [78015-78017] the way back, the thank-you call and the automatic answer survive a new Sim object
     //   fireretry         [78018-78020] the automatic answer to a call tries again while nobody has answered
+    //   fireboardwait     [78021-78023] the driver does not wait for ever for a firefighter who cannot come
+    //   firestray         [78024-78026] fire engines that were left on the road go back to the station
     public static partial class Fixes
     {
-        const int kFrsEngine = 78000, kFrsWalk = 78003, kFrsBusy = 78006, kFrsSend = 78009, kFrsQuake = 78012, kFrsAlarm = 78015, kFrsRetry = 78018;
+        const int kFrsEngine = 78000, kFrsWalk = 78003, kFrsBusy = 78006, kFrsSend = 78009, kFrsQuake = 78012, kFrsAlarm = 78015, kFrsRetry = 78018, kFrsBoard = 78021, kFrsStray = 78024;
         const BindingFlags kFrsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). FrsDone counts fixed, or an error when the changed state
@@ -51,9 +53,11 @@ namespace Ts3Fixes
             return false;
         }
         static readonly Type sFrsRespond = typeof(ActiveFireFighter).Assembly.GetType("Sims3.Gameplay.ActiveCareer.ActiveCareers.RespondToEmegency");
+        static readonly Type sFrsGetIn = typeof(ActiveFireFighter).Assembly.GetType("Sims3.Gameplay.ActiveCareer.ActiveCareers.GetInCar");
         static readonly FieldInfo sFrsSpec = typeof(Job).GetField("Specification", kFrsAll), sFrsStation = typeof(ActiveFireFighter).GetField("mLotId", kFrsAll), sFrsSituation = typeof(FireFightingJob).GetField("mSituation", kFrsAll),
             sFrsQuakes = typeof(FireFightingJob).GetField("kNumEarthquakeJobsToCreate", kFrsAll), sFrsBackAlarm = typeof(ActiveFireFighter).GetField("mReturnToStationAlarm", kFrsAll),
             sFrsThanksAlarm = typeof(ActiveFireFighter).GetField("mGratefulSimAlarm", kFrsAll), sFrsGoAlarm = typeof(ActiveFireFighter).GetField("mGoToEmergencyAlarm", kFrsAll),
+            sFrsGetInOne = sFrsGetIn == null ? null : sFrsGetIn.GetField("FirefighterSingleton", kFrsAll), sFrsWait = typeof(ActiveFireFighter).GetField("kMinutesTillSimGoToEmergency", kFrsAll),
             sFrsSingleton = sFrsRespond == null ? null : sFrsRespond.GetField("Singleton", kFrsAll);
         static readonly MethodInfo sFrsAnyHome = typeof(FireFightingJob).GetMethod("AnyOneHome", kFrsAll, null, Type.EmptyTypes, null),
             sFrsBackIn = typeof(ActiveFireFighter).GetMethod("StartReturnToStationAlarm", kFrsAll, null, new Type[] { typeof(float) }, null),
@@ -61,13 +65,13 @@ namespace Ts3Fixes
         delegate bool FrsBoolFn();
         delegate void FrsVoidFn();
         delegate void FrsMinutesFn(float minutes);
-        static bool sFrsWorld;
+        static bool sFrsWorld, sFrsStrayWorld;
 
         static void ApplyFireResponse()
         {
             bool spec = FrsHave("fireresend", sFrsSpec, "Job.Specification"), station = FrsHave("ownenginedone", sFrsStation, "ActiveFireFighter.mLotId");
-            // the answer to a call is one method for three switches; each reads its own switch
-            if ((ShortcutOn("firewalkcrew") || ShortcutOn("fireretnobusy") || ShortcutOn("ownenginedone")) && FrsHave("firewalkcrew", sFrsRespond, "RespondToEmegency") && FrsHave("firewalkcrew", sFrsSingleton, "RespondToEmegency.Singleton") && spec && station)
+            // the answer to a call is one method for five switches; each reads its own switch
+            if ((ShortcutOn("firewalkcrew") || ShortcutOn("fireretnobusy") || ShortcutOn("ownenginedone") || ShortcutOn("fireboardwait") || ShortcutOn("firestray")) && FrsHave("firewalkcrew", sFrsRespond, "RespondToEmegency") && FrsHave("firewalkcrew", sFrsSingleton, "RespondToEmegency.Singleton") && spec && station)
                 Patch(sFrsRespond, "Run", Type.EmptyTypes, typeof(FrsRespondHook), "RunHook", "RunOrig");
             if (ShortcutOn("ownenginedone") && station)
                 Patch(typeof(ActiveFireFighter), "GetVehicle", new Type[] { typeof(bool) }, typeof(FrsEngineHook), "GetHook", "GetOrig");
@@ -94,6 +98,16 @@ namespace Ts3Fixes
                         catch (Exception) { PatchCounters()[kFrsAlarm + 2]++; }
                     };
                 }
+            }
+            if (ShortcutOn("firestray") && !sFrsStrayWorld)
+            {
+                sFrsStrayWorld = true;
+                World.OnWorldLoadFinishedEventHandler += delegate
+                {
+                    try { if (AlarmManager.Global != null) AlarmManager.Global.AddAlarm(11f, TimeUnit.Minutes, FrsStrayPass, "Ts3Fixes.firestray", AlarmType.NeverPersisted, null); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kFrsStray + 2]++; }
+                };
             }
             if (ShortcutOn("fireretry") && FrsHave("fireretry", sFrsGoAlarm, "ActiveFireFighter.mGoToEmergencyAlarm") && spec)
                 Patch(typeof(ActiveFireFighter), "RespondToEmergencyCallback", Type.EmptyTypes, typeof(FrsRetryHook), "CallHook", "CallOrig");
@@ -178,6 +192,10 @@ namespace Ts3Fixes
             try { FrsWalkCrew(i, a, lot, crew); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kFrsWalk + 2]++; }
+            try { if (crew.Count > 0 && sFrsGetInOne != null && sFrsWait != null) AlarmManager.Global.AddAlarm((float)sFrsWait.GetValue(null), TimeUnit.Minutes, delegate { FrsGoWithout(a, lot, crew); }, "Ts3Fixes.fireboardwait", AlarmType.NeverPersisted, a); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFrsBoard + 2]++; }
+            FrsStrayPass();
         }
 
         static void FrsNoWayBack(ActiveFireFighter f)
@@ -217,6 +235,75 @@ namespace Ts3Fixes
                 return RunOrig();
             }
             public bool RunOrig() { return false; }
+        }
+
+        // ---- fireboardwait ---------------------------------------------------------------------------------------------------
+
+        // Is the driver still waiting in an engine that stands there for a Sim who has not got in?
+        internal static bool FrsStillWaits(bool driving, bool inEngine, bool moving) { return driving && inEngine && !moving; }
+
+        // EA's driver waits as long as a "get in" is in somebody's queue, without a limit. A Sim who sleeps, is stuck or dies keeps the
+        // whole crew at the station. The time is the one after which EA sends a firefighter who has not reacted.
+        static void FrsGoWithout(Sim driver, Lot lot, List<Sim> crew)
+        {
+            try
+            {
+                if (driver == null || driver.HasBeenDestroyed || driver.InteractionQueue == null) return;
+                InteractionInstance now = driver.CurrentInteraction;
+                SittingInVehicle seat = driver.Posture as SittingInVehicle;
+                Vehicle e = seat == null ? null : seat.Container as Vehicle;
+                if (!FrsStillWaits(now != null && now.GetType() == sFrsRespond, e != null, e != null && e.RoutingComponent != null && e.RoutingComponent.IsRouting)) return;
+                InteractionDefinition get = (InteractionDefinition)sFrsGetInOne.GetValue(null), go = (InteractionDefinition)sFrsSingleton.GetValue(null);
+                foreach (Sim s in crew)
+                {
+                    if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || !s.InteractionQueue.HasInteractionOfType(get) || s.Posture is SittingInVehicle) continue;
+                    if (!FrsTry("fireboardwait", kFrsBoard)) continue;
+                    s.InteractionQueue.CancelInteractionByType(get);
+                    if (!s.IsDying()) s.InteractionQueue.AddAfterCheckingForDuplicates(go.CreateInstance(lot, s, now.GetPriority(), false, true));  // he follows when he can
+                    FrsDone(!s.InteractionQueue.HasInteractionOfType(get) || s.CurrentInteraction is GetInCarPassenger, kFrsBoard);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFrsBoard + 2]++; }
+        }
+
+        // ---- firestray -------------------------------------------------------------------------------------------------------
+
+        // An engine of the station, empty, standing on the road, that no firefighter is out with: the drive was broken off by a reset, or
+        // the driver died, moved out or quit.
+        internal static bool FrsIsStray(bool station, bool inWorld, bool parked, bool empty, bool moving, bool taken) { return station && inWorld && !parked && empty && !moving && !taken; }
+
+        public static void FrsStrayPass()
+        {
+            try
+            {
+                List<ObjectGuid> used = null;
+                foreach (FireEngine e in Sims3.Gameplay.Queries.GetObjects<FireEngine>())
+                {
+                    if (!FrsIsStray(e.CommunityVehicle, e.InWorld && !e.HasBeenDestroyed, e.Parent != null, e.Occupants.Length == 0, e.RoutingComponent != null && e.RoutingComponent.IsRouting, e.PendingUse || e.InUse)) continue;
+                    if (used == null) used = FrsEnginesOut();
+                    if (used.Contains(e.ObjectId) || !FrsTry("firestray", kFrsStray)) continue;
+                    e.OnRouteFinished(null, false, false);  // EA's own end of a drive: parks at a station, or removes the engine when all places are taken
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) { ActiveFireFighter f = s.Occupation as ActiveFireFighter; if (f != null && f.mEmergencyVehicleGuid == e.ObjectId) f.mEmergencyVehicleGuid = ObjectGuid.InvalidObjectGuid; }  // as EA does when it has parked
+                    FrsDone(e.HasBeenDestroyed || e.Parent != null, kFrsStray);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFrsStray + 2]++; }
+        }
+
+        // The engines of firefighters who are out: at a call or on the way, with the way back open, or away from home and station.
+        static List<ObjectGuid> FrsEnginesOut()
+        {
+            List<ObjectGuid> used = new List<ObjectGuid>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                ActiveFireFighter f = s.HasBeenDestroyed ? null : s.Occupation as ActiveFireFighter;
+                if (f == null || f.mEmergencyVehicleGuid == ObjectGuid.InvalidObjectGuid) continue;
+                bool back = s.IsAtHome || s.LotCurrent != null && s.LotCurrent.LotId == (ulong)sFrsStation.GetValue(f);
+                if (!back || FrsGoing(s) || f.CurrentJob != null || f.HasReturnToStationAlarm) used.Add(f.mEmergencyVehicleGuid);
+            }
+            return used;
         }
 
         // ---- fireretnobusy ---------------------------------------------------------------------------------------------------
@@ -270,6 +357,13 @@ namespace Ts3Fixes
 
         // ---- quakereturn -----------------------------------------------------------------------------------------------------
 
+        // The next job may be missing: no lot was left for it (quakesub, docs/8801, ends the series then).
+        static bool FrsMoreQuakes(Job done)
+        {
+            if (done.Occupation.Jobs != null) foreach (Job j in done.Occupation.Jobs) if (j != done && (j.Id == JobId.EarthquakeSubJob || j.Id == JobId.Earthquake)) return true;
+            return false;
+        }
+
         public class FrsQuakeHook
         {
             public void DoneHook()
@@ -287,7 +381,7 @@ namespace Ts3Fixes
                 DoneOrig();
                 try
                 {
-                    if (crew == null || job.NumJobsCompleted < (int)sFrsQuakes.GetValue(null)) return;  // the next job of the series sends them on
+                    if (crew == null || job.NumJobsCompleted < (int)sFrsQuakes.GetValue(null) && FrsMoreQuakes(job)) return;  // the next job of the series sends them on
                     foreach (Sim s in crew)
                     {
                         ActiveFireFighter f = s == null || s.HasBeenDestroyed ? null : s.Occupation as ActiveFireFighter;

@@ -14168,7 +14168,7 @@
       "from": 9100,
       "to": 9100,
       "by": "ambdeep1-build-1222",
-      "what": "ownenginedone, firewalkcrew, fireretnobusy, fireresend, quakereturn, firecrewalarms, fireretry",
+      "what": "ownenginedone, firewalkcrew, fireretnobusy, fireresend, quakereturn, firecrewalarms, fireretry, fireboardwait, firestray",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 78000,
       "to": 78029,
       "by": "ambdeep1-build-1222",
-      "what": "ownenginedone 78000-78002, firewalkcrew 78003-78005, fireretnobusy 78006-78008, fireresend 78009-78011, quakereturn 78012-78014, firecrewalarms 78015-78017, fireretry 78018-78020, the rest spare",
+      "what": "ownenginedone 78000-78002, firewalkcrew 78003-78005, fireretnobusy 78006-78008, fireresend 78009-78011, quakereturn 78012-78014, firecrewalarms 78015-78017, fireretry 78018-78020, fireboardwait 78021-78023, firestray 78024-78026, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

@@ -12,6 +12,8 @@ namespace Ts3Fixes
         public static object QuakereturnCheck(string what) { return FrsCheck("quakereturn", what, kFrsQuake); }
         public static object FirecrewalarmsCheck(string what) { return FrsCheck("firecrewalarms", what, kFrsAlarm); }
         public static object FireretryCheck(string what) { return FrsCheck("fireretry", what, kFrsRetry); }
+        public static object FireboardwaitCheck(string what) { return FrsCheck("fireboardwait", what, kFrsBoard); }
+        public static object FirestrayCheck(string what) { return FrsCheck("firestray", what, kFrsStray); }
 
         // would / fixed / errors are three slots in a row
         static object FrsCheck(string sw, string what, int would)
@@ -26,7 +28,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = FrsEngineDone(false, false, true, true) && !FrsEngineDone(false, false, true, false) && !FrsEngineDone(false, false, false, true) && FrsEngineDone(false, true, false, false) && FrsStillOpen(true, true, 1) && !FrsStillOpen(false, true, 1) && !FrsStillOpen(true, true, 0);
+            bool rows = FrsEngineDone(false, false, true, true) && !FrsEngineDone(false, false, true, false) && !FrsEngineDone(false, false, false, true) && FrsEngineDone(false, true, false, false) && FrsStillOpen(true, true, 1) && !FrsStillOpen(false, true, 1) && !FrsStillOpen(true, true, 0) && FrsStillWaits(true, true, false) && !FrsStillWaits(true, true, true) && FrsIsStray(true, true, false, true, false, false) && !FrsIsStray(true, true, false, true, false, true) && !FrsIsStray(false, true, false, true, false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

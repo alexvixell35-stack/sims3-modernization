@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firestray-force (2026-12-22): firestray off then on (runtime switch, default on): lets the look for left engines run; off = BROKEN (would 78024), on = FIXED (fixed 78025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firestray",
+      "note": "[est 8 min] firestray off then on (runtime switch, default on): lets the look for left engines run; off = BROKEN (would 78024), on = FIXED (fixed 78025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firestray-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirestray(, |$)": 1,
+        "^ts3fixes: firestray result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firestray result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firestray result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirestray(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirestray, kZzz",
+            "ts3fixes: settings on: kFirestray"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirestrayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firestray result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firestray result (switch off): would 78024=1, fixed 78025=0, errors 78026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firestray result (switch off): would 78024=0, fixed 78025=0, errors 78026=0",
+            "ts3fixes: firestray result (switch on): would 78024=1, fixed 78025=1, errors 78026=0",
+            "firestray result (switch off): would 78024=1, fixed 78025=0, errors 78026=0"
+          ]
+        },
+        "^ts3fixes: firestray result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firestray result (switch on): would 78024=1, fixed 78025=1, errors 78026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firestray result (switch on): would 78024=1, fixed 78025=0, errors 78026=0",
+            "ts3fixes: firestray result (switch off): would 78024=1, fixed 78025=0, errors 78026=0",
+            "firestray result (switch on): would 78024=1, fixed 78025=1, errors 78026=0"
+          ]
+        },
+        "^ts3fixes: firestray result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firestray result (switch on): would 78024=1, fixed 78025=1, errors 78026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firestray result (switch on): would 78024=1, fixed 78025=1, errors 78026=0",
+            "ts3fixes: firestray result (switch off): would 78024=1, fixed 78025=0, errors 78026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

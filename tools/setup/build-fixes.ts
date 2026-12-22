@@ -34,6 +34,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kQuakereturn value="True" />
     <kFirecrewalarms value="True" />
     <kFireretry value="True" />
+    <kFireboardwait value="True" />
+    <kFirestray value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

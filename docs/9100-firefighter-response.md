@@ -13,8 +13,10 @@ otherwise.
 | `quakereturn` | on | 78012 / 78013 / 78014 | after the last earthquake job the crew goes back to the station |
 | `firecrewalarms` | on | 78015 / 78016 / 78017 | the way back, the thank-you call and the automatic answer survive a new Sim object |
 | `fireretry` | on | 78018 / 78019 / 78020 | the automatic answer to a call tries again while nobody has answered |
+| `fireboardwait` | on | 78021 / 78022 / 78023 | the driver does not wait for ever for a firefighter who cannot come |
+| `firestray` | on | 78024 / 78025 / 78026 | fire engines that were left on the road go back to the station |
 
-78021-78029 are spare.
+78027-78029 are spare.
 
 ## ownenginedone
 
@@ -44,7 +46,7 @@ otherwise.
 
 - Cause: the way back is started after every emergency except the earthquake ones, because another one follows; after the last of the series none does.
 - When: Every earthquake: when the third job is done the crew stays on the lot of strangers.
-- Fix: after the last job of the series each firefighter of the crew gets EA's alarm, with EA's own times (20 minutes, or 1 when nobody is at home).
+- Fix: after the last job of the series, also when it ends early because no lot is left (`quakesub`, docs/8801), each firefighter of the crew gets EA's alarm, with EA's own times (20 minutes, or 1 when nobody is at home).
 
 ## firecrewalarms
 
@@ -58,15 +60,27 @@ otherwise.
 - When: The Sim is on the way to the station, or at lunch, when the half hour is over. Back at the station he hears the alarm but never goes; the player has to click.
 - Fix: when EA gives up because of the place, its own alarm is started again with its own waiting time (30 minutes), as long as nobody has begun the job. It ends with the call. The answer is added to the end of the queue as before, only once, so it never replaces an order, and a cancelled answer does not come again.
 
+## fireboardwait
+
+- Cause: the driver waits in the engine as long as the action to get in is in the queue of anybody of the crew, without a limit.
+- When: One of the crew sleeps, is stuck behind something or dies before he gets in: the engine never leaves and the emergency runs out.
+- Fix: after 30 sim-minutes (EA's own time after which it sends a firefighter who has not reacted) the action to get in is taken from everybody who has not got in, and the engine leaves. They get the action to answer the call themselves, at the end of their queue, and follow when they can. A Sim who is dying is left alone.
+
+## firestray
+
+- Cause: an engine of the station goes back only at the end of a drive, and is the one car that EA does not remove when it is empty; a drive that is broken off has no end.
+- When: The driver is reset on the way, dies, moves out or quits: the engine stands on the road for good, and is in every save. Players report fire engines all over the town.
+- Fix: an empty engine of the station that stands on the road, and that no firefighter is out with, gets EA's own end of a drive: it parks at a station, or is removed when all places are taken. This is checked when a call is answered and once after a load. The family's own engine and the cars of the fire service are never touched.
+
 ## Overlap
 
-- `fix/firejobs1222` (docs/8801, another branch of the same day) swaps `StartAlarms`, `CleanUpJob`, `OnJobTimeout`, `LeaveJobNow` and others; no method is swapped by both. Either order of merging works.
+- `fix/firejobs1222` (docs/8801, another branch of the same day) swaps `StartAlarms`, `CleanUpJob`, `OnJobTimeout`, `LeaveJobNow` and others; no method is swapped by both. `quakesub` there and `quakereturn` here work together. Suggested order: docs/8801 first.
 - `FireNre` (main) swaps `FireFightingJob.OnCompletion` too; the hooks stack. `pialarmstale` (#1588) is the same fault in the investigator career.
 - docs/data/mod-method-diff.csv: simler90's core mod replaces `FireFightingJob`/`ActiveFireFighter.StartGratefulSimAlarm` and `LeaveJobNow`; `firecrewalarms` runs before whichever body is installed.
 
 ## Looked at and left alone
 
-- The driver waits without a limit until the others have got in (docs/570, 862): a known lead, no log shows it.
+- Deaths during the drive: EA lets a passenger who dies out of the engine, handles a driver who loses the career, and drops the seat of a Sim who is removed. What was left open is the engine (`firestray`) and the driver who waits for a dead or stuck Sim (`fireboardwait`).
 - The placing of residents on the street in a large fire (`i > posResults.Length`) is fixed by `fireplacesim` in #1064.
 - Which emergency comes, and the rule that the call is heard only at a place with a station alarm: EA's design.
 

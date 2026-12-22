@@ -302,6 +302,7 @@ namespace Ts3Fixes
                 case "fightbroadcastend": return EpLive(typeof(BFbHook), 1);
                 case "fightstaycap": return EpLive(typeof(FightStayCapHook), 1);
                 case "filtergridleak": return EpLive(typeof(FglHook), 0);
+                case "fireboardwait": return EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsRespondHook), 0));
                 case "fireclip": return EpJoin(EpLive(typeof(FcpRemoveHook), 0, "sFcpCur", sFcpCur, null), EpLive(typeof(FcrPlanHook), 0));
                 case "firecliphh": return EpJoin(EpLive(typeof(FcpRemoveHook), 0, "sFcpCur", sFcpCur, null), EpLive(typeof(FcrPlanHook), 0));
                 case "firecount": return EpLive(typeof(FcHook), 3, "sFcSituation", sFcSituation, null);
@@ -314,6 +315,7 @@ namespace Ts3Fixes
                 case "fireresend": return EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsSendHook), 0));
                 case "fireretnobusy": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsBusyHook), 0)), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsRespondHook), 0));
                 case "fireretry": return EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsRetryHook), 0));
+                case "firestray": return EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsRespondHook), 0));
                 case "firetrapcount": return EpJoin(EpLive(typeof(FtcJobHook), 1, "sFtcSpec", sFtcSpec, null, "sFtcPositions", sFtcPositions, null), EpLive(typeof(FtcSitHook), 2));
                 case "firewalkcrew": return EpJoin(EpJoin(EpLive(typeof(FrsAlarmHook), 0), EpLive(typeof(FrsQuakeHook), 0)), EpLive(typeof(FrsRespondHook), 0));
                 case "fireworkswatchlate": return EpLive(typeof(FireworksWatchLateHook), 0);
