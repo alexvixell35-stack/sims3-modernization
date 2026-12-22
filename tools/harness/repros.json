@@ -233696,8 +233696,8 @@
     "id": "foodenhancekeep-force",
     "bug": "EA's CookingProcess.UpdateQuality after the cook step (enhancements: Kick It Up A Notch, Super Spice, herbs, honey) recomputes Quality and BuffStrength from the food points only, so a Menu Maven's bumped tier is lost (docs/2044 #1)",
     "fix": "ts3fixes FoodFix.cs: foodenhancekeep (default on, EA bug; foodenhancekeephh default on), docs/2044",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: every enhancement path changes FoodPoints and then calls CookingProcess.UpdateQuality, whose body is Quality = GetQualityFromFoodPoints, BuffStrength = map[Quality]; nothing re-applies the preparer's Menu Maven / EfficientChip bump afterwards. Setup makes an NPC a Menu Maven (fresh Cooking skill, every meal recipe known) and runs EA's CompletedMakingARecipe on a level 0 recipe (bumped tier); the trigger calls UpdateQuality on that meal outside the cook step, as an enhancement does. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP-Spring (any world with a non-active household on a home lot; the setup spawns two fresh NPC adults)",
+    "note": "Case trace: every enhancement path changes FoodPoints and then calls CookingProcess.UpdateQuality, whose body is Quality = GetQualityFromFoodPoints, BuffStrength = map[Quality]; nothing re-applies the preparer's Menu Maven / EfficientChip bump afterwards. Setup makes an NPC a Menu Maven (fresh Cooking skill, every meal recipe known) and runs EA's CompletedMakingARecipe on a level 0 recipe (bumped tier); the trigger calls UpdateQuality on that meal outside the cook step, as an enhancement does. Built 2026-12-21 from code, not yet run in game. 12-21 loads: setup found no NPC without a Cooking skill in a fresh Bridgeport, so the repro now spawns two fresh NPC adults (spawn_sims, removed by remove_sims in cleanup) for the Menu Maven setup.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23201 up; on fixed 23202 up; errors 23200 = 0.",
     "switches": [
       "foodenhancekeep"
@@ -233711,6 +233711,15 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 2
+        },
+        "setup": true,
+        "waitS": 10,
+        "note": "two fresh NPC adults (no Cooking skill) in non-active households, removed by cleanup: the 12-21 fresh Bridgeport loads had no NPC without Cooking"
       },
       {
         "cmd": "patches",
@@ -233822,6 +233831,12 @@
           "op": "undo"
         },
         "note": "take back what setup added"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "waitS": 10,
+        "note": "remove the Sims spawn_sims made"
       }
     ],
     "regexCases": {
@@ -234072,8 +234087,8 @@
     "id": "menumavenbuff-force",
     "bug": "EA's CookingProcess.SetQualityAndFoodPoints bumps a Menu Maven's meal one quality tier but keeps the buff strength of the tier before the bump (docs/2044 #2)",
     "fix": "ts3fixes FoodFix.cs: menumavenbuff (default on, EA bug; menumavenbuffhh default on), docs/2044",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: CompletedMakingARecipe calls SetQualityAndFoodPoints, which sets FoodPoints, calls UpdateQuality (Quality and BuffStrength from the points), then raises Quality by one for IsMenuMaven() (KnownRecipes >= the tuned count) and never sets BuffStrength again; there is no later fallback that recomputes it. The step gives an NPC with no Cooking skill a fresh one (not Star Chef) and every meal recipe as known (Menu Maven), and runs EA's CompletedMakingARecipe on a new CookingProcess of a level 0 recipe (no appliance), so the base tier is low and the bump changes the strength. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP-Spring (any world with a non-active household on a home lot; the setup spawns two fresh NPC adults)",
+    "note": "Case trace: CompletedMakingARecipe calls SetQualityAndFoodPoints, which sets FoodPoints, calls UpdateQuality (Quality and BuffStrength from the points), then raises Quality by one for IsMenuMaven() (KnownRecipes >= the tuned count) and never sets BuffStrength again; there is no later fallback that recomputes it. The step gives an NPC with no Cooking skill a fresh one (not Star Chef) and every meal recipe as known (Menu Maven), and runs EA's CompletedMakingARecipe on a new CookingProcess of a level 0 recipe (no appliance), so the base tier is low and the bump changes the strength. Built 2026-12-21 from code, not yet run in game. 12-21 loads: setup found no NPC without a Cooking skill in a fresh Bridgeport, so the repro now spawns two fresh NPC adults (spawn_sims, removed by remove_sims in cleanup) for the Menu Maven setup.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23203 up; on fixed 23204 up; errors 23200 = 0.",
     "switches": [
       "menumavenbuff"
@@ -234087,6 +234102,15 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 2
+        },
+        "setup": true,
+        "waitS": 10,
+        "note": "two fresh NPC adults (no Cooking skill) in non-active households, removed by cleanup: the 12-21 fresh Bridgeport loads had no NPC without Cooking"
       },
       {
         "cmd": "patches",
@@ -234198,6 +234222,12 @@
           "op": "undo"
         },
         "note": "take back what setup added"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "waitS": 10,
+        "note": "remove the Sims spawn_sims made"
       }
     ],
     "regexCases": {

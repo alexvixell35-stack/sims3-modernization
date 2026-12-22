@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-menumavenbuff",
-      "note": "[est 8 min] menumavenbuff off then on (runtime switch, default on): EA's CookingProcess.CompletedMakingARecipe by that NPC; off = EA's outcome (would 23203), on = fixed (fixed 23204).",
+      "note": "[est 8 min] menumavenbuff off then on (runtime switch, default on; setup spawns two fresh NPC adults, removed after): EA's CookingProcess.CompletedMakingARecipe by that NPC; off = EA's outcome (would 23203), on = fixed (fixed 23204).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -80,7 +80,7 @@
     },
     {
       "id": "force-foodenhancekeep",
-      "note": "[est 8 min] foodenhancekeep off then on (runtime switch, default on): EA's CookingProcess.UpdateQuality on that meal; off = EA's outcome (would 23201), on = fixed (fixed 23202).",
+      "note": "[est 8 min] foodenhancekeep off then on (runtime switch, default on; setup spawns two fresh NPC adults, removed after): EA's CookingProcess.UpdateQuality on that meal; off = EA's outcome (would 23201), on = fixed (fixed 23202).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
