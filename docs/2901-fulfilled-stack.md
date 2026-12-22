@@ -1,23 +1,27 @@
-# 2901. The Fulfilled moodlet never stacks or renews after the lifetime wish (fulfilledstack, 2026-12-22)
+# 2901. The Fulfilled moodlet does not renew at its cap (fulfilledstack, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `fulfilledstack` (tuning `kFulfilledStack`), default ON because it restores EA's
 intended behavior. Source `mods/ts3fixes/src/FulfilledStack.cs`, check `Fixes.FulfilledStackCheck run|result`. Found by the
 2026-12-22 deep wish-system read (lead B2).
+
+**Corrected 2026-12-22.** The first version took two values from the code: `kFulfilledMultiplier` 2.5 (shipped 1) and
+`kFulfilledBuffStackTimes` 2 (shipped 5). In the shipped game the lifetime wish changes nothing here, which is why the first forced
+repro found no bug. What stays: the timer is not renewed at the cap (every Sim), and the moodlet of an Over-Emotional Sim stops
+growing early. The code reads the live values, so it needed no change; the repro now tests the cap.
 
 ## EA's code [verified, decompiled]
 
 `ActiveDreamNode.OnCompletion`, for a promised wish that is not the lifetime wish being completed, when the Sim already has the
 Fulfilled moodlet (`BuffFulfilled.BuffInstanceFulfilled`):
 
-    if (mEffectValue < mBuff.EffectValue + kFulfilledBuffStackTimes * kFulfilledBuffStackMoodValue)   // 2 and 5
+    if (mEffectValue < mBuff.EffectValue + kFulfilledBuffStackTimes * kFulfilledBuffStackMoodValue)   // shipped 5 and 5
         AddElement(Fulfilled, mEffectValue + kFulfilledBuffStackMoodValue, ...)
 
 - `BuffFulfilled.OnAddition` multiplies the new instance's value and timeout by `DreamsAndPromisesManager.kFulfilledMultiplier`
-  (2.5) when `HasCompletedLifetimeWish` (not on a travel re-addition). `BuffInstance.EffectValueForSim` multiplies by
+  (shipped 1; 2.5 in the code) when `HasCompletedLifetimeWish` (not on a travel re-addition). `BuffInstance.EffectValueForSim` multiplies by
   `TraitTuning.OverEmotionalTraitMoodMultiplier` (1.25) for Over-Emotional Sims. So `mEffectValue` is in multiplied units while the cap
-  is in base units: after the lifetime wish the first Fulfilled (EffectValue x 2.5) already fails the test for any tuned
-  EffectValue >= 7, and the moodlet never grows or renews again. (Had it passed, `mEffectValue + 5` would be multiplied a second
-  time.)
+  is in base units: an Over-Emotional Sim reaches the cap after fewer wishes than EA tuned, and each `mEffectValue + 5` is multiplied
+  once more. With a mod that raises `kFulfilledMultiplier` the same happens to every Sim after the lifetime wish.
 - At the cap nothing is re-added, so the timer is not refreshed either, for any Sim. EA's own tunable comment on
   `kFulfilledBuffStackTimes` says "0 means no increase in mood, only timer refresh", i.e. reaching the cap should still renew it;
   with the shipped code a value of 0 does nothing at all.
@@ -54,9 +58,8 @@ restores EA's result and adds no teleport, fake or save data (CLAUDE.md, docs/10
 ## Proof status
 
 Forced repro `fulfilledstack-force`, queue `tools/harness/queues/force-fulfilledstack-1222.json`. The agent step
-`fulfilledstack_force` marks a selectable Sim's lifetime wish done (restored afterwards), gives it a fresh Fulfilled moodlet through
-EA's `AddElement` (EA's OnAddition makes it 2.5x), and calls EA's `OnCompletion` on a promised one-off wish of fulfilment 0 (no
+`fulfilledstack_force` gives a selectable Sim (lifetime wish marked done, restored afterwards) a Fulfilled moodlet through EA's
+`AddElement`, at the cap and with half of its time gone, and calls EA's `OnCompletion` on a promised one-off wish of fulfilment 0 (no
 lifetime happiness is added; a Sim other than the active one is preferred so no wish UI event fires; `kPromisedDreamCompleted` is
-still sent once per arm). Off must show `would` 30412 up and the value unchanged; on `stacked` 30410 up and the value grown; errors
-30413 at 0. The refresh-at-cap branch is covered by the pure check rows and by counter 30411 in play. Built from code, not yet run
-in game.
+still sent once per arm). Off must show `would` 30412 up with value and timer unchanged; on `refreshed` 30411 up and the timer full;
+errors 30413 at 0. The stacking branch is covered by the pure check rows and by counter 30410 in play. Not yet run in game.

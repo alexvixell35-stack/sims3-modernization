@@ -14,9 +14,9 @@ namespace Ts3Fixes
     // wish completes and the Sim already has the Fulfilled moodlet, EA stacks it while
     //   mEffectValue < Buff.EffectValue + kFulfilledBuffStackTimes * kFulfilledBuffStackMoodValue
     // by re-adding it at mEffectValue + kFulfilledBuffStackMoodValue. But mEffectValue is in multiplied units: BuffFulfilled.OnAddition
-    // multiplies value and timeout by kFulfilledMultiplier (2.5) once the lifetime wish is done, and EffectValueForSim multiplies by
-    // TraitTuning.OverEmotionalTraitMoodMultiplier for Over-Emotional Sims. After the lifetime wish the first Fulfilled (2.5 x base)
-    // already passes the cap, so the moodlet never grows again and is never renewed; and at the cap (any Sim) nothing is added, so
+    // multiplies value and timeout by kFulfilledMultiplier (shipped 1, code default 2.5) once the lifetime wish is done, and EffectValueForSim multiplies by
+    // TraitTuning.OverEmotionalTraitMoodMultiplier for Over-Emotional Sims. With the shipped values an
+    // Over-Emotional Sim's moodlet (x 1.25) stops growing early; and at the cap (any Sim, shipped base + 5 x 5) nothing is added, so
     // the timer is not refreshed either, although EA's tunable comment says "0 means no increase in mood, only timer refresh".
     // Fix (after EA's OnCompletion, only when EA left the moodlet untouched): compare in base units (value / the multipliers EA
     // applied) and either stack one step through EA's own remove + AddElement (EA's OnAddition and EffectValueForSim multiply it
