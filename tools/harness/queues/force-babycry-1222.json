@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro babycry-force (2026-12-22): cryroomdrop + swingcryalarm off then on (runtime switches, default on): EA's crying calls on a baby or toddler; off = Lot alarm kept with only a room cause left and the swing alarm kept after StopChildCrying (would 38212/38213), on = alarm rebuilt from the causes left (fixed 38210/38211). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-babycry",
+      "note": "[est 8 min] cryroomdrop + swingcryalarm off then on (runtime switches, default on): EA's crying calls on a baby or toddler; off = Lot alarm kept with only a room cause left and the swing alarm kept after StopChildCrying (would 38212/38213), on = alarm rebuilt from the causes left (fixed 38210/38211).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "babycry-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCryRoomDrop(, |$)": 1,
+        "^ts3fixes: babycry result \\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]": 1,
+        "^ts3fixes: babycry result \\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babycry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCryRoomDrop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCryRoomDrop, kZzz",
+            "ts3fixes: settings on: kCryRoomDrop"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCryRoomDropX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: babycry result \\(room off, swing off\\): would room \\d+=[1-9], would swing \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babycry result (room off, swing off): would room 38212=0, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0",
+            "ts3fixes: babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0",
+            "babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=0, errors 38214=0"
+          ]
+        },
+        "^ts3fixes: babycry result \\(room on, swing on\\): .*fixed room \\d+=[1-9], fixed swing \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babycry result (room off, swing off): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0",
+            "ts3fixes: babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=0, fixed swing 38211=1, errors 38214=0",
+            "babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
+          ]
+        },
+        "^ts3fixes: babycry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=2"
+          ],
+          "noMatch": [
+            "ts3fixes: babycry result (room on, swing on): would room 38212=1, would swing 38213=1, fixed room 38210=1, fixed swing 38211=1, errors 38214=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
