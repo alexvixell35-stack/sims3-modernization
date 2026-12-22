@@ -5,14 +5,14 @@ namespace Ts3Fixes
     {
         // HelmPortKeepCheck run: the decision rows (port put back only when the boat was Docked, still is, and its port changed;
         //   switch off -> would; old gangway taken -> EA's result) and the counters.
-        //   result  one line "helmportkeep result (switch on|off): would 28702=, kept abandon 28700=, kept move 28701=,
-        //           taken 28704=, errors 28703=" (also to ts3native.log for the queue's logRequire)
+        //   result  one line "helmportkeep result (switch on|off): would 108014=, kept abandon 108012=, kept move 108013=,
+        //           taken 108016=, errors 108015=" (also to ts3native.log for the queue's logRequire)
         public static object HelmPortKeepCheck(string what)
         {
             int[] c = PatchCounters();
             string sw = ShortcutOn("helmportkeep") ? "on" : "off";
-            string counters = "would 28702=" + c[kHpkWould] + ", kept abandon 28700=" + c[kHpkAbandon] + ", kept move 28701=" + c[kHpkMove]
-                + ", taken 28704=" + c[kHpkTaken] + ", errors 28703=" + c[kHpkErrors];
+            string counters = "would 108014=" + c[kHpkWould] + ", kept abandon 108012=" + c[kHpkAbandon] + ", kept move 108013=" + c[kHpkMove]
+                + ", taken 108016=" + c[kHpkTaken] + ", errors 108015=" + c[kHpkErrors];
             if (what == "result")
             {
                 string line = "helmportkeep result (switch " + sw + "): " + counters;

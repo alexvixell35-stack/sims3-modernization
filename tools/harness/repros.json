@@ -273869,8 +273869,8 @@
     "bug": "Helm.AbandonPort / Helm.MoveToPort change the houseboat's port even when Houseboat.LeavePort failed and the boat is still Docked: the old dock reads as unoccupied, the boat has no (or a far) port, the pushed ReturnToPort is refused (docs/2650)",
     "fix": "ts3fixes HelmPortKeep.cs: helmportkeep (default on), docs/2650",
     "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
-    "note": "Case trace: AbandonPort.Run calls LeavePort(Actor), ignores the result, then UnsetPortGangway. The force step freezes the boat with EA's FreezeHouseboatMovement (what any gangway crossing does), pushes EA's Helm.AbandonPort on a household Sim of a Docked houseboat, then gives the Sim ExitReason.CanceledByScript while LeavePort waits in WaitForSafeToRoute: LeavePort returns false with the boat Docked. Off: the port is gone (would 28702). On: the old port is put back and the interaction fails (kept 28700). undo restores the port after the off arm.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28702 up; on kept 28700 up; errors 28703 = 0.",
+    "note": "Case trace: AbandonPort.Run calls LeavePort(Actor), ignores the result, then UnsetPortGangway. The force step freezes the boat with EA's FreezeHouseboatMovement (what any gangway crossing does), pushes EA's Helm.AbandonPort on a household Sim of a Docked houseboat, then gives the Sim ExitReason.CanceledByScript while LeavePort waits in WaitForSafeToRoute: LeavePort returns false with the boat Docked. Off: the port is gone (would 108014). On: the old port is put back and the interaction fails (kept 108012). undo restores the port after the off arm.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 108014 up; on kept 108012 up; errors 108015 = 0.",
     "switches": [
       "helmportkeep"
     ],
@@ -274075,21 +274075,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "helmportkeep result (switch off): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0"
+          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0"
         ],
         "noMatch": [
-          "helmportkeep result (switch off): would 28702=0, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
-          "helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          "helmportkeep result (switch off): would 108014=0, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
         ]
       },
       "\\(switch on\\): .*kept abandon \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
         ],
         "noMatch": [
-          "helmportkeep result (switch on): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
-          "helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=3",
-          "helmportkeep result (switch off): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=3",
+          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
         ]
       }
     }

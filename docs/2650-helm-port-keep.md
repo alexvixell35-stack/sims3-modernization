@@ -32,7 +32,7 @@ status and port before EA's Run and, after it, when the boat was Docked, is stil
 The hooks go in only when the switch is on at load; flipped off at runtime the hook keeps EA's result and counts "would".
 Default ON (water / boats rule 12-22: bugs here ship on).
 
-Counters 28700-28704: kept (Abandon Port), kept (Move To Port), would, errors, old gangway taken. `HelmPortKeepCheck run|result`.
+Counters 108012-108016: kept (Abandon Port), kept (Move To Port), would, errors, old gangway taken. `HelmPortKeepCheck run|result`.
 
 ## 3. Overlap
 
@@ -48,6 +48,6 @@ Counters 28700-28704: kept (Abandon Port), kept (Move To Port), would, errors, o
 
 Forced repro `helmportkeep-force` (agent step `helmportkeep_force`), queue `tools/harness/queues/force-helmportkeep-1222.json`:
 a household Sim of a Docked houseboat (Baseline-IP-Spring) gets EA's freeze and EA's Helm.AbandonPort, and the exit reason
-while `LeavePort` waits. Off: port gone, would 28702 up. On: port kept, 28700 up, errors 0. Not run yet.
+while `LeavePort` waits. Off: port gone, would 108014 up. On: port kept, 108012 up, errors 0. Not run yet.
 
 Larger or streamed worlds: per-call, no world scan, no fixed sizes.

@@ -27,7 +27,7 @@ namespace Ts3Agent
         static Gangway sHpfPort;
         static Sim sHpfSim;
         static int[] sHpfBase;
-        const int kHpfAbandon = 28700, kHpfMove = 28701, kHpfWould = 28702, kHpfErr = 28703, kHpfTaken = 28704;
+        const int kHpfAbandon = 108012, kHpfMove = 108013, kHpfWould = 108014, kHpfErr = 108015, kHpfTaken = 108016;
 
         static int[] HpfCounters()
         {

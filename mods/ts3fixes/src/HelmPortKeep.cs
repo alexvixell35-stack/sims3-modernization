@@ -18,11 +18,11 @@ namespace Ts3Fixes
     // interaction as failed. When LeavePort worked (the boat is no longer Docked) nothing is touched: a player's order does
     // what the player asked. A state repair, not a fake: it applies to all Sims, household included (docs/1024).
     // The hooks go in only when the switch is on at load; flipped off at runtime they keep EA's result and count "would".
-    // Counters: [28700] port kept (Abandon Port), [28701] port kept (Move To Port), [28702] would (switch off), [28703] errors,
-    // [28704] old gangway taken by another houseboat (EA's result kept). Check: HelmPortKeepChecks.cs.
+    // Counters: [108012] port kept (Abandon Port), [108013] port kept (Move To Port), [108014] would (switch off), [108015] errors,
+    // [108016] old gangway taken by another houseboat (EA's result kept). Check: HelmPortKeepChecks.cs.
     public static partial class Fixes
     {
-        const int kHpkAbandon = 28700, kHpkMove = 28701, kHpkWould = 28702, kHpkErrors = 28703, kHpkTaken = 28704;
+        const int kHpkAbandon = 108012, kHpkMove = 108013, kHpkWould = 108014, kHpkErrors = 108015, kHpkTaken = 108016;
 
         static void ApplyHelmPortKeep()
         {

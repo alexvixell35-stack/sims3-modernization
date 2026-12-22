@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 28702), on = old port put back (kept 28700). Built from code, not yet run in game.",
+  "note": "Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 108014), on = old port put back (kept 108012). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "helmportkeep-force",
-      "note": "[est 10 min] Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 28702), on = old port put back (kept 28700). Built from code, not yet run in game.",
+      "note": "[est 10 min] Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 108014), on = old port put back (kept 108012). Built from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,28 +39,28 @@
         },
         "^ts3fixes: helmportkeep result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: helmportkeep result (switch off): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0"
+            "ts3fixes: helmportkeep result (switch off): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0"
           ],
           "noMatch": [
-            "ts3fixes: helmportkeep result (switch off): would 28702=0, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
-            "helmportkeep result (switch off): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0"
+            "ts3fixes: helmportkeep result (switch off): would 108014=0, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+            "helmportkeep result (switch off): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0"
           ]
         },
         "^ts3fixes: helmportkeep result \\(switch on\\): .*kept abandon \\d+=[1-9]": {
           "match": [
-            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+            "ts3fixes: helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
           ],
           "noMatch": [
-            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
-            "ts3fixes: helmportkeep result (switch off): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+            "ts3fixes: helmportkeep result (switch on): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+            "ts3fixes: helmportkeep result (switch off): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
           ]
         },
         "^ts3fixes: helmportkeep result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=2"
+            "ts3fixes: helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=2"
           ],
           "noMatch": [
-            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+            "ts3fixes: helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
           ]
         },
         "^FAIL\\b": {
