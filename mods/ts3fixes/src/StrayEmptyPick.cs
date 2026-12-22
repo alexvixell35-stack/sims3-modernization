@@ -43,15 +43,26 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (ArgumentException e)
             {
-                bool empty = false, on = false;
-                try { empty = SepEmptyPick(e); on = empty && ShortcutOn("strayemptypick"); }
-                catch (Exception) { PatchCounters()[kSepErrors]++; }
-                if (!empty) throw;
-                if (!on) { PatchCounters()[kSepWould]++; throw; }
-                PatchCounters()[kSepFixed]++;
+                if (!SepSwallow(e)) throw;
                 visitLength = 0f;
                 return null;
             }
+        }
+
+        // Counts the throw; true = it is EA's empty pick and the switch is on. A method of its own on purpose: a try block
+        // inside SepPick's catch would make its `throw;` raise ExecutionEngineException. [verified, docs/data/mint-opcode-spec.csv
+        // leave] the game's Mono clears the pending exception on any `leave` inside the running catch handler, also the end
+        // of a nested try; rethrow then has nothing to raise.
+        static bool SepSwallow(ArgumentException e)
+        {
+            try
+            {
+                if (!SepEmptyPick(e)) return false;
+                bool on = ShortcutOn("strayemptypick");
+                PatchCounters()[on ? kSepFixed : kSepWould]++;
+                return on;
+            }
+            catch (Exception) { PatchCounters()[kSepErrors]++; return false; }
         }
 
         // StrayEmptyPickCheck run|result (read-only). Rows: EA's empty-list throw is caught, any other exception is not.

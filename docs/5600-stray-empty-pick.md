@@ -1,6 +1,6 @@
 # 5600: strayemptypick, the hourly stray visit no longer kills its own alarm (2026-12-22)
 
-Built from decompiled code, not yet run in game. Switch `strayemptypick` (tuning `kStrayEmptyPick`), default ON: it restores EA's intended behavior. Counters 47200-47202.
+Built from decompiled code. One game run so far (2026-12-22): the forced trigger stopped with an exception of our own hook's making (section 2), no arm ran. Switch `strayemptypick` (tuning `kStrayEmptyPick`), default ON: it restores EA's intended behavior. Counters 47200-47202.
 
 ## 1. Cause [verified, decompiled]
 
@@ -15,6 +15,8 @@ The other two random picks in `GetStrayForLot` are guarded (`strayPets.Count == 
 ## 2. Fix
 
 `ScGateHook.StrayHook` (straycap, docs/2051) already swaps `GetStrayForLot` at every load. It now calls `SepPick` (StrayEmptyPick.cs) instead of `StrayOrig`: EA's body runs unchanged, and an `ArgumentException` with EA's empty-list message becomes `null`, which is EA's own "no visit this hour" answer. Any other exception goes on to the caller as before. No second swap; the switch is read on each call, so it can be flipped at runtime. The v0.3.6 body of `StrayHook` stays as `StrayHook_v036` (docs/1021).
+
+The first game run (2026-12-22) ended in `ExecutionEngineException: Internal error occurred.`, raised at the `throw;` of `SepPick` with the switch off. Cause: `SepPick` had a small `try` block inside its `catch`, before the `throw;`. [verified, docs/data/mint-opcode-spec.csv `leave`] the game's Mono clears the pending exception on any `leave` inside the running catch handler, so the later `rethrow` has no exception to raise and Mono raises that one instead. It is a managed exception, not a process crash, and only the switch-off path was hit; the switch-on path returns before the `throw;`. The test for the empty pick now sits in its own method (`SepSwallow`), so `throw;` passes EA's own exception on. `tools/static/rethrow-after-try.ast-grep.yml` finds this shape.
 
 All households: it only stops a throw. Nothing in tuning changes; the low strays still come on the 25 % roll as EA wrote.
 
