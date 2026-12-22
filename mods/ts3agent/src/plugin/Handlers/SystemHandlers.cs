@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterAlarmHeapCensus(); // AlarmHeapCensusHandlers.cs, census alarmheapcensus-run (docs/4504)
             RegisterReflect();
             RegisterSims();
             RegisterControl();

@@ -273863,5 +273863,114 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "alarmheapcensus-run",
+    "bug": "AlarmManager.RemoveAlarm / UpdateAlarmTime / SetNewAlarmTime / OnDispose / OnReset / MoveAlarms only mark a timer cleared and leave it in the priority queue until its old due tick (docs/4504): the census measures how many dead entries real play keeps",
+    "fix": "none yet: diagnostic first (docs/4504 decision rule); ts3agent alarm_heap_census",
+    "save": "Baseline-BP-Spring (any played save; a long-played household save gives the most useful numbers)",
+    "note": "Read-only census, no switch. Start right after load, then 30 real minutes at ultra speed (two 15-minute stretches), census again. The numbers decide whether a queue compaction is built (docs/4504).",
+    "expect": "both census lines present; report queued, live, cleared, C/L, managers with cleared > live, the due-horizon buckets and the top cleared callbacks",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 8
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "morning, Sims instantiated"
+      },
+      {
+        "cmd": "alarm_heap_census",
+        "args": {
+          "label": "start",
+          "top": 10
+        },
+        "mustMatch": "alarmheap census start: managers [1-9]\\d*, queued \\d+, live \\d+, cleared \\d+ \\(C/L [0-9.inf]+\\)",
+        "note": "census start (live vs cleared timers per AlarmManager queue, top cleared callbacks)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "15 real minutes of play"
+      },
+      {
+        "cmd": "alarm_heap_census",
+        "args": {
+          "label": "after15m",
+          "top": 10
+        },
+        "mustMatch": "alarmheap census after15m: managers [1-9]",
+        "note": "census after15m (live vs cleared timers per AlarmManager queue, top cleared callbacks)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "15 more real minutes"
+      },
+      {
+        "cmd": "alarm_heap_census",
+        "args": {
+          "label": "after30m",
+          "top": 10
+        },
+        "mustMatch": "alarmheap census after30m: managers [1-9]\\d*, queued \\d+, live \\d+, cleared \\d+ \\(C/L [0-9.inf]+\\)",
+        "note": "census after30m (live vs cleared timers per AlarmManager queue, top cleared callbacks)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "back to normal speed"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "back to normal speed"
+      }
+    ],
+    "regexCases": {
+      "alarmheap census start: managers [1-9]\\d*, queued \\d+, live \\d+, cleared \\d+ \\(C/L [0-9.inf]+\\)": {
+        "match": [
+          "{\"line\":\"alarmheap census start: managers 41, queued 2380, live 2011, cleared 369 (C/L 0.18), managers with cleared > live 2, cleared due <1h 40, <1d 210, <1w 101, >=1w 18, largest queue 1650 (cleared 300), sim day 1.4\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"alarmheap census start: managers 0, queued 0, live 0, cleared 0 (C/L 0)\"}",
+          "{\"error\":\"not live\"}"
+        ]
+      },
+      "alarmheap census after30m: managers [1-9]\\d*, queued \\d+, live \\d+, cleared \\d+ \\(C/L [0-9.inf]+\\)": {
+        "match": [
+          "{\"line\":\"alarmheap census after30m: managers 41, queued 2380, live 2011, cleared 369 (C/L 0.18), managers with cleared > live 2, cleared due <1h 40, <1d 210, <1w 101, >=1w 18, largest queue 1650 (cleared 300), sim day 1.4\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"alarmheap census start: managers 41, queued 2380, live 2011, cleared 369 (C/L 0.18), managers with cleared > live 2, cleared due <1h 40, <1d 210, <1w 101, >=1w 18, largest queue 1650 (cleared 300), sim day 1.4\"}",
+          "{\"line\":\"alarmheap census start: managers 0, queued 0, live 0, cleared 0 (C/L 0)\"}",
+          "{\"error\":\"not live\"}"
+        ]
+      },
+      "alarmheap census after15m: managers [1-9]": {
+        "match": [
+          "{\"line\":\"alarmheap census after15m: managers 41, queued 2380, live 2011, cleared 369 (C/L 0.18), managers with cleared > live 2, cleared due <1h 40, <1d 210, <1w 101, >=1w 18, largest queue 1650 (cleared 300), sim day 1.4\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"alarmheap census start: managers 41, queued 2380, live 2011, cleared 369 (C/L 0.18), managers with cleared > live 2, cleared due <1h 40, <1d 210, <1w 101, >=1w 18, largest queue 1650 (cleared 300), sim day 1.4\"}",
+          "{\"line\":\"alarmheap census start: managers 0, queued 0, live 0, cleared 0 (C/L 0)\"}",
+          "{\"error\":\"not live\"}"
+        ]
+      }
+    }
   }
 ]
