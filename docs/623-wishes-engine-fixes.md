@@ -48,3 +48,13 @@ The rest of docs/619 (7-11, P1-P5) was not in scope for this build. 7 has an inf
 
 ## Next
 Run r76-wishes with the five `-check` repros (off, then on), then a clean run.
+
+### 2026-12-11: §1 is the fire hook alone
+
+The leave hook on `ActiveTimerNode.RemoveListenerFromTracker` never installed: that empty method is inlined at its call
+sites, so the docs/293 guard refused the swap (shape 1) in every build since 2026-11-19, and `timeralarmleak-check` read
+`members found=False (missing: W86TimerHook swaps 1/2)`. It is removed. The fire hook covers the same alarms: a node that
+left play through any of the four leave paths is not in its owner's manager, so its alarm ends at its next fire (at most
+`TimeBetweenSatisfies` hours later) through EA's own kill path. Counters 3520-3521 are retired. The check now judges the
+fire (off BROKEN / on FIXED) and holds EA's leave (alarm kept) and EA's load guard as controls.
+`refused-hooks-1211` `bp-timeralarm-new`: PASS in 1.5 min on Baseline-BP-Spring, off BROKEN, on FIXED, controls ok.

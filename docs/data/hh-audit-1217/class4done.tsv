@@ -1,0 +1,55 @@
+file:line	class	mechanism	switch	reason	edit
+mods/ts3fixes/src/StairStop.cs:144	NA	doorstop counter	doorstop	household counter only [verified]
+mods/ts3fixes/src/StairStop.cs:209	NA	stair stop counter	stairstop	household counter only [verified]
+mods/ts3fixes/src/StaleLevel.cs:94	REMOVE	stale level refresh fix	stalelevel off / stalelevelhh off	EA location refresh, no position change [verified]: bug fix	pass hh=false at :94 (drop `HouseholdExempt(sim) || IsPlayerSim(sim)`), retire stalelevelhh
+mods/ts3fixes/src/StaleLevel.cs:134	NA	diag label		log label [verified]
+mods/ts3fixes/src/StandWait.cs:170	REMOVE	standwait yield/push/pass	standwaitfix on / standwaitfixhh on	wait resolution, no teleport; hh twin already ON [verified]	`SwfInScope` return true (drop `!IsPlayerSim(s)`), retire standwaitfixhh
+mods/ts3fixes/src/StandWait.cs:181	NA	priority rank input		selected only ranks who yields (EA priority semantics) [verified]
+mods/ts3fixes/src/StandWait.cs:377	NA	diag label		log label [verified]
+mods/ts3fixes/src/StandWaitLocked.cs:35	REMOVE	locked-room wait give-up	standwaitlocked on / standwaitlockedhh on	comment; gate is standwaitlockedhh (already ON), wait ends as route fail, no teleport [verified]	retire standwaitlockedhh (treat as always true) and update comment :34-35
+mods/ts3fixes/src/StandWaitLocked.cs:192	NA	check helper picks selected		check/diag [verified]
+mods/ts3fixes/src/StrandLog.cs:49	NA	strand log household only		diagnostic [verified]
+mods/ts3fixes/src/StrayLeave.cs:24	REMOVE	stray sent home (walk)	strayleave off	comment +1l; EA MakeSimGoHome, a walk, no teleport [verified]	update comment :24-25
+mods/ts3fixes/src/StrayLeave.cs:78	REMOVE	stray sent home (walk)	strayleave off	bug fix running EA go-home [verified]; ask: household-adopted pet would be sent to its own home	pass false instead of `HouseholdExempt(s) || IsPlayerSim(s)` at :78
+mods/ts3fixes/src/SyncWaitLog.cs:242	NA	log label		label [verified]
+mods/ts3fixes/src/TakeARiskGuard.cs:77	NA	check picks townie		check code [verified]
+mods/ts3fixes/src/TendSkip.cs:94	REMOVE	skip replan failed plant	tendskip on / tendskiphh off	skip of a failed re-plan [verified]	`TendSkipCore.Decide(..., false)` at :94, retire tendskiphh
+mods/ts3fixes/src/TendSkip.cs:159	REMOVE	clip to boxed plant	tendclip on / tendcliphh on	relaxed routing (clip through blockers), hh twin already ON [verified]	pass false for IsPlayerSim at :159, retire tendcliphh
+mods/ts3fixes/src/TrashOutsideFallback.cs:33	REMOVE	trash disposal fallback	trashoutsidefallback on	comment [verified]	update comment
+mods/ts3fixes/src/TrashOutsideFallback.cs:49	REMOVE	trash disposal fallback	trashoutsidefallback on	EA non-forced disposal, bag never lost: bug fix [verified]	`TofExempt` return false (or drop callers' exempt branch, counter [1939])
+mods/ts3fixes/src/TripStage.cs:39	KEEP-teleport	staged arrival placement	stagedarrival off	places Sim at street staging point [verified]
+mods/ts3fixes/src/UniformBackup.cs:83	NA	check candidate list		check code [verified]
+mods/ts3fixes/src/UnloadDesim.cs:37	KEEP-save	unload de-sim stub	unloaddesim+cloudedborn	de-sim of player Sims [verified]
+mods/ts3fixes/src/UnloadDesimCore.cs:27	KEEP-save	de-sim classify		comment of the de-sim scope [verified]
+mods/ts3fixes/src/UnseenBoat.cs:94	NA	replan counter		counter only [verified]
+mods/ts3fixes/src/UnseenBoat.cs:174	KEEP-teleport	unseen boat trip hold	unseenboat	held then placed (UfHold) [verified]
+mods/ts3fixes/src/UnseenBoat.cs:181	KEEP-teleport	household-lot goal refusal	unseenboat	lot test inside teleport path [verified]
+mods/ts3fixes/src/UnseenBoat.cs:229	KEEP-teleport	leave from household lot	unseenboat	lot test inside teleport path [verified]
+mods/ts3fixes/src/UnseenBoat.cs:325	KEEP-teleport	re-check after hold	unseenboat	teleport path [verified]
+mods/ts3fixes/src/UnseenBoat.cs:390	KEEP-teleport	generated NPC boat rule	unseenboatgenboat	decides teleport eligibility [verified]
+mods/ts3fixes/src/UnseenBoatLand.cs:13	REMOVE	land plan before boat	unseenboatland off	comment [verified]	update comment
+mods/ts3fixes/src/UnseenBoatLand.cs:98	REMOVE	land plan before boat	unseenboatland off	route choice only, no teleport [verified]	drop `|| HouseholdExempt(sim)` at :98 (keep `Household == null`? ask: unknown scope)
+mods/ts3fixes/src/UnseenBoatLand.cs:99	REMOVE	land plan before boat	unseenboatland off	UfWhy returns kHousehold for household [verified]	use a UfWhy variant without the :244 household line
+mods/ts3fixes/src/UnseenBoatWide.cs:69	KEEP-teleport	wide party placement	unseenboatwide	party placed at spot [verified]
+mods/ts3fixes/src/UnseenBoatWide.cs:71	KEEP-teleport	wide party placement	unseenboatwide	[verified]
+mods/ts3fixes/src/UnseenBoatWide.cs:192	KEEP-teleport	wide party placement	unseenboatwide	[verified]
+mods/ts3fixes/src/UnseenCost.cs:20	NA	probe constant		constant [verified]
+mods/ts3fixes/src/UnseenOutfitDefer.cs:19	REMOVE	defer outfit model build	unseenoutfitdefer off	comment +19l(38) [verified]	update comments :19,:38
+mods/ts3fixes/src/UnseenOutfitDefer.cs:38	REMOVE	defer outfit model build	unseenoutfitdefer off	comment [verified]	see :19
+mods/ts3fixes/src/UnseenOutfitDefer.cs:242	REMOVE	defer outfit model build	unseenoutfitdefer off	deferred work, end state = EA's, flushed before save [verified]	drop `s == PlumbBob.SelectedActor || IsPlayerSim(s)` from :242
+mods/ts3fixes/src/UnseenOutfitDefer.cs:248	REMOVE	defer outfit model build	unseenoutfitdefer off	SafeUfWhy household line blocks it [verified]	use UfWhy variant without household line
+mods/ts3fixes/src/UnseenOutfitDefer.cs:368	REMOVE	defer outfit apply sweep	unseenoutfitdefer off	same mechanism [verified]	drop `(s == PlumbBob.SelectedActor || IsPlayerSim(s)) ? kOdAppSel :` at :368
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:51	REMOVE	skip outfit spin	(no-spin switch)	comment [verified]	update comment
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:108	REMOVE	skip outfit spin	(no-spin switch)	animation skip, outfit via EA WithoutSpin [verified]; ask: could read as fake	drop `s == PlumbBob.SelectedActor || IsPlayerSim(s) ||` at :108
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:129	REMOVE	skip outfit spin	(no-spin switch)	SafeUfWhy household line [verified]	UfWhy variant without household line
+mods/ts3fixes/src/UnseenService88.cs:48	KEEP-fake	bar service hand-off skipped	unseenservice / unseenservice_offscreen	comment; drink/food created without server work [verified]
+mods/ts3fixes/src/UnseenService88.cs:141	KEEP-fake	household-owned lot excluded	unseenservice	ask: lot-ownership scope of a fake path [verified]
+mods/ts3fixes/src/UnseenService88.cs:147	KEEP-fake	bar service hand-off skipped	unseenservice	ask: customer path is EA's, server's work faked [verified]
+mods/ts3fixes/src/UnseenService88.cs:163	KEEP-fake	bar service hand-off skipped	unseenservice	[verified]
+mods/ts3fixes/src/UnseenSkip.cs:94	NA	viewer test excl. self		helper already serves household [verified]
+mods/ts3fixes/src/UnseenSkip.cs:134	REMOVE	unseen wait skips	rhskiphhunseen / bookskiphhunseen	selected Sim excluded [verified]	drop `s == PlumbBob.SelectedActor ||` at :134
+mods/ts3fixes/src/UnseenSkip.cs:168	REMOVE	rabbit-hole slot wait skip	rhskipunseen / rhskiphhunseen	skip of a wait, Sim walks [verified]	pass npc=true, selected=false to UnseenSkipCore.Skip at :168-171
+mods/ts3fixes/src/UnseenSkip.cs:208	REMOVE	bookshelf line skip	bookskipunseen / bookskiphhunseen	skip of a line wait, real route [verified]	same as :168 at :208-210
+mods/ts3fixes/src/UnseenSkip.cs:229	NA	counter split		counter/label [verified]
+mods/ts3fixes/src/UnseenSkip.cs:297	REMOVE	slide hang cap	slidehang off / slidehanghh off	cap on hang-out holding the line [verified]	+1l(298): npc=true, selected=false in Slide(); retire slidehanghh
+mods/ts3fixes/src/UnseenTable.cs:22	NA	comment		comment [verified]
