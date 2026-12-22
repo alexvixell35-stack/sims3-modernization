@@ -29,6 +29,11 @@ namespace Ts3Fixes
         // scope, 1436 lot with no venue type, 1437 group lots across water (penalised), 1438 Sim colour unknown (no water
         // penalty), 1439 worker aborts, 1440 groups built; docs/321 H3: 1523 groups with more than kNvGroupMax open lots (the
         // nearest kNvGroupMax kept), 1524 most open lots of one venue type seen in a group (high water).
+        //
+        // nearvenueplayer (ON, docs/11502) [102030-102032 would / fixed / errors]: a lot where a Sim of the active household is, or goes
+        // to, is never lowered. EA gives the selected Sim's lot a pull of 2000 so that it fills up (MetaAutonomyTuning.GetIntensity); the
+        // factor took up to nine tenths of it away when a lot of the same kind was nearer, and the townies filled the other one.
+        // 102033 group lists used again: one list per venue type for the search that runs, not the last four lists of anybody.
         static void ApplyNearVenue()
         {
             Patch(typeof(Lot), "HowMuchItWantsSimToCome", new Type[] { typeof(Sim), typeof(float) }, typeof(NvLotHook), "WantHook", "WantOrig");
@@ -49,15 +54,33 @@ namespace Ts3Fixes
             public float WantOrig(Sim sim, float hours24) { return 0f; } // receives Lot.HowMuchItWantsSimToCome(Sim, float)'s original header
         }
 
+        const int kNvPlayer = 102030, kNvReused = 102033;
+
+        // A Sim of the active household is on this lot or on his way to it, by EA's own test.
+        static bool NvPlayerThere(Lot lot)
+        {
+            try
+            {
+                Household h = Household.ActiveHousehold;
+                if (h == null) return false;
+                foreach (Sim s in h.AllActors) if (lot.IsActorHereOrComingHere(s)) return true;
+            }
+            catch (Exception) { PatchCounters()[kNvPlayer + 2]++; }
+            return false;
+        }
+
         sealed class NvGroup
         {
-            public ulong Sim; public long Tick; public int Type; public float Sum; public int N;
+            public int Type; public float Sum; public int N;
             public readonly Dictionary<ulong, float> W = new Dictionary<ulong, float>();
         }
-        // one Sim's autonomy pass asks a few venue types in one tick: a small ring, reused
-        const int kNvRing = 4;
-        static readonly NvGroup[] sNvRing = new NvGroup[kNvRing];
-        static int sNvNext;
+        // The lists of the search that runs now: one Sim, at one place, within one sim-minute (a search yields between lots, so its clock
+        // moves on). A town has more venue types than a fixed ring could hold: with four places nearly every score built its list anew.
+        static readonly List<NvGroup> sNvGroups = new List<NvGroup>();  // reused objects; the first sNvUsed are filled
+        static int sNvUsed;
+        static ulong sNvSim;
+        static long sNvSince;
+        static Vector3 sNvAt;
         // the open lots of one group walk (sim thread only), grown at use: a world has as many community lots as it has
         static ulong[] sNvIds = new ulong[64];
         static float[] sNvW = new float[64];
@@ -78,6 +101,11 @@ namespace Ts3Fixes
                 float w;
                 if (!g.W.TryGetValue(lot.LotId, out w)) { c[1434]++; return 1f; }
                 float f = TripStageCore.Factor(w, g.Sum, g.N);
+                if (f < 1f && NvPlayerThere(lot))
+                {
+                    if (ShortcutOn("nearvenueplayer")) { c[kNvPlayer + 1]++; return 1f; }
+                    c[kNvPlayer]++;
+                }
                 c[f < 1f ? 1432 : f > 1f ? 1433 : 1434]++;
                 if (f != 1f)
                     TsLog(1, "nearvenue sim " + sim.ObjectId.Value + " lot " + lot.LotId + " type " + type + " d " + (int)(lot.EntryPoint() - sim.Position).Length()
@@ -115,15 +143,18 @@ namespace Ts3Fixes
         {
             ulong id = sim.ObjectId.Value;
             long now = SimClock.CurrentTicks;
-            foreach (NvGroup x in sNvRing) if (x != null && x.Sim == id && x.Tick == now && x.Type == type) return x;
-            NvGroup g = sNvRing[sNvNext];
-            if (g == null) sNvRing[sNvNext] = g = new NvGroup();
-            sNvNext = (sNvNext + 1) % kNvRing;
-            g.Sim = id; g.Tick = now; g.Type = type; g.Sum = 0f; g.N = 0;
+            Vector3 at = sim.Position;
+            if (sNvSim != id || now < sNvSince || now - sNvSince > SimClock.ConvertToTicks(1f, TimeUnit.Minutes) || at != sNvAt)
+            {
+                sNvUsed = 0; sNvSim = id; sNvSince = now; sNvAt = at;
+            }
+            for (int i = 0; i < sNvUsed; i++) if (sNvGroups[i].Type == type) { PatchCounters()[kNvReused]++; return sNvGroups[i]; }
+            if (sNvUsed == sNvGroups.Count) sNvGroups.Add(new NvGroup());
+            NvGroup g = sNvGroups[sNvUsed];
+            g.Type = type; g.Sum = 0f; g.N = 0;
             g.W.Clear();
             int[] c = PatchCounters();
             c[1440]++;
-            Vector3 at = sim.Position;
             bool colour = UfColourA(at, sim.LotCurrent);  // A = the Sim's colour; a lot proven in another one has no land path
             if (!colour) c[1438]++;
             Lot home = Household.ActiveHouseholdLot;
@@ -155,6 +186,7 @@ namespace Ts3Fixes
                 g.Sum += sNvW[i];
                 g.N++;
             }
+            sNvUsed++;  // only a list that is complete is used again
             return g;
         }
     }

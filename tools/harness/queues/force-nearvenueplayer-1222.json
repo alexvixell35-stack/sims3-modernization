@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro nearvenueplayer-force (2026-12-22): nearvenueplayer off then on (runtime switch, default on): the pull of the played Sim's lot, with nearvenue and as EA gives it; off = BROKEN (would 102030), on = FIXED (fixed 102031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-nearvenueplayer",
+      "note": "[est 8 min] nearvenueplayer off then on (runtime switch, default on): the pull of the played Sim's lot, with nearvenue and as EA gives it; off = BROKEN (would 102030), on = FIXED (fixed 102031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nearvenueplayer-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNearvenueplayer(, |$)": 1,
+        "^ts3fixes: nearvenueplayer result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nearvenueplayer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nearvenueplayer result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNearvenueplayer(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNearvenueplayer, kZzz",
+            "ts3fixes: settings on: kNearvenueplayer"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNearvenueplayerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nearvenueplayer result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nearvenueplayer result (switch off): would 102030=0, fixed 102031=0, errors 102032=0",
+            "ts3fixes: nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0",
+            "nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0"
+          ]
+        },
+        "^ts3fixes: nearvenueplayer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nearvenueplayer result (switch on): would 102030=1, fixed 102031=0, errors 102032=0",
+            "ts3fixes: nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0",
+            "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0"
+          ]
+        },
+        "^ts3fixes: nearvenueplayer result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0",
+            "ts3fixes: nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
