@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro elevatorslots-force (2026-12-22): elevatorslots off then on (runtime switch, default on): five riders, one leaves, a large dog rides along and leaves; off = BROKEN (would 66060), on = FIXED (fixed 66061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-elevatorslots",
+      "note": "[est 8 min] elevatorslots off then on (runtime switch, default on): five riders, one leaves, a large dog rides along and leaves; off = BROKEN (would 66060), on = FIXED (fixed 66061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "elevatorslots-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kElevatorSlots(, |$)": 1,
+        "^ts3fixes: elevatorslots result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: elevatorslots result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: elevatorslots result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kElevatorSlots(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kElevatorSlots, kZzz",
+            "ts3fixes: settings on: kElevatorSlots"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kElevatorSlotsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: elevatorslots result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatorslots result (switch off): would 66060=0, fixed 66061=0, errors 66062=0",
+            "ts3fixes: elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0",
+            "elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0"
+          ]
+        },
+        "^ts3fixes: elevatorslots result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatorslots result (switch on): would 66060=1, fixed 66061=0, errors 66062=0",
+            "ts3fixes: elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0",
+            "elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0"
+          ]
+        },
+        "^ts3fixes: elevatorslots result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0",
+            "ts3fixes: elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

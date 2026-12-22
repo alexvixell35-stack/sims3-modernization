@@ -27,6 +27,12 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kElevatorSlots value="True" />
+    <kElevatorDelete value="True" />
+    <kFloorNumbers value="True" />
+    <kButlerKeep value="True" />
+    <kHighriseMail value="True" />
+    <kResidentDoor value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

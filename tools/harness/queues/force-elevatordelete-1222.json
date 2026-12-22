@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro elevatordelete-force (2026-12-22): elevatordelete off then on (runtime switch, default on): runs EA's delete callback of a middle elevator door; off = BROKEN (would 66063), on = FIXED (fixed 66064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-elevatordelete",
+      "note": "[est 8 min] elevatordelete off then on (runtime switch, default on): runs EA's delete callback of a middle elevator door; off = BROKEN (would 66063), on = FIXED (fixed 66064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "elevatordelete-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kElevatorDelete(, |$)": 1,
+        "^ts3fixes: elevatordelete result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: elevatordelete result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: elevatordelete result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kElevatorDelete(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kElevatorDelete, kZzz",
+            "ts3fixes: settings on: kElevatorDelete"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kElevatorDeleteX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: elevatordelete result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatordelete result (switch off): would 66063=0, fixed 66064=0, errors 66065=0",
+            "ts3fixes: elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0",
+            "elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0"
+          ]
+        },
+        "^ts3fixes: elevatordelete result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatordelete result (switch on): would 66063=1, fixed 66064=0, errors 66065=0",
+            "ts3fixes: elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0",
+            "elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0"
+          ]
+        },
+        "^ts3fixes: elevatordelete result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0",
+            "ts3fixes: elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

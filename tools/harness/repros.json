@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "elevatorslots-force",
+    "bug": "ElevatorPortalComponent.UnregisterSim gives back three spots for a large dog, also those it never got (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: elevatorslots (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: RegisterSim removes two extra spots without looking whether they were free. The list is saved; only OnReset makes it again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66060 up). on: 'verdict: FIXED' (fixed 66061 up). errors 66062 = 0.",
+    "switches": [
+      "elevatorslots"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatorslots": false
+        },
+        "mustMatch": "\"elevatorslots\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty elevator, five NPCs and a new large dog"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: five riders, one leaves, a large dog rides along and leaves"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevatorSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatorslots": true
+        },
+        "mustMatch": "\"elevatorslots\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty elevator, five NPCs and a new large dog"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: five riders, one leaves, a large dog rides along and leaves"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevatorSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatorslots": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatorslots": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "elevatorslots_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"elevatorslots force (switch off): after a large dog has left the car: spots listed as free that are not 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elevatorslots force (switch on): after a large dog has left the car: spots listed as free that are not 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"elevatorslots force (switch off): after a large dog has left the car: spots listed as free that are not 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"elevatorslots force (switch on): after a large dog has left the car: spots listed as free that are not 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elevatorslots force (switch off): after a large dog has left the car: spots listed as free that are not 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"elevatorslots force (switch on): after a large dog has left the car: spots listed as free that are not 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"elevatorslots\":false": {
+        "match": [
+          "{\"elevatorslots\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"elevatorslots\":true}"
+        ]
+      },
+      "\"elevatorslots\":true": {
+        "match": [
+          "{\"elevatorslots\":true}"
+        ],
+        "noMatch": [
+          "{\"elevatorslots\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0"
+        ],
+        "noMatch": [
+          "elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0",
+          "elevatorslots result (switch off): would 66060=0, fixed 66061=0, errors 66062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=0"
+        ],
+        "noMatch": [
+          "elevatorslots result (switch off): would 66060=1, fixed 66061=0, errors 66062=0",
+          "elevatorslots result (switch on): would 66060=1, fixed 66061=1, errors 66062=2",
+          "elevatorslots result (switch on): would 66060=1, fixed 66061=0, errors 66062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "elevatordelete-force",
+    "bug": "ElevatorDoors, ElevatorShaft and TubeElevator link the floors again in OnHandToolDeleted, while the deleted piece is still on the lot (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: elevatordelete (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: LotManager.OnHandToolEdit calls the piece itself, so it still exists. Only a load or another edit links again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66063 up). on: 'verdict: FIXED' (fixed 66064 up). errors 66065 = 0.",
+    "switches": [
+      "elevatordelete"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatordelete": false
+        },
+        "mustMatch": "\"elevatordelete\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a middle elevator door"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's delete callback of a middle elevator door"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevatorDeleteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatordelete": true
+        },
+        "mustMatch": "\"elevatordelete\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a middle elevator door"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's delete callback of a middle elevator door"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevatorDeleteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatordelete": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elevatordelete": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "elevatordelete_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"elevatordelete force (switch off): floors still linked to the deleted elevator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elevatordelete force (switch on): floors still linked to the deleted elevator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"elevatordelete force (switch off): floors still linked to the deleted elevator True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"elevatordelete force (switch on): floors still linked to the deleted elevator True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"elevatordelete force (switch off): floors still linked to the deleted elevator True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"elevatordelete force (switch on): floors still linked to the deleted elevator True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"elevatordelete\":false": {
+        "match": [
+          "{\"elevatordelete\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"elevatordelete\":true}"
+        ]
+      },
+      "\"elevatordelete\":true": {
+        "match": [
+          "{\"elevatordelete\":true}"
+        ],
+        "noMatch": [
+          "{\"elevatordelete\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0"
+        ],
+        "noMatch": [
+          "elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0",
+          "elevatordelete result (switch off): would 66063=0, fixed 66064=0, errors 66065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=0"
+        ],
+        "noMatch": [
+          "elevatordelete result (switch off): would 66063=1, fixed 66064=0, errors 66065=0",
+          "elevatordelete result (switch on): would 66063=1, fixed 66064=1, errors 66065=2",
+          "elevatordelete result (switch on): would 66063=1, fixed 66064=0, errors 66065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "floornumbers-force",
+    "bug": "GoToSpecificFloorWith and MailboxWall.GetFloorNumberFromPos round up without the Math.Round of GoToSpecificFloor (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: floornumbers (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: The height is a difference of two world heights, so it is often a hair above a whole number. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66066 up). on: 'verdict: FIXED' (fixed 66067 up). errors 66068 = 0.",
+    "switches": [
+      "floornumbers"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floornumbers": false
+        },
+        "mustMatch": "\"floornumbers\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing but the selected Sim"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the floor number of one storey and of a millimetre more"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FloorNumbersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floornumbers": true
+        },
+        "mustMatch": "\"floornumbers\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing but the selected Sim"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the floor number of one storey and of a millimetre more"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FloorNumbersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floornumbers": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "floornumbers": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "floornumbers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"floornumbers force (switch off): one storey up is floor 2, a millimetre higher floor 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floornumbers force (switch on): one storey up is floor 2, a millimetre higher floor 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"floornumbers force (switch off): one storey up is floor 2, a millimetre higher floor 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"floornumbers force (switch on): one storey up is floor 2, a millimetre higher floor 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floornumbers force (switch off): one storey up is floor 2, a millimetre higher floor 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"floornumbers force (switch on): one storey up is floor 2, a millimetre higher floor 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"floornumbers\":false": {
+        "match": [
+          "{\"floornumbers\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"floornumbers\":true}"
+        ]
+      },
+      "\"floornumbers\":true": {
+        "match": [
+          "{\"floornumbers\":true}"
+        ],
+        "noMatch": [
+          "{\"floornumbers\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "floornumbers result (switch off): would 66066=1, fixed 66067=0, errors 66068=0"
+        ],
+        "noMatch": [
+          "floornumbers result (switch on): would 66066=1, fixed 66067=1, errors 66068=0",
+          "floornumbers result (switch off): would 66066=0, fixed 66067=0, errors 66068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "floornumbers result (switch on): would 66066=1, fixed 66067=1, errors 66068=0"
+        ],
+        "noMatch": [
+          "floornumbers result (switch off): would 66066=1, fixed 66067=0, errors 66068=0",
+          "floornumbers result (switch on): would 66066=1, fixed 66067=1, errors 66068=2",
+          "floornumbers result (switch on): would 66066=1, fixed 66067=0, errors 66068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "butlerkeep-force",
+    "bug": "Lot.VirtualMoveOut calls Service.OnMoveOut, which dismisses the butler of the household that still lives there (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: butlerkeep (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: MoveOut clears Lot.Household before the call; the four VirtualMoveOut versions do not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66069 up). on: 'verdict: FIXED' (fixed 66070 up). errors 66071 = 0.",
+    "switches": [
+      "butlerkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerkeep": false
+        },
+        "mustMatch": "\"butlerkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "off arm: a butler at the home of the active household"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's call for somebody who moved out of the lot"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ButlerKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerkeep": true
+        },
+        "mustMatch": "\"butlerkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "on arm: a butler at the home of the active household"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's call for somebody who moved out of the lot"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ButlerKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "butlerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"butlerkeep force (switch off): a neighbour moves out, butler Working then LeaveLot1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"butlerkeep force (switch on): a neighbour moves out, butler Working then LeaveLot1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"butlerkeep force (switch off): a neighbour moves out, butler Working then LeaveLot1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"butlerkeep force (switch on): a neighbour moves out, butler Working then LeaveLot1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"butlerkeep force (switch off): a neighbour moves out, butler Working then LeaveLot1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"butlerkeep force (switch on): a neighbour moves out, butler Working then LeaveLot1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"butlerkeep\":false": {
+        "match": [
+          "{\"butlerkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"butlerkeep\":true}"
+        ]
+      },
+      "\"butlerkeep\":true": {
+        "match": [
+          "{\"butlerkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"butlerkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "butlerkeep result (switch off): would 66069=1, fixed 66070=0, errors 66071=0"
+        ],
+        "noMatch": [
+          "butlerkeep result (switch on): would 66069=1, fixed 66070=1, errors 66071=0",
+          "butlerkeep result (switch off): would 66069=0, fixed 66070=0, errors 66071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "butlerkeep result (switch on): would 66069=1, fixed 66070=1, errors 66071=0"
+        ],
+        "noMatch": [
+          "butlerkeep result (switch off): would 66069=1, fixed 66070=0, errors 66071=0",
+          "butlerkeep result (switch on): would 66069=1, fixed 66070=1, errors 66071=2",
+          "butlerkeep result (switch on): would 66069=1, fixed 66070=0, errors 66071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "highrisemail-force",
+    "bug": "Lot.VirtualMoveIn(List) passes isVirtual false to the mailbox, the single version true (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: highrisemail (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: A slot of a real household can push another one out when the wall is full (MailboxWall.MoveIn). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66072 up). on: 'verdict: FIXED' (fixed 66073 up). errors 66074 = 0.",
+    "switches": [
+      "highrisemail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highrisemail": false
+        },
+        "mustMatch": "\"highrisemail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a high-rise with neighbours"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: moves a neighbour household out and in again as Edit Town does"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HighriseMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highrisemail": true
+        },
+        "mustMatch": "\"highrisemail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a high-rise with neighbours"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: moves a neighbour household out and in again as Edit Town does"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HighriseMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "highrisemail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "highrisemail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "highrisemail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"highrisemail force (switch off): mail slot of a neighbour counts as a real household's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"highrisemail force (switch on): mail slot of a neighbour counts as a real household's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"highrisemail force (switch off): mail slot of a neighbour counts as a real household's True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"highrisemail force (switch on): mail slot of a neighbour counts as a real household's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"highrisemail force (switch off): mail slot of a neighbour counts as a real household's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"highrisemail force (switch on): mail slot of a neighbour counts as a real household's True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"highrisemail\":false": {
+        "match": [
+          "{\"highrisemail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"highrisemail\":true}"
+        ]
+      },
+      "\"highrisemail\":true": {
+        "match": [
+          "{\"highrisemail\":true}"
+        ],
+        "noMatch": [
+          "{\"highrisemail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "highrisemail result (switch off): would 66072=1, fixed 66073=0, errors 66074=0"
+        ],
+        "noMatch": [
+          "highrisemail result (switch on): would 66072=1, fixed 66073=1, errors 66074=0",
+          "highrisemail result (switch off): would 66072=0, fixed 66073=0, errors 66074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "highrisemail result (switch on): would 66072=1, fixed 66073=1, errors 66074=0"
+        ],
+        "noMatch": [
+          "highrisemail result (switch off): would 66072=1, fixed 66073=0, errors 66074=0",
+          "highrisemail result (switch on): would 66072=1, fixed 66073=1, errors 66074=2",
+          "highrisemail result (switch on): would 66072=1, fixed 66073=0, errors 66074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "residentdoor-force",
+    "bug": "SimDescription.Instantiate asks whether the hall outside the door is public on the lot argument instead of the resident's building (docs/7702)",
+    "fix": "ts3fixes HighriseFixes.cs: residentdoor (default on, EA bug fix), docs/7702",
+    "save": "Baseline-BP",
+    "note": "Case trace: LotLocationIsPublicResidential takes a location of that lot; for another lot it says no, so the elevator or a corner is used. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66075 up). on: 'verdict: FIXED' (fixed 66076 up). errors 66077 = 0.",
+    "switches": [
+      "residentdoor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentdoor": false
+        },
+        "mustMatch": "\"residentdoor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident at home"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls the resident to a community lot"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResidentDoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentdoor": true
+        },
+        "mustMatch": "\"residentdoor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident at home"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls the resident to a community lot"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResidentDoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentdoor": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "residentdoor": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "residentdoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"residentdoor force (switch off): resident called to another lot appears 14.2 m from the own door; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"residentdoor force (switch on): resident called to another lot appears 14.2 m from the own door; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"residentdoor force (switch off): resident called to another lot appears 14.2 m from the own door; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"residentdoor force (switch on): resident called to another lot appears 14.2 m from the own door; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"residentdoor force (switch off): resident called to another lot appears 14.2 m from the own door; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"residentdoor force (switch on): resident called to another lot appears 14.2 m from the own door; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"residentdoor\":false": {
+        "match": [
+          "{\"residentdoor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"residentdoor\":true}"
+        ]
+      },
+      "\"residentdoor\":true": {
+        "match": [
+          "{\"residentdoor\":true}"
+        ],
+        "noMatch": [
+          "{\"residentdoor\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "residentdoor result (switch off): would 66075=1, fixed 66076=0, errors 66077=0"
+        ],
+        "noMatch": [
+          "residentdoor result (switch on): would 66075=1, fixed 66076=1, errors 66077=0",
+          "residentdoor result (switch off): would 66075=0, fixed 66076=0, errors 66077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "residentdoor result (switch on): would 66075=1, fixed 66076=1, errors 66077=0"
+        ],
+        "noMatch": [
+          "residentdoor result (switch off): would 66075=1, fixed 66076=0, errors 66077=0",
+          "residentdoor result (switch on): would 66075=1, fixed 66076=1, errors 66077=2",
+          "residentdoor result (switch on): would 66075=1, fixed 66076=0, errors 66077=0"
+        ]
+      }
+    }
   }
 ]
