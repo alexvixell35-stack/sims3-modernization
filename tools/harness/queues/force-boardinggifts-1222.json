@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro boardinggifts-force (2026-12-22): boardinggifts off then on (runtime switch, default on): gives him the guitar of a new Guitar skill and lets him leave the school; off = BROKEN (would 74060), on = FIXED (fixed 74061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boardinggifts",
+      "note": "[est 8 min] boardinggifts off then on (runtime switch, default on): gives him the guitar of a new Guitar skill and lets him leave the school; off = BROKEN (would 74060), on = FIXED (fixed 74061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boardinggifts-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoardinggifts(, |$)": 1,
+        "^ts3fixes: boardinggifts result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: boardinggifts result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: boardinggifts result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoardinggifts(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoardinggifts, kZzz",
+            "ts3fixes: settings on: kBoardinggifts"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoardinggiftsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: boardinggifts result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardinggifts result (switch off): would 74060=0, fixed 74061=0, errors 74062=0",
+            "ts3fixes: boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0",
+            "boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0"
+          ]
+        },
+        "^ts3fixes: boardinggifts result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardinggifts result (switch on): would 74060=1, fixed 74061=0, errors 74062=0",
+            "ts3fixes: boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0",
+            "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0"
+          ]
+        },
+        "^ts3fixes: boardinggifts result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0",
+            "ts3fixes: boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

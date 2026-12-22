@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBoardinggifts = true;  // ON by default (EA bug fix); boardinggifts (docs/8702): the instruments and the camera a student earned at boarding school come home with him
+        [Tunable] public static bool kInventoryrefused = true;  // ON by default (EA bug fix); inventoryrefused (docs/8702): a stored item the Sim cannot carry any more goes to the family inventory
+        [Tunable] public static bool kBoardingschoolleave = true;  // ON by default (EA bug fix); boardingschoolleave (docs/8702): a teen who stays on at boarding school leaves the town school again
+        [Tunable] public static bool kScavengeragain = true;  // ON by default (EA bug fix); scavengeragain (docs/8702): a child who left town and came back gets scavenger hunts again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

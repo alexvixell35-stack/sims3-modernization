@@ -71,8 +71,10 @@ namespace Ts3Fixes
                 case "birthroute": return EpJoin(EpLive(typeof(BrHospitalHook), 0), EpLive(typeof(BrPregnancyHook), 0));
                 case "blanktns": return EpLive(typeof(BtnHook), 1, "sBtnFormat", sBtnFormat, null);
                 case "blogorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
+                case "boardinggifts": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BsgGiftHook), 0), EpLive(typeof(BsgHomeHook), 0)), EpLive(typeof(BsgHuntHook), 0)), EpLive(typeof(BsgReturnHook), 0, "sBsgStored", sBsgStored, null)), EpLive(typeof(BsgStayHook), 0));
                 case "boardingmovein": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "boardingmoveinhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
+                case "boardingschoolleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BsgGiftHook), 0), EpLive(typeof(BsgHomeHook), 0)), EpLive(typeof(BsgHuntHook), 0)), EpLive(typeof(BsgReturnHook), 0, "sBsgStored", sBsgStored, null)), EpLive(typeof(BsgStayHook), 0));
                 case "boardingschoolmoney": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
                 case "boatgetoutdiag": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
@@ -431,6 +433,7 @@ namespace Ts3Fixes
                 case "interviewanimshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "intmultiple": return EpLive(typeof(B12ImHook), 1);
                 case "invcache": return EpLive(typeof(PortalInvCacheHook), 0, "sInvField", sInvField, null);
+                case "inventoryrefused": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BsgGiftHook), 0), EpLive(typeof(BsgHomeHook), 0)), EpLive(typeof(BsgHuntHook), 0)), EpLive(typeof(BsgRestoreHook), 0)), EpLive(typeof(BsgReturnHook), 0, "sBsgStored", sBsgStored, null)), EpLive(typeof(BsgStayHook), 0));
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
@@ -765,6 +768,7 @@ namespace Ts3Fixes
                 case "savestackdump": return EpLive(typeof(SmReadHook), 3);
                 case "savestackmap": return EpLive(typeof(SmWriteHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
+                case "scavengeragain": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BsgGiftHook), 0), EpLive(typeof(BsgHomeHook), 0)), EpLive(typeof(BsgHuntHook), 0)), EpLive(typeof(BsgReturnHook), 0, "sBsgStored", sBsgStored, null)), EpLive(typeof(BsgStayHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
