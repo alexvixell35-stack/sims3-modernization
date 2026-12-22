@@ -79,7 +79,7 @@
     },
     {
       "id": "force-sculptscraporphan",
-      "note": "[est 6 min] sculptscraporphan off then on: EA's CreateSculpture.Cleanup after RemoveByForce of 2 scraps for an NPC; off = scraps left in the scene (would 24448), on = destroyed (fixed 24449).",
+      "note": "[est 6 min] sculptscraporphan off then on: EA's CreateSculpture.Cleanup after RemoveByForce of 2 scraps for an NPC; off = scraps left in the scene (would 24448), on = destroyed (fixed 24449). 12-21d retrigger: the forced CreateSculpture instance now has EA InteractionObjectPair (Cleanup read a null pair and threw).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -142,6 +143,13 @@ namespace Ts3Agent
                 List<Scrap> list = ii == null ? null : lf.GetValue(ii) as List<Scrap>;
                 if (list == null) throw new McpException("sculptscraporphan_force: could not build a CreateSculpture instance");
                 ii.IInstanceActor = s;
+                // EA's InteractionInstance.Cleanup reads Target (InteractionObjectPair.Target) in RemoveFromLine: a bare
+                // Activator instance has no pair, which threw NullReferenceException in the 12-21 trigger. The pair is EA's
+                // own definition with no target (RemoveFromLine and the StandardExit test skip a null target; no station is used).
+                FieldInfo sf = ct.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                InteractionDefinition def = sf == null ? null : sf.GetValue(null) as InteractionDefinition;
+                if (def == null) throw new McpException("sculptscraporphan_force: CreateSculpture.Singleton not found");
+                ii.InteractionObjectPair = new InteractionObjectPair(def, null);
                 for (int i = 0; i < 2; i++)
                 {
                     Scrap sc = GlobalFunctions.CreateObjectOutOfWorld("scrapPile", ProductVersion.EP2) as Scrap;
