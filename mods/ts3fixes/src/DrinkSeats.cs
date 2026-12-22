@@ -57,7 +57,11 @@ namespace Ts3Fixes
             if (carry || drink)  // for carryseat and drinksit
                 Patch(typeof(Glass.CarryingGlassPosture), "GetAutonomyScoreMultiplierForInteraction", new Type[] { typeof(Sim), typeof(IGameObject), typeof(PosturePreconditionOptionsData) }, typeof(DskScoreHook), "ScoreHook", "ScoreOrig");
             if (carry)  // for carryseat
+            {
                 Patch(typeof(Posture), "GetTransition", new Type[] { typeof(InteractionInstance) }, typeof(DskPostureHook), "TransitionHook", "TransitionOrig");
+                if (DskHave(sDskTvFar, "TV.kMaximumConeLengthToWatchTv") && DskHave(sDskTvCone, "TV.kConeAngleInFrontOfTvToStandOrSitOnFloor"))
+                    Patch(typeof(TV.WatchTV), "Run", Type.EmptyTypes, typeof(DskTvRunHook), "RunHook", "RunOrig");
+            }
             if (drink)  // for drinksit
                 Patch(typeof(Glass.DrinkAndReact), "Run", Type.EmptyTypes, typeof(DskTasteHook), "RunHook", "RunOrig");
             if (ShortcutOn("tvsip"))  // for tvsip
@@ -85,25 +89,30 @@ namespace Ts3Fixes
         static InteractionInstance DskFind(Sim s, InteractionInstance ia, PreconditionOptions rows, int kind, TV tv)
         {
             PreconditionOptions own = ia.PosturePreconditions;
+            Posture glass = s.Posture, below = glass.PreviousPosture;
             sDskSim = s; sDskFor = ia.Target; sDskKind = kind; sDskTv = tv;
             try
             {
                 ia.PosturePreconditions = rows;
+                glass.PreviousPosture = s.Standing;  // for this search only: staying on his feet takes part in it (RemainStanding tests for Standing)
                 InteractionInstance r = sDskFind(ia, CommodityKind.None);
                 return r != null && s.Posture.Satisfies(r.PosturePreconditions, r.Target, CommodityKind.None) ? r : null;
             }
             finally
             {
                 ia.PosturePreconditions = own;
+                glass.PreviousPosture = below;
                 sDskSim = null; sDskFor = null; sDskTv = null;
                 s.Autonomy.InteractionScorer.InteractionModifier = null;
                 s.Autonomy.OverrideInteractionParameters = null;
             }
         }
 
+        // On his feet with the glass. Nothing lies below the glass posture then: Sim.Posture keeps the last posture only when the new one is
+        // Compatible with it, and the standing one is not kept. So such a Sim does not "satisfy" Standing (r22-c1, 2026-12-22).
         static bool DskStandsWithGlass(Sim s, Posture p)
         {
-            return s != null && p is Glass.CarryingGlassPosture && s.Posture == p && p.PreviousPosture is Sim.StandingPosture;
+            return s != null && p is Glass.CarryingGlassPosture && s.Posture == p && (p.PreviousPosture == null || p.PreviousPosture is Sim.StandingPosture);
         }
 
         // ---- carryseat
@@ -174,6 +183,29 @@ namespace Ts3Fixes
                 return seat ?? TransitionOrig(interaction);
             }
             public InteractionInstance TransitionOrig(InteractionInstance interaction) { return null; }
+        }
+
+        static readonly FieldInfo sDskTvFar = typeof(TV).GetField("kMaximumConeLengthToWatchTv", kDskAll), sDskTvCone = typeof(TV).GetField("kConeAngleInFrontOfTvToStandOrSitOnFloor", kDskAll);
+
+        static bool DskHave(object m, string name)
+        {
+            if (m == null) AppliedLog().Add("carryseat: not found: " + name);
+            return m != null;
+        }
+
+        // Has a watcher with a glass who found no seat to go to the TV first? WatchTV.Run sends Sims who stand to the cone before it, but asks
+        // for that with Satisfies(Standing): with a glass he "watches" from wherever he is.
+        static bool DskToCone(InteractionInstance watch) { return ShortcutOn("carryseat") && watch.InstanceActor is Sim && DskStandsWithGlass((Sim)watch.InstanceActor, ((Sim)watch.InstanceActor).Posture); }
+
+        public class DskTvRunHook
+        {
+            public bool RunHook()
+            {
+                TV.WatchTV w = (TV.WatchTV)(object)this;
+                if (DskToCone(w) && !w.Target.RouteToCone(w.Actor, (float)sDskTvFar.GetValue(null), (float)sDskTvCone.GetValue(null))) return false;  // as EA for Sims who stand
+                return RunOrig();
+            }
+            public bool RunOrig() { return false; }
         }
 
         public class DskScoreHook

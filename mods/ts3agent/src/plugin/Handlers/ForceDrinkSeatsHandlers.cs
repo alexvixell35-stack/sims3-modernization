@@ -54,7 +54,9 @@ namespace Ts3Agent
         static Lot sFdsLot;
         static int sFdsCase, sFdsSips;
         static bool sFdsBug;
-        static string sFdsWhat;
+        static string sFdsWhat, sFdsWhatWas;
+        static bool sFdsBugWas;
+        static int sFdsReads;
         static InteractionInstance sFdsWatch;
 
         // Runs a piece of code as an order of this Sim, in his own task.
@@ -169,15 +171,34 @@ namespace Ts3Agent
 
         static void FdsOrder(InteractionInstance i) { if (!sFdsSim.InteractionQueue.Add(i)) throw new McpException("the game refused the order " + i.GetType().Name); }
 
+        // Enough for the whole test: a glass of the game holds 4 to 8 sips, one every 4 to 18 minutes.
+        static Glass FdsFullGlass()
+        {
+            Glass g = Bartending.CreateGlassOutOfWorld() as Glass;
+            if (g == null) return null;
+            typeof(Glass).GetField("mTotalSips", kFdsAll).SetValue(g, 50);
+            typeof(Glass).GetField("mAvailableSipsLeft", kFdsAll).SetValue(g, 50);
+            return g;
+        }
+
+        // Needs full, no work within a day (EA's EnsureVacationDays); asked for at every step, so nobody passes out or drives off to work.
+        static void FdsCare(Sim s)
+        {
+            if (s == null || s.HasBeenDestroyed || s.Motives == null) return;
+            foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            if (s.Occupation != null) s.Occupation.EnsureVacationDays(24f);
+        }
+
+        // The family keeps still for the test: in r22-c1 their talks took the Sim off her seat.
+        static void FdsFamily(bool free) { AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", "household" }, { "enabled", free } })); foreach (Sim s in Household.ActiveHousehold.Sims) if (!free && s != null && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions(); }
+
         // A full glass in his hand, as after CarrySystem.PickUp from a bar.
         static void FdsGlass()
         {
             FdsJobNow(delegate
             {
-                Glass g = Bartending.CreateGlassOutOfWorld() as Glass;
+                Glass g = FdsFullGlass();
                 if (g == null) return;
-                typeof(Glass).GetField("mTotalSips", kFdsAll).SetValue(g, 50);
-                typeof(Glass).GetField("mAvailableSipsLeft", kFdsAll).SetValue(g, 50);
                 g.AddToWorld();
                 g.ParentToSlot(sFdsSim, Sim.ContainmentSlots.RightHand);
                 CarrySystem.EnterWhileHolding(sFdsSim, g);
@@ -185,6 +206,19 @@ namespace Ts3Agent
             });
         }
 
+        // The order at a bar ends with this: a new glass in the hand and EA's push to drink it.
+        static void FdsServed()
+        {
+            FdsJobNow(delegate
+            {
+                Glass g = FdsFullGlass();
+                if (g == null) return;
+                g.AddToWorld();
+                g.ParentToSlot(sFdsSim, Sim.ContainmentSlots.RightHand);
+                CarrySystem.EnterWhileHolding(sFdsSim, g);
+                g.PushDrinkAsContinuation(sFdsSim);
+            });
+        }
 
         static void FdsSitOn(GameObject seat) { FdsOrder(Sit.Singleton.CreateInstance(seat, sFdsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)); }
 
@@ -202,7 +236,7 @@ namespace Ts3Agent
             GoHere(new Args(new Dictionary<string, object> { { "sim", sFdsSim.SimDescription.SimDescriptionId.ToString() }, { "x", (double)sFdsAway.x }, { "y", (double)sFdsAway.y }, { "z", (double)sFdsAway.z }, { "exact", true } }));
         }
 
-        static void FdsTaste() { FdsOrder(Glass.DrinkAndReact.Singleton.CreateInstance(FdsHeld(), sFdsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)); }
+        static void FdsTaste() { if (FdsHeld() == null) { FdsServed(); return; } FdsOrder(Glass.DrinkAndReact.Singleton.CreateInstance(FdsHeld(), sFdsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)); }
 
         static void FdsTvOn()
         {
@@ -239,9 +273,9 @@ namespace Ts3Agent
             if (part == 0)
                 switch (sFdsCase)
                 {
-                    case 1: FdsNote("sits (" + (FdsSeat() ?? "stands") + ") and watches", FdsSeat() != null && FdsWatches()); sFdsSim.InteractionQueue.CancelAllInteractions(); FdsGoAway(); return;
+                    case 1: FdsNote("sits (" + (FdsSeat() ?? "stands") + "), watches " + FdsWatches() + ":", FdsSeat() != null && FdsWatches()); sFdsSim.InteractionQueue.CancelAllInteractions(); FdsGoAway(); return;
                     case 2: FdsNote("goes and stands where the player sends him", FdsThere()); FdsNoSeats(); FdsWatchTv(); return;
-                    default: FdsNote("without seats stands and watches", FdsSeat() == null && FdsWatches()); return;
+                    default: FdsNote("without seats " + (FdsSeat() == null ? "stands" : "sits") + ", watches " + FdsWatches() + ", " + (sFdsSim.Position - sFdsTv.Position).Length().ToString("0.0") + " m from the TV:", FdsSeat() == null && FdsWatches()); return;
                 }
             if (part == 1)
                 switch (sFdsCase)
@@ -335,6 +369,9 @@ namespace Ts3Agent
                 foreach (Sim s in who) if (s.IsHuman && s.InWorld && s.SimDescription.YoungAdultOrAbove && !s.SimInRabbitHolePosture && s.LotHome != null && !s.IsSleeping && s.Parent == null && s.GetObjectInRightHand() == null) { sFdsSim = s; break; }
                 if (sFdsSim == null) throw new McpException(sw + "_force: nobody awake at home");
                 sFdsBase = null; sFdsCase = 0; sFdsBug = false; sFdsWhat = ""; sFdsWatch = null;
+                FdsFamily(false);
+                FdsCare(sFdsSim);
+                sFdsReads = 0;
                 try { FdsSetUp(part); } catch (McpException) { FdsUndo(); throw; }
                 SetupSimsAt(new List<Sim>(new Sim[] { sFdsSim }), sFdsLot, sFdsStand, true, true, true, false);
                 FdsGlass();
@@ -350,6 +387,7 @@ namespace Ts3Agent
                 return r;
             }
             if (sFdsSim == null) throw new McpException(sw + "_force: run op setup first");
+            FdsCare(sFdsSim); FdsCare(sFdsMate);
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 90008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "look")
@@ -360,6 +398,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 Glass g = FdsHeld();
+                if (sFdsSim.InteractionQueue.Count == 0 && FdsSeat() == null && (part == 2 || part == 4)) { FdsSitOn(sFdsSeats[0]); if (part == 2) FdsWatchTv(); }  // something took him off it
                 if ((g == null && part != 4) || (part == 4 && FdsSeat() == null) || (part == 3 && !(sFdsMate.Posture is SittingPosture)) || (part == 2 && (FdsSeat() == null || !FdsWatches()))) throw new McpException(sw + "_force: the Sim is still on the way");
                 if (part == 3 && GroupingSituation.StartGroupingSituation(sFdsMate, sFdsSim, false) == null) throw new McpException("drinkgroup_force: the group was refused");
                 sFdsBase = (int[])c.Clone();
@@ -376,6 +415,8 @@ namespace Ts3Agent
             if (sFdsBase == null) throw new McpException(sw + "_force: run op trigger before " + op);
             if (op == "next") { FdsNext(part); r["so far"] = sFdsWhat; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|next|look|read|undo");
+            if (sFdsReads++ > 0) { sFdsWhat = sFdsWhatWas; sFdsBug = sFdsBugWas; sFdsCase--; }  // read again: the last case is looked at anew
+            sFdsWhatWas = sFdsWhat; sFdsBugWas = sFdsBug;
             FdsNext(part);
             int ws = kFdsWould[part];
             int would = c[ws] - sFdsBase[ws], fixd = c[ws + 1] - sFdsBase[ws + 1], err = c[ws + 2] - sFdsBase[ws + 2];
@@ -393,6 +434,7 @@ namespace Ts3Agent
             List<GameObject> all = new List<GameObject>(sFdsSeats);
             if (sFdsTv != null) all.Add(sFdsTv);
             if (sFdsBar != null) all.Add(sFdsBar);
+            if (s != null) FdsFamily(true);
             sFdsSeats.Clear(); sFdsTv = null; sFdsBar = null; sFdsStool = null; sFdsLove = null; sFdsLot = null; ++sPanGen;
             FdsMateGone(); sFdsSim = null; sFdsBase = null; sFdsWatch = null;
             if (s != null && !s.HasBeenDestroyed)
