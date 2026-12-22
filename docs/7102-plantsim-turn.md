@@ -86,6 +86,12 @@ sprinkler has 120 hydration an hour for mermaids and nothing for a PlantSim. Fix
 | An infected Sim that travels | Fixed already by `travelbuffsideeffects` (docs/2041). |
 | One colour object for all hair slots | False. EA's setters copy it. |
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the throw-up action was accepted
+by the queue (its own test can refuse it, as it can for EA), the hair colour, the ready flag with no outfit change open, the water motive.
+`plantwoohoonull` and `occultcanbecome` change an answer only.
+
 ## Works with
 
 - `asktoturnself` (docs/6602) fixes which Sim "Ask to turn" tests. It calls EA's tests, which are right for PlantSims with this fix.

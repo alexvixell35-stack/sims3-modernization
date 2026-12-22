@@ -82,6 +82,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As PtAct, for a change that can fail: counts only "would". PtDone counts fixed, or errors when the changed state read back is not there.
+        static bool PtTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void PtDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         // Pure (also used by the check): EA's CanAdd refuses this Sim for good: it has an occult already or is an alien. A restore
         // (ignoreCheck) and EA's own no stay as they are.
         internal static bool OcbRefused(bool ea, bool ignoreCheck, bool anyOccult, bool alien) { return ea && !ignoreCheck && (anyOccult || alien); }
@@ -122,7 +132,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sim a = bm.Actor;
-                    if (a.RabbitHoleCurrent == null && (a.Occupation == null || !a.Occupation.IsAtWork) && !a.SimDescription.IsPlantSim && !PktCanTurn(a) && PtAct("poisonkissturn", kPktWould))
+                    if (a.RabbitHoleCurrent == null && (a.Occupation == null || !a.Occupation.IsAtWork) && !a.SimDescription.IsPlantSim && !PktCanTurn(a) && PtTry("poisonkissturn", kPktWould))
                     {
                         // EA's branch for a poisoned Sim that does not turn
                         InteractionInstance i = a.Autonomy.FindBestActionForCommodityOnLot(CommodityKind.RelieveNausea, a.LotCurrent, AutonomySearchType.BuffAutoSolve);
@@ -132,7 +142,7 @@ namespace Ts3Fixes
                             i.SetPriority(InteractionPriorityLevel.High);
                         }
                         else i = BuffNauseous.ThrowUpOutside.Singleton.CreateInstance(a, a, new InteractionPriority(InteractionPriorityLevel.High), false, false);
-                        a.InteractionQueue.AddNext(i);
+                        PtDone(a.InteractionQueue.AddNext(i), kPktWould);  // false: the action's own test refused it, as it can for EA
                         return;
                     }
                 }
@@ -194,8 +204,9 @@ namespace Ts3Fixes
                 if (hair == null || hair[0].ActiveColor.ARGB == 0u) return;  // never set: EA's roll stays
                 try
                 {
-                    if (simDes.HairColors[0].ActiveColor.ARGB == hair[0].ActiveColor.ARGB || !PtAct("planthaircolor", kPhcWould)) return;
+                    if (simDes.HairColors[0].ActiveColor.ARGB == hair[0].ActiveColor.ARGB || !PtTry("planthaircolor", kPhcWould)) return;
                     simDes.HairColors = hair; simDes.FacialHairColors = beard; simDes.BodyHairColor = body; simDes.EyebrowColor = brow;
+                    PtDone(simDes.HairColors[0].ActiveColor.ARGB == hair[0].ActiveColor.ARGB, kPhcWould);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPhcErrors]++; }
@@ -237,11 +248,12 @@ namespace Ts3Fixes
                     bool ours = d.TryGetValue(mSim.ObjectId.Value, out cb) && cb != null && ReferenceEquals(cb.Target, mOccult);
                     bool stuck = PowStuck((bool)sPowReady.GetValue(mOccult), ours, mSim.IsOutfitPending(), ++mMinutes);
                     if (!stuck || !mSeen) { mSeen = stuck; return; }  // stuck in two checks in a row
-                    bool on = mCounted ? ShortcutOn("plantoutfitwait") : PtAct("plantoutfitwait", kPowWould);  // one count a wait
+                    bool first = !mCounted;  // one count a wait
                     mCounted = true;
-                    if (!on) return;
+                    if (first ? !PtTry("plantoutfitwait", kPowWould) : !ShortcutOn("plantoutfitwait")) return;
                     mSim.AbortOutfitDelayedSwap();  // drops the open change, as EA's SwitchOutfitHelper.Start does; else EA's next step waits on it too
                     sPowReady.SetValue(mOccult, true);
+                    if (first) PtDone((bool)sPowReady.GetValue(mOccult) && !mSim.IsOutfitPending(), kPowWould);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPowErrors]++; }
@@ -292,7 +304,7 @@ namespace Ts3Fixes
                     foreach (CommodityChange c in t.mTradeoff.mOutputs)
                         if (c.Commodity == CommodityKind.MermaidDermalHydration)
                         {
-                            if (c.mActualValue > 0f && PtAct("plantsprinkler", kPspWould)) i.AddMotiveDelta(CommodityKind.Hygiene, c.mActualValue);  // ends with the interaction
+                            if (c.mActualValue > 0f && PtTry("plantsprinkler", kPspWould)) PtDone(i.AddMotiveDelta(CommodityKind.Hygiene, c.mActualValue) != null, kPspWould);  // ends with the interaction
                             break;
                         }
                 }
