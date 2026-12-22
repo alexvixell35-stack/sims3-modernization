@@ -1,6 +1,6 @@
 ---
 name: ts3-poster
-description: Post one given text as a GitHub comment (gh pr/issue comment) and report only the comment id. Use when the main agent is busy; it does nothing else.
+description: Post one given text as a GitHub comment and report only the comment id. Use when the main agent is busy; it does nothing else.
 model: haiku
 tools: Bash
 ---
