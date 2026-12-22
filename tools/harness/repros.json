@@ -274067,5 +274067,292 @@
         ]
       }
     }
+  },
+  {
+    "id": "occultmotivelock-saveload",
+    "bug": "BuffFrozenSolid.BreakOutSim, BuffServitude.OnRemoval, FeastParty.EnableHungerMotive and CarMotiveMobile.FreezeSelectedMotives turn on needs that the Sim's occult has off; a PlantSim can starve (docs/7100)",
+    "fix": "ts3fixes OccultMotiveLock.cs: occultmotivelock (default on, EA bug fix), docs/7100",
+    "save": "any",
+    "note": "A real save and reload. An NPC PlantSim is given the fault by hand (EA Mesmerized moodlet put on and taken off: Hunger and Bladder on), the game is saved, loaded with the switch off (the fault is in the save, counter would from the fix pass), then the same save loaded with the switch on (counter fixed, needs off again). The census lists every Sim group by occult and needs off, so the normal Sims can be compared.",
+    "expect": "off load: PlantSim group with no need off, would up. on load: PlantSim group Hunger and Bladder off again, fixed up, errors 0; groups of normal Sims unchanged.",
+    "switches": [
+      "occultmotivelock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": false
+        },
+        "mustMatch": "\"occultmotivelock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultmotivelock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "needs off per Sim group before the fault"
+      },
+      {
+        "cmd": "occultmotivelock_saveload",
+        "args": {
+          "op": "wreck"
+        },
+        "waitS": 1,
+        "note": "an NPC PlantSim gets Mesmerized and loses it: the fault, made by hand"
+      },
+      {
+        "cmd": "occultmotivelock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "h1222-omlock"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-omlock.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-omlock.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "occultmotivelock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 40,
+        "note": "off: needs off per Sim group, after the one-minute pass of the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "mustMatch": "\"occultmotivelock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-omlock.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-omlock.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "occultmotivelock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 40,
+        "note": "on: needs off per Sim group, after the one-minute pass of the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "note": "default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultmotivelock\":false": {
+        "match": [
+          "{\"occultmotivelock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultmotivelock\":true}"
+        ]
+      },
+      "\"occultmotivelock\":true": {
+        "match": [
+          "{\"occultmotivelock\":true}"
+        ],
+        "noMatch": [
+          "{\"occultmotivelock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultmotivelock result (switch off): would 60000=1, fixed 60001=0, errors 60002=0"
+        ],
+        "noMatch": [
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=0",
+          "occultmotivelock result (switch off): would 60000=0, fixed 60001=0, errors 60002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=0"
+        ],
+        "noMatch": [
+          "occultmotivelock result (switch off): would 60000=1, fixed 60001=0, errors 60002=0",
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=2",
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=0, errors 60002=0"
+        ]
+      }
+    }
   }
 ]

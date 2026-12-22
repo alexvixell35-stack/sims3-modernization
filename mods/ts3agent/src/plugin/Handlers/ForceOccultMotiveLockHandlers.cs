@@ -25,6 +25,7 @@ namespace Ts3Agent
         static void RegisterForceOccultMotiveLock()
         {
             Dispatcher.Register("occultmotivelock_force", delegate (Args a) { return OmfRun(a, 0); });
+            Dispatcher.Register("occultmotivelock_saveload", OmfSaveLoad);
         }
 
         static readonly string[] kOmfSwitch = { "occultmotivelock" };
@@ -65,6 +66,44 @@ namespace Ts3Agent
             Motive m = sOmfSim.Motives.GetMotive(k);
             if (m == null) throw new McpException("occultmotivelock_force: the NPC has no " + k);
             return !(bool)sOmfOff.GetValue(m);
+        }
+
+        // occultmotivelock_saveload {op}: for a real save and reload.
+        //   wreck:  an NPC PlantSim gets EA's Mesmerized moodlet and loses it (Hunger and Bladder come on, the fault); nothing is undone.
+        //   census: every Sim, grouped by occult types and the needs it has off: "OccultTypes|needs off=count". Sims are not named.
+        static object OmfSaveLoad(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "census");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "wreck")
+            {
+                OmfUndo(); sOmfSet = true; OmfSetup(0, r);
+                OmfTrigger(0, r);
+                r["plant_hunger_on"] = sOmfHunger; r["plant_bladder_on"] = sOmfBladder;
+                sOmfSet = false; sOmfSim = null;  // the setup is left as it is for the save
+            }
+            else if (op != "census") throw new McpException("occultmotivelock_saveload: op wreck|census");
+            CommodityKind[] kinds = { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Energy, CommodityKind.Fatigue };
+            SortedDictionary<string, int> groups = new SortedDictionary<string, int>();
+            int sims = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || s.Motives == null || s.SimDescription == null) continue;
+                string off = "";
+                foreach (CommodityKind k in kinds)
+                {
+                    Motive m = s.Motives.GetMotive(k);
+                    if (m != null && (bool)sOmfOff.GetValue(m)) off += k + ",";
+                }
+                string key = (s.OccultManager == null ? "none" : s.OccultManager.CurrentOccultTypes.ToString()) + (s.SimDescription.IsAlien ? "+alien" : "") + "|" + (off.Length == 0 ? "no need off" : off);
+                int n; groups.TryGetValue(key, out n); groups[key] = n + 1; sims++;
+            }
+            List<string> parts = new List<string>();
+            foreach (KeyValuePair<string, int> g in groups) parts.Add(g.Key + "=" + g.Value);
+            r["sims"] = sims;
+            r["line"] = "occultmotivelock_saveload " + op + " (switch " + (ModOn("occultmotivelock") == true ? "on" : "off") + "): " + sims + " Sims, by occult and needs off: " + string.Join("; ", parts.ToArray());
+            return r;
         }
 
         static object OmfRun(Args a, int part)
