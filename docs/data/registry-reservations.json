@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-6901",
+      "kind": "doc",
+      "from": 6901,
+      "to": 6901,
+      "by": "snrest-build-1222",
+      "what": "whackreset, loopsoundreset, pottygainstop, mirrormakeover, mirrorgossip, fortuneadded, fortuneexport, moodlampownerless, caravangift",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-58030",
+      "kind": "fixes",
+      "from": 58030,
+      "to": 58059,
+      "by": "snrest-build-1222",
+      "what": "whackreset 58030-58032, loopsoundreset 58033-58035, pottygainstop 58036-58038, mirrormakeover 58039-58041, mirrorgossip 58042-58044, fortuneadded 58045-58047, fortuneexport 58048-58050, moodlampownerless 58051-58053, caravangift 58054-58056, the rest spare",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

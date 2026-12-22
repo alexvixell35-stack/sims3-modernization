@@ -273863,5 +273863,1916 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "whackreset-force",
+    "bug": "WhackASupernatural.DoReset stops neither the looped song nor the watch broadcaster, and zeroes the unsigned flash count while the flash alarm still runs (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: whackreset (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Play and WhacaChoice end the song, broadcaster and alarm only at the bottom of Run; a reset of the Sim also resets the machine it uses. SkillManager.DoReset already ends the skill gain. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58030 up). on: 'verdict: FIXED' (fixed 58031 up). errors 58032 = 0.",
+    "switches": [
+      "whackreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WhackASupernatural",
+          "name": "whack",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a WhackASupernatural on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackreset": false
+        },
+        "mustMatch": "\"whackreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Whack-a-Supernatural and an NPC"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: EA's PreGameCommon, then a reset of the machine"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackreset": true
+        },
+        "mustMatch": "\"whackreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Whack-a-Supernatural and an NPC"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: EA's PreGameCommon, then a reset of the machine"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "whackreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"whackreset force (switch off): watch broadcaster after the reset false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"whackreset force (switch on): watch broadcaster after the reset false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"whackreset force (switch off): watch broadcaster after the reset false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"whackreset force (switch on): watch broadcaster after the reset false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"whackreset force (switch off): watch broadcaster after the reset false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"whackreset force (switch on): watch broadcaster after the reset false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"whackreset\":false": {
+        "match": [
+          "{\"whackreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"whackreset\":true}"
+        ]
+      },
+      "\"whackreset\":true": {
+        "match": [
+          "{\"whackreset\":true}"
+        ],
+        "noMatch": [
+          "{\"whackreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "whackreset result (switch off): would 58030=1, fixed 58031=0, errors 58032=0"
+        ],
+        "noMatch": [
+          "whackreset result (switch on): would 58030=1, fixed 58031=1, errors 58032=0",
+          "whackreset result (switch off): would 58030=0, fixed 58031=0, errors 58032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "whackreset result (switch on): would 58030=1, fixed 58031=1, errors 58032=0"
+        ],
+        "noMatch": [
+          "whackreset result (switch off): would 58030=1, fixed 58031=0, errors 58032=0",
+          "whackreset result (switch on): would 58030=1, fixed 58031=1, errors 58032=2",
+          "whackreset result (switch on): would 58030=1, fixed 58031=0, errors 58032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "loopsoundreset-force",
+    "bug": "RideBull, ContinueSculpture, SculptSim and PlaySlots stop their loop sound only from an animation event (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: loopsoundreset (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CreateSculpture.Cleanup stops the same sound; these four have no such line, and no DoReset stops object sounds. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58033 up). on: 'verdict: FIXED' (fixed 58034 up). errors 58035 = 0.",
+    "switches": [
+      "loopsoundreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MechanicalBull",
+          "name": "mechanicalBull",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a MechanicalBull on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loopsoundreset": false
+        },
+        "mustMatch": "\"loopsoundreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a mechanical bull and a household Sim"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "off arm: the Sim rides and is reset while the loop sound plays"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoopSoundResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loopsoundreset": true
+        },
+        "mustMatch": "\"loopsoundreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a mechanical bull and a household Sim"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "on arm: the Sim rides and is reset while the loop sound plays"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoopSoundResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loopsoundreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loopsoundreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loopsoundreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"loopsoundreset force (switch off): reset while the loop sound played true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loopsoundreset force (switch on): reset while the loop sound played true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"loopsoundreset force (switch off): reset while the loop sound played true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"loopsoundreset force (switch on): reset while the loop sound played true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loopsoundreset force (switch off): reset while the loop sound played true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"loopsoundreset force (switch on): reset while the loop sound played true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"loopsoundreset\":false": {
+        "match": [
+          "{\"loopsoundreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loopsoundreset\":true}"
+        ]
+      },
+      "\"loopsoundreset\":true": {
+        "match": [
+          "{\"loopsoundreset\":true}"
+        ],
+        "noMatch": [
+          "{\"loopsoundreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loopsoundreset result (switch off): would 58033=1, fixed 58034=0, errors 58035=0"
+        ],
+        "noMatch": [
+          "loopsoundreset result (switch on): would 58033=1, fixed 58034=1, errors 58035=0",
+          "loopsoundreset result (switch off): would 58033=0, fixed 58034=0, errors 58035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loopsoundreset result (switch on): would 58033=1, fixed 58034=1, errors 58035=0"
+        ],
+        "noMatch": [
+          "loopsoundreset result (switch off): would 58033=1, fixed 58034=0, errors 58035=0",
+          "loopsoundreset result (switch on): would 58033=1, fixed 58034=1, errors 58035=2",
+          "loopsoundreset result (switch on): would 58033=1, fixed 58034=0, errors 58035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pottygainstop-force",
+    "bug": "PottyTrain.Run stops the toddler's skill gain at its end, Cleanup does not (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: pottygainstop (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SkillManager.DoReset helps the Sim that is reset (the carer), the skill is the toddler's. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58036 up). on: 'verdict: FIXED' (fixed 58037 up). errors 58038 = 0.",
+    "switches": [
+      "pottygainstop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pottygainstop": false
+        },
+        "mustMatch": "\"pottygainstop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, the pupil gets a test potty skill"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Cleanup of a lesson whose skill gain still runs"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PottyGainStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pottygainstop": true
+        },
+        "mustMatch": "\"pottygainstop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, the pupil gets a test potty skill"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Cleanup of a lesson whose skill gain still runs"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PottyGainStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pottygainstop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pottygainstop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pottygainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pottygainstop force (switch off): skill still gains after the lesson false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pottygainstop force (switch on): skill still gains after the lesson false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pottygainstop force (switch off): skill still gains after the lesson false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pottygainstop force (switch on): skill still gains after the lesson false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pottygainstop force (switch off): skill still gains after the lesson false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pottygainstop force (switch on): skill still gains after the lesson false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pottygainstop\":false": {
+        "match": [
+          "{\"pottygainstop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pottygainstop\":true}"
+        ]
+      },
+      "\"pottygainstop\":true": {
+        "match": [
+          "{\"pottygainstop\":true}"
+        ],
+        "noMatch": [
+          "{\"pottygainstop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pottygainstop result (switch off): would 58036=1, fixed 58037=0, errors 58038=0"
+        ],
+        "noMatch": [
+          "pottygainstop result (switch on): would 58036=1, fixed 58037=1, errors 58038=0",
+          "pottygainstop result (switch off): would 58036=0, fixed 58037=0, errors 58038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pottygainstop result (switch on): would 58036=1, fixed 58037=1, errors 58038=0"
+        ],
+        "noMatch": [
+          "pottygainstop result (switch off): would 58036=1, fixed 58037=0, errors 58038=0",
+          "pottygainstop result (switch on): would 58036=1, fixed 58037=1, errors 58038=2",
+          "pottygainstop result (switch on): would 58036=1, fixed 58037=0, errors 58038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mirrormakeover-force",
+    "bug": "MagicalMakeover.Run passes OccultManager.HasAnyOccultType() as the success value (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: mirrormakeover (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The shipped tuning has Fun +25 and Social +50 with updateEvenOnFailure False, so a human gets nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58039 up). on: 'verdict: FIXED' (fixed 58040 up). errors 58041 = 0.",
+    "switches": [
+      "mirrormakeover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MagicMirror",
+          "name": "mirror",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a MagicMirror on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrormakeover": false
+        },
+        "mustMatch": "\"mirrormakeover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Magic Mirror and a household Sim without an occult"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: the Sim gets a makeover with Social at -20"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MirrorMakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrormakeover": true
+        },
+        "mustMatch": "\"mirrormakeover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Magic Mirror and a household Sim without an occult"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: the Sim gets a makeover with Social at -20"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MirrorMakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrormakeover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrormakeover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mirrormakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mirrormakeover\":false": {
+        "match": [
+          "{\"mirrormakeover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mirrormakeover\":true}"
+        ]
+      },
+      "\"mirrormakeover\":true": {
+        "match": [
+          "{\"mirrormakeover\":true}"
+        ],
+        "noMatch": [
+          "{\"mirrormakeover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mirrormakeover result (switch off): would 58039=1, fixed 58040=0, errors 58041=0"
+        ],
+        "noMatch": [
+          "mirrormakeover result (switch on): would 58039=1, fixed 58040=1, errors 58041=0",
+          "mirrormakeover result (switch off): would 58039=0, fixed 58040=0, errors 58041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mirrormakeover result (switch on): would 58039=1, fixed 58040=1, errors 58041=0"
+        ],
+        "noMatch": [
+          "mirrormakeover result (switch off): would 58039=1, fixed 58040=0, errors 58041=0",
+          "mirrormakeover result (switch on): would 58039=1, fixed 58040=1, errors 58041=2",
+          "mirrormakeover result (switch on): would 58039=1, fixed 58040=0, errors 58041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mirrorgossip-force",
+    "bug": "MagicMirror.Gossip.Run shows the notice for any Sim, and can pick a relationship whose Sim is not in the world (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: mirrorgossip (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With no Sim the text can still come from recent gossip; the next line is Relationship.Get(Actor, null). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58042 up). on: 'verdict: FIXED' (fixed 58043 up). errors 58044 = 0.",
+    "switches": [
+      "mirrorgossip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrorgossip": false
+        },
+        "mustMatch": "\"mirrorgossip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetGossipAbout as the mirror calls it"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MirrorGossipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrorgossip": true
+        },
+        "mustMatch": "\"mirrorgossip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetGossipAbout as the mirror calls it"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MirrorGossipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrorgossip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mirrorgossip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mirrorgossip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mirrorgossip force (switch off): gossip text for the player from an NPC's mirror false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mirrorgossip force (switch on): gossip text for the player from an NPC's mirror false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mirrorgossip force (switch off): gossip text for the player from an NPC's mirror false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mirrorgossip force (switch on): gossip text for the player from an NPC's mirror false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mirrorgossip force (switch off): gossip text for the player from an NPC's mirror false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mirrorgossip force (switch on): gossip text for the player from an NPC's mirror false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mirrorgossip\":false": {
+        "match": [
+          "{\"mirrorgossip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mirrorgossip\":true}"
+        ]
+      },
+      "\"mirrorgossip\":true": {
+        "match": [
+          "{\"mirrorgossip\":true}"
+        ],
+        "noMatch": [
+          "{\"mirrorgossip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mirrorgossip result (switch off): would 58042=1, fixed 58043=0, errors 58044=0"
+        ],
+        "noMatch": [
+          "mirrorgossip result (switch on): would 58042=1, fixed 58043=1, errors 58044=0",
+          "mirrorgossip result (switch off): would 58042=0, fixed 58043=0, errors 58044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mirrorgossip result (switch on): would 58042=1, fixed 58043=1, errors 58044=0"
+        ],
+        "noMatch": [
+          "mirrorgossip result (switch off): would 58042=1, fixed 58043=0, errors 58044=0",
+          "mirrorgossip result (switch on): would 58042=1, fixed 58043=1, errors 58044=2",
+          "mirrorgossip result (switch on): would 58042=1, fixed 58043=0, errors 58044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fortuneadded-force",
+    "bug": "WriteFortune.Run builds the StyledNotification.Format and never shows it (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: fortuneadded (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ClearOutFortunes next to it calls StyledNotification.Show. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58045 up). on: 'verdict: FIXED' (fixed 58046 up). errors 58047 = 0.",
+    "switches": [
+      "fortuneadded"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneadded": false
+        },
+        "mustMatch": "\"fortuneadded\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a fortune cookie maker outside the world"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddUserCreatedFortune"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FortuneAddedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneadded": true
+        },
+        "mustMatch": "\"fortuneadded\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a fortune cookie maker outside the world"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddUserCreatedFortune"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FortuneAddedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneadded": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneadded": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fortuneadded_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fortuneadded force (switch off): fortune written, notice shown true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortuneadded force (switch on): fortune written, notice shown true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fortuneadded force (switch off): fortune written, notice shown true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fortuneadded force (switch on): fortune written, notice shown true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortuneadded force (switch off): fortune written, notice shown true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fortuneadded force (switch on): fortune written, notice shown true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fortuneadded\":false": {
+        "match": [
+          "{\"fortuneadded\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fortuneadded\":true}"
+        ]
+      },
+      "\"fortuneadded\":true": {
+        "match": [
+          "{\"fortuneadded\":true}"
+        ],
+        "noMatch": [
+          "{\"fortuneadded\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fortuneadded result (switch off): would 58045=1, fixed 58046=0, errors 58047=0"
+        ],
+        "noMatch": [
+          "fortuneadded result (switch on): would 58045=1, fixed 58046=1, errors 58047=0",
+          "fortuneadded result (switch off): would 58045=0, fixed 58046=0, errors 58047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fortuneadded result (switch on): would 58045=1, fixed 58046=1, errors 58047=0"
+        ],
+        "noMatch": [
+          "fortuneadded result (switch off): would 58045=1, fixed 58046=0, errors 58047=0",
+          "fortuneadded result (switch on): would 58045=1, fixed 58046=1, errors 58047=2",
+          "fortuneadded result (switch on): would 58045=1, fixed 58046=0, errors 58047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fortuneexport-force",
+    "bug": "FortuneCookieMaker.ExportContent writes the cookie count only (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: fortuneexport (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ImportContent leaves the fortune lists of the new object empty. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58048 up). on: 'verdict: FIXED' (fixed 58049 up). errors 58050 = 0.",
+    "switches": [
+      "fortuneexport"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneexport": false
+        },
+        "mustMatch": "\"fortuneexport\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two fortune cookie makers outside the world"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one with a written fortune is exported and imported into the other"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FortuneExportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneexport": true
+        },
+        "mustMatch": "\"fortuneexport\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two fortune cookie makers outside the world"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one with a written fortune is exported and imported into the other"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FortuneExportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneexport": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fortuneexport": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fortuneexport_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fortuneexport force (switch off): written fortune after export and import true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortuneexport force (switch on): written fortune after export and import true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fortuneexport force (switch off): written fortune after export and import true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fortuneexport force (switch on): written fortune after export and import true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fortuneexport force (switch off): written fortune after export and import true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fortuneexport force (switch on): written fortune after export and import true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fortuneexport\":false": {
+        "match": [
+          "{\"fortuneexport\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fortuneexport\":true}"
+        ]
+      },
+      "\"fortuneexport\":true": {
+        "match": [
+          "{\"fortuneexport\":true}"
+        ],
+        "noMatch": [
+          "{\"fortuneexport\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fortuneexport result (switch off): would 58048=1, fixed 58049=0, errors 58050=0"
+        ],
+        "noMatch": [
+          "fortuneexport result (switch on): would 58048=1, fixed 58049=1, errors 58050=0",
+          "fortuneexport result (switch off): would 58048=0, fixed 58049=0, errors 58050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fortuneexport result (switch on): would 58048=1, fixed 58049=1, errors 58050=0"
+        ],
+        "noMatch": [
+          "fortuneexport result (switch off): would 58048=1, fixed 58049=0, errors 58050=0",
+          "fortuneexport result (switch on): would 58048=1, fixed 58049=1, errors 58050=2",
+          "fortuneexport result (switch on): would 58048=1, fixed 58049=0, errors 58050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodlampownerless-force",
+    "bug": "MoodLamp.LightsOutCallback turns the lamp off only through the Sim that lit it (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: moodlampownerless (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With mSimId set and no CreatedSim both inner tests fail and the alarm is not armed again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58051 up). on: 'verdict: FIXED' (fixed 58052 up). errors 58053 = 0.",
+    "switches": [
+      "moodlampownerless"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MoodLamp",
+          "name": "moodLamp",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a MoodLamp on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampownerless": false
+        },
+        "mustMatch": "\"moodlampownerless\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lit mood lamp whose owner is not in the world"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's lights-out callback"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLampOwnerlessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampownerless": true
+        },
+        "mustMatch": "\"moodlampownerless\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lit mood lamp whose owner is not in the world"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's lights-out callback"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLampOwnerlessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampownerless": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampownerless": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moodlampownerless_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moodlampownerless force (switch off): lamp still lit false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlampownerless force (switch on): lamp still lit false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moodlampownerless force (switch off): lamp still lit false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moodlampownerless force (switch on): lamp still lit false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlampownerless force (switch off): lamp still lit false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moodlampownerless force (switch on): lamp still lit false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moodlampownerless\":false": {
+        "match": [
+          "{\"moodlampownerless\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlampownerless\":true}"
+        ]
+      },
+      "\"moodlampownerless\":true": {
+        "match": [
+          "{\"moodlampownerless\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlampownerless\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moodlampownerless result (switch off): would 58051=1, fixed 58052=0, errors 58053=0"
+        ],
+        "noMatch": [
+          "moodlampownerless result (switch on): would 58051=1, fixed 58052=1, errors 58053=0",
+          "moodlampownerless result (switch off): would 58051=0, fixed 58052=0, errors 58053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moodlampownerless result (switch on): would 58051=1, fixed 58052=1, errors 58053=0"
+        ],
+        "noMatch": [
+          "moodlampownerless result (switch off): would 58051=1, fixed 58052=0, errors 58053=0",
+          "moodlampownerless result (switch on): would 58051=1, fixed 58052=1, errors 58053=2",
+          "moodlampownerless result (switch on): would 58051=1, fixed 58052=0, errors 58053=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "caravangift-force",
+    "bug": "GypsyCaravan.GetRandomItem sets no name for fish and elixirs and has no body for the insect chance (docs/6901)",
+    "fix": "ts3fixes SnObjects.cs: caravangift (default on, EA bug fix), docs/6901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The caller shows a notice only for a name; the tunable kFortuneToldItemChanceBug says 'Percent chance for random insect'. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58054 up). on: 'verdict: FIXED' (fixed 58055 up). errors 58056 = 0.",
+    "switches": [
+      "caravangift"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "GypsyCaravan",
+          "name": "gypsy",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a GypsyCaravan on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravangift": false
+        },
+        "mustMatch": "\"caravangift\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a gypsy caravan and an NPC"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's GetRandomItem 40 times"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravangift": true
+        },
+        "mustMatch": "\"caravangift\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a gypsy caravan and an NPC"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's GetRandomItem 40 times"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaravanGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caravangift": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caravangift": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "caravangift_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"caravangift force (switch off): caravan rolls without a name 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravangift force (switch on): caravan rolls without a name 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"caravangift force (switch off): caravan rolls without a name 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"caravangift force (switch on): caravan rolls without a name 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caravangift force (switch off): caravan rolls without a name 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"caravangift force (switch on): caravan rolls without a name 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"caravangift\":false": {
+        "match": [
+          "{\"caravangift\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"caravangift\":true}"
+        ]
+      },
+      "\"caravangift\":true": {
+        "match": [
+          "{\"caravangift\":true}"
+        ],
+        "noMatch": [
+          "{\"caravangift\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caravangift result (switch off): would 58054=1, fixed 58055=0, errors 58056=0"
+        ],
+        "noMatch": [
+          "caravangift result (switch on): would 58054=1, fixed 58055=1, errors 58056=0",
+          "caravangift result (switch off): would 58054=0, fixed 58055=0, errors 58056=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "caravangift result (switch on): would 58054=1, fixed 58055=1, errors 58056=0"
+        ],
+        "noMatch": [
+          "caravangift result (switch off): would 58054=1, fixed 58055=0, errors 58056=0",
+          "caravangift result (switch on): would 58054=1, fixed 58055=1, errors 58056=2",
+          "caravangift result (switch on): would 58054=1, fixed 58055=0, errors 58056=0"
+        ]
+      }
+    }
   }
 ]
