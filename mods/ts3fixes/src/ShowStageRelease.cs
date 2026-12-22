@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // showstagerelease / showstagereleasehh (docs/973 §2, EA bug fix, default off; Showtime). [verified, decompiled ShowStage.cs]
+    // showstagerelease / showstagereleasehh (docs/973 §2, EA bug fix; showstagerelease ON, showstagereleasehh OFF in v0.3.6 (Rodney 2026-12-19); Showtime). [verified, decompiled ShowStage.cs]
     // SetupStage.StartTheShow sets ShowStage.mPerformingSim = performer and queues PerformTheShow (or PerformTheShowAsDJ).
     // The stage is given back (CleanUpStage: props to the inventory, mPerformingSim = null) only by statements inside
     // Run: its end and its failed-route exit. PerformTheShow.Cleanup resets the career's stage and the sounds, not the
@@ -113,7 +113,7 @@ namespace Ts3Fixes
                 // the kill reference first: CleanUpStage does not touch it, but the owed death needs the performer's scope
                 Sim marked = stage.mSimToKillAfterShow;
                 bool markedHousehold = marked == null || marked.HasBeenDestroyed || marked.SimDescription == null || HouseholdExempt(marked);
-                bool allowed = markedHousehold ? onHh : on;
+                bool allowed = !markedHousehold && on;  // docs/1024: the owed death changes save data, so a household, selected or unknown-scope performer is never killed by this path (showstagereleasehh no longer lifts it)
                 bool alive = marked != null && !marked.HasBeenDestroyed && marked.SimDescription != null && marked.SimDescription.DeathStyle != SimDescription.DeathType.None;
                 int k = EpCareerCore.KillDecide(allowed, release, EpCareerCore.NormalEnd(sSsrPerformer.GetValue(stage) != null, other), marked != null, alive);
                 if (k != EpCareerCore.kKillNone)
