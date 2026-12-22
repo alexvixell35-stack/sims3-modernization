@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "imfrmissedage-force",
+    "bug": "ImaginaryDoll turns Owned into Live only in OnOwnerAgeUpDelegate, and OnOwnerBecameUnselectable removes that listener (docs/7303)",
+    "fix": "ts3fixes ImaginaryRules.cs: imfrmissedage (default on, EA bug fix), docs/7303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnOwnerBecameSelectable only calls EstablishState with the old state and MakeLive, which needs Live. The next birthday (child to teen) sets Disabled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62060 up). on: 'verdict: FIXED' (fixed 62061 up). errors 62062 = 0.",
+    "switches": [
+      "imfrmissedage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrmissedage": false
+        },
+        "mustMatch": "\"imfrmissedage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a doll still owned by an NPC who is no toddler any more"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's household-came-back step for a doll whose owner grew up unseen"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrMissedAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrmissedage": true
+        },
+        "mustMatch": "\"imfrmissedage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a doll still owned by an NPC who is no toddler any more"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's household-came-back step for a doll whose owner grew up unseen"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrMissedAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrmissedage": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrmissedage": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrmissedage_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrmissedage force (switch off): doll of a child after a missed birthday: Owned; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrmissedage force (switch on): doll of a child after a missed birthday: Owned; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrmissedage force (switch off): doll of a child after a missed birthday: Owned; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrmissedage force (switch on): doll of a child after a missed birthday: Owned; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrmissedage force (switch off): doll of a child after a missed birthday: Owned; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrmissedage force (switch on): doll of a child after a missed birthday: Owned; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrmissedage\":false": {
+        "match": [
+          "{\"imfrmissedage\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrmissedage\":true}"
+        ]
+      },
+      "\"imfrmissedage\":true": {
+        "match": [
+          "{\"imfrmissedage\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrmissedage\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0"
+        ],
+        "noMatch": [
+          "imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0",
+          "imfrmissedage result (switch off): would 62060=0, fixed 62061=0, errors 62062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0"
+        ],
+        "noMatch": [
+          "imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0",
+          "imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=2",
+          "imfrmissedage result (switch on): would 62060=1, fixed 62061=0, errors 62062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrorphan-force",
+    "bug": "ImaginaryDoll.ResetOwnership clears mLiveStateSimDescId and disposes nothing (docs/7303)",
+    "fix": "ts3fixes ImaginaryRules.cs: imfrorphan (default on, EA bug fix), docs/7303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CreateLiveStateForm puts the description into Household.NpcHousehold with aging off; no code in the tree disposes it later. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62063 up). on: 'verdict: FIXED' (fixed 62064 up). errors 62065 = 0.",
+    "switches": [
+      "imfrorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrorphan": false
+        },
+        "mustMatch": "\"imfrorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC's doll with a living friend"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the doll away and looks for friends without an owner"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrorphan": true
+        },
+        "mustMatch": "\"imfrorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC's doll with a living friend"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the doll away and looks for friends without an owner"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrorphan force (switch off): friend of a doll that was given away still saved True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrorphan force (switch on): friend of a doll that was given away still saved True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrorphan force (switch off): friend of a doll that was given away still saved True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrorphan force (switch on): friend of a doll that was given away still saved True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrorphan force (switch off): friend of a doll that was given away still saved True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrorphan force (switch on): friend of a doll that was given away still saved True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrorphan\":false": {
+        "match": [
+          "{\"imfrorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrorphan\":true}"
+        ]
+      },
+      "\"imfrorphan\":true": {
+        "match": [
+          "{\"imfrorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrorphan result (switch off): would 62063=1, fixed 62064=0, errors 62065=0"
+        ],
+        "noMatch": [
+          "imfrorphan result (switch on): would 62063=1, fixed 62064=1, errors 62065=0",
+          "imfrorphan result (switch off): would 62063=0, fixed 62064=0, errors 62065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrorphan result (switch on): would 62063=1, fixed 62064=1, errors 62065=0"
+        ],
+        "noMatch": [
+          "imfrorphan result (switch off): would 62063=1, fixed 62064=0, errors 62065=0",
+          "imfrorphan result (switch on): would 62063=1, fixed 62064=1, errors 62065=2",
+          "imfrorphan result (switch on): would 62063=1, fixed 62064=0, errors 62065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrrareplants-force",
+    "bug": "Ingredient.EatIngredientTest and PlantableNonIngredient.EatNonIngredientTest return true for an imaginary friend before the test for special plants (docs/7303)",
+    "fix": "ts3fixes ImaginaryRules.cs: imfrrareplants (default on, EA bug fix), docs/7303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IsImaginaryFriend is also true for one who has become real. The snacks EA makes for him have no plant data and pass the later test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62066 up). on: 'verdict: FIXED' (fixed 62067 up). errors 62068 = 0.",
+    "switches": [
+      "imfrrareplants"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrareplants": false
+        },
+        "mustMatch": "\"imfrrareplants\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test friend who is not starving and a life fruit"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's test whether a friend may eat a life fruit by himself"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrRarePlantsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrareplants": true
+        },
+        "mustMatch": "\"imfrrareplants\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test friend who is not starving and a life fruit"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's test whether a friend may eat a life fruit by himself"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrRarePlantsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrareplants": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrareplants": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrrareplants_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrrareplants force (switch off): friend may eat a life fruit by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrrareplants force (switch on): friend may eat a life fruit by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrrareplants force (switch off): friend may eat a life fruit by himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrrareplants force (switch on): friend may eat a life fruit by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrrareplants force (switch off): friend may eat a life fruit by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrrareplants force (switch on): friend may eat a life fruit by himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrrareplants\":false": {
+        "match": [
+          "{\"imfrrareplants\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrrareplants\":true}"
+        ]
+      },
+      "\"imfrrareplants\":true": {
+        "match": [
+          "{\"imfrrareplants\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrrareplants\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrrareplants result (switch off): would 62066=1, fixed 62067=0, errors 62068=0"
+        ],
+        "noMatch": [
+          "imfrrareplants result (switch on): would 62066=1, fixed 62067=1, errors 62068=0",
+          "imfrrareplants result (switch off): would 62066=0, fixed 62067=0, errors 62068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrrareplants result (switch on): would 62066=1, fixed 62067=1, errors 62068=0"
+        ],
+        "noMatch": [
+          "imfrrareplants result (switch off): would 62066=1, fixed 62067=0, errors 62068=0",
+          "imfrrareplants result (switch on): would 62066=1, fixed 62067=1, errors 62068=2",
+          "imfrrareplants result (switch on): would 62066=1, fixed 62067=0, errors 62068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrwarproom-force",
+    "bug": "ImaginaryDoll.GetObjectToWarpTo takes the owner's RoomId and reads it on the doll's lot (docs/7303)",
+    "fix": "ts3fixes ImaginaryRules.cs: imfrwarproom (default on, EA bug fix), docs/7303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Room numbers are per lot. EA skips only room 0 (outside). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62069 up). on: 'verdict: FIXED' (fixed 62070 up). errors 62071 = 0.",
+    "switches": [
+      "imfrwarproom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrwarproom": false
+        },
+        "mustMatch": "\"imfrwarproom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a doll on another lot than its owner"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's choice of where the doll goes at night"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrWarpRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrwarproom": true
+        },
+        "mustMatch": "\"imfrwarproom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a doll on another lot than its owner"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's choice of where the doll goes at night"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrWarpRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrwarproom": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrwarproom": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrwarproom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrwarproom force (switch off): doll goes to a room its owner is not in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrwarproom force (switch on): doll goes to a room its owner is not in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrwarproom force (switch off): doll goes to a room its owner is not in True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrwarproom force (switch on): doll goes to a room its owner is not in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrwarproom force (switch off): doll goes to a room its owner is not in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrwarproom force (switch on): doll goes to a room its owner is not in True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrwarproom\":false": {
+        "match": [
+          "{\"imfrwarproom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrwarproom\":true}"
+        ]
+      },
+      "\"imfrwarproom\":true": {
+        "match": [
+          "{\"imfrwarproom\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrwarproom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrwarproom result (switch off): would 62069=1, fixed 62070=0, errors 62071=0"
+        ],
+        "noMatch": [
+          "imfrwarproom result (switch on): would 62069=1, fixed 62070=1, errors 62071=0",
+          "imfrwarproom result (switch off): would 62069=0, fixed 62070=0, errors 62071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrwarproom result (switch on): would 62069=1, fixed 62070=1, errors 62071=0"
+        ],
+        "noMatch": [
+          "imfrwarproom result (switch off): would 62069=1, fixed 62070=0, errors 62071=0",
+          "imfrwarproom result (switch on): would 62069=1, fixed 62070=1, errors 62071=2",
+          "imfrwarproom result (switch on): would 62069=1, fixed 62070=0, errors 62071=0"
+        ]
+      }
+    }
   }
 ]

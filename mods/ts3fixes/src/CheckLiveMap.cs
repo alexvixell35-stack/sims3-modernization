@@ -416,6 +416,10 @@ namespace Ts3Fixes
                 case "iafailmemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "icecreamdirect": return EpLive(typeof(IceCreamHook), 1);
                 case "igloolookats": return EpLive(typeof(B12IlHook), 1, "sIlIgloo", sIlIgloo, null);
+                case "imfrmissedage": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ImoBackHook), 0), EpLive(typeof(ImoFoodHook), 0)), EpLive(typeof(ImoGivenHook), 0)), EpLive(typeof(ImoPlantHook), 0)), EpLive(typeof(ImoResetHook), 0));
+                case "imfrorphan": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ImoBackHook), 0), EpLive(typeof(ImoFoodHook), 0)), EpLive(typeof(ImoGivenHook), 0)), EpLive(typeof(ImoPlantHook), 0)), EpLive(typeof(ImoResetHook), 0));
+                case "imfrrareplants": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ImoBackHook), 0), EpLive(typeof(ImoFoodHook), 0)), EpLive(typeof(ImoGivenHook), 0)), EpLive(typeof(ImoPlantHook), 0)), EpLive(typeof(ImoResetHook), 0));
+                case "imfrwarproom": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ImoBackHook), 0), EpLive(typeof(ImoFoodHook), 0)), EpLive(typeof(ImoGivenHook), 0)), EpLive(typeof(ImoPlantHook), 0)), EpLive(typeof(ImoResetHook), 0)), EpLive(typeof(ImoWarpHook), 0));
                 case "indoorcap": return EpLive(typeof(IndoorPositionsHook), 1);
                 case "ingrpickfirst": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "ingrpickfirsthh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));

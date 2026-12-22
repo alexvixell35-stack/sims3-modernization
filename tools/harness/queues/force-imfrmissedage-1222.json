@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro imfrmissedage-force (2026-12-22): imfrmissedage off then on (runtime switch, default on): runs EA's household-came-back step for a doll whose owner grew up unseen; off = BROKEN (would 62060), on = FIXED (fixed 62061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-imfrmissedage",
+      "note": "[est 8 min] imfrmissedage off then on (runtime switch, default on): runs EA's household-came-back step for a doll whose owner grew up unseen; off = BROKEN (would 62060), on = FIXED (fixed 62061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "imfrmissedage-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kImfrMissedAge(, |$)": 1,
+        "^ts3fixes: imfrmissedage result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: imfrmissedage result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: imfrmissedage result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kImfrMissedAge(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kImfrMissedAge, kZzz",
+            "ts3fixes: settings on: kImfrMissedAge"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kImfrMissedAgeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: imfrmissedage result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrmissedage result (switch off): would 62060=0, fixed 62061=0, errors 62062=0",
+            "ts3fixes: imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0",
+            "imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0"
+          ]
+        },
+        "^ts3fixes: imfrmissedage result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrmissedage result (switch on): would 62060=1, fixed 62061=0, errors 62062=0",
+            "ts3fixes: imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0",
+            "imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0"
+          ]
+        },
+        "^ts3fixes: imfrmissedage result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrmissedage result (switch on): would 62060=1, fixed 62061=1, errors 62062=0",
+            "ts3fixes: imfrmissedage result (switch off): would 62060=1, fixed 62061=0, errors 62062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
