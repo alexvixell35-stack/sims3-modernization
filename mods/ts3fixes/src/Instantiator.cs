@@ -1120,6 +1120,7 @@ namespace Ts3Fixes
         [Tunable] public static int kActDelayLinesPerMin = 30;  // actdelay: most instance lines a minute of real time
         [Tunable] public static int kActDelayOutfitLogMs = 200;  // actdelay (docs/684 §8): a wait for the native outfit build this long gets its own log line
         [Tunable] public static bool kWeatherManagerThrow = true;    // weathermanagerthrow (docs/594 §3): RainEvent.PutOutFires skips the null firefighter dictionary (worlds without the service) instead of throwing, which stopped SeasonsManager for the session
+        [Tunable] public static bool kRainStartCheap = true;  // ON by default (exact reorder, same Sims cancelled); rainstartcheap (docs/2905): when precipitation starts, the pass over all Sims tests the current interaction before the two shelter tests; the hook goes in only when this is on at load
         [Tunable] public static bool kRainShelterCheap = true;    // rainsheltercheap (docs/594 §4): the 10-sim-minute rain pass tests on-fire / plant water before the two native shelter tests (same result)
         [Tunable] public static bool kPondClearScan = true;    // pondclearscan (docs/594 §5): PondManager.AllPondsClear tests the world pond and the last pond in use before its world GetObjects scan (same result)
         [Tunable] public static bool kSoakedStat = true;    // soakedstat (docs/594 §6): a rain re-add of Soaked does not count another TombStats soak (persisted stat)

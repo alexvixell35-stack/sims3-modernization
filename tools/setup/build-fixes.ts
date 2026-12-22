@@ -924,6 +924,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kActDelayLinesPerMin value="30" />
     <kWeatherStoneListener value="True" />
     <kWeatherManagerThrow value="True" />
+    <kRainStartCheap value="True" />
     <kRainShelterCheap value="True" />
     <kPondClearScan value="True" />
     <kSoakedStat value="True" />

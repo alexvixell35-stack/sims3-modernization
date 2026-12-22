@@ -273863,5 +273863,164 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rainstartcheap-force",
+    "bug": "EA's pass over every Sim at a precipitation start (SeasonsManager.WeatherManager.ConsiderCancellingSimInteractions) runs the shelter test (lot lookup + native roof test) before the cheap tests on the Sim's current interaction, so it runs for every Sim that has nothing to cancel (docs/2905)",
+    "fix": "ts3fixes RainStartCheap.cs: rainstartcheap (default on, exact reorder), docs/2905",
+    "save": "Baseline-BP-Spring (any world with Sims on lots)",
+    "note": "Case trace: ConsiderCancellingSimInteractions has one loop and no fallback: per Sim it tests InWorld, role, service job, ghost, dying, IsShelteredFromPrecipitation, then the current interaction (null, priority above Autonomous, no tradeoff or neither social nor FunExit / StressExit). The check's run op first reads, for every Sim on a lot, the answer in EA's order and in the cheap-first order (same= must be True), then calls the body the swapped EA method runs, once per arm; that is the same call RainEvent.OnStart and the other precipitation starts make. Off arm: EA's original body runs and the would counter counts the Sims whose shelter test was not needed. On arm: those tests are skipped and the Sims cancelled equal the read. Side effect, as at any rain start: Sims outdoors in an autonomous fun / stress-exit or social interaction get CanceledByScript. Any save with at least one eligible Sim that is idle or in a non-fun interaction shows the case (NOCASE otherwise).",
+    "expect": "off: 'verdict: WASTED'. on: 'verdict: FIXED'. errors 0. Counters: off would 31052 up; on fixed (shelter tests skipped) 31050 up; errors 31053 = 0.",
+    "switches": [
+      "rainstartcheap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated and on lots"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rainstartcheap": false
+        },
+        "mustMatch": "\"rainstartcheap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RainStartCheapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch off, hook in\\).*verdict: WASTED",
+        "waitS": 1,
+        "note": "off arm: EA's pass once; both orders read first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RainStartCheapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rainstartcheap": true
+        },
+        "mustMatch": "\"rainstartcheap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RainStartCheapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch on, hook in\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the cheap-first pass once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RainStartCheapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rainstartcheap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rainstartcheap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off, hook in\\).*verdict: WASTED": {
+        "match": [
+          "rainstartcheap run (switch off, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +55, skipped 31050 +0, shelter run 31051 +6, cancels 31055 +0, errors 31053 +0; verdict: WASTED"
+        ],
+        "noMatch": [
+          "rainstartcheap run (switch on, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +0, skipped 31050 +55, shelter run 31051 +6, cancels 31055 +2, errors 31053 +0; verdict: FIXED",
+          "rainstartcheap run (switch off, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=False, shelter tests not needed 55, unreadable 0; would 31052 +55, skipped 31050 +0, shelter run 31051 +6, cancels 31055 +0, errors 31053 +0; verdict: UNEXPECTED",
+          "rainstartcheap run (switch off, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +0, skipped 31050 +0, shelter run 31051 +6, cancels 31055 +0, errors 31053 +0; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on, hook in\\).*verdict: FIXED": {
+        "match": [
+          "rainstartcheap run (switch on, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +0, skipped 31050 +55, shelter run 31051 +6, cancels 31055 +2, errors 31053 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rainstartcheap run (switch off, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +55, skipped 31050 +0, shelter run 31051 +6, cancels 31055 +0, errors 31053 +0; verdict: WASTED",
+          "rainstartcheap run (switch on, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +0, skipped 31050 +55, shelter run 31051 +6, cancels 31055 +2, errors 31053 +1; verdict: UNEXPECTED",
+          "rainstartcheap run (switch on, hook in): rows=True; 78 Sims on lots, 61 eligible, EA's order cancels 2, cheap-first cancels 2, same=True, shelter tests not needed 55, unreadable 0; would 31052 +0, skipped 31050 +0, shelter run 31051 +6, cancels 31055 +0, errors 31053 +0; verdict: NOCASE"
+        ]
+      },
+      "\"rainstartcheap\":false": {
+        "match": [
+          "{\"rainstartcheap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rainstartcheap\":true}"
+        ]
+      },
+      "\"rainstartcheap\":true": {
+        "match": [
+          "{\"rainstartcheap\":true}"
+        ],
+        "noMatch": [
+          "{\"rainstartcheap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rainstartcheap result (switch off): would 31052=55, fixed 31050=0, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0"
+        ],
+        "noMatch": [
+          "rainstartcheap result (switch on): would 31052=55, fixed 31050=55, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0",
+          "rainstartcheap result (switch off): would 31052=0, fixed 31050=0, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rainstartcheap result (switch on): would 31052=55, fixed 31050=55, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0"
+        ],
+        "noMatch": [
+          "rainstartcheap result (switch off): would 31052=55, fixed 31050=0, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0",
+          "rainstartcheap result (switch on): would 31052=55, fixed 31050=55, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=2",
+          "rainstartcheap result (switch on): would 31052=55, fixed 31050=0, shelter run 31051=6, passes 31054=1, cancels 31055=2, errors 31053=0"
+        ]
+      }
+    }
   }
 ]

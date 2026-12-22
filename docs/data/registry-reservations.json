@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2905",
+      "kind": "doc",
+      "from": 2905,
+      "to": 2905,
+      "by": "life-1222",
+      "what": "rainstartcheap: precipitation-start pass, interaction test before the shelter test (fix/rainstartcheap); by hand, contributor range full",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-31050",
+      "kind": "fixes",
+      "from": 31050,
+      "to": 31059,
+      "by": "life-1222",
+      "what": "rainstartcheap (fix/rainstartcheap): skipped, shelter run, would, errors, passes, cancels, spare; by hand, contributor range full",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
