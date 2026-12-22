@@ -29,12 +29,12 @@ namespace Ts3Fixes
     // The time traveller is an NPC; nothing is teleported or faked. Part 1 adds the one MiniSim EA's travel code needs.
     // The hook goes in only when the switch is on at load.
     //
-    // Counters: [28848] would (switch off: a request that cannot resolve, left to EA), [28849] fixed (such a request
-    // answered null), [28850] errors, [28851] MiniSims added, [28852] MiniSim seen missing with the switch off.
+    // Counters: [47020] would (switch off: a request that cannot resolve, left to EA), [47021] fixed (such a request
+    // answered null), [47022] errors, [47023] MiniSims added, [47024] MiniSim seen missing with the switch off.
     // Check: TimeTravelerMiniCheck (below).
     public static partial class Fixes
     {
-        const int kTtmWould = 28848, kTtmFixed = 28849, kTtmErrors = 28850, kTtmAdded = 28851, kTtmWouldAdd = 28852;
+        const int kTtmWould = 47020, kTtmFixed = 47021, kTtmErrors = 47022, kTtmAdded = 47023, kTtmWouldAdd = 47024;
         static readonly MethodInfo sTtmSetId = typeof(CauseEffectService).GetMethod("SetTimeTravelerSimID", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(ulong) }, null);
         static bool sTtmHooked;
 
@@ -115,7 +115,7 @@ namespace Ts3Fixes
         //           names no description and no MiniSim (the state of a Future-world arrival without his MiniSim), EA's
         //           RequestTimeTravelerSimDesc(null) runs once, and the stored id is put back, all inside this one call.
         //           One line "timetravelermini force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
-        //   result  one line "timetravelermini result (switch on|off): would 28848=, fixed 28849=, errors 28850=" (also to
+        //   result  one line "timetravelermini result (switch on|off): would 47020=, fixed 47021=, errors 47022=" (also to
         //           ts3native.log for the queue's logRequire)
         public static object TimeTravelerMiniCheck(string what)
         {

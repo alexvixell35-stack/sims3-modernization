@@ -14173,12 +14173,12 @@
       "worktree": "<worktree>"
     },
     {
-      "id": "fixes-28848",
+      "id": "fixes-47020",
       "kind": "fixes",
-      "from": 28848,
-      "to": 28855,
+      "from": 47020,
+      "to": 47027,
       "by": "save-transit-1222",
-      "what": "timetravelermini (fix/timetravelermini, docs/2754): 28848 would (switch off: a time traveller request whose id resolves to no description and no MiniSim, left to EA), 28849 fixed (such a request answered null), 28850 errors, 28851 MiniSims added for the time traveller, 28852 MiniSim seen missing with the switch off; 28853-28855 spare; written by hand under the registry lock",
+      "what": "timetravelermini (fix/timetravelermini, docs/2754): 47020 would (switch off: a time traveller request whose id resolves to no description and no MiniSim, left to EA), 47021 fixed (such a request answered null), 47022 errors, 47023 MiniSims added for the time traveller, 47024 MiniSim seen missing with the switch off; 47025-47027 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

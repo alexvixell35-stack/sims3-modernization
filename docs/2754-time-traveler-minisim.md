@@ -1,6 +1,6 @@
 # 2754. Time traveller: a MiniSim before the trip, no throw when the stored id resolves to nothing (timetravelermini, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `timetravelermini` (tuning `kTimeTravelerMini`), default ON because it is a crash guard and restores EA's intended behavior. Source: `mods/ts3fixes/src/TimeTravelerMini.cs`. Counters 28848-28855.
+Status: built from code, NOT RUN in game. Switch `timetravelermini` (tuning `kTimeTravelerMini`), default ON because it is a crash guard and restores EA's intended behavior. Source: `mods/ts3fixes/src/TimeTravelerMini.cs`. Counters 47020-47027.
 
 ## Cause
 
@@ -23,18 +23,18 @@ Scope: one NPC. No teleport, no fake. Part 1 adds one MiniSim to the saved MiniS
 
 | Slot | Meaning |
 |---|---|
-| 28848 | would: switch off, a request that cannot resolve, left to EA (it throws) |
-| 28849 | fixed: such a request answered null |
-| 28850 | errors |
-| 28851 | MiniSims added for the time traveller |
-| 28852 | MiniSim seen missing with the switch off |
-| 28853-28855 | spare |
+| 47020 | would: switch off, a request that cannot resolve, left to EA (it throws) |
+| 47021 | fixed: such a request answered null |
+| 47022 | errors |
+| 47023 | MiniSims added for the time traveller |
+| 47024 | MiniSim seen missing with the switch off |
+| 47025-47027 | spare |
 
 ## Proof status
 
 Not run in game yet. Forced repro `timetravelermini-force` (queue `tools/harness/queues/force-timetravelermini-1222.json`) is built but not yet run. It needs Into the Future installed.
 
-The harness cannot travel to the Future world, so the repro builds the same state in the loaded world: inside one synchronous call the stored id is set (EA's `SetTimeTravelerSimID`) to an id that names no description and no MiniSim, EA's own request runs, and the real id is put back in a `finally`. Off: `NullReferenceException` (would 28848). On: null (fixed 28849). The MiniSim-on-load part is covered by rule rows in the same step, not by a live trip.
+The harness cannot travel to the Future world, so the repro builds the same state in the loaded world: inside one synchronous call the stored id is set (EA's `SetTimeTravelerSimID`) to an id that names no description and no MiniSim, EA's own request runs, and the real id is put back in a `finally`. Off: `NullReferenceException` (would 47020). On: null (fixed 47021). The MiniSim-on-load part is covered by rule rows in the same step, not by a live trip.
 
 ## Not done here
 

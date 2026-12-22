@@ -273870,7 +273870,7 @@
     "fix": "ts3fixes TimeTravelerMini.cs: timetravelermini (default on), docs/2754",
     "save": "Baseline-BP-Spring (Into the Future installed)",
     "note": "Case trace: with a stored id EA tries SimDescription.Find(id), then MiniSimDescription.Find(id).UnpackSimAndUpdateRel(false); the create branch runs only when the id is 0, so there is no fallback and no null test. The harness cannot travel to the Future world, so the force step builds the same state in the loaded world: inside one synchronous call it sets the stored id (EA's SetTimeTravelerSimID) to an id that names no SimDescription and no MiniSim, runs EA's own (hooked) RequestTimeTravelerSimDesc(null), and puts the real id back in a finally. With a non-zero id the request neither creates a Sim nor yields. Needs Into the Future installed (the step reports NOBUG without it). The MiniSim-on-load part is covered by rule rows in the same step, not by a live trip. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28848 up; on fixed 28849 up; errors 28850 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 47020 up; on fixed 47021 up; errors 47022 = 0.",
     "switches": [
       "timetravelermini"
     ],
@@ -274004,21 +274004,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+          "timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0"
         ],
         "noMatch": [
-          "timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0",
-          "timetravelermini result (switch off): would 28848=0, fixed 28849=0, errors 28850=0"
+          "timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0",
+          "timetravelermini result (switch off): would 47020=0, fixed 47021=0, errors 47022=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0"
+          "timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0"
         ],
         "noMatch": [
-          "timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0",
-          "timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=2",
-          "timetravelermini result (switch on): would 28848=1, fixed 28849=0, errors 28850=0"
+          "timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0",
+          "timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=2",
+          "timetravelermini result (switch on): would 47020=1, fixed 47021=0, errors 47022=0"
         ]
       }
     }

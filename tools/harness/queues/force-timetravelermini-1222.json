@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro timetravelermini-force (2026-12-22): timetravelermini off then on (runtime switch, default on): the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 28848), on = it returns null (fixed 28849). Built from code, not yet run in game.",
+  "note": "Forced repro timetravelermini-force (2026-12-22): timetravelermini off then on (runtime switch, default on): the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 47020), on = it returns null (fixed 47021). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-timetravelermini",
-      "note": "[est 8 min] the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 28848), on = it returns null (fixed 28849).",
+      "note": "[est 8 min] the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 47020), on = it returns null (fixed 47021).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: timetravelermini result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+            "ts3fixes: timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0"
           ],
           "noMatch": [
-            "ts3fixes: timetravelermini result (switch off): would 28848=0, fixed 28849=0, errors 28850=0",
-            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0",
-            "timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+            "ts3fixes: timetravelermini result (switch off): would 47020=0, fixed 47021=0, errors 47022=0",
+            "ts3fixes: timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0",
+            "timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0"
           ]
         },
         "^ts3fixes: timetravelermini result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0"
+            "ts3fixes: timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0"
           ],
           "noMatch": [
-            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=0, errors 28850=0",
-            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0",
-            "timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0"
+            "ts3fixes: timetravelermini result (switch on): would 47020=1, fixed 47021=0, errors 47022=0",
+            "ts3fixes: timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0",
+            "timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0"
           ]
         },
         "^ts3fixes: timetravelermini result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=2"
+            "ts3fixes: timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=2"
           ],
           "noMatch": [
-            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0",
-            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+            "ts3fixes: timetravelermini result (switch on): would 47020=1, fixed 47021=1, errors 47022=0",
+            "ts3fixes: timetravelermini result (switch off): would 47020=1, fixed 47021=0, errors 47022=0"
           ]
         },
         "^FAIL\\b": {
