@@ -77,6 +77,7 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
+                if (OwIdleHomeSkip(this)) return;  // owidlehome (OwIdleHome.cs, docs/903): idle-at-home NPC, no Stationary reset
                 OwResetHiddenBefore(this);
                 if (!ShortcutOn("overwatchstucknotice")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 Sim sim = null;

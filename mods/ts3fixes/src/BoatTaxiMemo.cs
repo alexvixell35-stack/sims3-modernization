@@ -24,7 +24,8 @@ namespace Ts3Fixes
     //     or car, or EA's ordinary failure; with the boat leg gone no GetInBoatRouteAction runs, so no boat of any kind.
     //   - a boat plan for that rider and destination from the remembered spot (0.5 m, the stranded case) answers the
     //     recorded no-path failure without searching; no blocker, so the route-fail replan is skipped too.
-    // Any occupant household, selected or of unknown scope (IsPlayerSim, never lifted by HouseholdToo: a skip): untouched.
+    // Household rule (docs/1024 §1): no exemption (a memo of a real failure, no teleport, fake or save change); only a boat
+    // with no or a null occupant is left alone.
     // Successes are never memoed; an answered plan does not extend its entry (after the hours a real plan proves it again).
     // Counters [1264-1269], see Fixes.cs; log lines "boattaximemo: recorded|answered|boat off <BoatType> ..." with a running
     // per-type hit count (answered + boat off).
@@ -102,7 +103,7 @@ namespace Ts3Fixes
             Sim[] occ = boat.Occupants;
             if (occ == null || occ.Length == 0) return true;
             for (int i = 0; i < occ.Length; i++)
-                if (occ[i] == null || IsPlayerSim(occ[i])) return true;
+                if (occ[i] == null) return true;
             return false;
         }
 
@@ -130,7 +131,6 @@ namespace Ts3Fixes
                             || GetOption2(Sims3.SimIFace.Route.RouteOption2.EndAsBoat) || GetOption2(Sims3.SimIFace.Route.RouteOption2.DestinationMustBeInDeepWater)) return false;
                         Vector3 d = GetApproximateOriginalDestination();
                         if (!BtmDest(d) || !BtmLive(new BtmKey(sim.ObjectId.Value, d), out e)) return false;
-                        if (IsPlayerSim(sim)) { c[1269]++; return false; }
                         SetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat, false);
                         sBtmLandRoute = this;
                         c[1265]++;
