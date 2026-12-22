@@ -95,6 +95,15 @@ namespace Ts3Fixes
                 catch (Exception e) { SrError(2, e); return false; }
             }
 
+            // SetupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool SetupHook_v036(Sim simA, Sim simB, SocialInteraction socialA)
+            {
+                if (SetupOrig(simA, simB, socialA)) return true;
+                try { return SrPlace((SocialInteraction)(object)this, simA, simB, socialA); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SrError(2, e); return false; }
+            }
+
             public bool SetupOrig(Sim simA, Sim simB, SocialInteraction socialA) { return false; }  // receives SetupTwoPersonSocial's original body
         }
 

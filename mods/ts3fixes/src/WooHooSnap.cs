@@ -578,6 +578,14 @@ namespace Ts3Fixes
                 SjmStore(k, res);
                 return res;
             }
+
+            // JigAHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public Route JigAHook_v036(Route r, Sim actorA, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
+            {
+                Route res = JigAOrig(r, actorA, simObjIdToIgnore, routeFromPoint);
+                if (res != null && res.PlanResult.mType != RoutePlanResultType.Succeeded) PrsJigPlan(this, actorA, SimB, res, routeFromPoint);
+                return res;
+            }
             public Route JigAOrig(Route r, Sim actorA, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint) { return null; }  // receives PlanRouteToJigA's original body
 
             public Route JigBHook(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
@@ -594,6 +602,14 @@ namespace Ts3Fixes
                 Route res = JigBOrig(actorB, simObjIdToIgnore, routeFromPoint);
                 if (res != null && res.PlanResult.mType != RoutePlanResultType.Succeeded) PrsJigPlan(this, actorB, SimA, res, routeFromPoint);
                 SjmStore(k, res);
+                return res;
+            }
+
+            // JigBHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public Route JigBHook_v036(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
+            {
+                Route res = JigBOrig(actorB, simObjIdToIgnore, routeFromPoint);
+                if (res != null && res.PlanResult.mType != RoutePlanResultType.Succeeded) PrsJigPlan(this, actorB, SimA, res, routeFromPoint);
                 return res;
             }
             public Route JigBOrig(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint) { return null; }  // receives RouteToJigB's original body
