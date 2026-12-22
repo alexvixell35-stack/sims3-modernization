@@ -400,6 +400,8 @@ static void DiscDrain(bool force, int site) {
 }
 
 static bool DiscPending() { return g_discCount != 0; }  // records still deferred (docs/134 §2.6 order check)
+// would DiscPoll force a drain now (wait for the running job)? Its test, without the drain (docs/664 readyowndone)
+static bool DiscDrainDue() { return g_discCount && GetTickCount() - g_disc[g_discHead].t >= kDiscMaxAgeMs; }
 
 // docs/205 §2.3e pause gate (Rodney 2026-11-23): RoutingSystem_OnExitBuildBuy 0x835240 (gate site 13, reached only from the
 // script IC IC_RouteManager_OnExitBuildBuy 0x74B6B0, docs/100 §65) rebuilds lot routing from the world as it is. A record
