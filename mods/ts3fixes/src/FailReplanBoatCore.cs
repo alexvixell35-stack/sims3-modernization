@@ -9,12 +9,12 @@ namespace Ts3Fixes
         public const int kNotOurs = 0;   // succeeded, or the follower is not a boat: nothing counted
         public const int kNoDriver = 1;  // a boat without a driver: kept (nobody to judge the scope by)
         public const int kFlagOff = 2;   // DoRouteFail is false already (the caller's choice, or EA's own fail-path plan): nothing to do
-        public const int kExempt = 3;    // the driver is household, selected, of unknown scope, seen, or some occupant is: kept
+        public const int kExempt = 3;    // the driver is household, selected, of unknown scope or seen (other occupants no longer count, docs/1024 §1): kept
         public const int kWould = 4;     // the rule holds, switch off: kept, counted
         public const int kOff = 5;       // the rule holds, switch on: DoRouteFail = false
 
         // heldUnseen: UfWhy answered kHeld for the driver (every household and camera test passed; the Sim is held by something);
-        // npcOnly: UfVehicleNpcOnly (held only by the vehicle it sits in, no household or selectable occupant)
+        // npcOnly: UfVehicleNpcOnly (held only by the vehicle it sits in, not riding or carrying; occupants are not read since docs/1024 §1)
         public static int Decide(bool succeeded, bool boat, bool driver, bool doRouteFail, bool heldUnseen, bool npcOnly, bool on)
         {
             if (succeeded || !boat) return kNotOurs;
