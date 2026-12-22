@@ -57,7 +57,7 @@ namespace Ts3Fixes
     //           move-out, and skips the descendant household's move-in. EA's null branch skips the visit; the hook
     //           resumes after the loop: the lot EA chose (the one gone from its available lists) gets the descendant
     //           household, its Sims are sent home and their mini descriptions get the lot (the method's last statements,
-    //           as calls; the method is not copied).
+    //           as calls; the method is not copied). The house they leave is free again.
     //
     // Who: emptypickend acts for NPCs and Sim-less callbacks; household and selected Sims (adoption, the active
     // household's move-in and moves, its ghost hunter, its Sims at the sandbox / nectar maker / buffet) only with
@@ -355,7 +355,16 @@ namespace Ts3Fixes
                     Household dh = household == null ? null : household.DescendantHousehold;
                     if (!PeShape(e, EmptyPick2Core.kEmpty) || lot == null || !PeTake(7, PeActiveHh(dh), true)) throw;
                     if (dh == null) return false;
+                    Lot old = dh.LotHome;
                     lot.MoveIn(dh);
+                    if (old != null && old != lot && old.Household == dh)
+                    {
+                        // EA's MoveIn leaves the old house in their name. As descleaveoldhome (docs/8401) does it; its hook on this
+                        // method is never told when it lies inside of this one, and finds nothing to do when it lies outside.
+                        old.MoveOut(dh);
+                        dh.SetLot(lot);
+                        dh.UpdateSharedInventories(lot, false);
+                    }
                     foreach (SimDescription d in dh.AllSimDescriptions)
                     {
                         d.SendSimHome();
