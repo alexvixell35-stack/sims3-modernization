@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // kObjectTypeWeights. When the item goes into an inventory, GiveObject adds 1 to ScubaDivingSkill.ShellsCollected for every
     // type. The sibling Seashell.CollectSeaShellCommon counts real shells there and bottles under BottlesCollected, the skill
     // journal shows the value as "Shells Collected", and the Pearl Diver reward (PearlDiverCompleted: ShellsCollected >=
-    // kNumPearlDives) reads it. With EA's weights about 62% of snorkel finds are not shells.
+    // kNumPearlDives) reads it. With EA's weights about 36% of snorkel finds are not shells.
     // Fix: GiveObject is wrapped; MakeSeaShell (called by GiveObject for the Shell type only) marks the find as a shell in a
     // per-Sim table set by the wrapper. When GiveObject raised ShellsCollected and no shell was made, the wrapper takes EA's
     // +1 back. Everything else (the item, the TNS, the event, Collecting) is EA's own code. Restores EA's intent for every Sim

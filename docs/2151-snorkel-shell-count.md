@@ -4,11 +4,11 @@ Status: built from code 2026-12-22, **default ON** (EA bug fix; water / beach ru
 
 ## 1. EA code [verified, decompiled]
 
-- `Snorkeling.GiveObject` picks the find type by `kObjectTypeWeights` (Rock 1, Gem 0.5, Shell 2, Object 1.5, Gnome 0.25). Only the Shell type calls `MakeSeaShell`.
+- `Snorkeling.GiveObject` picks the find type by `kObjectTypeWeights` (shipped: Rock 5, Gem 25, Shell 65, Object 5, Gnome 1). Only the Shell type calls `MakeSeaShell`.
 - When the item goes into the Sim's or the family inventory, it raises `ScubaDivingSkill.ShellsCollected` by 1 **for every type**, then hands shells and rocks / gems to the Collecting skill by type.
 - The sibling `Seashell.CollectSeaShellCommon` counts real shells under `ShellsCollected` and bottles under `BottlesCollected`.
 - `ShellsCollected` is the journal stat "Shells Collected" and feeds the Pearl Diver reward (`PearlDiverCompleted`: `ShellsCollected >= kNumPearlDives`), which raises the value of shells in that Sim's inventory.
-- With EA's weights about 62% of snorkel finds are not shells, so the journal count and Pearl Diver run ahead of the shells actually found.
+- With EA's weights about 36% of snorkel finds are not shells (most of them gems), so the journal count and Pearl Diver run ahead of the shells actually found.
 
 ## 2. Fix
 
