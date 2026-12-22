@@ -138,6 +138,7 @@ namespace Ts3Agent
         static Lot sFcpLot;
         static StreetParking sFcpCurb;
         static int sFcpAsked;
+        static bool sFcpGotIn;
 
         // A resident student without a job who stands around on a lot; else one is made in a family of the town.
         static Sim FcpStudent(bool teen)
@@ -175,7 +176,13 @@ namespace Ts3Agent
             if (!sFcpSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 80038) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFcpBase = (int[])c.Clone(); FcpTrigger(part, r); return r; }
+            if (op == "trigger")
+            {
+                sFcpBase = (int[])c.Clone();
+                try { FcpTrigger(part, r); }
+                catch (NullReferenceException e) { string at = e.StackTrace ?? ""; throw new McpException(sw + "_force: NullReferenceException at " + at.Replace("\n", " <").Substring(0, Math.Min(400, at.Replace("\n", " <").Length))); }
+                return r;
+            }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcpBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFcpWould[part];
@@ -210,6 +217,7 @@ namespace Ts3Agent
                 case "teenjobcarpool":
                 {
                     sFcpSim = FcpStudent(true);
+                    sFcpLot = sFcpSim.LotCurrent; sFcpCurb = sFcpLot.StreetParking;  // where he stands now; he may be on the road when the car comes
                     sFcpSim.InteractionQueue.CancelAllInteractions();
                     CareerLocation job = null;
                     foreach (OccupationNames n in new OccupationNames[] { OccupationNames.PTGroceryStoreClerk, OccupationNames.PTBookstoreClerk, OccupationNames.PTDaySpaReceptionist })
@@ -250,7 +258,7 @@ namespace Ts3Agent
                     Car car = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", "Sims3.Gameplay.Objects.Vehicles.CarpoolSedan", null) as Car;
                     if (car == null) throw new McpException("teenjobcarpool_force: no carpool car");
                     sFcpMade.Add(car);
-                    Vector3 dir, at = FcpRoad(sFcpSim.LotCurrent, out dir);
+                    Vector3 dir, at = FcpRoad(sFcpLot, out dir);
                     car.PlaceAt(at, dir, null);
                     sFcpSim.SetPosition(at + new Vector3(2f, 0f, 2f));
                     InteractionInstance i = ((InteractionDefinition)new CarpoolManager.GetInCarpool.Definition(new List<Sim>(new Sim[] { sFcpSim }), "Gameplay/Objects/Vehicles/CarpoolManager:GoToWork", true)).CreateInstance(car, sFcpSim, new InteractionPriority(InteractionPriorityLevel.High), false, false);
@@ -268,12 +276,12 @@ namespace Ts3Agent
                     when.TimeOfPickUp = SimClock.Hours24;
                     when.TimeOfDropOff = (SimClock.Hours24 + 1) % 24;
                     when.TravelTimeInMinutes = 3f;
-                    sFcpLot = start; sFcpCurb = start.StreetParking; sFcpAsked = 0;
+                    sFcpLot = start; sFcpCurb = start.StreetParking; sFcpAsked = 0; sFcpGotIn = false;
                     sFcpRide = CarpoolManager.CarpoolData.CreateOneShotCarpool(CarNpcManager.NpcCars.CarBusSchool, delegate(Lot a, Lot b, bool here)
                     {
                         if (++sFcpAsked == 2) start.StreetParking = null;  // 1: before the bus sets off, 2: it has arrived
                         return new List<Sim>(new Sim[] { pupil });
-                    }, when, start, dest, delegate(Sim s, Lot l, bool entered) { return false; }, "Gameplay/Objects/Vehicles/CarpoolManager:GoToSchool");
+                    }, when, start, dest, delegate(Sim s, Lot l, bool entered) { sFcpGotIn |= s == pupil && entered; return false; }, "Gameplay/Objects/Vehicles/CarpoolManager:GoToSchool");
                     break;
                 }
             }
@@ -289,7 +297,7 @@ namespace Ts3Agent
             }
             if (kFcpSwitch[part] == "schoolbusskip")
             {
-                bool rides = sFcpSim.Posture is SittingInVehicle || sFcpSim.InteractionQueue.HasInteractionOfType(typeof(CarpoolManager.GetInCarpool));
+                bool rides = sFcpGotIn || sFcpSim.Posture is SittingInVehicle || sFcpSim.InteractionQueue.HasInteractionOfType(typeof(CarpoolManager.GetInCarpool));
                 sFcpBug = sFcpAsked > 1 && !rides;
                 sFcpWhat = sFcpAsked < 2 ? "the driver has not asked yet" : "the school bus ride ends in an error before the student is asked in " + sFcpBug;
             }

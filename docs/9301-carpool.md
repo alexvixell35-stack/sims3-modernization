@@ -53,3 +53,7 @@ r22-w6 (2026-12-22, Bridgeport): `ridehomeveh` BROKEN, then FIXED. `teenjobcarpo
 part-time job that the town has. `schoolbusskip`: the driver never took the order of the test. The step now sends EA's own school bus (a one-shot carpool of
 `CarpoolManager`) for one student, and takes the street parking of the lot away while the driver asks for his riders. The off arm therefore shows EA's script
 error itself. Both steps run at 17:00 and make a teen in a family of the town when no student is around.
+
+r22-gc1 (2026-12-22): `schoolbusskip` off arm BROKEN with EA's script error; on arm the fix acted (fixed 1) and the student got in, but the test's own answer to "he has got in"
+sent him out again before the step looked. It now remembers that he got in. `teenjobcarpool` ended in a NullReferenceException in the trigger. The step took the road at the
+place where the teen was at that moment [inferred cause: he had no lot any more]; it now keeps the lot from the set-up, and any such error says where it came from.
