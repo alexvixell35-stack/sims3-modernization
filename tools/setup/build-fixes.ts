@@ -967,6 +967,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDigSiteEmptyPick value="True" />
     <kOppChainWorld value="True" />
     <kTeleportCommunityLot value="True" />
+    <kSlideLoungerWait value="True" />
     <kPhotoSubjectStars value="True" />
     <kResidentSpawnSlot value="True" />
     <kTalkOccupationChance value="True" />

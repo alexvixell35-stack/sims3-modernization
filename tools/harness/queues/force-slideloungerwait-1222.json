@@ -1,0 +1,70 @@
+{
+  "note": "Forced repro of slideloungerwait (2026-12-22, docs/2147): the real Slide / Dive order with an empty pool lounger in the landing zone; switch off (Sim stays at the top), then on at runtime (the same wait ends). Counters logged by SlideLoungerWaitCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-slideloungerwait",
+      "note": "[est 9 min] slideloungerwait off then on: active Sim ordered onto a water slide / diving board whose landing zone holds an unused pool lounger",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "slideloungerwait-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: slideloungerwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: slideloungerwait result \\(switch on\\): .*fixed( cap)? \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: slideloungerwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: slideloungerwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slideloungerwait result (switch off): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slideloungerwait result (switch off): would 28642=0, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+            "ts3fixes: slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+            "slideloungerwait result (switch off): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+          ]
+        },
+        "^ts3fixes: slideloungerwait result \\(switch on\\): .*fixed( cap)? \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slideloungerwait result (switch on): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+            "ts3fixes: slideloungerwait result (switch off): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+            "slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+          ]
+        },
+        "^ts3fixes: slideloungerwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=2"
+          ],
+          "noMatch": [
+            "ts3fixes: slideloungerwait result (switch on): would 28642=1, fixed 28640=1, fixed cap 28641=0, waits 28644=1, errors 28643=0",
+            "ts3fixes: slideloungerwait result (switch off): would 28642=1, fixed 28640=0, fixed cap 28641=0, waits 28644=1, errors 28643=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

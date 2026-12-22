@@ -1164,6 +1164,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDigSiteEmptyPick = true;    // digsiteemptypick (docs/582 B5 §4): an empty dig keeps the dig site treasure (household-visible)
         [Tunable] public static bool kOppChainWorld = true;    // oppchainworld (docs/582 B5 §5): opportunity chain history cleared from the world change when only the source needs another world (household-visible)
         [Tunable] public static bool kTeleportCommunityLot = true;    // teleportcommunitylot (docs/582 B5 §6): teleport to community lot not offered when no valid lot exists (household-visible, menu)
+        [Tunable] public static bool kSlideLoungerWait = true;    // slideloungerwait (docs/2147): a water slide / diving board entry no longer waits for ever on a pool lounger nobody uses (ON: user rule 2026-12-22, water fixes)
         [Tunable] public static bool kPhotoSubjectStars = true;    // photosubjectstars (docs/582 B5 §7): photography journal subject stars use float division (UI)
         [Tunable] public static bool kResidentSpawnSlot = true;    // residentspawnslot (docs/582 B5 §8): apartment resident spawn slot judged with the resident's door permissions, not the selected Sim's
         [Tunable] public static bool kTalkOccupationChance = true;    // talkoccupationchance (docs/582 B5 §9): talk-about-occupation Unemployment chance 1/(count+1) as a float, not integer division
