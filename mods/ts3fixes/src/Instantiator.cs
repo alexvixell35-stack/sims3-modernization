@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSkittishDogAnim = true;  // ON by default (EA bug fix); skittishdoganim (docs/6703): a frightened dog plays the clip for its own age and size
+        [Tunable] public static bool kSkittishMoonOnly = true;  // ON by default (EA bug fix); skittishmoononly (docs/6703): cats and dogs are skittish about the full moon only on a full-moon night
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
