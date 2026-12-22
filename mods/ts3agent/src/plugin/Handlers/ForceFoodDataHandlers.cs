@@ -316,8 +316,10 @@ namespace Ts3Agent
                             Ingredient si = Ingredient.Create(sl[p]), gi = null;
                             bool ok = si != null && sl[g].IsIngredientMeOrAChildOfMe(si, null);
                             if (ok) { gi = Ingredient.Create(gd); ok = gi != null && sl[g].IsIngredientMeOrAChildOfMe(gi, null) && !sl[p].IsIngredientMeOrAChildOfMe(gi, null); }
-                            if (ok) ok = s.Inventory.TryToAdd(si);
-                            if (ok && !s.Inventory.TryToAdd(gi)) { s.Inventory.RemoveByForce(si); ok = false; }
+                            // TryToAddTemporary: EA's TryToAdd destroys anything put in an NPC's inventory (Inventory.AddInternal
+                            // testPurge) yet answers true; the 12-21 loads cooked with neither item there
+                            if (ok) ok = s.Inventory.TryToAddTemporary(si) && s.Inventory.Contains(si);
+                            if (ok && !(s.Inventory.TryToAddTemporary(gi) && s.Inventory.Contains(gi))) { if (s.Inventory.Contains(si)) s.Inventory.RemoveByForce(si); ok = false; }
                             if (!ok) { if (si != null) si.Destroy(); if (gi != null) gi.Destroy(); continue; }
                             Ingredient a1 = si, a2 = gi;
                             Sim owner = s;
@@ -345,6 +347,8 @@ namespace Ts3Agent
         {
             MethodInfo m = typeof(Recipe).GetMethod("UseUpIngredientsForOneServing", kFdfAll, null, new Type[] { typeof(Sim), typeof(List<Ingredient>).MakeByRefType() }, null);
             if (m == null) throw new McpException("ingrpickfirst_force: Recipe.UseUpIngredientsForOneServing not found");
+            if (sFdfSpec.HasBeenDestroyed || sFdfGen.HasBeenDestroyed || !sFdfSim.Inventory.Contains(sFdfSpec) || !sFdfSim.Inventory.Contains(sFdfGen))
+                throw new McpException("ingrpickfirst_force: the two items left " + sFdfSim.FullName + "'s inventory since setup; run setup again");
             int funds = sFdfSim.Household.FamilyFunds, bills = sFdfSim.UnpaidBills;
             List<Ingredient> used = new List<Ingredient>();
             bool ok = ((FdfUseUpFn)Delegate.CreateDelegate(typeof(FdfUseUpFn), sFdfRecipe, m))(sFdfSim, ref used);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
@@ -354,7 +358,7 @@ namespace Ts3Agent
             int paid = funds - sFdfSim.Household.FamilyFunds + sFdfSim.UnpaidBills - bills;
             sFdfBug = spec && !gen; sFdfFixed = spec && gen;
             sFdfFacts = sFdfSim.FullName + " cooks " + sFdfRecipe.Key + " (EA's UseUpIngredientsForOneServing " + ok + "): " + sFdfSpec.Data.Key + " used " + spec
-                + ", " + sFdfGen.Data.Key + " used " + gen + " (left in inventory " + !gen + "), " + used.Count + " items, paid " + paid;
+                + ", " + sFdfGen.Data.Key + " used " + gen + " (left in inventory " + (!sFdfGen.HasBeenDestroyed && sFdfSim.Inventory.Contains(sFdfGen)) + "), " + used.Count + " items, paid " + paid;
         }
 
         // ---- registeradultonly -------------------------------------------------------------------------------------
