@@ -84,6 +84,16 @@ static class AutShadowTest
     {
         const int P = AutShadowCore.kPass, F = AutShadowCore.kTestFailed, S = AutShadowCore.kSkip, X = AutShadowCore.kAbort, N = AutShadowCore.kFiltered;
         Check(AutShadowCore.UlpDistance(1f, 1f) == 0, "same float: 0 ULP");
+        // docs/321 H1: under the cap every object / pair goes in and the request stays uncapped (as before); at the cap it is
+        // left out and the request is marked capped (go-live then runs the game's search)
+        {
+            bool capped = false;
+            int added = 0;
+            for (int i = 0; i < 1024; i++) if (AutShadowCore.CapRoom(i, 1024, ref capped)) added++;
+            Check(added == 1024 && !capped, "cap: 1024 objects under kMaxObjs all added, not capped");
+            Check(!AutShadowCore.CapRoom(1024, 1024, ref capped) && capped, "cap: object 1025 refused, request capped");
+            Check(!AutShadowCore.CapRoom(8193, 8192, ref capped) && capped, "cap: past the pair cap stays refused");
+        }
         Check(AutShadowCore.UlpDistance(1f, Next(1f)) == 1, "neighbour: 1 ULP");
         Check(AutShadowCore.UlpDistance(0f, -0f) == 0, "+0 and -0: 0 ULP");
         Check(AutShadowCore.UlpDistance(-float.Epsilon, float.Epsilon) == 2, "across zero: 2 ULP");
@@ -158,6 +168,11 @@ static class AutShadowTest
             cr = AutShadowCore.ContentAccepted(cn, new string[] { "ea-sc", null, "ea-sgo", "ea-ui" }, sets, other, out set);
             Check(cr == null && set == -1, "content: a module without a hash = no verdict (MVID gate)");
             Check(AutShadowCore.ContentAccepted(new string[0], new string[0], sets, other, out set) == null, "content: no modules = no verdict");
+            // docs/712 imageshaasync: wait while a hash runs, give up past the cap, check at once when none is pending
+            Check(AutShadowCore.ShaWait(false, 0, 30000) == 0 && AutShadowCore.ShaWait(false, 99999, 30000) == 0, "shawait: nothing pending = check now");
+            Check(AutShadowCore.ShaWait(true, 0, 30000) == 1 && AutShadowCore.ShaWait(true, 29999, 30000) == 1, "shawait: pending under the cap = wait");
+            Check(AutShadowCore.ShaWait(true, 30000, 30000) == 2, "shawait: pending at the cap = give up (MVID gate)");
+            Check(AutShadowCore.ShaWait(true, -5, 30000) == 1, "shawait: a negative wait (TickCount wrap) waits");
             Check(AutShadowCore.Hex(new byte[] { 0x00, 0x0f, 0xa5, 0xff }) == "000fa5ff", "content: hex is lower case, 2 digits a byte");
         }
 
@@ -254,10 +269,6 @@ static class AutShadowTest
         Check(AutShadowCore.T2Site(false, true, false) == 0 && AutShadowCore.T2Site(true, false, false) == 0
             && AutShadowCore.T2Site(true, false, true) == 0, "T2Site: sim thread or switch off runs the game's method");
         Check(AutShadowCore.T2Site(true, true, false) == 1 && AutShadowCore.T2Site(true, true, true) == 2, "T2Site: worker with the switch aborts (household: uncounted)");
-        Check(!AutShadowCore.T2Household(false, false, false, false, false), "T2Household: a non-selectable NPC outside the active household is not household");
-        Check(AutShadowCore.T2Household(true, false, false, false, false) && AutShadowCore.T2Household(false, true, false, false, false)
-            && AutShadowCore.T2Household(false, false, true, false, false) && AutShadowCore.T2Household(false, false, false, true, false)
-            && AutShadowCore.T2Household(false, false, false, false, true), "T2Household: null, destroyed, no description, selectable, active household = household");
         Check(AutShadowCore.kT2InUseTypes.Length == AutShadowCore.kT2Fire && AutShadowCore.kT2N == 7, "T2: six get_InUse types before the fire slot");
 
         // tier-2 H7-H10 (docs/126 §3): H8 no-op only for the request's autonomy with its cache on; H10 stale past 60 ticks

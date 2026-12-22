@@ -41,6 +41,64 @@ namespace MonoHostTest
 
     public static class HostTest
     {
+        // docs/537 §31: the M2 yield task (monohost-jit.cpp JitMotiveYieldTask)
+        public static int JitMotiveYield(int n) { return JitAcc.MotiveYieldTask(n); }
+        public static int JitMotiveStat(int k) { return JitAcc.MotiveStat(k); }
+        // docs/537 §37: the clause yield body of the host (monohost-jit.cpp JitYbClauseTask, MONOHOST_JITYBC=1). One body with
+        // catch and finally clauses: sleeps inside a try and inside a catch handler, throws out of compiled stretches (array bound,
+        // null receiver, a callee, the throw opcode), an exception that passes a finally to an outer catch, leave across two
+        // finallys (continue / break), a throw right after a resume, and a sleep in a finally (EA refuses it by a throw).
+        public static int YbcThrown, YbcFinally, YbcSlept;
+        static int YbcCallee(int i) { if ((i & 7) == 5) throw new InvalidOperationException("callee"); return i * 3 + 1; }
+        public static int JitYbClauseBody(int n)
+        {
+            int h = 17;
+            int[] arr = new int[5];
+            for (int i = 0; i < n; i++)
+            {
+                try
+                {
+                    try
+                    {
+                        h = unchecked(h * 31 + i);
+                        arr[i % 5] = h ^ i;
+                        if (i % 4 == 1) { Simulator.Sleep(1); YbcSlept++; }
+                        h = unchecked(h + arr[(i * 3) % 7]);
+                        h = unchecked(h + YbcCallee(i));
+                        if (i % 9 == 8) { string s = null; h += s.Length; }
+                        if (i % 13 == 12) throw new ArgumentException("thrown");
+                        try
+                        {
+                            h = unchecked(h * 3 + arr[i % 5]);
+                            if (i % 6 == 4) continue;
+                            if (i == n - 2) break;
+                        }
+                        finally { h = unchecked(h ^ 0x5A5A); YbcFinally++; }
+                        h = unchecked(h + 11);
+                    }
+                    catch (IndexOutOfRangeException) { h = unchecked(h * 7 + 1); YbcThrown++; if (i % 2 == 0) { Simulator.Sleep(1); YbcSlept++; } }
+                    catch (InvalidOperationException e) { h = unchecked(h * 13 + e.Message.Length); YbcThrown++; }
+                    catch (NullReferenceException) { h = unchecked(h * 17 + 2); YbcThrown++; }
+                    finally { h = unchecked(h * 5 + 4); YbcFinally++; }
+                }
+                catch (ArgumentException e) { h = unchecked(h * 37 + e.Message.Length); YbcThrown++; }
+            }
+            try
+            {
+                try { Simulator.Sleep(1); YbcSlept++; h = unchecked(h + arr[9]); }
+                finally { h = unchecked(h + 7); YbcFinally++; }
+            }
+            catch (IndexOutOfRangeException) { h = unchecked(h * 23 + 5); YbcThrown++; }
+            try
+            {
+                try { h++; }
+                finally { YbcFinally++; Simulator.Sleep(1); h = unchecked(h + 1000000); }
+            }
+            catch (Exception e) { h = unchecked(h * 29 + e.GetType().Name.Length); YbcThrown++; }
+            return h;
+        }
+        public static int JitYbClause(int n) { YbcThrown = YbcFinally = YbcSlept = 0; return JitYbClauseBody(n); }
+        public static int JitYbClauseStat(int k) { return k == 0 ? YbcThrown : k == 1 ? YbcFinally : YbcSlept; }
         // ---- docs/139: interpreter workload for the mint dispatch A/B. The game's own mscorlib does the work
         // (List/Dictionary generics, struct and interface enumerators, boxed Enum.Equals, GetType), the shapes add
         // monomorphic and two-type callvirt sites. The result is a checksum: every dispatch variant must return the same.
@@ -400,6 +458,30 @@ namespace MonoHostTest
         public static int SweepFound, SweepForeign, SweepAsms, CensusTypes;
         static readonly string[] kGame = { "mscorlib", "System", "System.Xml", "ScriptCore", "SimIFace", "Sims3GameplaySystems",
             "Sims3GameplayObjects", "Sims3Metadata", "Sims3StoreObjects", "UI" };
+        // docs/51 §646: ts3fixes UnseenService88.SvcRunBehavior's bind path (Fixes.BodyOn + Fixes.Bind, DelegateBind.cs) on
+        // each service kind's real order type, under the game's Mono. k 0/1/2 = OrderConversation / OrderDrink / OrderFood.
+        // 0 = the override bound and ran (its body throws on the blank instance); 1 BodyOn threw, 2 Bind threw, 3 the call
+        // threw something else, 4 no throw, 5 BodyOn picked the wrong body, 6 type missing. SvcBindWhy: the exception.
+        public delegate bool SvcRunFn();
+        public static string SvcBindWhy = "";
+        public static int SvcBind(int k)
+        {
+            const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            Type bar = Type.GetType("Sims3.Gameplay.Objects.Counters.BarAdvanced, Sims3GameplayObjects");
+            Type t = bar == null ? null : bar.GetNestedType(k == 0 ? "OrderConversation" : k == 1 ? "OrderDrink" : "OrderFood", all);
+            Type bi = bar == null ? null : bar.GetNestedType("BarInteraction", all);
+            if (t == null || bi == null) return 6;
+            System.Reflection.MethodInfo m = bi.GetMethod("RunBehavior", all, null, Type.EmptyTypes, null), o;
+            try { o = Fixes.BodyOn(t, m); } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 1; }
+            if (o.DeclaringType != t) { SvcBindWhy = o.DeclaringType.Name; return 5; }
+            object target = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(t);
+            SvcRunFn f;
+            try { f = (SvcRunFn)Fixes.Bind(typeof(SvcRunFn), target, o); } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 2; }
+            try { f(); } catch (NullReferenceException) { return 0; } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 3; }
+            return 4;
+        }
+        public static int SvcBindWhyLen() { return SvcBindWhy.Length; }
+        public static int SvcBindWhyChar(int i) { return SvcBindWhy[i]; }
         public static int GuardSweep()
         {
             System.Collections.Generic.List<System.Reflection.Assembly> game = new System.Collections.Generic.List<System.Reflection.Assembly>(), other = new System.Collections.Generic.List<System.Reflection.Assembly>();
@@ -886,6 +968,21 @@ namespace MonoHostTest
         public int Next(int x) { B ^= x; return B; }
     }
     public struct CBig { public long P, Q; public double R; }
+    // docs/293 SF-roundtrip: two callers with the same IL around a static field getter. The host transforms LayA with the
+    // getter as it is (EA inlines it: ldsfld), gives the getter ChanceBig's body the way a ts3fixes swap does, then
+    // transforms LayB (a call): the code after the site moves by one word.
+    public static class LayoutCase
+    {
+        static float sChance = 50f;
+        public static int Calls;
+        public static float Chance { get { return sChance; } }
+        public static float ChanceBig() { Calls++; return Calls > 3 ? 100f : sChance; }
+        static bool Loop(int reason) { Calls += reason; return Calls > 0; }
+        static void End(bool ok) { if (ok) Calls++; }
+        public static bool LayA() { bool car = Chance > 10f; bool ok = Loop(car ? 7 : 3); End(ok); return ok; }
+        public static bool LayB() { bool car = Chance > 10f; bool ok = Loop(car ? 7 : 3); End(ok); return ok; }
+    }
+
     public static class CallTest
     {
         public static int Depth;

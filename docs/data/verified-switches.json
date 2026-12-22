@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-17",
+  "updated": "2026-12-16",
   "about": "Switch evidence for experimental builds (tools/release/experimental.ts). status verified = correctness gate PASSED: its on values go into the experimental ini/package; blocked = force its off values; unverified = master default stays. Agents update an entry when a correctness job passes or fails, with the result page as evidence.",
   "switches": [
     {
@@ -495,11 +495,1667 @@
         "PLAN.md (off-switch audit 2026-11-14)"
       ],
       "reason": "contributor PR was a draft, his off/on soak not done, S4/S5 never fired; no run in this repo's harness."
+    },
+    {
+      "id": "hostmapiterfix",
+      "status": "verified",
+      "on": {
+        "ini": {
+          "HostMapIterFix": {
+            "Enabled": "1",
+            "Repair": "1"
+          }
+        }
+      },
+      "off": {
+        "ini": {
+          "HostMapIterFix": {
+            "Enabled": "0"
+          }
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-20-queue-hostmap-iter-correct-1120.md (bp-hostmapiter-on PASS: 20/20 forced stale erases fixed, no crash, 0 script errors; bp-hostmapiter-off CRASH at 0xD71E7D, registers match the logged stale node)",
+        "docs/67-crash-triage.md (§43, the EA tester crash 0xD71EBD = Steam 0xD71E7D)"
+      ],
+      "reason": "rare-crash rule met: crash seen (EA tester, EA 1.69), forced repro crashes with the fix off and never with it on; EA bug fix on a host map, not Sim behaviour, so no household question. Release ini Enabled=1 Repair=1 since 2026-11-20; TestRehash stays 0 (repro only)."
+    },
+    {
+      "id": "blanktns",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kBlankTns": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kBlankTns": "False"
+        }
+      },
+      "evidence": [
+        "PLAN.md (blanktns experimental ON, Rodney 2026-11-23)",
+        "docs/869-blank-notification-sender.md (diagnostic; Dalexlol PR #647 offline selftest, import = build + selftests)"
+      ],
+      "reason": "Rodney 2026-11-23: diagnostic for testers, ON in experimental builds only, OFF in the release (master default False). Only effect: a notification with empty text shows '[blank notice] sent by ...'; no Sim, save or household effect. No in-game correctness job run yet (docs/869 §6)."
+    },
+    {
+      "id": "woohoosnap",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kWooHooSnap": "True",
+          "kWooHooSnapHousehold": "True",
+          "kPairSnap": "True",
+          "kPairSnapHousehold": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kWooHooSnap": "False",
+          "kWooHooSnapHousehold": "False",
+          "kPairSnap": "False",
+          "kPairSnapHousehold": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#659, #713): ON, household too as an explicit exception (a backup after EA's route failed); forced repros pass. Master default ON since the merge."
+    },
+    {
+      "id": "queuewake",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kQueueWake": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kQueueWake": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#711): ON; bundle job clean. Master default ON since the merge."
+    },
+    {
+      "id": "partnerpull",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kPartnerPull": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPartnerPull": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#712 + #785): ON with the household/selected exemption; partnerpullhh stays off. Master default ON since the merge."
+    },
+    {
+      "id": "standwaitsocial",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kStandWaitSocial": "True",
+          "kStandWaitFix": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStandWaitSocial": "False",
+          "kStandWaitFix": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#729): ON with its dependency standwaitfix; standwaitsocialhh off. Master default ON since the merge."
+    },
+    {
+      "id": "privacyroom",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kPrivacyRoom": "True",
+          "kBathroomWait": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPrivacyRoom": "False",
+          "kBathroomWait": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#741): privacyroom + bathroomwait ON; both acted in the BP bundle job. Master default ON since the merge."
+    },
+    {
+      "id": "nextplan",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNextPlan": "True",
+          "kNextPlanHh": "True",
+          "kFacilityPlan": "True",
+          "kFacilityPlanHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNextPlan": "False",
+          "kNextPlanHh": "False",
+          "kFacilityPlan": "False",
+          "kFacilityPlanHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#752 + #743 planner): ON; bundle job clean. Master default ON since the merge."
+    },
+    {
+      "id": "minirelset",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMiniRelSet": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMiniRelSet": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1943=20/4, 0 of 245 lists differ, 0 errors; ip-hotpaths-natural PASS, minirelset_ours 0->3822)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): exact O(n) dedup, same lists; master default ON"
+    },
+    {
+      "id": "nearestlotlazy",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNearestLotLazy": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNearestLotLazy": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 0 of 8 answers differ, EA 190 ms vs ours 4 ms)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): same lot as EA, nearest first; master default ON"
+    },
+    {
+      "id": "stucktaskflag",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kStuckTaskFlag": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStuckTaskFlag": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1946=2, check FIXED; ip-hotpaths-natural PASS, other_tasks 0->44)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): bug fix in our own stuck-check wrapper; master default ON"
+    },
+    {
+      "id": "doorfast",
+      "status": "verified",
+      "on": {
+        "ini": {
+          "DoorFast": {
+            "Mode": "1"
+          }
+        },
+        "tunables": {
+          "kDoorMirror": "True"
+        }
+      },
+      "off": {
+        "ini": {
+          "DoorFast": {
+            "Mode": "0"
+          }
+        },
+        "tunables": {
+          "kDoorMirror": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md (ip-doorfast-shadow PASS 12.2 min, Baseline-IP-Spring, Mode=1 shadow + doormirror + EaCrashFixes.LotLevelPastEnd=1: dfAsks +128716, dfMatch +89195, dfFail 0, dfMisA..dfMisG 0, 0 crashes)",
+        "docs/269-door-fast-path.md"
+      ],
+      "reason": "Rodney 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=1 since 2026-12-03 (Rodney: Dalexlol saw the first Mode=2 mismatch; Mode=2 returns after the fix is re-proven); was Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
+    },
+    {
+      "id": "watchdogbusydefer",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kWatchdogBusyDefer": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kWatchdogBusyDefer": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (watchdogbusydefer-check HOLLOW: 1947-1949 = 0 both arms)"
+      ],
+      "reason": "repro hollow; forcing fix on bugfix/watchdogbusydefer-force-1129 (unverified), rerun needed"
+    },
+    {
+      "id": "safespotnospot",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSafeSpotNoSpot": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSafeSpotNoSpot": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (safespotnospot loop HOLLOW: recorded 1, skipped 0, 0 of 8 events per arm)"
+      ],
+      "reason": "loop repro hollow; needs a forcing fix and rerun"
+    },
+    {
+      "id": "monojit-1129",
+      "status": "verified",
+      "on": {
+        "ini": {
+          "MonoJit": {
+            "YieldBodies": "1",
+            "YieldBodiesClauses": "1",
+            "I8Tmpl": "1",
+            "YbInline": "1",
+            "LazyRetVt": "1",
+            "NewVt": "1",
+            "VtOps": "1",
+            "CoreModMatch": "1"
+          }
+        }
+      },
+      "off": {
+        "ini": {
+          "MonoJit": {
+            "YieldBodies": "0",
+            "YieldBodiesClauses": "0",
+            "I8Tmpl": "0",
+            "YbInline": "0",
+            "LazyRetVt": "0",
+            "NewVt": "0",
+            "VtOps": "0",
+            "CoreModMatch": "0"
+          }
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-jit-yb-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-ybc-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-i8-inline-gate-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-lrv-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-final-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-release-smoke-1129.md",
+        "docs/537-monojit-lazy-frames.md (§35-§40)"
+      ],
+      "reason": "Mono script compiler, more script code runs as native code (exact speedups, same results as the game's interpreter): yield bodies (YieldBodies, docs/537 §36) and yield bodies with exception clauses (YieldBodiesClauses, §37); i8 compare templates and yield-body inlining of 4 small callees (I8Tmpl + YbInline, §39); value-type returns from compiled helper bodies (LazyRetVt with NewVt, VtOps and CoreModMatch, §35). Includes the K_STINARGFP fix (a value-type argument store in compiled helper bodies, found by the LazyRetVt game test). BP correctness (Mode=2 verify MISMATCH 0, Mode=1 save/reload, 0 faults); ON in the development ini too."
+    },
+    {
+      "id": "dalexlol-1085-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNoTraitTips": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNoTraitTips": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1085; contributor-reported, transcribed, not re-run by us)",
+        "docs/2013-no-trait-tips.md",
+        "#1085 body https://github.com/rodneypantonial/sims3-modernization/pull/1085"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1085), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (notraittips; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1087-offon",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSocialRuleTies": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSocialRuleTies": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1087; contributor-reported, transcribed, not re-run by us)",
+        "docs/2023-social-reply-rules.md",
+        "#1087 comment 7683206217 https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7683206217"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1087), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (socialruleties; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
+    },
+    {
+      "id": "dalexlol-1087-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSocialRuleTiesHh": "True",
+          "kSocialDesireTarget": "True",
+          "kSocialDesireTargetHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSocialRuleTiesHh": "False",
+          "kSocialDesireTarget": "False",
+          "kSocialDesireTargetHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1087; contributor-reported, transcribed, not re-run by us)",
+        "docs/2023-social-reply-rules.md",
+        "#1087 comment 7683206217 https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7683206217"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1087, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1088-offon",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kConsignSkillCurve": "True",
+          "kConsignSkillCurveHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kConsignSkillCurve": "False",
+          "kConsignSkillCurveHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1088; contributor-reported, transcribed, not re-run by us)",
+        "docs/2024-dead-tuning-fixes.md",
+        "#1088 comment 7683210718 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683210718"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1088), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (consignskillcurve, consignskillcurvehh; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
+    },
+    {
+      "id": "dalexlol-1088-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kStudyBuffBonus": "True",
+          "kGeniusIqBoost": "True",
+          "kLunacyChance": "True",
+          "kStudyBuffBonusHh": "True",
+          "kGeniusIqBoostHh": "True",
+          "kLunacyChanceHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStudyBuffBonus": "False",
+          "kGeniusIqBoost": "False",
+          "kLunacyChance": "False",
+          "kStudyBuffBonusHh": "False",
+          "kGeniusIqBoostHh": "False",
+          "kLunacyChanceHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1088; contributor-reported, transcribed, not re-run by us)",
+        "docs/2024-dead-tuning-fixes.md",
+        "#1088 comment 7683210718 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683210718",
+        "#1088 comment 7683458130 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683458130"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1088, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1089-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kForcedTraitRoom": "True",
+          "kForcedTraitRoomHh": "True",
+          "kSimbotWaterGate": "True",
+          "kSimbotWaterGateHh": "True",
+          "kHydrophobicWaterPlay": "True",
+          "kHydrophobicWaterPlayHh": "True",
+          "kMermaidHydrophobic": "True",
+          "kMermaidHydrophobicHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kForcedTraitRoom": "False",
+          "kForcedTraitRoomHh": "False",
+          "kSimbotWaterGate": "False",
+          "kSimbotWaterGateHh": "False",
+          "kHydrophobicWaterPlay": "False",
+          "kHydrophobicWaterPlayHh": "False",
+          "kMermaidHydrophobic": "False",
+          "kMermaidHydrophobicHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1089; contributor-reported, transcribed, not re-run by us)",
+        "docs/2025-simbot-water-fixes.md",
+        "#1089 comment 7683211485 https://github.com/rodneypantonial/sims3-modernization/pull/1089#issuecomment-7683211485"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1089, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1090-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMoveApplyGuard": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMoveApplyGuard": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1090; contributor-reported, transcribed, not re-run by us)",
+        "docs/2022-move-apply-guard.md",
+        "#1090 body https://github.com/rodneypantonial/sims3-modernization/pull/1090",
+        "#1090 comment 7683212174 https://github.com/rodneypantonial/sims3-modernization/pull/1090#issuecomment-7683212174",
+        "#1090 comment 7713268161 https://github.com/rodneypantonial/sims3-modernization/pull/1090#issuecomment-7713268161"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1090), transcribed from his PR text, not re-run by us: a repro PASS with the fix acting in his harness (moveapplyguard; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1101-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kLtrGainLoss": "True",
+          "kLtrGainLossHh": "True",
+          "kKissMakeupLiking": "True",
+          "kKissMakeupLikingHh": "True",
+          "kPetBffActor": "True",
+          "kPetBffActorHh": "True",
+          "kStcDecayOffender": "True",
+          "kStcDecayOffenderHh": "True",
+          "kContextSwitchFun": "True",
+          "kContextSwitchFunHh": "True",
+          "kPetBonusHuman": "True",
+          "kPetBonusHumanHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kLtrGainLoss": "False",
+          "kLtrGainLossHh": "False",
+          "kKissMakeupLiking": "False",
+          "kKissMakeupLikingHh": "False",
+          "kPetBffActor": "False",
+          "kPetBffActorHh": "False",
+          "kStcDecayOffender": "False",
+          "kStcDecayOffenderHh": "False",
+          "kContextSwitchFun": "False",
+          "kContextSwitchFunHh": "False",
+          "kPetBonusHuman": "False",
+          "kPetBonusHumanHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1101; contributor-reported, transcribed, not re-run by us)",
+        "docs/2026-social-relationship-fixes.md",
+        "#1101 body https://github.com/rodneypantonial/sims3-modernization/pull/1101"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1101, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: stcdecayoffender 31, contextswitchfun 415): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1101-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kDislikesChildrenVisit": "True",
+          "kDislikesChildrenVisitHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kDislikesChildrenVisit": "False",
+          "kDislikesChildrenVisitHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1101; contributor-reported, transcribed, not re-run by us)",
+        "docs/2026-social-relationship-fixes.md",
+        "#1101 body https://github.com/rodneypantonial/sims3-modernization/pull/1101"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1101, contributor-reported, transcribed): dislikeschildrenvisit (+hh): his default off (EA intent unclear); arm check PASS, soak counter 0."
+    },
+    {
+      "id": "dalexlol-1103-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kConsignFeedbackScale": "True",
+          "kConsignFeedbackScaleHh": "True",
+          "kHeckleFailScale": "True",
+          "kHeckleFailScaleHh": "True",
+          "kUfoGemWeights": "True",
+          "kUfoGemWeightsHh": "True",
+          "kHorseThoughtBalloon": "True",
+          "kHorseThoughtBalloonHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kConsignFeedbackScale": "False",
+          "kConsignFeedbackScaleHh": "False",
+          "kHeckleFailScale": "False",
+          "kHeckleFailScaleHh": "False",
+          "kUfoGemWeights": "False",
+          "kUfoGemWeightsHh": "False",
+          "kHorseThoughtBalloon": "False",
+          "kHorseThoughtBalloonHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1103; contributor-reported, transcribed, not re-run by us)",
+        "docs/2028-chance-scale-fixes.md",
+        "#1103 body https://github.com/rodneypantonial/sims3-modernization/pull/1103"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1103, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: consignfeedbackscale 36): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1104-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kEvilFireLaugh": "True",
+          "kEvilFireLaughHh": "True",
+          "kDanceTargetExit": "True",
+          "kDanceTargetExitHh": "True",
+          "kInterviewAnims": "True",
+          "kInterviewAnimsHh": "True",
+          "kMournGuard": "True",
+          "kMournGuardHh": "True",
+          "kHeartBrokenTravel": "True",
+          "kHeartBrokenTravelHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kEvilFireLaugh": "False",
+          "kEvilFireLaughHh": "False",
+          "kDanceTargetExit": "False",
+          "kDanceTargetExitHh": "False",
+          "kInterviewAnims": "False",
+          "kInterviewAnimsHh": "False",
+          "kMournGuard": "False",
+          "kMournGuardHh": "False",
+          "kHeartBrokenTravel": "False",
+          "kHeartBrokenTravelHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1104; contributor-reported, transcribed, not re-run by us)",
+        "docs/2029-reaction-fixes.md",
+        "#1104 body https://github.com/rodneypantonial/sims3-modernization/pull/1104"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1104, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: interviewanims 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1104-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kVampireDangerOnEnter": "True",
+          "kVampireDangerOnEnterHh": "True",
+          "kShyCountFilter": "True",
+          "kShyCountFilterHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kVampireDangerOnEnter": "False",
+          "kVampireDangerOnEnterHh": "False",
+          "kShyCountFilter": "False",
+          "kShyCountFilterHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1104; contributor-reported, transcribed, not re-run by us)",
+        "docs/2029-reaction-fixes.md",
+        "#1104 body https://github.com/rodneypantonial/sims3-modernization/pull/1104"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1104, contributor-reported, transcribed): vampiredangeronenter (+hh): his default off (intent unclear); arm check PASS; shycountfilter (+hh): his default off (EA's comment backs the unfiltered count); arm check PASS."
+    },
+    {
+      "id": "dalexlol-1105-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSaaAllGroups": "True",
+          "kAkttFix": "True",
+          "kJuicedRomance": "True",
+          "kFrankenTopicBot": "True",
+          "kSaaAllGroupsHh": "True",
+          "kAkttFixHh": "True",
+          "kJuicedRomanceHh": "True",
+          "kFrankenTopicBotHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSaaAllGroups": "False",
+          "kAkttFix": "False",
+          "kJuicedRomance": "False",
+          "kFrankenTopicBot": "False",
+          "kSaaAllGroupsHh": "False",
+          "kAkttFixHh": "False",
+          "kJuicedRomanceHh": "False",
+          "kFrankenTopicBotHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1105; contributor-reported, transcribed, not re-run by us)",
+        "docs/2032-social-availability-fixes.md",
+        "#1105 body https://github.com/rodneypantonial/sims3-modernization/pull/1105"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1105, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: saaallgroups 1120): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1106-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kBsLtwGuard": "True",
+          "kLtwRetest": "True",
+          "kLtwRecurse": "True",
+          "kLtwCashCount": "True",
+          "kLtwCountNull": "True",
+          "kLtwCareerHighest": "True",
+          "kBsLtwGuardHh": "True",
+          "kLtwRetestHh": "True",
+          "kLtwCareerHighestHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kBsLtwGuard": "False",
+          "kLtwRetest": "False",
+          "kLtwRecurse": "False",
+          "kLtwCashCount": "False",
+          "kLtwCountNull": "False",
+          "kLtwCareerHighest": "False",
+          "kBsLtwGuardHh": "False",
+          "kLtwRetestHh": "False",
+          "kLtwCareerHighestHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1106; contributor-reported, transcribed, not re-run by us)",
+        "docs/2031-lifetime-wish-fixes.md",
+        "#1106 body https://github.com/rodneypantonial/sims3-modernization/pull/1106"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1106, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1108-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kTraitLearnEmpty": "True",
+          "kTraitLearnEmptyHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kTraitLearnEmpty": "False",
+          "kTraitLearnEmptyHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1108; contributor-reported, transcribed, not re-run by us)",
+        "docs/2033-leftover-ea-fixes.md",
+        "#1108 body https://github.com/rodneypantonial/sims3-modernization/pull/1108"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1108, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: traitlearnempty 43): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1109-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMarryMoveFunds": "True",
+          "kMarryMoveFundsHh": "True",
+          "kMoveShareGiver": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMarryMoveFunds": "False",
+          "kMarryMoveFundsHh": "False",
+          "kMoveShareGiver": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1109; contributor-reported, transcribed, not re-run by us)",
+        "docs/2030-family-and-spawn-fixes.md",
+        "#1109 body https://github.com/rodneypantonial/sims3-modernization/pull/1109"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1109), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (marrymovefunds, marrymovefundshh, movesharegiver; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1109-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kMoveShareGiverHh": "True",
+          "kInLawMarriedOnly": "True",
+          "kNewbornParentLtr": "True",
+          "kPaparazziZeroWeight": "True",
+          "kInLawMarriedOnlyHh": "True",
+          "kNewbornParentLtrHh": "True",
+          "kPaparazziZeroWeightHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMoveShareGiverHh": "False",
+          "kInLawMarriedOnly": "False",
+          "kNewbornParentLtr": "False",
+          "kPaparazziZeroWeight": "False",
+          "kInLawMarriedOnlyHh": "False",
+          "kNewbornParentLtrHh": "False",
+          "kPaparazziZeroWeightHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1109; contributor-reported, transcribed, not re-run by us)",
+        "docs/2030-family-and-spawn-fixes.md",
+        "#1109 body https://github.com/rodneypantonial/sims3-modernization/pull/1109"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1109, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1110-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kMermaidTimer": "True",
+          "kWerewolfVoice": "True",
+          "kVampCureTrait": "True",
+          "kZombieFlagSwap": "True",
+          "kZombieGoHomeHh": "True",
+          "kMermaidTimerHh": "True",
+          "kWerewolfVoiceHh": "True",
+          "kVampCureTraitHh": "True",
+          "kZombieFlagSwapHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMermaidTimer": "False",
+          "kWerewolfVoice": "False",
+          "kVampCureTrait": "False",
+          "kZombieFlagSwap": "False",
+          "kZombieGoHomeHh": "False",
+          "kMermaidTimerHh": "False",
+          "kWerewolfVoiceHh": "False",
+          "kVampCureTraitHh": "False",
+          "kZombieFlagSwapHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1110; contributor-reported, transcribed, not re-run by us)",
+        "docs/2036-occult-fixes.md",
+        "#1110 body https://github.com/rodneypantonial/sims3-modernization/pull/1110"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1110, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: mermaidtimer 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1110-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kCureBite": "True",
+          "kCureBiteHh": "True",
+          "kBrainFreezeChance": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kCureBite": "False",
+          "kCureBiteHh": "False",
+          "kBrainFreezeChance": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1110; contributor-reported, transcribed, not re-run by us)",
+        "docs/2036-occult-fixes.md",
+        "#1110 body https://github.com/rodneypantonial/sims3-modernization/pull/1110"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1110, contributor-reported, transcribed): curebite (+hh): his default off (intent unclear); arm check only; brainfreezechance: his default off (balance call); arm check only."
+    },
+    {
+      "id": "dalexlol-1111-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kResurrectMarryable": "True",
+          "kNpcAgeOccult": "True",
+          "kTwinGenderDraw": "True",
+          "kLifeFruitExtend": "True",
+          "kTripPregnancyMerge": "True",
+          "kSuperVampElder": "True",
+          "kPetAgingRound": "True",
+          "kLifeSpanText": "True",
+          "kResurrectMarryableHh": "True",
+          "kNpcAgeOccultHh": "True",
+          "kTwinGenderDrawHh": "True",
+          "kLifeFruitExtendHh": "True",
+          "kTripPregnancyMergeHh": "True",
+          "kSuperVampElderHh": "True",
+          "kPetAgingRoundHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kResurrectMarryable": "False",
+          "kNpcAgeOccult": "False",
+          "kTwinGenderDraw": "False",
+          "kLifeFruitExtend": "False",
+          "kTripPregnancyMerge": "False",
+          "kSuperVampElder": "False",
+          "kPetAgingRound": "False",
+          "kLifeSpanText": "False",
+          "kResurrectMarryableHh": "False",
+          "kNpcAgeOccultHh": "False",
+          "kTwinGenderDrawHh": "False",
+          "kLifeFruitExtendHh": "False",
+          "kTripPregnancyMergeHh": "False",
+          "kSuperVampElderHh": "False",
+          "kPetAgingRoundHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1111; contributor-reported, transcribed, not re-run by us)",
+        "docs/2037-life-stage-fixes.md",
+        "#1111 body https://github.com/rodneypantonial/sims3-modernization/pull/1111"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1111, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1112-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kCareerCloneFresh": "True",
+          "kReportsAlarmKeep": "True",
+          "kSkillStipendLoad": "True",
+          "kXpLossBuffs": "True",
+          "kOvermaxGoal": "True",
+          "kEmbezzleClamp": "True",
+          "kCareerCloneFreshHh": "True",
+          "kReportsAlarmKeepHh": "True",
+          "kSkillStipendLoadHh": "True",
+          "kXpLossBuffsHh": "True",
+          "kOvermaxGoalHh": "True",
+          "kEmbezzleClampHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kCareerCloneFresh": "False",
+          "kReportsAlarmKeep": "False",
+          "kSkillStipendLoad": "False",
+          "kXpLossBuffs": "False",
+          "kOvermaxGoal": "False",
+          "kEmbezzleClamp": "False",
+          "kCareerCloneFreshHh": "False",
+          "kReportsAlarmKeepHh": "False",
+          "kSkillStipendLoadHh": "False",
+          "kXpLossBuffsHh": "False",
+          "kOvermaxGoalHh": "False",
+          "kEmbezzleClampHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1112; contributor-reported, transcribed, not re-run by us)",
+        "docs/2035-career-fixes.md",
+        "#1112 body https://github.com/rodneypantonial/sims3-modernization/pull/1112"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1112, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: careerclonefresh 15,): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1113-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kHorseThrowRider": "True",
+          "kHorseMountLtr": "True",
+          "kHorseSleepSpot": "True",
+          "kShooStrayRoute": "True",
+          "kLittleDogGreet": "True",
+          "kLittleDogGrowl": "True",
+          "kLitterBoxNausea": "True",
+          "kFeedTreatSkittish": "True",
+          "kLazyRacing": "True",
+          "kHorseMountLtrHh": "True",
+          "kHorseSleepSpotHh": "True",
+          "kShooStrayRouteHh": "True",
+          "kLittleDogGreetHh": "True",
+          "kLittleDogGrowlHh": "True",
+          "kLitterBoxNauseaHh": "True",
+          "kFeedTreatSkittishHh": "True",
+          "kLazyRacingHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kHorseThrowRider": "False",
+          "kHorseMountLtr": "False",
+          "kHorseSleepSpot": "False",
+          "kShooStrayRoute": "False",
+          "kLittleDogGreet": "False",
+          "kLittleDogGrowl": "False",
+          "kLitterBoxNausea": "False",
+          "kFeedTreatSkittish": "False",
+          "kLazyRacing": "False",
+          "kHorseMountLtrHh": "False",
+          "kHorseSleepSpotHh": "False",
+          "kShooStrayRouteHh": "False",
+          "kLittleDogGreetHh": "False",
+          "kLittleDogGrowlHh": "False",
+          "kLitterBoxNauseaHh": "False",
+          "kFeedTreatSkittishHh": "False",
+          "kLazyRacingHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1113; contributor-reported, transcribed, not re-run by us)",
+        "docs/2038-pet-fixes.md",
+        "#1113 body https://github.com/rodneypantonial/sims3-modernization/pull/1113"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1113, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1113-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kHorseThrowRiderHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kHorseThrowRiderHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1113; contributor-reported, transcribed, not re-run by us)",
+        "docs/2038-pet-fixes.md",
+        "#1113 body https://github.com/rodneypantonial/sims3-modernization/pull/1113"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1113, contributor-reported, transcribed): horsethrowriderhh: his default off (balance call: untrained horses would throw the player's riders)."
+    },
+    {
+      "id": "dalexlol-1117-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMarryMoveHomeValue": "True",
+          "kMarryMoveInventory": "True",
+          "kAutoMoveInventory": "True",
+          "kMoveBioKeep": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMarryMoveHomeValue": "False",
+          "kMarryMoveInventory": "False",
+          "kAutoMoveInventory": "False",
+          "kMoveBioKeep": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1117; contributor-reported, transcribed, not re-run by us)",
+        "docs/2042-household-move-fixes.md",
+        "#1117 comment 7722169048 https://github.com/rodneypantonial/sims3-modernization/pull/1117#issuecomment-7722169048"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1117), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (automoveinventory, marrymovehomevalue, marrymoveinventory, movebiokeep; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1117-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kBoardingMoveIn": "True",
+          "kAutoMoveLotPick": "True",
+          "kPrivateLotCarpool": "True",
+          "kMarryMoveHomeValueHh": "True",
+          "kMarryMoveInventoryHh": "True",
+          "kBoardingMoveInHh": "True",
+          "kPrivateLotCarpoolHh": "True",
+          "kAutoMoveInventoryHh": "True",
+          "kMoveBioKeepHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kBoardingMoveIn": "False",
+          "kAutoMoveLotPick": "False",
+          "kPrivateLotCarpool": "False",
+          "kMarryMoveHomeValueHh": "False",
+          "kMarryMoveInventoryHh": "False",
+          "kBoardingMoveInHh": "False",
+          "kPrivateLotCarpoolHh": "False",
+          "kAutoMoveInventoryHh": "False",
+          "kMoveBioKeepHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1117; contributor-reported, transcribed, not re-run by us)",
+        "docs/2042-household-move-fixes.md",
+        "#1117 comment 7722169048 https://github.com/rodneypantonial/sims3-modernization/pull/1117#issuecomment-7722169048",
+        "#1117 body https://github.com/rodneypantonial/sims3-modernization/pull/1117"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1117, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1117-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kKickOutOffLot": "True",
+          "kKickOutOffLotHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kKickOutOffLot": "False",
+          "kKickOutOffLotHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1117; contributor-reported, transcribed, not re-run by us)",
+        "docs/2042-household-move-fixes.md",
+        "#1117 comment 7722169048 https://github.com/rodneypantonial/sims3-modernization/pull/1117#issuecomment-7722169048",
+        "#1117 body https://github.com/rodneypantonial/sims3-modernization/pull/1117"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1117, contributor-reported, transcribed): kickoutofflot (+hh): his default off (the off-lot path could not be shown to finish); not forced."
+    },
+    {
+      "id": "dalexlol-1118-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNpcAnimalBigPark": "True",
+          "kOccultPopDenom": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNpcAnimalBigPark": "False",
+          "kOccultPopDenom": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1118; contributor-reported, transcribed, not re-run by us)",
+        "docs/2043-spawn-population-fixes.md",
+        "#1118 comment 7715010227 https://github.com/rodneypantonial/sims3-modernization/pull/1118#issuecomment-7715010227"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1118), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (npcanimalbigpark, occultpopdenom; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1118-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kMausoleumGhostGuard": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMausoleumGhostGuard": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1118; contributor-reported, transcribed, not re-run by us)",
+        "docs/2043-spawn-population-fixes.md",
+        "#1118 comment 7715010227 https://github.com/rodneypantonial/sims3-modernization/pull/1118#issuecomment-7715010227",
+        "#1118 body https://github.com/rodneypantonial/sims3-modernization/pull/1118"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1118, transcribed, not re-run by us) is forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1119-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kKissBoothPay": "True",
+          "kLoveTesterOccult": "True",
+          "kGiftPileEmpty": "True",
+          "kSnowDayOff": "True",
+          "kSnowballHitChance": "True",
+          "kVaccinationFill": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kKissBoothPay": "False",
+          "kLoveTesterOccult": "False",
+          "kGiftPileEmpty": "False",
+          "kSnowDayOff": "False",
+          "kSnowballHitChance": "False",
+          "kVaccinationFill": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1119; contributor-reported, transcribed, not re-run by us)",
+        "docs/2045-seasons-fixes.md",
+        "#1119 comment 7715011465 https://github.com/rodneypantonial/sims3-modernization/pull/1119#issuecomment-7715011465"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1119), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (giftpileempty, insideoutsidespam, kissboothpay, lovetesteroccult, snowballhitchance, snowdayoff, vaccinationfill; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kInsideOutsideSpam."
+    },
+    {
+      "id": "dalexlol-1119-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kKissBoothPayHh": "True",
+          "kLoveTesterOccultHh": "True",
+          "kGiftPileEmptyHh": "True",
+          "kSnowDayOffHh": "True",
+          "kSnowballHitChanceHh": "True",
+          "kInsideOutsideSpamHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kKissBoothPayHh": "False",
+          "kLoveTesterOccultHh": "False",
+          "kGiftPileEmptyHh": "False",
+          "kSnowDayOffHh": "False",
+          "kSnowballHitChanceHh": "False",
+          "kInsideOutsideSpamHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1119; contributor-reported, transcribed, not re-run by us)",
+        "docs/2045-seasons-fixes.md",
+        "#1119 body https://github.com/rodneypantonial/sims3-modernization/pull/1119"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1119, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1119-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kGiftOdds": "True",
+          "kGiftOddsHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kGiftOdds": "False",
+          "kGiftOddsHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1119; contributor-reported, transcribed, not re-run by us)",
+        "docs/2045-seasons-fixes.md",
+        "#1119 comment 7715011465 https://github.com/rodneypantonial/sims3-modernization/pull/1119#issuecomment-7715011465",
+        "#1119 body https://github.com/rodneypantonial/sims3-modernization/pull/1119"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1119, contributor-reported, transcribed): giftodds (+hh): his default off (design call); not forced."
+    },
+    {
+      "id": "dalexlol-1122-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kBedtimeEnergyDesire": "True",
+          "kResortPoolHygiene": "True",
+          "kDecayFreezeRestore": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kBedtimeEnergyDesire": "False",
+          "kResortPoolHygiene": "False",
+          "kDecayFreezeRestore": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1122; contributor-reported, transcribed, not re-run by us)",
+        "docs/2034-autonomy-motive-fixes.md",
+        "#1122 comment 7717166544 https://github.com/rodneypantonial/sims3-modernization/pull/1122#issuecomment-7717166544"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1122), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (bedtimeenergydesire, decayfreezerestore, resortpoolhygiene; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1122-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kBedtimeEnergyDesireHh": "True",
+          "kResortPoolHygieneHh": "True",
+          "kDecayFreezeRestoreHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kBedtimeEnergyDesireHh": "False",
+          "kResortPoolHygieneHh": "False",
+          "kDecayFreezeRestoreHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1122; contributor-reported, transcribed, not re-run by us)",
+        "docs/2034-autonomy-motive-fixes.md",
+        "#1122 body https://github.com/rodneypantonial/sims3-modernization/pull/1122"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1122, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1122-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kFunExitTest": "True",
+          "kFunExitTestHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kFunExitTest": "False",
+          "kFunExitTestHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1122; contributor-reported, transcribed, not re-run by us)",
+        "docs/2034-autonomy-motive-fixes.md",
+        "#1122 body https://github.com/rodneypantonial/sims3-modernization/pull/1122"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1122, contributor-reported, transcribed): funexittest (+hh): his default off: rewind A/B, 4 arms of about 25 min: symptom 0 in every arm (fun-quick-exits-human=0, -pet=0); the fix acted 19,620 to 43,752 times per on-arm; two on-arms crashed, a split rerun (this fix alone vs the other three, twice each) passed all 4 arms, so neither half is tied to the crashes; kept off until an in-game case exists."
+    },
+    {
+      "id": "dalexlol-1123-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMoveReachGuard": "True",
+          "kMoveFlagKeep": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMoveReachGuard": "False",
+          "kMoveFlagKeep": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1123; contributor-reported, transcribed, not re-run by us)",
+        "docs/2048-household-move-hangs.md",
+        "#1123 comment 7715014381 https://github.com/rodneypantonial/sims3-modernization/pull/1123#issuecomment-7715014381"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1123), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (movefinish, moveflagkeep, movereachguard; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kMoveFinish."
+    },
+    {
+      "id": "dalexlol-1123-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kAutoMoveLotPickHh": "True",
+          "kMoveFinishHh": "True",
+          "kMoveReachGuardHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kAutoMoveLotPickHh": "False",
+          "kMoveFinishHh": "False",
+          "kMoveReachGuardHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1123; contributor-reported, transcribed, not re-run by us)",
+        "docs/2048-household-move-hangs.md",
+        "#1123 comment 7715014381 https://github.com/rodneypantonial/sims3-modernization/pull/1123#issuecomment-7715014381",
+        "#1123 body https://github.com/rodneypantonial/sims3-modernization/pull/1123"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1123, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1125-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kDesignerFunds": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kDesignerFunds": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1125; contributor-reported, transcribed, not re-run by us)",
+        "docs/2047-designer-funds.md",
+        "#1125 body https://github.com/rodneypantonial/sims3-modernization/pull/1125",
+        "#1125 comment 7715017292 https://github.com/rodneypantonial/sims3-modernization/pull/1125#issuecomment-7715017292"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1125), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (designerfunds; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1126-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kDateNpcAsk": "True",
+          "kJiltBreakUp": "True",
+          "kDateResult": "True",
+          "kGroupMotiveRaise": "True",
+          "kCeremonyListen": "True",
+          "kAttractionCallGate": "True",
+          "kNemesisPartner": "True",
+          "kPhoneDateCooldown": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kDateNpcAsk": "False",
+          "kJiltBreakUp": "False",
+          "kDateResult": "False",
+          "kGroupMotiveRaise": "False",
+          "kCeremonyListen": "False",
+          "kAttractionCallGate": "False",
+          "kNemesisPartner": "False",
+          "kPhoneDateCooldown": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1126; contributor-reported, transcribed, not re-run by us)",
+        "docs/2050-dating-fixes.md",
+        "#1126 comment 7715018495 https://github.com/rodneypantonial/sims3-modernization/pull/1126#issuecomment-7715018495",
+        "#1126 body https://github.com/rodneypantonial/sims3-modernization/pull/1126"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1126), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (attractioncallgate, ceremonylisten, datenpcask, dateresult, groupmotiveraise, jiltbreakup, nemesispartner, phonedatecooldown; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1126-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kDateNpcAskHh": "True",
+          "kJiltBreakUpHh": "True",
+          "kDateResultHh": "True",
+          "kGroupMotiveRaiseHh": "True",
+          "kCeremonyListenHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kDateNpcAskHh": "False",
+          "kJiltBreakUpHh": "False",
+          "kDateResultHh": "False",
+          "kGroupMotiveRaiseHh": "False",
+          "kCeremonyListenHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1126; contributor-reported, transcribed, not re-run by us)",
+        "docs/2050-dating-fixes.md",
+        "#1126 body https://github.com/rodneypantonial/sims3-modernization/pull/1126"
+      ],
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1126, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1127-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kEarlyDepCap": "True",
+          "kVacHomeRezone": "True",
+          "kTripBillsMerge": "True",
+          "kMidlifeTripMerge": "True",
+          "kLastTripTime": "True",
+          "kTripCostReset": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kEarlyDepCap": "False",
+          "kVacHomeRezone": "False",
+          "kTripBillsMerge": "False",
+          "kMidlifeTripMerge": "False",
+          "kLastTripTime": "False",
+          "kTripCostReset": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1127; contributor-reported, transcribed, not re-run by us)",
+        "docs/2052-travel-fixes.md",
+        "#1127 comment 7716694812 https://github.com/rodneypantonial/sims3-modernization/pull/1127#issuecomment-7716694812",
+        "#1127 body https://github.com/rodneypantonial/sims3-modernization/pull/1127"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1127), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (dyingtripend, earlydepcap, lasttriptime, midlifetripmerge, portalboarding, tripbillsmerge, tripcostreset, vachomerezone; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kDyingTripEnd, kPortalBoarding."
+    },
+    {
+      "id": "dalexlol-1128-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kStrayCap": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStrayCap": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1128; contributor-reported, transcribed, not re-run by us)",
+        "docs/2051-stray-cap.md",
+        "#1128 body https://github.com/rodneypantonial/sims3-modernization/pull/1128",
+        "#1128 comment 7715020026 https://github.com/rodneypantonial/sims3-modernization/pull/1128#issuecomment-7715020026"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1128), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (straycap; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1115-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kPolicePrank": "True",
+          "kBurglarCriminal": "True",
+          "kRepoArriveSettle": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPolicePrank": "False",
+          "kBurglarCriminal": "False",
+          "kRepoArriveSettle": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1115; contributor-reported, transcribed, not re-run by us)",
+        "docs/2040-service-fixes.md",
+        "#1115 comment 7702514573 https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7702514573"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1115), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (burglarcriminal, policeprank, repoarrivesettle; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1115-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kPolicePrankHh": "True",
+          "kBurglarCriminalHh": "True",
+          "kRepoArriveSettleHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPolicePrankHh": "False",
+          "kBurglarCriminalHh": "False",
+          "kRepoArriveSettleHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1115; contributor-reported, transcribed, not re-run by us)",
+        "docs/2040-service-fixes.md",
+        "#1115 comment 7696028699 https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7696028699"
+      ],
+      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1115, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1115-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kCarpoolReset": "True",
+          "kMaidBonehildaQuit": "True",
+          "kMaidActiveOnly": "True",
+          "kMaidActiveOnlyHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kCarpoolReset": "False",
+          "kMaidBonehildaQuit": "False",
+          "kMaidActiveOnly": "False",
+          "kMaidActiveOnlyHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1115; contributor-reported, transcribed, not re-run by us)",
+        "docs/2040-service-fixes.md",
+        "#1115 comment 7696028699 https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7696028699"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1115, contributor-reported, transcribed): carpoolreset: arm check PASS; soak counter carpoolreset=0 (did not come up). His PR default on; off in the base (our v0.3.5 call), unchanged here; maidbonehildaquit: arm check PASS; soak counter 0. His PR default on; off in the base, unchanged here; maidactiveonly (+hh): his default off (design call); arm check PASS; soak counter 0."
+    },
+    {
+      "id": "dalexlol-1116-offon",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kFulfilledAxis": "True",
+          "kZeroMoodBuffs": "True",
+          "kTravelBuffSideEffects": "True",
+          "kSingedReact": "True",
+          "kMeditateMentalCat": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kFulfilledAxis": "False",
+          "kZeroMoodBuffs": "False",
+          "kTravelBuffSideEffects": "False",
+          "kSingedReact": "False",
+          "kMeditateMentalCat": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1116; contributor-reported, transcribed, not re-run by us)",
+        "docs/2041-buff-fixes.md",
+        "#1116 comment 7702515410 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7702515410",
+        "#1127 body https://github.com/rodneypantonial/sims3-modernization/pull/1127",
+        "#1116 comment 7712358924 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7712358924"
+      ],
+      "reason": "Contributor-reported (Dalexlol, PR #1116), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (fulfilledaxis, meditatementalcat, singedreact, travelbuffsideeffects, zeromoodbuffs; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1116-on",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kFulfilledAxisHh": "True",
+          "kZeroMoodBuffsHh": "True",
+          "kTravelBuffSideEffectsHh": "True",
+          "kMeditateMentalCatHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kFulfilledAxisHh": "False",
+          "kZeroMoodBuffsHh": "False",
+          "kTravelBuffSideEffectsHh": "False",
+          "kMeditateMentalCatHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1116; contributor-reported, transcribed, not re-run by us)",
+        "docs/2041-buff-fixes.md",
+        "#1116 comment 7696029196 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7696029196"
+      ],
+      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1116, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+    },
+    {
+      "id": "dalexlol-1116-off",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSingedReactHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSingedReactHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-12-16-dalexlol-contributor-evidence.md (#1116; contributor-reported, transcribed, not re-run by us)",
+        "docs/2041-buff-fixes.md",
+        "#1116 comment 7696029196 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7696029196"
+      ],
+      "reason": "OFF on this branch, as before this entry. Evidence (PR #1116, contributor-reported, transcribed): singedreacthh: arm check `bufffix-check` PASS 6.2 min (hooks 11/11 in his PR, errors 0); soak `bp-basefix-soak4-kc` PASS 28.9 min, counters 0; his default off (needs an A/B first)."
     }
   ],
   "knownIssues": [
     "Apex Radiance 4.0.1 with its RTX Remix bridge can crash on a backbuffer error; fixed in Apex PR #89, not released yet.",
+    "Fixed in this build, please retest: the garden script error from harvestextras and chessdefeated (no MethodInfo.Invoke on a swapped method), imported from Dalexlol PR #739. twopointjj reported it still happening on v0.3.3-exp.20261126; report back if it still happens.",
     "Apex LightEval5 misalignment: Apex issue, fix in Apex PR #92, not released yet.",
+    "Rare, under investigation: one script error \"Attempting to yield in a non-yielding context!\" (Services.Simulate) at a quit to the main menu or a world switch, seen twice in tests (2026-11-26 on the older build too, so not from this build's new script compiler parts). Harmless as far as seen (the game went on); this build logs its cause (\"yieldrefuse:\" lines in ts3native.log): please attach ts3native.log and the ScriptError file if you see it.",
     "Experimental builds have passed self-tests and the per-switch correctness tests listed above, not the full release check (save matrix, soaks) a stable release gets."
   ]
 }

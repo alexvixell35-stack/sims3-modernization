@@ -590,6 +590,10 @@ Why m1 never collided [verified, code]: in 0.36.216 the widening sat in `PkCallC
 
 Queue `tools/harness/queues/pkglock-abba-proof.json`: 3 runs per arm in ABBA order (m0 m1 m1 m0 m0 m1). m0: expectHang + logRequire an idle-close ABBA line; m1: logRequire the `ReproWiden defer:` line (deferred >= 1 inside the window), logForbid ABBA, 30 of 30 reads, load + 4 min + save. Run: `TS3_AGENT_PACKAGE=game-copy/ts3agent.package.pkglock-1108 node tools/harness/queue.ts tools/harness/queues/pkglock-abba-proof.json --no-smoke` (~40-45 min). Inferred, not run: that a menu read reaches begin access while a widened close waits (m0's hang says readers do meet the widened close).
 
+#### 13.9.11 Mode 1 in every harness job (2026-11-18)
+
+EA's deadlock hit three harness loads on 11-18 (queue retries "EA package-lock deadlock") with the test inis at Mode=0. Rodney: turn the fix on in the test runs, so natural hits are counted and the fix is verified as it goes. `tools/harness/queue.ts` `lightIni()` now adds `PkgLock.Mode=1` + `PkgLock.Detect=1` to every job's Bin ini next to `CrashForensics.Light` / `Startup.DxDiagCache` (branch `feature/natural-hits-1118`, harness only, no build). Same in both arms of every A/B, so no comparison changes; release tests (`releaseDefaults`, `ts3native.asi.rel*`) and worldimage captures run their ini as is; a job's own `PkgLock.*` keys win (`pkglock-abba-proof.json` m0 arms keep Mode 0). PkgLock has no `Enabled` key, so `iniFeaturesOn` / the "features on" row field and every queue's `regexCases` are unchanged [verified: queue.ts `iniFeaturesOn`, grep of tools/harness/queues]. Household: none, resource system only (pkglock.cpp header; the hook sits on the package idle close vtable slot) [verified, code]. Cut-over: the overlay starts with the first queue.ts process launched after the merge, which waits until `track.ts status` shows no job (after chain-1118c / gi-rerun2, ~19:00 PHT); queues already running keep reading their old queue.ts. The counters (`pkCloseDefer` deferred closes = a reader held the database lock, `pkAbbaSeen` = an ABBA seen) feed `tools/release/natural-hits.ts` (docs/279 "Natural evidence").
+
 ## 14. `bp-leak40-memtravel-x3` 20:15 UTC: AV at `0xD4B154` in a ModelBuilder teardown on world unload, the 4th float-5 hit (2026-11-09, ledger §468; static, no game run)
 
 Job: queue `correctness-1109`, pair master1109 (ts3native 0.36.216, asi b0b0005c, ts3fixes 679b533c), repo ini = release ini (`[CasTrim] Mode=3 Detect=1 CellGuard=1`), `MemDiag` / `UserDiag` on, save-matrix `--travel --cases travel --to france --trips 3 --mem-marks`. Travel save #12 (the third trip out) passed, then on the world unload `ACCESS_VIOLATION reading 0x40a00000` (`State: MEM_RESERVE`) at `0x00D4B154`, main thread 36936. EA report `xcpt <machine> 26-11-09 04.15.11.txt`; log `probe-out/queue/correctness-1109-2026-11-08-bp-leak40-memtravel-x3-2006-ts3native.log` (fault line 3897).
@@ -885,3 +889,20 @@ Fix (s3sscompat.cpp, `[S3SSCompat] StaleWriteGuard=1 Log=1`, code and release in
 - Not covered: S3SS's `Uninstall` (UI toggle) restores the original bytes to the same stale address through its own patch helper, not `SafeReassert` [inferred from source; not seen in our runs]. Player workaround without ts3native: `[patches.LotStreamingOptimizations] streamingSettings = false` in `S3SS.toml`.
 Selftest `TestS3ssCompat` (s3sscompat-test.h): fake module with the 1.6.3 bytes and relocated absolute dwords: unknown sha and a changed call-window or `SafeReassert` byte stand aside with nothing written; known sha (either case) retargets the call to `S3cThunk`; `S3cFix` and the thunk (called as S3SS calls it): exe-global, live and 12-byte targets untouched, a stale heap target redirected to the live `WorldManager+0xEC` with the same data and size, `[0x11ECBC4]` = 0 skipped.
 Pair s3ssguard-1109 = float5catch-1109b with ts3native 0.36.236 and its ini plus `[S3SSCompat] StaleWriteGuard=1 Log=1` (every float-5 detector kept, so the effect is measurable). Next: the float-5 travel job on this pair: expect `s3ss compat: stale maintained write ... -> 0x...` at world load #2 and later, and no `float5 sticky: write ... Sims3SettingsSetter+0xE6FFB` / `uaf: write after free ... value 0x40A00000`.
+
+### 22.1 EA app 1.69.47: the stale write is redirected there too (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+Until now `kS3cRedirect` was false on every `TS3A_TABLE` build because `WorldManager+0xEC` was not checked on EA 1.69: a
+stale write was skipped there instead of being sent to the live setting. Checked: the "Streaming" settings registration
+`0xC671E0` maps to `0xC66560` (sigmap unique) and the two functions are identical up to `ret` (412 instructions, only
+image addresses masked; struct offsets compared as they are). On EA, `lea ecx, [esi+0ECh]` at `0xC669E1` is passed with
+`push 0x10C3EF8`, the string `Camera speed threshold` (Steam `0x1079558`), and the constructor part writes the default
+with `movss [esi+0ECh], xmm0` at `0xC66688`. The lot-scoring gate `0xC6C290` -> `0xC6B610` (existing row) is identical
+too, with `comiss xmm0, [ebx+0ECh]`. The WorldManager slot row `0x11ECBC4` -> `0x1246C54` (already in the table) is
+carried by 456 Steam xrefs that match once in EA, all with that operand (154 have no signature, 1 is ambiguous; none
+disagrees).
+
+Code: `kS3cRedirect` is false only under `TS3A_RETAIL` now (retail unchanged); EA redirects as Steam. EA read-back (with
+S3SS 1.6.3 installed): `s3ss compat: stale write guard on (S3SS 1.6.3 sha ..., known-buggy): SafeReassert call S3SS+0x28CDB
+retargeted; stale 4-byte heap targets (not the live [0x01246C54]+0xEC camera speed threshold) redirected to the live
+WorldManager+0xEC; exe-global targets untouched; Log=1`. Ledger docs/51 §651.

@@ -1,5 +1,5 @@
 // Unattended game-test queue: runs a list of jobs back to back, one game start per job, and records one result row each.
-//   node tools/harness/queue.ts tools/harness/queues/<name>.json [--from <job id>] [--only id,id] [--dry-run] [--no-smoke] [--stop-on-fail]
+//   node tools/harness/queue.ts tools/harness/queues/<name>.json [--from <job id>] [--only id,id] [--rerun <id> [--times N]] [--dry-run] [--no-smoke] [--stop-on-fail]
 //   node tools/harness/queue.ts --self-check          queue parsing, ini merge, verdict and usage parsing, content stash round trip, no game
 //   node tools/harness/queue.ts --restore-content     put CC/Store packages (and ts3native + ts3fixes of an "ourMods": false job) back from the stash manifest of an unfinished run
 // Queue file: a JSON list of jobs (or { "jobs": [...] }):
@@ -49,6 +49,7 @@
 // tools/harness commit. --no-smoke skips it (correctness-only queues; a queue without timing jobs never smokes).
 // Hold (Rodney 2026-10-25): before each job and the smoke job, while probe-out/queue/hold exists (a crash-triage build, hold.ts)
 // the queue waits (line every 5 min, warning at 60 min); probe-out/queue/job-running names the running job for hold.ts wait-job-end.
+// Both are the MAIN checkout's files, also for a queue started from a worktree (hold.ts QUEUE_DIR, 2026-11-23).
 // Noisy rerun: a timing job (profile, noiseCheck not false) stopped by the early noise check or with a high end verdict runs once
 // more at the end of the same run as <id>-rerun; both rows are kept and the md note says which one counts.
 // Build check (docs/TESTING.md "Build verification", tools/builds.ts, docs/data/builds.json): before every game start Bin/ts3native.asi
@@ -65,10 +66,20 @@
 // (the dump says maxReset: true).
 // nativeRequire: "name>=n,..." over the /native after - before of the job (arrays as name.i, e.g. sypPlans.1 = failed sync plans;
 // "@name>=n" reads the after value: required for values set at startup, fixes-require.ts STARTUP_COUNTERS, refused as deltas);
-// logRequire: { "<regex>": min lines } over the job's ts3native.log copy. Either failing turns the row FAIL (repro event checks, docs/169).
+// logRequire: { "<regex>": min lines } over the job's ts3native.log copies (ruleLogs: a profile.repros window that a reload
+// followed counts through its slice). Either failing turns the row FAIL (repro event checks, docs/169).
+// On a profile job with a repro, logRequire is also checked early (earlyLogFails): after each step with "expectLog" and at the
+// repro end; a miss stops the job (FAIL early). checkAt: "end" | { "<regex>": "end" } keeps rules for the end check only.
+// expectFail: true: a FAIL row is a PASS as expected, a PASS row a FAIL (expectedFail). agentPackage (queue or job): the
+// ts3agent package copied into build/ts3agent.package before the game starts, put back at the end (night-plan.ts, 2026-11-24).
+// probeTestSqueeze: true starts ts3probe with --test-squeeze, the only switch that allows its TEST-ONLY address-space squeeze
+// (docs/51 §635, Atlas docs/040 §8 T1b); every other job's probe refuses it.
 // logForbid: { "<regex>": max lines } over the same copy (0 = the line must not appear, e.g. a replay audit MISMATCH); more turns the row FAIL.
+// apexLogRequire / apexLogForbid: the same two rules over the job's kept -ApexRadiance_LOG.txt copy (this job's lines only, keepApexLogs):
+// Apex switch and version read-back (docs/301); failed rules say "apex log /re/ ...", a missing copy is FAIL UNKNOWN.
 // regexCases: { "<regex>": { match: [line, ...], noMatch: [line, ...] } } (AGENTS.md: every regex tested against real lines): when
-// present, every logRequire / logForbid regex needs >= 1 real line it matches and >= 1 it must not; checked at parse (--dry-run too).
+// present, every logRequire / logForbid / apexLogRequire / apexLogForbid regex needs >= 1 real line it matches and >= 1 it must not;
+// checked at parse (--dry-run too).
 // routingFailFast: { ms, scope: "unseen" | "all", allow?: [{ match, reason, ref }] } (Rodney 2026-10-26, routing-failfast.ts): from the profile
 // start, every 30 s, routing above ms (unseen fallback lines; with scope all also sync plans, own-job waits, route-led hitches)
 // stops the job at once with FAIL: routing fail-fast: ...; triaged false positives go into routing-failfast-allow.json.
@@ -79,10 +90,13 @@
 // counters of the same poll whose names start with a listed prefix.
 // stopQueueOnFail: true (job or queue level) or --stop-on-fail: after a FAIL row the queue stops with 'STOP: <job> failed (stopQueueOnFail): ...'
 // (chain scripts grep it); a noisy timing job whose -rerun was queued does not stop it.
+// independentJobs: true (queue level, docs/410 §3; default off): every job stands alone, so a FAIL never stops or holds the rest: no
+// queue-level stopQueueOnFail (refused together), a reuseSession FAIL restarts instead of stopping. A job's own stopQueueOnFail (a smoke
+// gate) and the crash / baseline-save / harness-void stops stay.
 // crashHunt: true (job or queue level, crash bisects): crashes are the expected signal, so 'same job crashed twice' /
 // 'two jobs in a row crashed' do not stop the queue (stopQueueOnFail still applies).
-// scriptErrorsMax: N = at most N new ScriptError_*.xml in the user folder since the job start (known EA errors, known-script-errors.json,
-// not counted); more turns the row FAIL (docs/191 bp-cc-load-smoke: synthetic CC loads, places and wears without script errors).
+// scriptErrorsMax: N = at most N new ScriptError_*.xml in the user folder since the job start (known EA errors and mod report dumps such as
+// WishVariety's status file, known-script-errors.json "errors" / "dumps", not counted; REPORT lines name the dumps and group yield refusals); more turns the row FAIL (docs/191 bp-cc-load-smoke: synthetic CC loads, places and wears without script errors).
 // Any ScriptError xml whose only section is 'Correction Logs' with no exception/stack/Ts3Fixes line is never counted (correctionOnly, all queues).
 // scriptErrorsAllow: [regex, ...] = a new ScriptError_*.xml that is a correction-only NRaas ErrorTrap report (no stack frames) and whose every
 // content line before 'Loaded Assemblies:' (section headers '-- x --' and blanks aside) matches one of the regexes is not counted, like a known EA error.
@@ -97,13 +111,31 @@
 // the ts3native.log "save: result" total ms, /memory, sim day -> row.checkpoints and probe-out/queue/<queue>-<date>-<job>-age.csv
 // (age-report.ts prints the same summary as the md row).
 // menuMemory.draws: n RandomGen.NextDouble() draws at the menu into the row (rngDraws), for the docs/27 Default.ini seed check.
+// launch: "direct" starts the game straight into the job's save (Apex Radiance's launcher path: ts3probe.py --world, EA's
+// -worldFile:"<save>.sims3" switch, SteamAppId=47890; TS3_LAUNCH=steam goes through steam://run/47890//<args>) and cycle.ts
+// --direct skips the main menu and load_save: it waits for that world under the same timeouts and guards, reads load_file back,
+// fails at the menu, and the job needs its "direct load:" line. "menu" (default) = the main menu + load_save path, for jobs that
+// test the menu, travel or Edit Town from the menu. Refused with save "menu", menuMemory, agentArm, a .world, TS3_LAUNCH=ea.
+// In-job loads of other saves (save-matrix reloads, repro steps) keep the menu path.
 // gameArgs go to TS3W.exe (ts3probe.py serve --launch -- <args>); defaultIni is merged into Bin/Default.ini for the job, then put back;
 // s3ppIni the same for Bin/Sims3Performance.ini (S3PP switches, e.g. its Mono caches on/off); s3ssToml the same for
 // <user>/S3SS/S3SS.toml ("<table>.<key>", e.g. patches.LotStreamingOptimizations.enabled; S3SS reads it at game start);
 // d3d9Dll: repo-relative path of a dll that replaces Bin/d3d9.dll for the job (one-off renderer tests, tools/d3d9on12-test); the
 // DXVK d3d9.dll is saved as Bin/d3d9.dll.dxvk-bak first, put back and read back after the job (success or failure), and a leftover .dxvk-bak
 // from a killed queue is restored at the next queue start; a job whose Bin/d3d9on12-proxy.log lacks 'path=9On12' or says 'FELL BACK' FAILs.
+// optionsIni the same for <user>/Options.ini ("options.<key>", e.g. options.lightingquality: 1; the game reads it at start; docs/338).
 // dxvkConf the same for Bin/dxvk.conf (plain "key = value" lines, e.g. "d3d9.textureMemory": 64; DXVK reads it at start).
+// extraAsi: { asi: "<repo-relative path>/<name>.asi", ini?: { "Section.Key": v }, logRequire?: { "<regex>": min lines }, logForbid?: { "<regex>": max lines }, sha256?: "<64 hex>" }:
+// another ASI module next to ours for the job (Boundless Atlas docs/008 P0): copied to Bin/<name>.asi with a fresh Bin/<name>.ini from `ini`,
+// both removed after the job; the module's own Bin/<name>.log is always copied to probe-out/queue, checked with logRequire rules (version and
+// switch read-back) and logForbid rules (0 = the line must not be there) and removed with the module. Refused before anything is written when the source's sha256 is not the pin or when
+// Bin/<name>.asi or Bin/<name>.ini is there and no marker owns it; sha256 is required (parse error without it). Cleanup (tools/harness/extra-asi.ts):
+// Bin/extra-asi.queue.json names the two Bin files before the copy and goes away only once they are gone (in Bin, so a queue of any checkout or
+// worktree sees it; an old probe-out/queue/extra-asi.json is still swept); they are removed after the job, in the exit handler when the game
+// is closed, at the next queue start (after closing the game) and by the Bin restore of tools/turbo-compat.ts. Every launch refuses while Bin
+// holds an .asi that is neither a Bin-state module nor named by the Bin marker (strayAsi), and so does the queue start.
+// defaultIni keeps the Default.ini it found at Bin/Default.ini.queue-bak until the original is back and read back (same four places); each
+// merged key is read back from the file and logged before the launch.
 // profile.repro: profile-world.ts --repro <id> runs that repros.json entry's steps at the window start (no stack samplers).
 // profile.untilCompares: N -> profile-world.ts --until-compares (end the window early once N shadow compares exist; 2N if N comes before 5 min; minutes is the cap).
 // profile.repro with a `loop` (repro-loop.ts, docs/168 §6): profile.minutes is the cap; the window ends once the repro's fixed-count
@@ -112,7 +144,7 @@
 // profile.fixesOff: "name,name" -> profile-world.ts --fixes-off (those switches off for the whole run).
 // profile.fixesReport: "prefix,prefix": every ts3fixes `patches` key starting with one (numbers before/after, lists as read at the
 // end, e.g. unseenfbpre_callers) goes into row.fixActivity and the `ts3fixes activity:` line; every fixesOn switch name is a prefix too.
-// profile.fixesRequire: "name>=1,name<5000" -> profile-world.ts --fixes-require (ts3fixes counter rules checked at the end; FAIL verdict when one fails).
+// profile.fixesRequire: "name>=1,name<5000" -> profile-world.ts --fixes-require (ts3fixes counter rules checked at the end; FAIL verdict when one fails). Judged on the CHANGE during the job (end - start of patches; 2026-11-30, reused sessions carry earlier counts); "name:abs>=1" = absolute total/state, "*_ready" always absolute; no start reading = FAIL unknown.
 // profile.hitchTasks: ["<regex>[@ms]>=N" | "<regex>[@ms]<N"] -> profile-world.ts --hitch-tasks (hitch lines naming the expected script task, docs/169; FAIL verdict when one fails).
 // profile.fixesOn: "name,name" -> profile-world.ts --fixes-on (those switches on for the whole run; e.g. autshadow, whose tuning is off).
 // profile.ab: "name,name" -> profile-world.ts --ab (runtime switches alternate on/off in one load), profile.slice: minutes per side.
@@ -164,7 +196,9 @@
 //   drift line; the hitch reports drop the first minute only after a load or reload (<tag>-session.json, worst-hitches.ts).
 // rewind: "auto" | "off" (queue level, default REWIND_DEFAULT; TS3_REWIND overrides; job "rewind": false opts out; docs/270 §30,
 //   queue-rewind.ts): consecutive profile/repro jobs with the same game start (keyOf) form a rewind group. In a real run only with
-//   Bin state apex-rewind (rewindMode = True in Bin\bridge.conf; else no group, no ini change). Grouped jobs get ini [Rewind] Park=1
+//   Bin state apex-rewind (rewindMode = True in Bin\bridge.conf; else no group, no ini change) or player-rewind (docs/270 §41: the
+//   Bin's own bridge pair has rewind mode: the queue adds rewindMode = True to both bridge.conf after the player record, which puts
+//   them back; the default is then "auto"). Grouped jobs get ini [Rewind] Park=1
 //   Offline=1 and callSites false. After the first job's load (and a fresh fallback load) rewind-spike serve takes a snapshot (probe
 //   agent detached, route worker parked, game paused, speed put back); every later job of the group starts with a rewind to it
 //   (verify code 0 and switches read back equal) instead of quit + relaunch + load. Refused (2) or failed (3, game not answering,
@@ -173,7 +207,7 @@
 //   line give the wall time saved against this run's fresh starts. Counters are back at their snapshot values: every job reads its
 //   own /native and patches baselines after the rewind, as after a load. The hitch reports treat a rewound window as a fresh load.
 // Per job: cycle.ts --restart; copy the job's asi to Bin; write Bin/ts3native.ini = repo native/ts3native/ts3native.ini + job.ini
-// (+ [CrashForensics] Light=1 unless the job sets it, runs a release asi or says releaseDefaults: true, docs/67 §18)
+// (+ [CrashForensics] Light=1 unless the job sets it, runs a release asi or says releaseDefaults: true, docs/67 §18; [CrashReport] Enabled=1 in every job)
 // (fresh each job, so settings never leak); install-fixes.ts changes; start `ts3probe.py serve --launch` as a child; cycle.ts --save
 // (or wait for the menu); run; read /memory and /native before and after; close the game; undo the installer changes.
 // content (default "as-is"): with the game closed, move the CC sets offload-phase0.ts switches (fixes.json user-cc and
@@ -186,6 +220,12 @@
 // manifest-first stashContent/restoreContent (direction reversed: the set dir is the source, the manifest sits in Mods/Packages/
 // cc-synth), cache-clear both ways. An interrupted run: --restore-content moves them back; the queue refuses to start until then.
 // ccSet may also be a list of sets (docs/200 §10): each set's files move to Mods/Packages/cc-synth/<set>/ under one manifest.
+// modSet (docs/302 §6.2, e.g. "game-copy/mod-sets/many-mods-s", built by tools/mod-set.ts): a named set of script/tuning mod
+// packages; same move-in/move-back as ccSet into Mods/Packages/mod-set (manifest there = installed), cache-clear both ways. Refused
+// before touching the game when a set file has the name of a package already under Mods/Packages (a second copy of the same mod).
+// A crash or kill mid-job: the next queue start moves the set back itself (game closed), or --restore-content does. Inventory per
+// job in probe-out/queue/<queue>-<date>-<job>-modset.txt: the set's files, offload-override-scan.ts --summary on the live Mods,
+// and after the job the ts3fixes "script assemblies" line (docs/188 §2) from the job's ts3native.log copy.
 // ccLots (docs/200 §10, e.g. "game-copy/cc-synth/lots-cc"): tools/cc-lot-gen.ts ebf_*.package lots COPIED into Documents/Library
 // (manifest first, next to the content stash) and deleted after the job; never overwrites a Library file; --restore-content removes them.
 // Reuses the other harness tools as child processes (cycle.ts, repro.ts, save-matrix.ts, watchdog.ts, crash-ledger.ts, ai-usage.ts).
@@ -199,16 +239,18 @@
 // At the end the Bin ts3native.asi and ts3native.ini found at the start are put back as a pair (copies in probe-out/queue/bin-before/;
 // until 2026-10-24 the asi came from native/ts3native/out/, which left an old build next to a job ini in Bin). The restored asi is
 // named from docs/data/builds.json; a WARN line says when it is not a release build. Windows-only by nature (TS3W.exe, taskkill).
+import { diskGate, sweepSaves } from './cleanup.ts';
+import { backupGate } from './backup-docs.ts';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, copyFileSync, cpSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, cpSync, createWriteStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, normalize, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CSV_HEADER, csvLine, summarize, type AgeRow } from './age-report.ts';
 import { ledgerReport } from './mono-ledger-report.ts';
 import { saveStats } from './save-stats.ts';
-import { matchKnown } from './known-script-errors.ts';
+import { matchDump, matchKnown, triage as scriptErrorTriage, triageLines } from './known-script-errors.ts';
 import { KC_SUFFIX, matchCause, voidRow } from './known-causes.ts';
 import { abSummary, armSummary, type ArmSummary } from './arm-ms.ts';
 // correction-only report: every content line (headers, blanks and the Loaded Assemblies tail aside) matches an allow regex; a stack frame never does
@@ -220,10 +262,42 @@ export function correctionOnly(xml: string): boolean {
   const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const heads = lines.filter(l => /^--.*--$/.test(l));
   return heads.length === 1 && /^-- Correction Logs --$/i.test(heads[0]) && lines.length > 1 &&
-    !lines.some(l => /exception|stack ?trace|^#\d+:|^at\s|Ts3Fixes|Wildflower/i.test(l));
+    !lines.some(l => /exception|stack ?trace|^#\d+:|^at\s|Ts3Fixes|Ts3Agent/i.test(l)); // an EA Sims3...Objects.Wildflower line is a plain correction (REPORT), our Ts3Fixes.Wildflower still counts
+}
+// Correction lines that mean lost data: never silently allowed, the row says REPORT (counts per kind): Sims removed, objects destroyed, objects out of world
+export const CORRECTION_LOSS = /^(SimDescription Removed:|Destroyed: Sims3\.|Out of World Object Found)/;
+export function correctionLoss(xml: string): { sims: number; destroyed: number; outOfWorld: number } {
+  const body = xml.match(/<Content>([\s\S]*?)(?:Loaded Assemblies:|<\/Content>)/)?.[1] ?? '';
+  const l = body.split(/\r?\n/).map(x => x.trim()).filter(x => CORRECTION_LOSS.test(x));
+  return { sims: l.filter(x => x.startsWith('SimDescription')).length, destroyed: l.filter(x => x.startsWith('Destroyed:')).length, outOfWorld: l.filter(x => x.startsWith('Out of')).length };
 }
 // scriptErrorsReport: the error under study (any regex matches the xml text)
 export function reportedError(xml: string, res: string[]): boolean { return res.some(r => new RegExp(r).test(xml)); }
+// scriptErrorsReportBefore (docs/330 §8.3): the repro step note (text in [...]) that ends the window in which a scriptErrorsReport match
+// counts as studied; a match logged at or after that step's start counts as a new error (the off arm's expected throw, not the on arm's).
+// XML Log-Time is local time; the job log's repro step lines are UTC time-of-day, dated by the log's first ISO stamp.
+export function xmlLogTime(xml: string): number | null {
+  const m = xml.match(/Log-Time:\s*(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})/);
+  return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +m[6]).getTime() : null;
+}
+// The job log is appended per run (a same-day rerun of the job adds to it): the LAST such step counts, dated by the last ISO stamp before it.
+export function reproStepStart(jobLog: string, note: string): number | null {
+  const esc = note.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const st = [...jobLog.matchAll(new RegExp(String.raw`^(\d{2}):(\d{2}):(\d{2}) repro \S+ step \S+ \[${esc}\]`, 'gm'))].at(-1);
+  if (!st) return null;
+  const iso = [...jobLog.slice(0, st.index).matchAll(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z/g)].at(-1);
+  if (!iso) return null;
+  const base = Date.UTC(+iso[1], +iso[2] - 1, +iso[3]), t0 = base + ((+iso[4] * 60 + +iso[5]) * 60 + +iso[6]) * 1000;
+  let t = base + ((+st[1] * 60 + +st[2]) * 60 + +st[3]) * 1000;
+  if (t < t0 - 60_000) t += 86_400_000; // the step ran after midnight UTC
+  return t;
+}
+export function studiedError(xml: string, res: string[], before?: number | null): boolean {
+  if (!reportedError(xml, res)) return false;
+  if (before === undefined) return true;
+  const t = xmlLogTime(xml);
+  return before !== null && t !== null && t < before; // window or Log-Time unknown: not studied (counts)
+}
 
 export function allowedCorrection(xml: string, allow: string[]): boolean {
   if (correctionOnly(xml)) return true;
@@ -237,44 +311,73 @@ export function allowedCorrection(xml: string, allow: string[]): boolean {
   return lines.length > 0 && lines.every(l => res.some(r => r.test(l)));
 }
 import { EA_PACKAGE_LOCK } from '../dump-locks.ts';
+import { MARKER } from '../publish-public.ts';
 import { clickLines, dumpHungGame, GUARD_MS, logTail, type ModeSnap, modeExit, modeSnap, noSafeButton, PKG_ABBA, pkgAbba } from './game-alive.ts';
-import { BIN, EA_LAUNCHER, EA_URI, GAME_EXE, gameRunning, isSteamGame, killLeftovers, LAUNCH, logUntrackedGame, MACHINE, machineTag, relaunched, seenPids } from './game-exe.ts';
+import { defaultBranch } from '../default-branch.ts';
+import { ATLAS_KIT_INI, selfCheck as atlasKitSelfCheck } from '../release/atlas-kit.ts';
+import { checkAtlasSet, install as atlasSetInstall, planLine as atlasSetPlan, selfCheck as atlasSetSelfCheck, setWorld, stage as atlasSetStage, stagedWorldPath, type AtlasSet } from './atlas-set.ts';
+import { BLOCKED as EXTRA_BLOCKED, extraAsiInstall, extraIni, extraLog, extraMarker, extraOwned, extraPending, extraSweep, strayAsi, INI_BAK, iniBackupRestore, iniBackupWrite, iniLine, selfCheck as extraAsiSelfCheck } from './extra-asi.ts';
+import { BIN, configBin, s3mmFiles, EA_LAUNCHER, EA_URI, GAME_EXE, gameRunning, isSteamGame, killLeftovers, LAUNCH, logUntrackedGame, MACHINE, machineTag, relaunched, seenPids } from './game-exe.ts';
+import { guardExit, killTree as treeKill, track } from '../proctree.ts';
 import { checkCfg as checkFailFast, describe as describeFailFast, routingGuard, type FailFast } from './routing-failfast.ts';
-import { checkRequire, flatDelta, parseRequire, startupDeltaLint } from './fixes-require.ts';
+import { checkRequire, flatDelta, parseRequire, startupDeltaLint, sumDeltas } from './fixes-require.ts';
+import { failed, preflight, PREFLIGHT_EXIT, report as preflightReport } from './preflight.ts';
 import { parseHitchTasks } from './hitch-tasks.ts';
+import { timingDeferredProblem, treeStamp } from '../selftest-lock.ts';
 import { parseRule } from './frame-lead.ts';
 import { abFixesClash } from './native-switches.ts';
-import { checkLoop, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
+import { checkLoop, ignoredKeys, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
 import { drift, driftLine, failMode, logCopy, parseReuse, readSwitches, REUSE_DEFAULTS, reproItems, restoreSwitches, reuseBlock, snapshot, stableKey, subTag, type Extra, type ReproItem, type ReuseOpts, type WorldSnap } from './session-reuse.ts';
-import { bySaveGain, COMBASE_KEPT, groupBySave, parseRewindMode, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindGroups, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
+import { agentOpsFrom, reachProblems } from './reach-check.ts';
+import { hookNeeded } from './world-coverage.ts';
+import { bySaveGain, COMBASE_KEPT, groupBySave, groupCut, prefixKey, reloadStepAfter, SNAP_NAMES, leavesWorld, snapCut, snapPlan, type SnapName, parseRewindMode, rewindRequireFail, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindExeState, rewindGroups, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
 import { recordRefusals, REFUSALS } from './rewind-refusals.ts';
-import { EXE as REWIND_EXE, pidOf, REWIND_ON } from './rewind-smoke.ts';
+import { EXE as REWIND_EXE, pidOf, REWIND_ON, REWIND_PICK } from './rewind-smoke.ts';
+const rewindExe = () => rewindExeState(REWIND_EXE);
 import { saveForeground } from './focus-game.ts';
 import { parseStory, smokeFails, storyFile } from './story-report.ts';
-import { clearJob, markJob, waitHold } from './hold.ts';
+import { clearJob, MAIN_ROOT, markJob, QUEUE_DIR, registerOwner, waitHold } from './hold.ts';
+import { repinBoundary } from './repin.ts';
+// mutant: ["audit failure ignored", "audit.status === 2 && process.env.TS3_AUDIT_EXIT !== '0' ? 2 : 0", "0"]
+// mutant: ["repin boundary skipped", "if (rp) { log(`REPIN:", "if (false) { log(`REPIN:"]
+// mutant: ["world coverage hook dropped", "if (hookNeeded(jobs)) { const wc", "if (false) { const wc"]
+// mutant: ["world coverage not quiet", "world-coverage.ts'), '--quiet']", "world-coverage.ts'), '--update']"]
+// mutant: ["world coverage diff not logged", "if (wc.stdout?.trim()) log(wc.stdout.trim())", "if (false) log(wc.stdout.trim())"]
+// mutant: ["missing pins waived without --no-preflight", "!!values['dry-run'] && !!values['no-preflight']", "!!values['dry-run']"]
+// mutant: ["missing pins never waived", "!!values['dry-run'] && !!values['no-preflight']", "false"]
+// mutant: ["--only not passed to the audit", "resolve(file) + (values.only || values.from ?", "resolve(file) + (false ?"]
+// mutant: ["audit exit override ignored", "process.env.TS3_AUDIT_EXIT !== '0' ? 2", "true ? 2"]
+import { skipFixedGate } from './skip-fixed.ts';
 import { pending as modsPending, restoreMods, snapshotMods } from './mods-restore.ts';
+import { resumeDue, sweepState } from './clouded-sweep.ts';
+import { checkLine as playerCheckLine, guardStart as playerGuardStart, pending as playerPending, playerRewindOn, restore as playerRestore, rewindPairWhy, SAVE_STORE, WORLD_STORE } from './player-baseline.ts';
+import { directLoadProof, parseLoadSplit } from './load-split.ts';
 import { dayFails } from './story-day.ts';
 import { load as loadRun, type Run } from './freeze-report.ts';
-import { describePin, gameCpus, pinConfig, pinStatePending, restorePins, startPinner, type PinOpts } from './pin.ts';
-import { earlyNoise, startMachineLoad, summarize as loadSummary } from './machine-load.ts';
+import { describePin, gameCpus, pinConfig, pinStatePending, restorePins, restoreSweep, startPinner, startSweep, sweepNote, sweepStatePending, type PinOpts } from './pin.ts';
+import { earlyNoise, rowsOf, startMachineLoad, summarize as loadSummary } from './machine-load.ts';
 import { jsonlRows, queueFile, rowTiming, timingText } from './run-verdict.ts';
 import { loadRun as hitchRun, runIters, toolCosts, toolsOn, withBaseIni } from './hitch-ab.ts';
 import { mergeFile as mergeCallsites } from '../callsite-db.ts';
-import { asiCheck, asiVersion, fixesCheck, loadDb, logVersionCheck, packageTuning, type Build } from '../builds.ts';
-import { COMMUNITY, defaultSpec as vanillaSpec, install as vanillaInstall, mfile as vanillaMf, ourModsSpec, problems as vanillaProblems, restore as vanillaRestore, vanilla as vanillaEnv } from './vanilla.ts';
+import { recordMemAtLoad, memLine as memAtLoadLine } from './mem-at-load.ts';
+import { asiCheck, asiVersion, fixesCheck, loadDb, logVersionCheck, packageTuning, testedBuild, type Build } from '../builds.ts';
+import { community, defaultSpec as vanillaSpec, install as vanillaInstall, mfile as vanillaMf, ourModsSpec, problems as vanillaProblems, restore as vanillaRestore, vanilla as vanillaEnv } from './vanilla.ts';
+import { inventory as modInventory, modClash, MOD_SET_RE, scriptAsmLine } from '../mod-set.ts';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  'dry-run': { type: 'boolean' }, 'no-publish': { type: 'boolean' }, from: { type: 'string' }, only: { type: 'string' }, 'self-check': { type: 'boolean' }, 'restore-content': { type: 'boolean' }, 'no-smoke': { type: 'boolean' }, 'stop-on-fail': { type: 'boolean' }, 'close-spotify': { type: 'boolean' }, port: { type: 'string', default: '47891' },
+  'dry-run': { type: 'boolean' }, 'no-preflight': { type: 'boolean' }, 'no-publish': { type: 'boolean' }, from: { type: 'string' }, only: { type: 'string' }, rerun: { type: 'string' }, times: { type: 'string' }, 'self-check': { type: 'boolean' }, 'restore-content': { type: 'boolean' }, 'no-smoke': { type: 'boolean' }, 'stop-on-fail': { type: 'boolean' }, 'close-spotify': { type: 'boolean' }, port: { type: 'string', default: '47891' },
 } });
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const H = (f: string) => join(ROOT, 'tools', 'harness', f);
-const TESTED_ASI = join(ROOT, 'native', 'ts3native', 'out', 'ts3native.asi');
+// asi "tested" = the newest master build set (builds.ts testedBuild): A/B baselines on "tested" move with master
+const TESTED = testedBuild(loadDb()), TESTED_REL = `game-copy/${TESTED?.name ?? 'ts3native.asi.m-none-in-builds.json'}`, TESTED_ASI = join(ROOT, TESTED_REL);
 const REPO_INI = join(ROOT, 'native', 'ts3native', 'ts3native.ini');
 const OUT = join(ROOT, 'probe-out', 'queue');
 const USER = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'); // as cycle.ts / install-fixes.ts
 // next to the user folder (same volume, so moves are renames), outside Mods so the game never mounts it
 const CONTENT_STASH = process.env.TS3_CONTENT_STASH ?? join(dirname(USER), 'The Sims 3 content-stash');
 const CC_DIR = join(USER, 'Mods', 'Packages', 'cc-synth'); // ccSet packages while a job runs (manifest.json here = installed)
+const MOD_DIR = join(USER, 'Mods', 'Packages', 'mod-set'); // modSet packages while a job runs (manifest.json here = installed)
 const LIBRARY = join(USER, 'Library'), LOTS_MANIFEST = join(dirname(USER), 'The Sims 3 cc-lots.json'); // ccLots copies while a job runs
 const FIXES_STATE = join(process.env.LOCALAPPDATA ?? join(homedir(), '.local', 'share'), 'ts3-fixes', 'state.json');
 const base = `http://127.0.0.1:${values.port}`;
@@ -282,11 +385,21 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const ourModsMf = () => vanillaMf(ourModsSpec()); // exists = an ourMods false job's files are in the stash
 const stamp = () => new Date().toISOString().slice(11, 19);
 const log = (m: string) => console.log(`${stamp()} queue: ${m}`);
+if (REWIND_PICK.from === 'main') log(`rewind-spike.exe: using the main checkout copy ${REWIND_PICK.exe} ${REWIND_PICK.why}`);
 // Apex Radiance + RTX Remix bridge logs of one job (docs/67 §38): the bridge rewrites Bin/rtx-remix/logs at every launch and Apex
 // appends to its log, so keep both before the next launch: <prefix>-bridge32.log, -bridge64.log, -ApexRadiance_LOG.txt (from apexOff)
 const APEX_LOG = join(USER, 'Apex Radiance', 'ApexRadiance_LOG.txt'); // as turbo-compat.ts
+// apexProfiler (docs/280): Apex's frame profiler at load (Developer build only: the public build compiles it out and refuses
+// developer_mode); keys of ApexRadiance.toml set for the job and put back after it. Its Hitches.txt grows across sessions: the job's
+// part is kept from the size at launch; FrameTimeline.csv is taken by profile-world.ts for a camera_sweep window.
+const APEX_TOML = join(USER, 'Apex Radiance', 'ApexRadiance.toml'), APEX_HITCHES = join(USER, 'Apex Radiance', 'ApexRadiance_Hitches.txt');
+export const APEX_PROFILER_KEYS = { 'ui.developer_mode': true, 'qol.frame_profiler.start_at_load': true, 'qol.frame_profiler.write_file': true };
+export const APEX_PROFILER_STARTED = /\[FrameProfiler\] Timeline section \d+ starts/;
 const sizeOf = (f: string) => { try { return statSync(f).size; } catch { return 0; } };
-export function keepApexLogs(prefix: string, apexOff: number, bin = BIN, apexLog = APEX_LOG): string[] {
+// head: the log's first bytes at launch. Apex truncates the log at each start, so a new session that outgrew the old size still
+// counts as rewritten (2026-11-20 stbl-index bp-stbl-on-b: the copy began mid-line and lost the [StringTableIndex] On lines)
+export const headOf = (f: string) => { try { return readFileSync(f).subarray(0, 64).toString('latin1'); } catch { return ''; } };
+export function keepApexLogs(prefix: string, apexOff: number, bin = BIN, apexLog = APEX_LOG, hitches = APEX_HITCHES, hitchesOff = -1, head = ''): string[] {
   const kept: string[] = [];
   for (const b of ['bridge32.log', 'bridge64.log']) {
     const src = join(bin, 'rtx-remix', 'logs', b);
@@ -294,12 +407,27 @@ export function keepApexLogs(prefix: string, apexOff: number, bin = BIN, apexLog
   }
   if (existsSync(apexLog)) {
     const buf = readFileSync(apexLog);
-    writeFileSync(`${prefix}-ApexRadiance_LOG.txt`, buf.subarray(buf.length >= apexOff ? apexOff : 0)); // shorter = rewritten: all of it
+    const same = buf.length >= apexOff && buf.subarray(0, head.length).toString('latin1') === head;
+    writeFileSync(`${prefix}-ApexRadiance_LOG.txt`, buf.subarray(same ? apexOff : 0)); // shorter or a new head = rewritten: all of it
     kept.push('ApexRadiance_LOG.txt');
   }
+  if (hitchesOff >= 0 && sizeOf(hitches) > hitchesOff) { writeFileSync(`${prefix}-ApexRadiance_Hitches.txt`, readFileSync(hitches).subarray(hitchesOff)); kept.push('ApexRadiance_Hitches.txt'); }
   return kept;
 }
-let apexLogOff = 0; // Apex log size at the last launch
+// keep-crash-logging (docs/135; Lenovo 2026-11-23: a CRASH row had no ts3native.log copy): the moment a job crashed or hung, before triage,
+// endGame or a relaunch can rewrite them: ts3native.log, the bridge logs, Apex's crash files and this job's ScriptError / xcpt files go to
+// <prefix>-<name>. Every source is optional; returns the kept names. since = job start (ms).
+export function keepCrashFiles(prefix: string, since: number, bin = BIN, user = USER, apexDir = join(USER, 'Apex Radiance')): string[] {
+  const kept: string[] = [];
+  const take = (src: string, name: string) => { try { if (existsSync(src)) { copyFileSync(src, `${prefix}-${name}`); kept.push(name); } } catch { /* best effort, the rest still goes */ } };
+  take(join(bin, 'ts3native.log'), 'ts3native.log');
+  for (const b of ['bridge32.log', 'bridge64.log']) take(join(bin, 'rtx-remix', 'logs', b), b);
+  const fresh = (d: string, re: RegExp) => { try { return readdirSync(d).filter(n => re.test(n) && statSync(join(d, n)).mtimeMs >= since); } catch { return []; } };
+  for (const d of new Set([apexDir, bin, user])) for (const n of fresh(d, /^ApexRadiance_Crash\./i)) take(join(d, n), n);
+  for (const n of fresh(user, /^(ScriptError_.*\.xml|xcpt .*\.txt)$/i)) take(join(user, n), n);
+  return kept;
+}
+let apexLogOff = 0, apexHitchesOff = -1, apexLogHead = ''; // Apex log / Hitches.txt size at the last launch (-1: no apexProfiler job), log head
 
 // ---------------------------------------------------------------- pure parts (covered by --self-check)
 // the "tested" source version: the release define only. ts3native.cpp's first define is the TS3N_RFTEST one ("0.36.189-rftest1",
@@ -310,15 +438,15 @@ const SRC_VERSION_RE = /#define TS3NATIVE_VERSION "(\d+\.\d+\.\d+(?!\d|-rftest)[
 // machine column / jsonl field only off the main machine: main-machine results stay byte-identical (docs/TESTING.md)
 function machineCols(tag: string) { return tag ? { head: ' machine |', sep: '---|', cell: (m: string) => ` ${m} |` } : { head: '', sep: '', cell: (_m: string) => '' }; }
 function machineField(tag: string): { machineTag?: string } { return tag ? { machineTag: tag } : {}; }
-type Job = { id: string; note?: string; asi: string; ini?: Record<string, string | number | boolean>; fixes?: { install?: string[]; uninstall?: string[] };
-  save?: string; content?: string; ccSet?: string | string[]; ccLots?: string; run: { repro?: string; saveReload?: string[]; script?: string[]; matrix?: string[]; soak?: { minutes: number; speed?: string }; menuMemory?: { waitS?: number; draws?: number };
-    profile?: { minutes: number; seed?: number; repro?: string; mainstack?: string; ab?: string; fixedwork?: number | boolean; abOnFirst?: boolean; slice?: number; taskstall?: number; inroom?: boolean; watchstalk?: boolean | 'worker'; livereads2?: boolean; f4b?: boolean; vres?: boolean; noEnv?: boolean; quitJobs?: boolean; envGuard?: boolean; travel?: string }; routelock?: { minutes: number; speed?: string }; worldimage?: { captures: number; settleS?: number; gapS?: number; speed?: string }; age?: { days: number; checkpoint: number; keepAlive?: number | 'off'; save?: string }; rewindGames?: { n: number; profile: { minutes: number; seed?: number; fixesOn?: string; fixesOff?: string }; ab?: string } }; gameArgs?: string[]; defaultIni?: Record<string, string | number | boolean>; s3ppIni?: Record<string, string | number | boolean>; s3ssToml?: Record<string, string | number | boolean>; dxvkConf?: Record<string, string | number | boolean>; d3d9Dll?: string; minCounters?: number; noiseCheck?: boolean; callSites?: boolean; releaseDefaults?: boolean; nativeRequire?: string; logRequire?: Record<string, number>; logForbid?: Record<string, number>; routingFailFast?: FailFast; earlyGates?: EarlyGate[]; report?: string[]; stopQueueOnFail?: boolean; crashHunt?: boolean; scriptErrorsMax?: number; scriptErrorsAllow?: string[]; scriptErrorsReport?: string[]; timeoutMin?: number; pin?: false | PinOpts;
-  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; pinReason?: string; rerunOf?: string; retryOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; rewind?: false };
+type Job = { id: string; note?: string; asi: string; atlasSet?: AtlasSet; extraAsi?: { asi: string; ini?: Record<string, string | number>; logRequire?: Record<string, number>; logForbid?: Record<string, number>; sha256?: string }; ini?: Record<string, string | number | boolean>; fixes?: { install?: string[]; uninstall?: string[] };
+  save?: string; content?: string; ccSet?: string | string[]; ccLots?: string; clearUserDirs?: string[]; modSet?: string; run: { repro?: string; saveReload?: string[]; script?: string[]; matrix?: string[]; soak?: { minutes: number; speed?: string }; menuMemory?: { waitS?: number; draws?: number };
+    profile?: { minutes: number; seed?: number; repro?: string; mainstack?: string; ab?: string; fixedwork?: number | boolean; abOnFirst?: boolean; slice?: number; taskstall?: number; routelockDiag?: boolean; inroom?: boolean; watchstalk?: boolean | 'worker'; livereads2?: boolean; f4b?: boolean; vres?: boolean; noEnv?: boolean; quitJobs?: boolean; envGuard?: boolean; travel?: string; loadWorld?: string }; routelock?: { minutes: number; speed?: string }; worldimage?: { captures: number; settleS?: number; gapS?: number; speed?: string }; age?: { days: number; checkpoint: number; keepAlive?: number | 'off'; save?: string }; rewindGames?: { n: number; profile: { minutes: number; seed?: number; fixesOn?: string; fixesOff?: string }; ab?: string } }; gameArgs?: string[]; launch?: 'direct' | 'menu'; defaultIni?: Record<string, string | number | boolean>; optionsIni?: Record<string, string | number | boolean>; s3ppIni?: Record<string, string | number | boolean>; s3ssToml?: Record<string, string | number | boolean>; apexProfiler?: boolean; apexToml?: Record<string, string | number | boolean>; dxvkConf?: Record<string, string | number | boolean>; d3d9Dll?: string; minCounters?: number; noiseCheck?: boolean; callSites?: boolean; releaseDefaults?: boolean; nativeRequire?: string; logRequire?: Record<string, number>; logForbid?: Record<string, number>; apexLogRequire?: Record<string, number>; apexLogForbid?: Record<string, number>; routingFailFast?: FailFast; earlyGates?: EarlyGate[]; report?: string[]; stopQueueOnFail?: boolean; crashHunt?: boolean; scriptErrorsMax?: number; scriptErrorsAllow?: string[]; scriptErrorsReport?: string[]; scriptErrorsReportBefore?: string; timeoutMin?: number; pin?: false | PinOpts;
+  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; dogfood?: boolean; pinReason?: string; rerunOf?: string; retryOf?: string; sweepRewind?: boolean; sweepResumeOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; memAtLoad?: boolean; rewind?: false; rewindRequire?: 'snapshot' | 'rewind'; rewindAt?: SnapName; foldGroup?: string; soloRepro?: string; checkAt?: 'end' | Record<string, 'end'>; expectFail?: boolean; agentPackage?: string; probeTestSqueeze?: true };
 
-function checkRegexCases(cases: Record<string, { match?: unknown; noMatch?: unknown }>, res: string[], at: string) {
-  for (const re of res) if (!cases[re]) throw new Error(`${at}: regexCases has no case for /${re}/`);
+function checkRegexCases(cases: Record<string, { match?: unknown; noMatch?: unknown }>, res: string[], at: string, requireAll = true) {
+  if (requireAll) for (const re of res) if (!cases[re]) throw new Error(`${at}: regexCases has no case for /${re}/`);
   for (const [re, c] of Object.entries(cases)) {
-    if (!res.includes(re)) throw new Error(`${at}: regexCases /${re}/ is no logRequire / logForbid key`);
+    if (requireAll && !res.includes(re)) throw new Error(`${at}: regexCases /${re}/ is no logRequire / logForbid / apexLogRequire / apexLogForbid key`);
     const ok = (l: unknown) => Array.isArray(l) && l.length > 0 && l.every(x => typeof x === 'string');
     if (!ok(c.match) || !ok(c.noMatch)) throw new Error(`${at}: regexCases /${re}/ needs match and noMatch lists of >= 1 line`);
     const r = new RegExp(re);
@@ -327,41 +455,83 @@ function checkRegexCases(cases: Record<string, { match?: unknown; noMatch?: unkn
   }
 }
 
+// A repinned queue that still requires the old build's version line FAILs a good run (mintpairs-1115-mm, z1-m1-*-master-1117b):
+// every logRequire /^ts3native .../ must match the version line of the pinned asi's builds.json entry.
+function versionPinMiss(j: { asi?: string; logRequire?: Record<string, number> }, builds: { name: string; version?: string }[]): string | undefined {
+  const v = builds.find(b => b.name === (j.asi ?? '').split(/[\\/]/).pop())?.version;
+  if (!v) return undefined;
+  const line = `ts3native ${v} 2026-01-01 00:00:00`;
+  const bad = Object.keys(j.logRequire ?? {}).find(re => /^\^ts3native /.test(re) && !new RegExp(re).test(line));
+  return bad && `logRequire /${bad}/ does not match the pinned asi's version line "${line}" (docs/data/builds.json)`;
+}
+
 // every top-level job key queue.ts reads (Job type plus the optional extras); anything else is a typo or a profile key at the wrong level
-const JOB_KEYS = new Set(['id', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 's3ppIni', 's3ssToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm']);
+const JOB_KEYS = new Set(['id', 'foldGroup', 'soloRepro', 'memAtLoad', 'sweepRewind', 'sweepResumeOf', 'atlasRequires', 'preflightGone', 'clearUserDirs', 'atlasSet', 'dogfood', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 'optionsIni', 's3ppIni', 's3ssToml', 'apexProfiler', 'apexToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'launch', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'modSet', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'scriptErrorsReportBefore', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm', 'rewindRequire', 'rewindAt', 'checkAt', 'expectFail', 'agentPackage', 'extraAsi', 'probeTestSqueeze']);
 // ---- vanilla mode (docs/236): what a job may not ask for without ts3native/ts3fixes, and the checks the row names as N/A
+// results md cell: at most `max` chars, cut at an item boundary (", " / "; " / "<br>") and marked, never inside a number
+// (docs/277 §1: the cut at 400 turned aut_l0_pairn_hh 397 / 3163 into "3" / "316"; full values stay in the jsonl row)
+export const mdCell = (x: string, max = 400) => {
+  const t = x.replace(/\|/g, '/').replace(/\r?\n/g, '<br>');
+  if (t.length <= max) return t;
+  const head = t.slice(0, max), at = Math.max(head.lastIndexOf(', '), head.lastIndexOf('; '), head.lastIndexOf('<br>'));
+  return `${at > 0 ? head.slice(0, at) : head} [cut: full row in the jsonl]`;
+};
 export const VANILLA_NA = ['asi build check', 'ts3fixes build check', 'ts3native.log version gate', 'ts3native.ini features', 'hook FAIL lines and route hook state', 'counter gate and /native counters', 'ts3fixes activity'];
 // "ourMods": false: a plain profile window or one repro (queue repros run --no-load, so no restart; its steps must not need ts3fixes); anything
-// that needs ts3native or ts3fixes, or restarts the game inside the job (cycle.ts would reinstall ts3fixes), is refused
+// that needs ts3native or ts3fixes, or restarts the game inside the job (cycle.ts would reinstall ts3fixes), is refused. Also the quit-cycle
+// script (exit-crash arms, docs/67 §47): ts3agent calls only (autopilot, save_game, quit_game), and the game quits, so nothing restarts in the job
+const QUIT_SCRIPT = (j: Job) => Array.isArray((j.run as any).script) && (j.run as any).script[0] === 'quit-cycle.ts';
 export const OURMODS_NA = VANILLA_NA.filter(c => c !== 'ts3fixes activity');
 export function ourModsRefusals(j: Job): string[] {
   const out = vanillaRefusals({ ...j, run: { ...j.run, profile: undefined } });
-  if (!j.run.profile && !j.run.repro) out.push('no run.profile');
   const kinds = Object.keys(j.run);
-  if (kinds.length > 1 || kinds.some(k => k !== 'profile' && k !== 'repro')) out.push('a run kind besides profile');
+  if (QUIT_SCRIPT(j) && kinds.length === 1) { if (!j.quitsGame) out.push('quit-cycle.ts without quitsGame'); }
+  else {
+    if (!j.run.profile && !j.run.repro) out.push('no run.profile');
+    if (kinds.length > 1 || kinds.some(k => k !== 'profile' && k !== 'repro')) out.push('a run kind besides profile');
+  }
   for (const k of ['repro', 'repros', 'ab', 'fixesOn', 'fixesOff', 'fixesReport', 'fixesRequire', 'untilCompares', 'frameLead', 'hitchTasks']) if ((j.run.profile as any)?.[k] !== undefined) out.push(`run.profile.${k}`);
   for (const k of ['reuseSession', 'd3d9Dll', 'iniBase'] as const) if (j[k] !== undefined) out.push(k);
   return out;
 }
+// launch "direct" (Apex Radiance's launcher path, Boundless Atlas docs/027 B5): the probe starts the game with -worldFile:"<save>.sims3"
+// and cycle.ts --direct only waits for that world. Refused where the job needs the menu or cannot pass the switch.
+export const isDirect = (j: Job) => j.launch === 'direct';
+export function launchRefusals(j: Job, launch = LAUNCH): string[] {
+  if (j.launch === undefined || j.launch === 'menu') return [];
+  if (j.launch !== 'direct') return [`launch must be "direct" or "menu", not ${JSON.stringify(j.launch)}`];
+  const out: string[] = [];
+  if (!j.save || /^menu$/i.test(j.save)) out.push('a job-level save (not "menu"): the switch names the save to load');
+  else if (/\.world$/i.test(j.save) || j.save.includes('"')) out.push(`save ${j.save}: a .sims3 save name without quotes (a new game from a .world needs the menu)`);
+  if (j.run?.menuMemory) out.push('run.menuMemory (measures the menu)');
+  if ((j as any).agentArm) out.push('agentArm (arms at the menu before load_save)');
+  if (j.gameArgs?.some(a => /^-worldfile:/i.test(a))) out.push('a -worldFile in gameArgs (the queue writes it)');
+  if (launch === 'ea') out.push('TS3_LAUNCH=ea (EALauncher.exe passes no game arguments)');
+  return out;
+}
 // the proof of a clean baseline: no ts3native in the process, ts3fixes never started (Fixes.Apply sets ts3fixes.applied first), no counter
 // above 0 (the agent reads them from ts3fixes' array; without it a zero array, and -1 for rates). Switches are booleans with defaults: not activity
-export function ourModsFails(x: { logExists: boolean; native: unknown[]; patches: any[] }): string[] {
+// fixesOnDisk: Mods/Packages still holds a ts3fixes*.package. No patches reply is then UNKNOWN; with the package gone from
+// disk it is the expected answer (nothing loads ts3fixes), so it counts as absent (exit-crash-1127-apexalone, 2026-11-27)
+export function ourModsFails(x: { logExists: boolean; native: unknown[]; patches: any[]; fixesOnDisk?: boolean }): string[] {
   const out = new Set<string>();
   if (x.logExists) out.add('Bin/ts3native.log written: ts3native loaded');
   for (const c of x.native) if (c !== null && c !== undefined) out.add(`/native answered (${JSON.stringify(c).slice(0, 80)}): ts3native loaded`);
   for (const p of x.patches) {
-    if (!p) { out.add('UNKNOWN: no patches reply, ts3fixes not proven absent'); continue; }
+    if (!p) { if (x.fixesOnDisk !== false) out.add('UNKNOWN: no patches reply, ts3fixes not proven absent'); continue; }
     if (p.applied !== null && p.applied !== undefined) out.add('ts3fixes.applied set: ts3fixes ran');
     const busy = Object.entries(p).filter(([, v]) => typeof v === 'number' ? v > 0 : Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v !== '').map(([k, v]) => `${k} ${typeof v === 'number' ? v : '[...]'}`);
     if (busy.length) out.add(`ts3fixes activity: ${busy.slice(0, 12).join(', ')}`);
   }
   return [...out];
 }
+// same file rule as vanilla.ts ourModsSpec stashing (Mods/Packages/ts3fixes*.package); an unreadable folder counts as present
+export const fixesPackagesOnDisk = (dir: string): boolean => { try { return readdirSync(dir).some(f => /^ts3fixes.*\.package$/i.test(f)); } catch { return true; } };
 export function vanillaRefusals(j: Job): string[] {
   const out: string[] = [];
   if (j.asi !== 'none') out.push(`asi "${j.asi}" (vanilla jobs say "none")`);
   if (Object.keys(j.ini ?? {}).length) out.push('ini');
-  for (const k of ['fixes', 'fixesBuild', 'fixesPackage', 'fixesRequire', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'earlyGates', 'routingFailFast', 'saveMatrix', 'callSites', 'releaseDefaults'] as const)
+  for (const k of ['fixes', 'fixesBuild', 'fixesPackage', 'fixesRequire', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'earlyGates', 'routingFailFast', 'saveMatrix', 'callSites', 'releaseDefaults'] as const)
     if ((j as any)[k] !== undefined) out.push(k);
   for (const k of ['profile', 'routelock', 'worldimage'] as const) if ((j.run as any)[k]) out.push(`run.${k}`);
   return out;
@@ -408,12 +578,24 @@ function checkRewindGames(j: any, at: string) {
   if (!j.save || j.save === 'menu') throw new Error(`${at}: run.rewindGames needs a save to load`);
   if (j.reuseSession) throw new Error(`${at}: run.rewindGames takes no reuseSession (the next job would get a rewound game)`);
 }
+// docs/410 §3: queue-level independentJobs (boolean, default false); a queue-level stopQueueOnFail true contradicts it
+export function independentJobs(json: unknown): boolean {
+  if (Array.isArray(json) || (json as any)?.independentJobs === undefined) return false;
+  const v = (json as any).independentJobs;
+  if (typeof v !== 'boolean') throw new Error('queue independentJobs must be true or false');
+  if (v && (json as any).stopQueueOnFail === true) throw new Error('queue independentJobs true and stopQueueOnFail true contradict each other (independent jobs never stop the queue on a FAIL)');
+  return v;
+}
 export function parseQueue(json: unknown): Job[] {
   const jobs = Array.isArray(json) ? json : (json as any)?.jobs;
   if (!Array.isArray(jobs) || !jobs.length) throw new Error('queue: expected a non-empty list of jobs (or { "jobs": [...] })');
   const seen = new Set<string>();
   if (!Array.isArray(json)) parseRewindMode((json as any).rewind, 'queue rewind');
   if (!Array.isArray(json) && (json as any).rewindGroupBySave !== undefined && typeof (json as any).rewindGroupBySave !== 'boolean') throw new Error('queue rewindGroupBySave must be true or false');
+  const indep = independentJobs(json);
+  // queue-level regexCases were never tested: an unescaped "(gcgMode 0)" key FAILed bp-gcsub-smoke (gc-subtimers-measure-1118).
+  // Lines only: queue-level cases also cover regexes outside logRequire/logForbid (earlyGates, older keys).
+  if (!Array.isArray(json) && (json as any).regexCases !== undefined) checkRegexCases((json as any).regexCases, [], 'queue', false);
   for (const [i, j] of jobs.entries()) {
     const at = `job ${i + 1}${j?.id ? ` (${j.id})` : ''}`;
     if (typeof j?.id !== 'string' || !/^[\w.-]+$/.test(j.id)) throw new Error(`${at}: id must be letters, digits, . _ -`);
@@ -422,19 +604,40 @@ export function parseQueue(json: unknown): Job[] {
     if (typeof j.asi !== 'string' || !j.asi) throw new Error(`${at}: asi must be "tested" or a path`);
     // fail fast (2026-11-01: job-level fixesOff was ignored, the rhoff arm ran with rabbit-hole routing on): only known job keys; profile keys at job level are named
     for (const k of Object.keys(j)) if (!JOB_KEYS.has(k)) throw new Error(`${at}: unknown job key "${k}"${/^(fixesOn|fixesOff|fixesReport|ab|abOnFirst|seed|minutes|slice|noSamplers|repros|repro|hitchTasks|frameLead|story)$/.test(k) ? ' (belongs in run.profile)' : ''}`);
+    if (j.rewindAt !== undefined && !(SNAP_NAMES as readonly string[]).includes(j.rewindAt)) throw new Error(`${at}: rewindAt must be one of ${SNAP_NAMES.join(', ')} (docs/270 §43)`);
+    if (j.rewindAt !== undefined && !(j.save === 'menu' && j.run?.repro)) throw new Error(`${at}: rewindAt needs a save "menu" repro job (docs/270 §43)`);
     if (j.fixesBuild === undefined && !Array.isArray(json) && (json as any).fixesBuild !== undefined) j.fixesBuild = (json as any).fixesBuild; // queue-level default
     if (j.fixesBuild !== undefined && !(typeof j.fixesBuild === 'string' && /^[\w.+-]+$/.test(j.fixesBuild))) throw new Error(`${at}: fixesBuild must be a ts3fixes name from docs/data/builds.json`);
     for (const k of Object.keys(j.ini ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: ini key "${k}" must be Section.Key`);
     for (const k of Object.keys(j.defaultIni ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: defaultIni key "${k}" must be Section.Key`);
     for (const k of Object.keys(j.s3ppIni ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: s3ppIni key "${k}" must be Section.Key`);
+    for (const k of Object.keys(j.optionsIni ?? {})) if (!/^options\.\w+$/.test(k)) throw new Error(`${at}: optionsIni key "${k}" must be options.<key>`);
     for (const k of Object.keys(j.s3ssToml ?? {})) if (!/^\w+(\.\w+)+$/.test(k)) throw new Error(`${at}: s3ssToml key "${k}" must be table.key (e.g. patches.LotStreamingOptimizations.enabled)`);
+    if (j.apexProfiler !== undefined && j.apexProfiler !== true) throw new Error(`${at}: apexProfiler is true or left out`);
+    for (const k of Object.keys(j.apexToml ?? {})) if (!/^\w+(\.\w+)+$/.test(k)) throw new Error(`${at}: apexToml key "${k}" must be table.key (e.g. patches.StringTableIndex.enabled)`);
     if (j.ourMods !== undefined) { // refused here, so a --dry-run shows it too
       if (j.ourMods !== false) throw new Error(`${at}: ourMods is false or left out`);
       const bad = ourModsRefusals(j); if (bad.length) throw new Error(`${at}: ourMods false refuses: ${bad.join(', ')}`);
     }
     if (j.d3d9Dll !== undefined && !(typeof j.d3d9Dll === 'string' && /^[\w.\/-]+\.dll$/.test(j.d3d9Dll) && !j.d3d9Dll.includes('..'))) throw new Error(`${at}: d3d9Dll must be a repo-relative .dll path`);
     for (const k of Object.keys(j.dxvkConf ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: dxvkConf key "${k}" must be component.option (e.g. d3d9.textureMemory)`);
+    if (j.extraAsi !== undefined) {
+      const x = j.extraAsi, name = typeof x?.asi === 'string' ? basename(x.asi) : '';
+      if (!(typeof x?.asi === 'string' && /^[\w.\/-]+\.asi$/i.test(x.asi) && !x.asi.includes('..') && !x.asi.startsWith('/')) || !/^[\w-]+\.asi$/i.test(name) || EXTRA_BLOCKED.test(name)) throw new Error(`${at}: extraAsi.asi must be a repo-relative path to <name>.asi (not ts3native, ApexRadiance or Turbo)`);
+      for (const k of Object.keys(x)) if (!['asi', 'ini', 'logRequire', 'logForbid', 'sha256'].includes(k)) throw new Error(`${at}: extraAsi has unknown key "${k}"`);
+      if (x.ini !== undefined && (typeof x.ini !== 'object' || x.ini === null || Array.isArray(x.ini))) throw new Error(`${at}: extraAsi.ini must be an object of "Section.Key": value`);
+      for (const [k, v] of Object.entries(x.ini ?? {})) if (!/^\w+\.\w+$/.test(k) || !(typeof v === 'string' ? /^[^\r\n]*$/.test(v) : typeof v === 'number' && Number.isFinite(v))) throw new Error(`${at}: extraAsi.ini key "${k}" must be Section.Key with a one-line string or a number`);
+      if (!(typeof x.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(x.sha256))) throw new Error(`${at}: extraAsi.sha256 is required: 64 hex digits (the pin of the module copied into Bin)`);
+      // a release job stages Atlas as a player gets it: [Kit] Release=1 (StripProve bypasses refused, tools/release/atlas-kit.ts)
+      if (/^atlas\.asi$/i.test(name) && releaseDefaults(j as Job)) {
+        if (x.ini?.['Kit.Release'] !== undefined && x.ini['Kit.Release'] !== 1) throw new Error(`${at}: a release job stages Atlas with [Kit] Release=1 (extraAsi.ini Kit.Release is ${x.ini['Kit.Release']})`);
+        x.ini = { ...x.ini, ...ATLAS_KIT_INI };
+      }
+      for (const [re, n] of Object.entries(x.logRequire ?? {})) { new RegExp(re); if (!(Number.isInteger(n) && (n as number) > 0)) throw new Error(`${at}: extraAsi.logRequire "${re}" must map to a line count >= 1`); }
+      for (const [re, n] of Object.entries(x.logForbid ?? {})) { new RegExp(re); if (!(Number.isInteger(n) && (n as number) >= 0)) throw new Error(`${at}: extraAsi.logForbid "${re}" must map to an integer >= 0`); }
+    }
     if (j.gameArgs && !(Array.isArray(j.gameArgs) && j.gameArgs.every((x: unknown) => typeof x === 'string' && x.startsWith('-')))) throw new Error(`${at}: gameArgs must be a list of -switches`);
+    { const lr = launchRefusals(j); if (lr.length) throw new Error(`${at}: launch direct refuses: ${lr.join("; ")}`); }
     for (const k of ['install', 'uninstall']) if (j.fixes?.[k] && !Array.isArray(j.fixes[k])) throw new Error(`${at}: fixes.${k} must be a list of ids`);
     const kinds = Object.keys(j.run ?? {}).filter(k => ['repro', 'matrix', 'soak', 'menuMemory', 'profile', 'routelock', 'worldimage', 'age', 'saveReload', 'script', 'rewindGames'].includes(k));
     if (kinds.length !== 1 || Object.keys(j.run).length !== 1) throw new Error(`${at}: run needs exactly one of repro, matrix, soak, menuMemory, profile, routelock, worldimage, age, saveReload, script, rewindGames`);
@@ -473,7 +676,7 @@ export function parseQueue(json: unknown): Job[] {
     if (j.run.profile?.seed !== undefined && !Number.isInteger(j.run.profile.seed)) throw new Error(`${at}: run.profile.seed must be an integer`);
     if (j.run.profile?.repro !== undefined && typeof j.run.profile.repro !== 'string') throw new Error(`${at}: run.profile.repro must be a repro id`);
     if (j.run.profile?.ab !== undefined && !/^[a-z0-9]+(,[a-z0-9]+)*$/.test(String(j.run.profile.ab))) throw new Error(`${at}: run.profile.ab must be comma-separated switch names`);
-    if (j.run.profile?.fixesReport !== undefined && !/^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(String(j.run.profile.fixesReport))) throw new Error(`${at}: run.profile.fixesReport must be comma-separated counter name prefixes`);
+    if (j.run.profile?.fixesReport !== undefined && !/^[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*$/.test(String(j.run.profile.fixesReport))) throw new Error(`${at}: run.profile.fixesReport must be comma-separated counter name prefixes`);
     if (j.run.profile?.fixesOff !== undefined && !/^[a-z0-9]+(,[a-z0-9]+)*$/.test(String(j.run.profile.fixesOff))) throw new Error(`${at}: run.profile.fixesOff must be comma-separated switch names`);
     if (j.run.profile?.fixesRequire !== undefined) parseRequire(String(j.run.profile.fixesRequire));
     if (j.run.profile?.hitchTasks !== undefined) parseHitchTasks(j.run.profile.hitchTasks);
@@ -500,6 +703,8 @@ export function parseQueue(json: unknown): Job[] {
     if (j.run.profile?.envGuard !== undefined && typeof j.run.profile.envGuard !== 'boolean') throw new Error(`${at}: run.profile.envGuard must be true or false`);
     if (j.run.profile?.story !== undefined && (typeof j.run.profile.story !== 'object' || j.run.profile.story === null || Array.isArray(j.run.profile.story))) throw new Error(`${at}: run.profile.story must be a story config object (docs/171 §7)`);
     if (j.run.profile?.travel !== undefined && !['university', 'future', 'france', 'china', 'egypt'].includes(j.run.profile.travel)) throw new Error(`${at}: run.profile.travel must be university, future, france, china or egypt`);
+    // profile.loadWorld: a new game from the main menu before the window (profile-world.ts --load-world, live-wait.ts); needs save "menu"
+    if (j.run.profile?.loadWorld !== undefined) { const w = j.run.profile.loadWorld; if (typeof w !== 'string' || !/^[^"\/]+.world$/i.test(w)) throw new Error(`${at}: run.profile.loadWorld must be a .world file name`); if (j.save !== 'menu') throw new Error(`${at}: run.profile.loadWorld needs save "menu" (the window loads the world itself)`); if (j.run.profile.travel || j.run.profile.story) throw new Error(`${at}: run.profile.loadWorld: not with travel or story`); }
     if (j.run.profile?.mainstack !== undefined &&!/^(main|all|\d+)$/.test(String(j.run.profile.mainstack))) throw new Error(`${at}: run.profile.mainstack must be main, all or a thread id`);
     if (j.run.menuMemory?.draws !== undefined && !(Number.isInteger(j.run.menuMemory.draws) && j.run.menuMemory.draws > 0)) throw new Error(`${at}: run.menuMemory.draws must be a positive integer`);
     if (j.run.soak?.speed && !['normal', 'fast', 'ultra'].includes(j.run.soak.speed)) throw new Error(`${at}: run.soak.speed must be normal, fast or ultra`);
@@ -507,6 +712,7 @@ export function parseQueue(json: unknown): Job[] {
     if (j.run.routelock?.speed && !['normal', 'fast', 'ultra'].includes(j.run.routelock.speed)) throw new Error(`${at}: run.routelock.speed must be normal, fast or ultra`);
     if (j.run.menuMemory && j.save && j.save !== 'menu') throw new Error(`${at}: menuMemory runs at the menu, set save "menu" or leave it out`);
     if (!j.save && !j.run.repro && !j.run.menuMemory) throw new Error(`${at}: save is required (a save name or "menu")`);
+    if (j.memAtLoad !== undefined && typeof j.memAtLoad !== 'boolean') throw new Error(`${at}: memAtLoad must be true or false (default false)`);
     if (j.skipIfMissing !== undefined && !(j.skipIfMissing === true && j.fixes?.install?.length)) throw new Error(`${at}: skipIfMissing must be true and needs fixes.install`);
     if (j.noiseCheck !== undefined && typeof j.noiseCheck !== 'boolean') throw new Error(`${at}: noiseCheck must be true or false`);
     if (j.callSites !== undefined && typeof j.callSites !== 'boolean') throw new Error(`${at}: callSites must be true or false`);
@@ -516,14 +722,21 @@ export function parseQueue(json: unknown): Job[] {
     if (j.fixesPackage !== undefined && (typeof j.fixesPackage !== 'string' || !j.fixesPackage || j.fixesBuild !== undefined || !(j.run?.profile || j.run?.soak || j.run?.repro || j.run?.script || j.run?.matrix || j.run?.rewindGames)))
       throw new Error(`${at}: fixesPackage must be a path, only on profile/soak/repro/script/matrix/rewindGames jobs, not with fixesBuild`);
     if (j.iniBase !== undefined && (typeof j.iniBase !== 'string' || !j.iniBase)) throw new Error(`${at}: iniBase must be a path from the repo root`);
+    if (j.dogfood !== undefined && typeof j.dogfood !== 'boolean') throw new Error(`${at}: dogfood must be true or false`);
     if (j.pinReason !== undefined && (typeof j.pinReason !== 'string' || !j.pinReason.trim())) throw new Error(`${at}: pinReason must be a non-empty text (why this job pins its asi/package)`);
     if (fridaAttach(j) && (j.callSites || Number(j.ini?.['ProbeSnap.CallSites']))) throw new Error(`${at}: ProbeSnap.CallSites with a second Frida agent (${fridaAttach(j)}): int3 traps + agent attach crashed the game (docs/67 §7); set run.profile.noProf (and drop the side probe) or callSites false`);
     if (j.timeoutMin !== undefined && !(j.timeoutMin > 0)) throw new Error(`${at}: timeoutMin must be > 0`);
     if (j.minCounters !== undefined && !(Number.isInteger(j.minCounters) && j.minCounters > 0)) throw new Error(`${at}: minCounters must be a positive integer (a counters version)`);
     if (j.nativeRequire !== undefined) { const lint = startupDeltaLint(j.nativeRequire); if (lint.length) throw new Error(`${at}: ${lint.join('; ')}`); }
-    if (j.logRequire !== undefined) for (const [re, n] of Object.entries(j.logRequire)) { new RegExp(re); if (!(Number.isInteger(n) && n > 0)) throw new Error(`${at}: logRequire "${re}" must map to a positive integer`); }
-    if (j.logForbid !== undefined) for (const [re, n] of Object.entries(j.logForbid)) { new RegExp(re); if (!(Number.isInteger(n) && n >= 0)) throw new Error(`${at}: logForbid "${re}" must map to an integer >= 0`); }
-    if (j.regexCases !== undefined) checkRegexCases(j.regexCases, [...Object.keys(j.logRequire ?? {}), ...Object.keys(j.logForbid ?? {})], at);
+    for (const k of ['logRequire', 'apexLogRequire'] as const) if (j[k] !== undefined) for (const [re, n] of Object.entries(j[k]!)) { new RegExp(re); if (!(Number.isInteger(n) && n > 0)) throw new Error(`${at}: ${k} "${re}" must map to a positive integer`); }
+    for (const k of ['logForbid', 'apexLogForbid'] as const) if (j[k] !== undefined) for (const [re, n] of Object.entries(j[k]!)) { new RegExp(re); if (!(Number.isInteger(n) && n >= 0)) throw new Error(`${at}: ${k} "${re}" must map to an integer >= 0`); }
+    checkCheckAt(j.checkAt, j.logRequire, at);
+    if (j.expectFail !== undefined && typeof j.expectFail !== 'boolean') throw new Error(`${at}: expectFail must be true or false`);
+    if (j.probeTestSqueeze !== undefined && j.probeTestSqueeze !== true) throw new Error(`${at}: probeTestSqueeze must be true (or left out)`);
+    if (j.agentPackage === undefined && !Array.isArray(json) && (json as any).agentPackage !== undefined) j.agentPackage = (json as any).agentPackage; // queue-level default
+    if (j.agentPackage !== undefined && !(typeof j.agentPackage === 'string' && /ts3agent\.package/.test(j.agentPackage) && !j.agentPackage.includes('..'))) throw new Error(`${at}: agentPackage must be a ts3agent package path (e.g. game-copy/ts3agent.package.<tag>)`);
+    if (j.regexCases !== undefined) checkRegexCases(j.regexCases, [...Object.keys(j.logRequire ?? {}), ...Object.keys(j.logForbid ?? {}), ...Object.keys(j.apexLogRequire ?? {}), ...Object.keys(j.apexLogForbid ?? {}), ...Object.keys(j.extraAsi?.logRequire ?? {}), ...Object.keys(j.extraAsi?.logForbid ?? {}), ...(j.scriptErrorsReportBefore !== undefined ? j.scriptErrorsReport ?? [] : [])], at);
+    if (j.scriptErrorsReportBefore !== undefined && (typeof j.scriptErrorsReportBefore !== 'string' || !j.scriptErrorsReport?.length || !j.run.profile?.repro)) throw new Error(`${at}: scriptErrorsReportBefore needs a step note string, scriptErrorsReport and profile.repro`);
     if (j.routingFailFast !== undefined) {
       checkFailFast(j.routingFailFast, at);
       if (!j.run.profile) throw new Error(`${at}: routingFailFast needs run.profile (it starts at the profile start)`);
@@ -532,7 +745,7 @@ export function parseQueue(json: unknown): Job[] {
     if (j.scriptErrorsAllow !== undefined) { if (!Array.isArray(j.scriptErrorsAllow) || !j.scriptErrorsAllow.every((s: unknown) => typeof s === 'string')) throw new Error(`${at}: scriptErrorsAllow must be a list of regex strings`); for (const s of j.scriptErrorsAllow) { try { new RegExp(s); } catch { throw new Error(`${at}: scriptErrorsAllow: bad regex ${s}`); } } }
     if (j.scriptErrorsReport !== undefined) { if (!Array.isArray(j.scriptErrorsReport) || !j.scriptErrorsReport.every((s: unknown) => typeof s === 'string')) throw new Error(`${at}: scriptErrorsReport must be a list of regex strings`); for (const s of j.scriptErrorsReport) { try { new RegExp(s); } catch { throw new Error(`${at}: scriptErrorsReport: bad regex ${s}`); } } }
     if (j.scriptErrorsMax !== undefined && !(Number.isInteger(j.scriptErrorsMax) && j.scriptErrorsMax >= 0)) throw new Error(`${at}: scriptErrorsMax must be an integer >= 0`);
-    if (j.stopQueueOnFail === undefined && !Array.isArray(json) && (json as any).stopQueueOnFail !== undefined) j.stopQueueOnFail = (json as any).stopQueueOnFail; // queue-level default
+    if (j.stopQueueOnFail === undefined && !indep && !Array.isArray(json) && (json as any).stopQueueOnFail !== undefined) j.stopQueueOnFail = (json as any).stopQueueOnFail; // queue-level default
     if (j.stopQueueOnFail !== undefined && typeof j.stopQueueOnFail !== 'boolean') throw new Error(`${at}: stopQueueOnFail must be true or false`);
     if (j.crashHunt === undefined && !Array.isArray(json) && (json as any).crashHunt !== undefined) j.crashHunt = (json as any).crashHunt; // queue-level default
     if (j.crashHunt !== undefined && typeof j.crashHunt !== 'boolean') throw new Error(`${at}: crashHunt must be true or false`);
@@ -549,6 +762,9 @@ export function parseQueue(json: unknown): Job[] {
     const ccDir = (x: unknown) => typeof x === 'string' && /^game-copy\/cc-synth\/[\w.-]+$/.test(x);
     if (j.ccSet !== undefined && !(ccDir(j.ccSet) || (Array.isArray(j.ccSet) && j.ccSet.length && j.ccSet.every(ccDir) && new Set(j.ccSet.map(x => basename(x))).size === j.ccSet.length))) throw new Error(`${at}: ccSet must be "game-copy/cc-synth/<set>" (a tools/cc-gen.ts output dir) or a list of distinct ones`);
     if (j.ccLots !== undefined && !ccDir(j.ccLots)) throw new Error(`${at}: ccLots must be "game-copy/cc-synth/<dir>" (a tools/cc-lot-gen.ts output dir)`);
+    if (j.clearUserDirs !== undefined && !(Array.isArray(j.clearUserDirs) && j.clearUserDirs.length && j.clearUserDirs.every(d => USER_DIR_RE.test(d)))) throw new Error(`${at}: clearUserDirs must be a non-empty list of "ts3native/<dir>" paths under the Sims 3 user folder`);
+    if (j.modSet !== undefined && !(typeof j.modSet === 'string' && MOD_SET_RE.test(j.modSet))) throw new Error(`${at}: modSet must be "game-copy/mod-sets/<set>" (a tools/mod-set.ts output dir)`);
+    if (j.atlasSet !== undefined) checkAtlasSet(j.atlasSet, at);
     if (j.content !== undefined && !Object.hasOwn(CONTENT, j.content)) throw new Error(`${at}: content must be one of ${Object.keys(CONTENT).join(', ')}`);
     if (j.pin === undefined && !Array.isArray(json) && (json as any).pin !== undefined) j.pin = (json as any).pin; // queue-level default
     if (j.pin !== undefined && j.pin !== false && typeof j.pin !== 'object') throw new Error(`${at}: pin must be false or { cpus?, priority?, others? }`);
@@ -566,9 +782,9 @@ export function parseQueue(json: unknown): Job[] {
 }
 
 // ts3fixes.applied (agent `patches` .applied): the AutShadow / AutLedger lines and every refused patch, for the job row
-// (docs/51 §188: a refused hook used to leave no trace in the row)
+// (docs/51 §188: a refused hook used to leave no trace in the row); docs/274 §8.4: the R1 dry probe's wrong-hit lines
 export const fixesApplied = (applied: unknown): string[] => (Array.isArray(applied) ? applied.map(String) : [])
-  .filter(l => /^(Aut(Shadow|Ledger)\b|tuned: )/.test(l) || (/^[\w.+]+\.\w+: /.test(l) && !/: ok$/.test(l))).slice(0, 40);
+  .filter(l => /^(Aut(Shadow|Ledger)\b|tuned: |EnvListMemo: wrong hit )/.test(l) || (/^[\w.+]+\.\w+: /.test(l) && !/: ok$/.test(l))).slice(0, 40);
 
 // tuning-gated patches (ts3fixes Fixes.ApplyTuned, docs/124 §17.8): a tuning is on but its patch did not go in, so the switch
 // reads on while the code path is absent (golive-g7 round 1). Every profile/soak job with ts3fixes fails on such a line.
@@ -675,9 +891,30 @@ export const callSitesOffNote = (j: Job) => callSitesWanted(j) && fridaAttach(j)
 // Release tests run the shipped ini as is: no Light on a release asi (game-copy/ts3native.asi.rel*: release-check, -validate,
 // -vs-baseline, -reload, snap-release, tool-cost) or a job with "releaseDefaults": true
 export const releaseDefaults = (j: Job) => !!j.releaseDefaults || /ts3native\.asi\.rel\d/i.test(j.asi);
-export const lightIni = (j: Job): Record<string, number> => j.run.worldimage || releaseDefaults(j) ? {} : { 'CrashForensics.Light': 1 };
+// docs/284 (Rodney 2026-11-17): [Startup] DxDiagCache=1 in every harness job with these defaults (the sidecar comes from the Bin
+// state / setup, game-exe.ts ensureVramSidecar), so no test launch pays the ~60 s DxDiag query or starts COM's ping loop; a job sets
+// Startup.DxDiagCache 0 to run the game's own query (the correctness queue's off arm)
+// Rodney 2026-11-18: [PkgLock] Mode=1 Detect=1 too (docs/539 §13.9: EA's package-lock world-load deadlock, 3 queue retries on
+// 11-18), same in every arm; no Sim effect (resource system). A job's own PkgLock keys win (pkg-abba proof's Mode 0 arm)
+// docs/135 keep-crash-logging (2026-11-20: the thread-census bp job, releaseDefaults, died 0xC0000096 with no fault record):
+// [CrashReport] Enabled=1 in every job, release-defaults jobs too (crash-time report only, no game-path cost); a job's own key wins
+export const lightIni = (j: Job): Record<string, number> => j.run.worldimage ? {} : releaseDefaults(j) ? { 'CrashReport.Enabled': 1 }
+  : { 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1 };
+// docs/279 "Dogfood" (Rodney 2026-11-18): every correctness job (not a timing job) runs the v0.3.0 release-candidate ON set:
+// tools/harness/dogfood.json (tools/release/dogfood.ts: the keys where that set differs from the repo ini) under the job's own ini.
+// Merged over the job's base ini too (queues pin iniBase = their master build's ini). Not for timing jobs, a release / rc /
+// old-version base ini (ini.rc*, ini.rel*, asi-v0xx/: already a shipped set; old-version arms are mostly timing anyway), release tests, worldimage, no-ts3native runs, or "dogfood": false
+const DOGFOOD_FILE = join(ROOT, 'tools', 'harness', 'dogfood.json');
+export const DOGFOOD: { id: string; ini: Record<string, string | number> } | null = existsSync(DOGFOOD_FILE) ? (() => {
+  const d = JSON.parse(readFileSync(DOGFOOD_FILE, 'utf8'));
+  return { id: `${d.source} ${createHash('sha256').update(JSON.stringify(d.ini)).digest('hex').slice(0, 8)}`, ini: d.ini ?? {} };
+})() : null;
+export const dogfoodOn = (j: Job) => !!DOGFOOD && j.dogfood !== false && !isTimingJob(j) && !/(ini\.(rc|rel)|asi-v\d)/i.test(j.iniBase ?? '') && !j.run.worldimage && !releaseDefaults(j) && j.ourMods !== false;
+export const dogfoodIni = (j: Job) => (dogfoodOn(j) ? DOGFOOD!.ini : {});
+// the row's base (natural-hits.ts counts runs per base)
+export const rowBase = (j: Job) => (j.ourMods === false ? 'none' : dogfoodOn(j) ? `dogfood ${DOGFOOD!.id}${j.iniBase ? ` over ${j.iniBase}` : ''}` : j.iniBase ? `iniBase ${j.iniBase}` : releaseDefaults(j) ? 'release' : 'repo');
 // the ini overrides a row records (job ini + the coverage key + Light; worldimage's filled-in paths stay out of the row)
-export const rowIni = (j: Job) => (j.ourMods === false ? {} : { ...callSitesIni(j), ...lightIni(j), ...j.ini }); // no ts3native: no ini tools
+export const rowIni = (j: Job) => (j.ourMods === false ? {} : { ...callSitesIni(j), ...dogfoodIni(j), ...lightIni(j), ...j.ini }); // no ts3native: no ini tools
 const captureAbs = (ini: Job['ini']) => ini?.['MonoJit.CaptureFile'] ? { ...ini, 'MonoJit.CaptureFile': resolve(ROOT, String(ini['MonoJit.CaptureFile'])) } : ini;  // the game's cwd is Bin
 export const jobIni = (j: Job): Record<string, string | number | boolean> | undefined => !j.run.worldimage ? captureAbs(Object.keys(rowIni(j)).length ? rowIni(j) : j.ini)
   : { 'WorldImage.OutDir': join(GAME_COPY, 'worldimage'), 'WorldImage.Helper': join(ROOT, 'native', 'worldimage', 'out', 'worldimage.exe'), ...j.ini,
@@ -698,13 +935,16 @@ export function wiHeader(text: string) {
 }
 
 // content variants: fixes.json sets moved out of Mods (offload-phase0.ts: nocc-* = neither set, cc-* = no Store repacks)
-const CONTENT: Record<string, string[]> = { 'as-is': [], 'no-cc': ['user-cc', 'store-repacks-test'], 'no-store': ['store-repacks-test'],
+// no-cc (player baseline 12-05): every Mods .package no fix installed (install-fixes state.json) and not ours = Rodney's current CC plus the
+// Store repacks; fixes.json user-cc is the old 10-11 backup set (offload-phase0.ts only)
+const CONTENT: Record<string, string[]> = { 'as-is': [], 'no-cc': ['player-cc'], 'no-store': ['store-repacks-test'],
   'no-randomizer': ['randomizer'] };
 const NEVER_MOVE = /(^|\/)(ts3agent|ts3fixes|ts3-nointro)\.package$/i;
 // match: only files whose Mods-relative path contains it
 type ContentSet = { include: string[]; exclude: string[]; match?: string };
 // harness-only sets (no install-fixes entry): Lyralei's TheRandomizer pops event dialogs the autopilot can't answer (2026-11-04)
-const LOCAL_SETS: Record<string, ContentSet> = { randomizer: { include: ['Packages'], exclude: [], match: 'TheRandomizer' } };
+const LOCAL_SETS: Record<string, ContentSet> = { randomizer: { include: ['Packages'], exclude: [], match: 'TheRandomizer' },
+  'player-cc': { include: ['Packages', 'Overrides'], exclude: ['Packages/cc-synth/', 'Packages/mod-set/'] } };
 const contentSets = (variant: string): ContentSet[] => {
   const fixes = JSON.parse(readFileSync(join(ROOT, 'tools', 'setup', 'fixes.json'), 'utf8')) as { id: string; config?: ContentSet }[];
   return CONTENT[variant].map(id => LOCAL_SETS[id] ?? fixes.find(f => f.id === id)!.config!);
@@ -735,6 +975,8 @@ const move = (from: string, to: string) => {
   try { renameSync(from, to); } catch (e: any) { if (e.code !== 'EXDEV') throw e; copyFileSync(from, to); rmSync(from); }
 };
 const manifestOf = (stash: string) => join(stash, 'manifest.json');
+// files of `set` a running job moved into `stash` (its manifest names the set), else 0: a later dry-run of the same set is not MISSING
+export const setInUse = (set: string, stash = MOD_DIR): number => { try { const m = JSON.parse(readFileSync(manifestOf(stash), 'utf8')); return m.modSet === set && Array.isArray(m.files) ? m.files.length : 0; } catch { return 0; } };
 // read-back after a restore (docs/236 #16): '' when the file holds exactly `want`, else why
 export const readBack = (path: string, want: Buffer | string): string => {
   try { return readFileSync(path).equals(Buffer.from(want)) ? '' : `read-back mismatch: ${path} differs from what was restored`; }
@@ -746,6 +988,29 @@ export const ccPlan = (set: string | string[], root = ROOT) => typeof set === 's
   : { dir: join(root, 'game-copy', 'cc-synth'), files: set.flatMap(s => ccSetFiles(join(root, s)).map(f => `${basename(s)}/${f}`)) };
 const ccSetReady = (set: string | string[]) => [set].flat().every(s => existsSync(join(ROOT, s)) && ccSetFiles(join(ROOT, s)).length > 0);
 const lotFiles = (dir: string) => readdirSync(dir).filter(f => /^ebf_0x[0-9a-f]{16}\.package$/i.test(f)).sort();
+// clearUserDirs: delete the files (not folders) of ts3native/<dir> under the user folder before launch (e.g. the clouded born skip lists, docs/370 14)
+const USER_DIR_RE = /^ts3native\/(?!.*\.\.)[\w-]+(\/[\w-]+)*$/;
+export const clearUserDirs = (dirs: string[], user = USER): number => {
+  let n = 0;
+  for (const d of dirs) { const p = join(user, ...d.split('/')); let names: string[] = []; try { names = readdirSync(p, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name); } catch { continue; } for (const f of names) { rmSync(join(p, f)); n++; } }
+  return n;
+};
+// docs/270 §42: a rewind puts memory back, not files: the clearUserDirs dirs (clouded skip lists) are copied at the snapshot and put
+// back after each rewind, so a group's later job sees the files of the snapshot's moment (a job's own writes do not carry over)
+const userFiles = (p: string) => { try { return readdirSync(p, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name); } catch { return []; } };
+export const keepUserDirs = (dirs: string[], to: string, user = USER): number => {
+  rmSync(to, { recursive: true, force: true });
+  let n = 0;
+  for (const d of dirs) { const p = join(user, ...d.split('/')), q = join(to, ...d.split('/')); mkdirSync(q, { recursive: true }); for (const f of userFiles(p)) { copyFileSync(join(p, f), join(q, f)); n++; } }
+  return n;
+};
+export const putBackUserDirs = (dirs: string[], from: string, user = USER): number => {
+  if (!existsSync(from)) throw new Error(`no copy of ${dirs.join(', ')} from the snapshot at ${from}`);
+  clearUserDirs(dirs, user);
+  let n = 0;
+  for (const d of dirs) { const p = join(user, ...d.split('/')), q = join(from, ...d.split('/')); mkdirSync(p, { recursive: true }); for (const f of userFiles(q)) { copyFileSync(join(q, f), join(p, f)); n++; } }
+  return n;
+};
 // ccLots: manifest first, then copies; refuses when a manifest exists or a Library file of the same name exists
 export function installLots(dir: string, lib = LIBRARY, manifest = LOTS_MANIFEST): string[] {
   if (existsSync(manifest)) throw new Error(`ccLots manifest exists: ${manifest} (run --restore-content)`);
@@ -792,10 +1057,13 @@ export function restoreContent(stash: string): { restored: number; problems: str
   // listing read-back: every manifest file is in Mods now (a file missing from both places was lost, not "already back")
   const lost = m.files.filter(rel => !existsSync(join(m.mods, rel)) && !existsSync(join(stash, rel)));
   if (lost.length) problems.push(`read-back: ${lost.length} manifest files in neither Mods nor the stash: ${lost.slice(0, 3).join(', ')}`);
+  // an outside scanner's "<moved file>.tmp" (seen in the stash of the self-check under parallel load) is not content
+  const scratch = new Set(m.files.map(rel => normalize(join(stash, rel + '.tmp')).toLowerCase()));
   const left = readdirSync(stash, { recursive: true, withFileTypes: true })
-    .filter(e => e.isFile() && !(e.name === 'manifest.json' && normalize(e.parentPath) === normalize(stash)));
-  if (!problems.length && left.length) problems.push(`${left.length} files in ${stash} not in the manifest; stash kept`);
-  if (!problems.length) rmSync(stash, { recursive: true, force: true });
+    .filter(e => e.isFile() && !(e.name === 'manifest.json' && normalize(e.parentPath) === normalize(stash))
+      && !scratch.has(normalize(join(e.parentPath, e.name)).toLowerCase()));
+  if (!problems.length && left.length) problems.push(`${left.length} files in ${stash} not in the manifest (${left.slice(0, 3).map(e => join(e.parentPath, e.name)).join(", ")}); stash kept`);
+  if (!problems.length) rmSync(stash, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); // a scanner can hold a file for a moment (EPERM)
   return { restored, problems };
 }
 
@@ -841,6 +1109,7 @@ const COUNTERS: Record<string, RegExp> = {
   WaterJps: /^waterJps\w*$/, SaveFlush: /^flush\w*$/, SaveCompress: /^compress\w*$/, HeightCache: /^height\w*$/, GcThreadCheck: /^gc\w*$/,
   LotStream: /^(ls[A-Z]\w*|lot[A-Z]\w*|pump[A-Z]\w*|sync[A-Z]\w*|objScene\w*)$/, Verify: /^vf\w*$/, UnseenCost: /^uc[A-Z]\w*$/,
   UnseenAnim: /^(aa[A-Z]\w*|ao[A-Z]\w*)$/, UnseenRootMotion: /^rm[A-Z]\w*$/, UnseenTable: /^utb[A-Z]\w*$/,
+  DoorFast: /^df[A-Z]\w*$/,  // docs/269, v921a
 };
 // a COUNTERS section the job turns on (<Sec>.Enabled non-zero) whose fields never reached the row: FAIL, so a no-data run
 // (2026-11-02: bp/ip-uao-hist, UnseenAnim had no entry here) can't PASS again
@@ -869,9 +1138,74 @@ export function lastSave(text: string): { result: number; totalMs: number } | nu
 // age-save.ts "HH:MM:SS saved <name>" -> name (checkpoints <name>-dayN, then the final <name>)
 export const savedName = (line: string) => line.match(/^\d\d:\d\d:\d\d saved (\S+)\s*$/)?.[1] ?? null;
 // nativeRequire: flatDelta (fixes-require.ts, shared with the native_mark / native_check repro steps)
+// logRequire / logForbid text: the early and end checks read the log the same way (utf8: ts3native writes "§" as C2 A7; a latin1
+// read made it "Â§" and the early check missed every "§44" rule, bp-vbowner-correct-1 m1124b 2026-11-24)
+export const ruleLogText = (f: string) => readFileSync(f, 'utf8');
 // logRequire: { "<regex>": min lines } over this job's ts3native.log copy; failed rules as text
 export function logFails(text: string, req: Record<string, number>): string[] {
   return Object.entries(req).flatMap(([re, min]) => { const n = text.split(/\r?\n/).filter(l => new RegExp(re).test(l)).length; return n >= min ? [] : [`log /${re}/ ${n} lines (want >= ${min})`]; });
+}
+// A hollow run (verdict.ts HOLLOW: nothing proven) reports its own non-event before the log rules are read: a repro step's or an
+// until's "hollow repro: <why>" (repro.ts, profile-world.ts, repro-loop.ts hollowTag), a child's HOLLOW verdict word, or an "N/A: "
+// precondition line (verdicts(): a repro step that reports N/A). A logRequire / nativeRequire miss in such a run is that same
+// non-event, not a missing or wrong result, so the "events not fired" line reads HOLLOW (rerun), never FAIL (night-plan.ts then
+// triages no "regex miss"). hollowWhy returns the marker line, or '' when the run is not hollow. Narrow on purpose:
+//   - profile.repros windows: every window must be hollow; one that ran may own the missing line, so the miss stays FAIL
+//   - only the events line changes: every other FAIL line stays (a forbidden line is its own FAIL line, hollow or not; so is an
+//     "FAIL early" stop at an expectLog step, where the event's checkpoint was reached and its line was not there)
+//   - the row stays not passed (row.pass false), and an expectFail job never turns a HOLLOW-only row into "failed as expected"
+// mutant: ["hollow marker ignored", "(ls ?? []).find(l => HOLLOW_MARK.test(l)) ?? ''", "''"]
+// mutant: ["one hollow window is enough", "return m.every(Boolean) ? m[0] : ''", "return m.find(Boolean) ?? ''"]
+// mutant: ["a hollow miss reads FAIL", ": hollow ? `HOLLOW: ${who}events not fired", ": false ? `HOLLOW: ${who}events not fired"]
+// mutant: ["N/A precondition not hollow", "|^N\\/A: (?!retry:)/", "|^N\\/A:x (?!retry:)/"]
+// mutant: ["a retried row reads hollow", "|^N\\/A: (?!retry:)/", "|^N\\/A: /"]
+export const HOLLOW_MARK = /\bhollow repro: |\bHOLLOW\b|^N\/A: (?!retry:)/; // N/A: retry: is neutralizeRetried's, no precondition
+export function hollowWhy(lines: string[], windows?: { verdict?: string[] }[]): string {
+  const mark = (ls?: string[]) => (ls ?? []).find(l => HOLLOW_MARK.test(l)) ?? '';
+  if (windows?.length) { const m = windows.map(w => mark(w.verdict)); return m.every(Boolean) ? m[0] : ''; }
+  return mark(lines);
+}
+// the repro event line of a job (who '') or of one profile.repros window (who '<id>: '): PASS, HOLLOW (hollowWhy) or FAIL
+export const eventsLine = (fails: string[], hollow: string, who = ''): string => !fails.length ? `PASS: ${who}repro events fired`
+  : hollow ? `HOLLOW: ${who}events not fired: ${fails.join('; ')} (hollow run: ${hollow.slice(0, 160)})` : `FAIL: ${who}events not fired: ${fails.join('; ')}`;
+// early logRequire (Rodney 2026-11-24: bp-lanea-travel-reload sat ~20 min in the profile window after its required line was already
+// missing at the travel step). profile-world.ts prints CHECKPOINT_RE lines: "repro checkpoint [..regexes]" after a step with an
+// expectLog key (its regexes, or "*" for every early rule) and "repro checkpoint *end" when the repro's last step is done.
+// checkAt: "end" (whole job) or { "<regex>": "end" } keeps a rule for the end check only (lines only the profile window writes).
+// A named checkpoint wants the full count; the repro end fails a rule only at 0 lines (a counted rule may still grow in the window).
+export const CHECKPOINT_RE = /^\d\d:\d\d:\d\d repro checkpoint (\*end|\*|\[.*\])\s*$/;
+export function earlyLogFails(text: string, req: Record<string, number>, checkAt: 'end' | Record<string, 'end'> | undefined, which: string): string[] {
+  if (checkAt === 'end') return [];
+  const named: string[] | null = which.startsWith('[') ? JSON.parse(which) : null, end = which === '*end';
+  const rules = Object.entries(req).filter(([re]) => named ? named.includes(re) : !(checkAt as Record<string, string> | undefined)?.[re]);
+  return logFails(text, Object.fromEntries(rules.map(([re, n]) => [re, end ? 1 : n]))).map(f => `${f} at ${end ? 'the repro end' : 'an expectLog step'}`);
+}
+export function checkCheckAt(c: unknown, req: Record<string, number> | undefined, at: string) {
+  if (c === undefined || c === 'end') return;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error(`${at}: checkAt must be "end" or { "<logRequire regex>": "end" }`);
+  for (const [re, v] of Object.entries(c)) if (v !== 'end' || !req?.[re]) throw new Error(`${at}: checkAt /${re}/ must be a logRequire key mapped to "end"`);
+}
+// expectFail: true (night run 11-24: the tuneisolate OFF arm FAILs by design and cost a whole-queue rerun): a FAIL row is a PASS as
+// expected (old FAIL lines kept as "(failed as expected) ..."); a PASS row is a FAIL (the repro does not separate the arms); a
+// crash, kill, N/A or VOID row stays what it is
+export function expectedFail(j: { expectFail?: boolean }, row: { pass?: boolean; crashed?: boolean; killed?: boolean; na?: boolean; knownCause?: string; verdict: string[]; error?: string | null; selfCheckFail?: string; exitCode?: number | null }) {
+  if (!j.expectFail || row.crashed || row.killed || row.na || naRow(row) || row.knownCause) return;
+  if (row.pass) { row.verdict.push('FAIL: expectFail job passed (the repro does not separate this arm)'); row.pass = false; return; }
+  const old = [...row.verdict.filter(isFail), ...(row.error ? [`error: ${row.error}`] : []), ...(row.selfCheckFail ? [`self-check: ${row.selfCheckFail}`] : [])];
+  // mutant: ["a HOLLOW-only row fails as expected", "if (!old.length && row.verdict.some(l => /^HOLLOW: /.test(l))) return;", ""]
+  if (!old.length && row.verdict.some(l => /^HOLLOW: /.test(l))) return; // nothing failed, nothing proven (eventsLine): stays not passed
+  row.verdict = [`PASS: failed as expected (expectFail): ${(old[0] ?? '').slice(0, 160)}`, ...row.verdict.filter(v => !isFail(v)), ...old.map(v => `(failed as expected) ${v}`)];
+  row.error = null; row.exitCode = 0; delete row.selfCheckFail; row.pass = true;
+}
+// modSet: the set dir needs set.json with a files list naming packages that exist (night run 11-24: split sets without one crashed
+// the inventory with "Cannot read properties of undefined (reading 'map')"); '' when fine
+export function modSetProblem(dir: string): string {
+  const sj = join(dir, 'set.json');
+  if (!existsSync(sj)) return `no ${sj} (build the set with tools/mod-set.ts build)`;
+  let m: any; try { m = JSON.parse(readFileSync(sj, 'utf8')); } catch (e) { return `${sj} is not JSON: ${(e as Error).message}`; }
+  if (!Array.isArray(m?.files) || !m.files.length) return `${sj} has no "files" list (split sets need one too: [{ file, mod, bytes, sha256 }])`;
+  const miss = m.files.map((f: any) => f?.file).filter((f: unknown) => typeof f !== 'string' || !existsSync(join(dir, f)));
+  return miss.length ? `${sj} lists files missing in the set: ${miss.slice(0, 3).join(', ')}` : '';
 }
 // ts3native.ini value of [sec] key (number), NaN when absent
 export function iniNum(ini: string, sec: string, key: string): number {
@@ -909,6 +1243,15 @@ export function noisyRerun(j: Job, row: { noise?: string; error?: string | null 
   const id = `${j.id}-rerun`;
   return ids.includes(id) ? null : { ...j, id, rerunOf: j.id, note: `rerun of ${j.id} (noisy machine)${j.note ? `: ${j.note}` : ''}` };
 }
+// docs/370 §77.2: a clouded_sweep job whose sweep began and did not end (the game ended in a lot, or a failed rewind had no in-session
+// reload) runs again right after it as <root>-resumeN (fresh start + born-clouded load, repro.ts --sweep-resume): the done lots are
+// skipped, the open one is recorded FAIL [crash]. At most SWEEP_RESUMES per job; crashStop still applies (a crash right after a crash stops)
+export const SWEEP_RESUMES = 3;
+export function sweepResume(j: Job, progress: string, ids: string[]): Job | null {
+  if (!j.run.repro || !resumeDue(sweepState(progress))) return null;
+  const root = j.sweepResumeOf ?? j.id, n = ids.filter(x => x.startsWith(`${root}-resume`)).length;
+  return n >= SWEEP_RESUMES ? null : { ...j, id: `${root}-resume${n + 1}`, sweepResumeOf: root, note: `resume of the clouded sweep of ${root}${j.note ? `: ${j.note}` : ''}` };
+}
 // EA package-lock deadlock at the menu/load phase (docs/539 §13.8): the hang's kill dump named the cycle (game-alive.ts lockWaits).
 // The job runs once more right after it as <id>-retry (the game is closed and restarted in between, as for any next job); a second hang
 // of the same kind, or any other hang, is a FAIL. The first attempt's row becomes N/A with "retry: EA package-lock deadlock".
@@ -930,11 +1273,20 @@ export function expectedHang(j: Job, row: { verdict: string[]; error?: string | 
   row.verdict = [`PASS: expected hang caught: ${hit.slice(0, 200)}`, ...row.verdict.filter(v => !isFail(v)), ...old.map(v => `(hung as expected) ${v}`)];
   row.error = null; row.exitCode = 0; delete row.selfCheckFail;
 }
+// fold groups (fold-queue.ts): a job of a shared prefix or shared final (soloRepro = its own repro) that fails in a step it shares with
+// other jobs runs once more alone, in a fresh session; that run's verdict counts. In-world jobs fail on their own unless the prefix failed.
+export const SOLO_RETRY = 'retry: failed in a step shared with other jobs';
+export const soloJob = (j: Job): Job => ({ ...j, run: { repro: j.soloRepro! }, soloRepro: undefined, rewindAt: undefined, foldGroup: undefined });
+export function soloRetry(j: Job, row: { pass?: boolean; crashed?: boolean; prefixFail?: boolean; retriedAs?: string; knownCause?: string }, ids: string[]): Job | null {
+  const id = `${j.id}-solo`;
+  if (!j.soloRepro || row.pass || row.retriedAs || row.knownCause || ids.includes(id)) return null;
+  return row.prefixFail || j.rewindAt === 'Final' ? { ...soloJob(j), id, retryOf: j.id } : null;
+}
 // the first attempt's row: no FAIL line of a run that never got past the menu (idempotent; "first attempt (hung):" matches no verdict pattern)
-export function neutralizeRetried(row: { verdict: string[]; error?: string | null; selfCheckFail?: string; retriedAs?: string; retryWas?: string[] }, id: string) {
+export function neutralizeRetried(row: { verdict: string[]; error?: string | null; selfCheckFail?: string; retriedAs?: string; retryWhy?: string; retryWas?: string[] }, id: string) {
   const old = row.verdict.filter(v => !/^(N\/A: retry:|first attempt \(hung\):)/.test(v));
   if (old.length || row.error || row.selfCheckFail) row.retryWas = [...(row.retryWas ?? []), ...old, ...(row.error ? [`error: ${row.error}`] : []), ...(row.selfCheckFail ? [`self-check: ${row.selfCheckFail}`] : [])];
-  row.verdict = [`N/A: ${DEADLOCK_RETRY}, rerun queued as ${id}`, ...(row.retryWas ?? []).map(v => `first attempt (hung): ${v}`)];
+  row.verdict = [`N/A: ${row.retryWhy ?? DEADLOCK_RETRY}, rerun queued as ${id}`, ...(row.retryWas ?? []).map(v => `first attempt (hung): ${v}`)];
   row.error = null; delete row.selfCheckFail; row.retriedAs = id;
 }
 // which row of a noisy pair counts (results page note)
@@ -945,6 +1297,8 @@ export const countsNote = (row: { rerun?: string; rerunOf?: string; noise?: stri
 export const SMOKE_OVER_MIN = 60, SMOKE_MIN = 10;
 export const isTimingJob = (j: Job) => !!j.run.profile && j.noiseCheck !== false;
 const profMinutes = (p: any): number => p.repros?.length ? p.repros.reduce((s: number, r: any) => s + Number((typeof r === 'object' && r.minutes) || p.minutes), 0) : Number(p.minutes);
+// a queue with timing jobs (profile / ABBA / hitch arms) refuses a tree whose selftest stamp deferred its TIMING checks or that has no stamp at all ('' = ok)
+export const timingStampProblem = (jobs: Job[], stamp: { timing?: string; deferred?: string[] } | undefined) => jobs.some(isTimingJob) ? (stamp ? timingDeferredProblem(stamp) : 'no selftest stamp for this tree: run node tools/selftest-all.ts --timing') : '';
 export const timingMinutes = (jobs: Job[]) => jobs.filter(isTimingJob).reduce((s, j) => s + profMinutes(j.run.profile), 0);
 export function smokeJob(q: unknown, jobs: Job[]): Job | null {
   const declared = !Array.isArray(q) && (q as any)?.smoke;
@@ -1000,10 +1354,17 @@ export function routeHookState(ini: string, n: any): string {
   const v = Number(n.invokeHook);
   return v > 0 ? '' : v < 0 ? 'self check: route worker hook failed (invokeHook -1): async off, run void' : 'wait';
 }
+// a job stopped by its own early log rule (FAIL early, child stopped) kills the game, so /native cannot answer at the end: the real FAIL stays, no UNKNOWN void on top (2026-12-19 showerpeeplan: a wrong logRequire regex hid behind 'did not answer')
+export const earlyStopKeepsFail = (verdict: string[], c1: any): boolean => !c1 && verdict.some(v => /FAIL early:/.test(v));
 // post-run self check: [RouteAsync] on but no async job started = the async arm never ran ('' when fine)
-export function asyncIdle(ini: string, c0: any, c1: any): string {
+export function asyncIdle(ini: string, c0: any, c1: any, saveOnly = false): string {
   if (iniNum(ini, 'RouteAsync', 'Enabled') !== 1 || iniNum(ini, 'RouteAsync', 'Mode') < 1) return '';
+  if (c1?.error) c1 = null;  // an error reply ("script has been destroyed" after an early-gate stop) is no answer, not an asi without the counter
   if (!c1 || !('asyncStarted' in c1)) return `UNKNOWN: [RouteAsync] on but /native ${c1 ? 'has no asyncStarted' : 'did not answer'}: run void`; // docs/236: absent is never ok
+  // a save-and-quit job (quitsGame: quit-cycle --minutes 0, ~15 s in world) may see no route plan at all: nothing to run async, so no void
+  // (2026-11-19 sp-save-oldpkg: planOnCalls 30 -> 30, asyncStarted 0); one plan in the window and the check applies again
+  const plans = (o: any) => Number(o?.planOnCalls ?? NaN) + Number(o?.planOffCalls ?? 0);
+  if (saveOnly && plans(c1) - plans(c0) === 0) return '';
   const d = Number(c1.asyncStarted) - Number(c0?.asyncStarted ?? 0);
   return d > 0 ? '' : `self check: [RouteAsync] on but ${d} async route jobs started (invokeHook ${c1.invokeHook ?? '?'}): async off, run void`;
 }
@@ -1019,7 +1380,8 @@ export function asyncIdle(ini: string, c0: any, c1: any): string {
 // that works makes its ticks short, so it drops out of the hitch lines. Judge by these counters.
 // record: counters only (before/after in the row and the verdict line), never a void or a note (docs/163 §10.1: stuck-check
 // outcomes 297-301 for reset parity on every job with stuckcheckown or stuckcheckcap on)
-export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: string; when?: '3am' | 'load'; standDown?: RegExp; record?: boolean; after?: [string, string] }[] = [
+// margin: sim minutes after the event before an idle counter voids (default 10, eventCovered)
+export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: string; when?: '3am' | 'load'; margin?: number; standDown?: RegExp; record?: boolean; after?: [string, string]; progress?: [string, string] }[] = [
   { what: '[RouteGate] Enforce', on: ['RouteGate.Enabled', 'RouteGate.Enforce'], counters: ['rgEntries'] },
   { what: '[Discourage] DeferFootprint', on: ['RouteAsync.Enabled', 'RouteAsync.Mode', 'Discourage.Enabled', 'Discourage.DeferFootprint'], counters: ['usfDeferred'] },
   { what: '[RouteAsync] RefcountGuard', on: ['RouteAsync.Enabled', 'RouteAsync.Mode', 'RouteAsync.RefcountGuard'], counters: ['rcDeferred', 'rcWould'] },
@@ -1028,16 +1390,22 @@ export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: s
   { what: '[LotSinCos] Verify', on: ['LotSinCos.Enabled', 'LotSinCos.Verify'], counters: ['lscCallsK', 'lscHitsK'] },
   // docs/258 option C: plan answers or first-call learning; with --ab equalsfast the on arms carry it
   { what: '[EqualsFast]', on: ['EqualsFast.Enabled'], counters: ['eqHits', 'eqFtNew'] },
-  { what: 'ts3fixes overwatchchain', on: [], fix: 'overwatchchain', when: '3am', counters: ['owchain_alarms', 'owspread_types_run'], standDown: /^overwatchspread: .*\boff\b/ },
+  // margin 130 (judged from 05:10): from 11:53 every BP job ending <= 04:26 (993 sim min) read owchain_alarms 0, every one from 05:16 (1043) read 1
+  // (queue jsonl 10-25..11-17); bp-ddc-park1/2 (11-17, 04:18 / 03:51) and bp-m1112b-verify (11-13, 03:29) voided at margin 10
+  { what: 'ts3fixes overwatchchain', on: [], fix: 'overwatchchain', when: '3am', margin: 130, counters: ['owchain_alarms', 'owspread_types_run'], standDown: /^overwatchspread: .*\boff\b/ },
   // after: [switch, pass counter]: with easpreadlots on, EA's 3 AM venue cleanup arms the stuck checks (RunStuckCheckHelper.Init per Sim,
   // EaSpread.cs LotCleanupTask) only after its sliced lot pass, which counts easpread_lots_passes when it ends; slow-tick jobs
   // (MonoJit Mode=2 verify) passed 03:00 by 136-244 sim min with no check queued (bp-m1112b-jit 11-12, bp-jb-verify 11-13)
   { what: 'ts3fixes stuckcheckasync', on: [], fix: 'stuckcheckasync', when: '3am', counters: ['stuckcheckasync_queued', 'stuckcheckasync_run'], after: ['easpreadlots', 'easpread_lots_passes'] },
-  { what: 'ts3fixes errortrapspread', on: [], fix: 'errortrapspread', when: 'load', counters: ['etspread_passes'], standDown: /^errortrapspread: .*\boff\b/ },
+  // progress: [work counter, failure counter]: ErrorTrapSpread is slow by design (a small per-tick budget; Mode=2 verify doubles each
+  // compiled get_Current), so 0 passes with the work counter still rising between the end read and one 30 s later is a pass in
+  // progress (Rodney 11-29, docs/51 §645); FAIL only on a stall (no rise between those two reads) or a failure count
+  { what: 'ts3fixes errortrapspread', on: [], fix: 'errortrapspread', when: 'load', counters: ['etspread_passes'], standDown: /^errortrapspread: .*\boff\b/, progress: ['etspread_inventories', 'etspread_failed'] },
   ...['stuckcheckown', 'stuckcheckcap'].map(fix => ({ what: `ts3fixes ${fix} outcomes`, on: [], fix, when: '3am' as const, record: true,
     counters: ['stuckcheckcap_marked', 'stuckcheck_noplan', 'stuckcheck_notstuck', 'stuckcheck_rearmed', 'stuckcheck_reset'] })),
 ];
 export function featureIdle(ini: string, c0: any, c1: any): string[] {
+  if (c1?.error) c1 = null;  // as asyncIdle
   return ACTIVITY.filter(a => !a.fix && a.on.every(k => iniNum(ini, k.split('.')[0], k.split('.')[1]) >= 1)).flatMap(a => {
     const miss = c1 ? a.counters.filter(k => !(k in c1)) : a.counters; // docs/236: an absent counter is UNKNOWN, never ok (was: skipped)
     if (miss.length) return [`UNKNOWN: ${a.what} on but ${miss.join('+')} missing from /native${c1 ? ' (asi without the counter)' : ' (no answer)'}: run void`];
@@ -1064,7 +1432,17 @@ export function eventCovered(when: '3am' | 'load', t0: any, t1: any, margin = 10
 // profile-world.ts restores the switches before p1 is read, so a --fixes-on switch reads off there (docs/163 §10.2)
 // cfg.report: comma prefixes (profile.fixesReport + fixesOn names): matching `patches` keys are recorded too (counters: numbers,
 // lists: arrays as read at the end), so a job shows why a fix did not act (docs/202 §3.6.3: D reject counters, refused callers)
-export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?: string; fixesOff?: string; report?: string } = {}) {
+// natural-hit census (tools/release/natural-hits.ts, docs/279 "Natural evidence"): every ts3fixes switch the agent's `patches` reply says
+// is on, and every numeric `patches` key that rose over the job (missing before = from 0); compact, so every row carries it
+export function patchCensus(p0: any, p1: any): { on: string[]; rose: Record<string, number> } | null {
+  if (!p1 || typeof p1 !== 'object') return null;
+  const rose: Record<string, number> = {};
+  for (const [k, v] of Object.entries(p1)) if (typeof v === 'number') { const d = v - (typeof p0?.[k] === 'number' ? p0[k] : 0); if (d > 0) rose[k] = d; }
+  return { on: Object.keys(p1).filter(k => p1[k] === true).sort(), rose };
+}
+// p2: a patches read ~30 s after p1, taken by the caller only when needLater is set: the progress rows' stall check
+export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?: string; fixesOff?: string; report?: string } = {}, p2?: any) {
+  let needLater = false;
   const fails: string[] = [], notes: string[] = [], counters: Record<string, { before: number | null; after: number }> = {}, lists: Record<string, unknown[]> = {};
   const pre = cfg.report?.split(',').filter(Boolean) ?? [];
   for (const k of p1 && pre.length ? Object.keys(p1).filter(k => pre.some(x => k.startsWith(x))) : []) {
@@ -1086,6 +1464,16 @@ export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?:
     // load: the pass may predate the before read (load, then job), so the session total counts; 3am: this job's rise
     const d = a.counters.reduce((s, k) => s + Number(p1[k]) - (a.when === 'load' ? 0 : Number(p0?.[k] ?? 0)), 0);
     if (d > 0) continue;
+    if (a.progress) {
+      const [work, failed] = a.progress, n = (x: any, k: string) => Number(x?.[k] ?? 0);
+      if (n(p1, failed) > n(p0, failed)) { fails.push(`self check: ${a.what}: ${failed} rose ${n(p1, failed) - n(p0, failed)} (a pass failed)`); continue; }
+      if (work in p1) {
+        if (!p2) { needLater = true; notes.push(`${a.what}: no pass yet, ${work} ${n(p1, work)}: second read pending`); continue; }
+        const rise = n(p2, work) - n(p1, work);
+        if (rise > 0) { notes.push(`${a.what}: pass in progress (${work} ${n(p0, work)} -> ${n(p1, work)} -> ${n(p2, work)} 30 s later; slow by design)`); continue; }
+        if (eventCovered(a.when!, t0, t1, a.margin)) { fails.push(`self check: ${a.what}: stalled, no pass and ${work} stayed ${n(p1, work)} over the last two reads`); continue; }
+      }
+    }
     const gate = a.after && p1[a.after[0]] === true && a.after[1] in p1 ? a.after[1] : '';
     if (gate) {
       counters[gate] = { before: p0 && gate in p0 ? Number(p0[gate]) : null, after: Number(p1[gate]) };
@@ -1097,10 +1485,10 @@ export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?:
       const left = end ? Number(t1?.minutes_total) - Number(end[1]) : NaN;
       if (left < 60) { notes.push(`${a.what}: not reached (venue cleanup ended at simmin ${end![1]}, ${Math.round(left)} sim min before the end; EA fires the stuck checks 20-60 sim min after arming)`); continue; }
     }
-    if (eventCovered(a.when!, t0, t1)) fails.push(`self check: ${a.what} on but ${a.counters.join('+')} ${a.when === 'load' ? 'is' : 'rose'} ${d} although sim time ${t0?.clock}+${Math.round(Number(t1?.minutes_total) - Number(t0?.minutes_total))} min covered ${a.when === '3am' ? '03:00' : 'the after-load pass'}: fix idle, run void`);
+    if (eventCovered(a.when!, t0, t1, a.margin)) fails.push(`self check: ${a.what} on but ${a.counters.join('+')} ${a.when === 'load' ? 'is' : 'rose'} ${d} although sim time ${t0?.clock}+${Math.round(Number(t1?.minutes_total) - Number(t0?.minutes_total))} min covered ${a.when === '3am' ? '03:00' : 'the after-load pass'}: fix idle, run void`);
     else notes.push(`${a.what}: not reached (sim ${t0?.clock ?? '?'} +${Math.round(Number(t1?.minutes_total) - Number(t0?.minutes_total)) || 0} min, no ${a.when === '3am' ? '03:00' : 'after-load pass'})`);
   }
-  return { fails, notes, counters, lists };
+  return { fails, notes, counters, lists, needLater };
 }
 // fixActivity's cfg: the job profile's fixesOn plus every repro item's own fixesOn (on in some window), the job's fixesOff;
 // report = fixesReport + those fixesOn names + the profile.ab switches (2026-11-01: without them an --ab job's row lost the
@@ -1116,9 +1504,16 @@ export const jobFixesCfg = (p: any) => {
 };
 // ts3native.log copies to merge into the call-site DB: each repro slice (own game start after a reload) and the row's copy;
 // mergeLog is idempotent per run, so slices of one start add only their growth
-// the log copies the job's log rules read: phase copies (save matrix before its reload restarts), then the final copy
-export const ruleLogs = (row: any): string[] => [...(row.phaseLogs ?? []), row.nativeLog].filter((f: string) => f && existsSync(f));
-export const callsiteLogs = (row: any): string[] => [...new Set<string>([...(row.repros ?? []).map((r: any) => r.nativeLog), row.nativeLog].filter(Boolean))];
+// the log copies the job's log rules read: phase copies (save matrix before its reload restarts), the slices of the repro
+// windows up to the last one a reload followed and of the rewind games before the last reloaded one (that game's log is gone;
+// the final copy only has the load after it), then the final copy. Later windows are in the final copy only: no line twice.
+export const ruleLogs = (row: any): string[] => {
+  const w: any[] = row.repros ?? [], last = w.map((r: any) => !!r.reloadedAfter).lastIndexOf(true);
+  const g: any[] = row.games ?? [], gLast = g.map((x: any) => !!x.reloaded).lastIndexOf(true); // a game's reload comes before it
+  return [...(row.phaseLogs ?? []), ...w.slice(0, last + 1).map((r: any) => r.nativeLog), ...g.slice(0, Math.max(gLast, 0)).map((x: any) => x.nativeLog),
+    row.nativeLog].filter((f: string) => f && existsSync(f));
+};
+export const callsiteLogs = (row: any): string[] => [...new Set<string>([...(row.repros ?? []).map((r: any) => r.nativeLog), ...(row.games ?? []).map((x: any) => x.nativeLog), row.nativeLog].filter(Boolean))];
 // profile.fixesOn: profile-world.ts prints `fixes on: <names> (verified)` after reading the switches back; '' when it did
 export const fixesOnFail = (fixesOn: string | undefined, out: string) => !fixesOn || out.includes(`fixes on: ${fixesOn} (verified)`) ? ''
   : `self check: profile.fixesOn ${fixesOn} without its 'fixes on: ... (verified)' line, run void`;
@@ -1164,9 +1559,18 @@ export function iniPinRefusals(jobs: Job[], src: string | undefined, asiVer: (pa
   });
 }
 // logForbid: { "<regex>": max lines }; failed rules as text
+// The save failure detector (SaveStackHooks.cs, docs/1041) logs "savefail: savefail_ours N savefail_game M" per save: a failed task caused
+// by a value of ours (N >= 1) is never allowed in a job that saves. A job saves with run.saveReload / matrix / saveMatrix, or a repro named *save*.
+export const SAVEFAIL_FORBID: Record<string, number> = { 'savefail_ours [1-9]': 0 };
+export const savesGame = (j: any): boolean => !!(j.saveMatrix || j.run?.saveReload || j.run?.matrix || /save/i.test(String(j.run?.repro ?? j.run?.profile?.repro ?? '')));
+export const jobLogForbid = (j: any): Record<string, number> | undefined => savesGame(j) ? { ...SAVEFAIL_FORBID, ...(j.logForbid ?? {}) } : j.logForbid;
 export function logForbidFails(text: string, forb: Record<string, number>): string[] {
   return Object.entries(forb).flatMap(([re, max]) => { const n = text.split(/\r?\n/).filter(l => new RegExp(re).test(l)).length; return n <= max ? [] : [`log /${re}/ ${n} lines (want <= ${max})`]; });
 }
+// apexLogRequire / apexLogForbid over the kept Apex log: the same rules, failed ones prefixed "apex "
+export const apexLogFails = (text: string, req: Record<string, number>, forb: Record<string, number> = {}) => [...logFails(text, req), ...logForbidFails(text, forb)].map(f => `apex ${f}`);
+// extraAsi: its logRequire and logForbid rules, failed ones prefixed "extraAsi " (install / remove / marker: tools/harness/extra-asi.ts)
+export const extraAsiLogFails = (text: string, req: Record<string, number>, forb: Record<string, number> = {}) => [...logFails(text, req), ...logForbidFails(text, forb)].map(f => `extraAsi ${f}`);
 const delta = (a: any, b: any) => (a && b ?Object.fromEntries(Object.keys(b).filter(k => typeof b[k] === 'number' && typeof a[k] === 'number' && b[k] !== a[k]).map(k => [k, b[k] - a[k]])) : null);
 
 // verdict lines of a child's output: repro.ts "<id>: PASS (...)", "FAIL: ...", save-matrix.ts "<case>: PASS", "summary: ..."
@@ -1188,6 +1592,24 @@ export function verdicts(out: string): string[] {
 // the row is N/A, never PASS (row.pass stays false), and not a FAIL (no queue exit 1, no stopQueueOnFail stop)
 // skipIfMissing jobs: the manual downloads install-fixes.ts plan reports missing (install would exit 0 and run the job without the mod)
 export const missingFixes = (plan: string): string[] => [...plan.matchAll(/^(?:installed|pending)\s+(\S+).*manual: MISSING \((.*)\)\s*$/gm)].map(m => `${m[1]} <- ${m[2]}`);
+// load_world steps name a .world file the game reads from <Documents>\InstalledWorlds; a missing one is not a load result but
+// OnWorldLoadFailed and 10 min on the loading screen (p0night-1126): the file names a repro needs that `has` says are not there
+export const missingWorlds = (steps: unknown, has: (f: string) => boolean): string[] => {
+  const out = new Set<string>(), walk = (v: any): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') { if (v.cmd === 'load_world' && /\.world$/i.test(v.args?.file ?? '')) out.add(v.args.file); Object.values(v).forEach(walk); }
+  };
+  walk(steps);
+  return [...out].filter(f => !has(f));
+};
+// EA's own worlds (Sunset Valley.world, the EP worlds) ship in <game root>[/<pack>]/GameData/Shared/NonPackaged/Worlds, not in
+// InstalledWorlds (atlas-born-paged-1126 was refused for Sunset Valley); game root = Bin/../..
+export function worldInstalled(f: string, user: string, gameRoot: string): boolean {
+  if (existsSync(join(user, 'InstalledWorlds', f))) return true;
+  const shipped = (d: string) => existsSync(join(d, 'GameData', 'Shared', 'NonPackaged', 'Worlds', f));
+  if (shipped(gameRoot)) return true;
+  try { return readdirSync(gameRoot, { withFileTypes: true }).some(e => e.isDirectory() && shipped(join(gameRoot, e.name))); } catch { return false; }
+}
 export const naRow = (row: { pass?: boolean; crashed?: boolean; timedOut?: boolean; error?: string | null; selfCheckFail?: string; verdict: string[] }): boolean =>
   !row.pass && !row.crashed && !row.timedOut && !row.error && !row.selfCheckFail && row.verdict.some(l => /^N\/A: /.test(l)) && !row.verdict.some(isFail);
 // a verdict line in the children's own format: "FAIL: why" (repro.ts, profile-world.ts, cycle.ts) or "<id>: FAIL" (repro.ts, save-matrix.ts);
@@ -1263,7 +1685,19 @@ export function failStop(j: { id: string; stopQueueOnFail?: boolean }, row: { pa
 }
 // all FAIL lines: a run head line ('FAIL: profile 16 min, seed N (rng-compare.ts)') carries no reason; the child's FAIL line after it does
 export const failText = (verdict?: string[]) => (verdict ?? []).filter(isFail).join(' | ');
+// a game that died before or during the save load showed only "cycle.ts --save exit 1" (timing-v030-1120 smoke rerun 2026-11-20):
+// name the crash with its code (xcpt type or the probe's exit code) and address from crash-ledger triage's last block
+export function loadCrashError(error: string | null | undefined, crash: string): string | null | undefined {
+  if (!error || !/cycle\.ts --save exit/.test(error)) return error;
+  const exit = crash.match(/game exit code (0x[0-9A-Fa-f]+(?: \([^)]+\))?)/)?.[1];
+  const x = crash.match(/^\s+\S+Z\s+(\S+).*?\s{2}at (0x[0-9a-f]+ in \S+)/m);
+  const code = x?.[1] ?? exit ?? 'unknown';
+  return `crashed during load (code ${code}${x ? ` at ${x[2]}` : ''}); ${error}`;
+}
 // stop rule after a job: same job crashed twice (earlier rows count), or this and the previous job both crashed
+// 2026-12-05: a setup error before the game started (pinned file or build/ unreachable, ENOENT on copyfile) is the harness's, not the job's:
+// the row is VOID (harness) and the queue stops, instead of failing every later job in 0 min.
+export const harnessSetupError = (error: string | null | undefined, launched: boolean): boolean => !launched && !!error && /refused before touching the game|ENOENT|EPERM.*copyfile|copyfile|junction/i.test(error);
 export function crashStop(crashed: boolean, earlierCrashesOfJob: number, prevCrashed: boolean, crashHunt = false): string {
   if (!crashed || crashHunt) return '';
   if (earlierCrashesOfJob >= 1) return 'same job crashed twice';
@@ -1274,47 +1708,127 @@ export function crashStop(crashed: boolean, earlierCrashesOfJob: number, prevCra
 // End-of-queue public sync (Rodney 2026-11-08): after Bin restore and results, publish-public.ts sync --if-behind pushes master
 // to the public repo when it moved (it decides itself: marker probe-out/publish-public-last.json, min gap 60 min). Needs a token,
 // off with --no-publish or TS3_NO_PUBLISH=1, never on a --dry-run; a failure never fails the queue (publish: FAILED + probe-out/queue/publish-failed).
-function publishPlan(env: Record<string, string | undefined>, noPublishFlag: boolean, dryRun: boolean): { run: boolean; why: string; token: string } {
+function publishPlan(env: Record<string, string | undefined>, noPublishFlag: boolean, dryRun: boolean, branch?: string, main = 'master'): { run: boolean; why: string; token: string } {
   const token = env.PERSONAL_GITHUB_TOKEN || env.GH_TOKEN || '';
   if (dryRun) return { run: false, why: 'dry run', token };
   if (noPublishFlag || env.TS3_NO_PUBLISH === '1') return { run: false, why: 'opted out (--no-publish / TS3_NO_PUBLISH=1)', token };
   if (!token) return { run: false, why: 'no GH_TOKEN / PERSONAL_GITHUB_TOKEN', token };
+  // the public repo follows MASTER: a queue run from a merge / lane worktree must not publish (2026-12-08)
+  if (branch !== undefined && branch !== main) return { run: false, why: `(checkout is not ${main}: ${branch})`, token };
   return { run: true, why: '', token };
 }
 function publishMessage(sha: string, queueName: string, subjects: string[], cap = 30): string {
   const more = subjects.length - cap;
   return `\u{1F4DD} Sync: local master ${sha} after queue ${queueName}\n\n${subjects.slice(0, cap).map(x => `- ${x}`).join('\n')}${more > 0 ? `\n- ... and ${more} more` : ''}\n`;
 }
+// the cause is gh's/git's own stderr on the row after "Command failed: <cmd>" (2026-11-17: only that first row was kept)
+function publishReason(rows: string[]): string {
+  const at = Math.max(rows.findIndex(l => /^publish-public:/.test(l)), 0);
+  return (rows.slice(at, at + 2).join(' | ').replace(/^publish-public: /, '') || 'unknown').slice(0, 400);
+}
 function publishAtEnd(queueName: string): void {
-  const plan = publishPlan(process.env, !!values['no-publish'], !!values['dry-run']);
+  let branch = '';
+  try { branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 30000 }).trim(); } catch { /* unknown: no branch rule */ }
+  const plan = publishPlan(process.env, !!values['no-publish'], !!values['dry-run'], branch || undefined, defaultBranch(ROOT));
   const failed = join(OUT, 'publish-failed');
-  if (!plan.run) { log(`publish: skipped: ${plan.why}`); return; }
+  if (!plan.run) { log(`publish: skipped${plan.why.startsWith('(') ? ' ' : ': '}${plan.why}`); return; }
   try {
-    const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', timeout: 30000 }).trim();
-    const sha = git('rev-parse', '--short=8', 'master');
+    const git = (...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 30000 }).trim();
+    const MAIN = defaultBranch(ROOT);
+    const sha = git('rev-parse', '--short=8', MAIN);
     let subjects: string[] = [];
     try {
-      const m = JSON.parse(readFileSync(join(ROOT, 'probe-out', 'publish-public-last.json'), 'utf8'));
-      subjects = git('log', '--format=%s', '-n', '200', `${m.sha}..master`).split(/\r?\n/).filter(Boolean);
-    } catch { subjects = git('log', '--format=%s', '-n', '20', 'master').split(/\r?\n/).filter(Boolean); }
+      const m = JSON.parse(readFileSync(MARKER, 'utf8'));
+      subjects = git('log', '--format=%s', '-n', '200', `${m.sha}..${MAIN}`).split(/\r?\n/).filter(Boolean);
+    } catch { subjects = git('log', '--format=%s', '-n', '20', MAIN).split(/\r?\n/).filter(Boolean); }
     const msg = join(OUT, 'publish-message.txt');
     writeFileSync(msg, publishMessage(sha, queueName, subjects));
     const out = execFileSync(process.execPath, [join(ROOT, 'tools', 'publish-public.ts'), 'sync', '--if-behind', '--yes', '--message-file', msg],
-      { cwd: ROOT, encoding: 'utf8', timeout: 15 * 60000, killSignal: 'SIGKILL', env: { ...process.env, GH_TOKEN: plan.token, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 15 * 60000, killSignal: 'SIGKILL', env: { ...process.env, GH_TOKEN: plan.token, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }, stdio: ['ignore', 'pipe', 'pipe'] });
     const lines = out.split(/\r?\n/).filter(Boolean);
     log(`publish: ${lines.find(l => /^publish-public: /.test(l))?.replace(/^publish-public: /, '') ?? lines.pop() ?? 'done'}${/^done$/m.test(out) ? ' (synced)' : ''}`);
     rmSync(failed, { force: true });
   } catch (e: any) {
     const text = `${e?.stderr ?? ''}\n${e?.message ?? e}`.split(plan.token).join('<token>');
     const rows = text.split(/\r?\n/).filter(Boolean);
-    const reason = rows.find(l => /^publish-public:/.test(l))?.replace(/^publish-public: /, '') ?? rows[0] ?? 'unknown';
+    const reason = publishReason(rows);
     log(`publish: FAILED: ${reason}`);
     try { writeFileSync(failed, `${new Date().toISOString()} ${reason}\n`); } catch { /* best effort */ }
   }
 }
 
+// Preflight (2026-11-30, before the game is touched, --dry-run too): game-copy junction in a worktree, every pinned build file, every repro id.
+// One line per problem, the whole queue refused up front (a worktree without its junction failed job by job: "asi missing: game-copy/ts3native.asi.x").
+export const PIN_FILE_KEYS = ['asi', 'iniBase', 'fixesPackage', 'agentPackage', 'd3d9Dll', 'defaultIni', 'optionsIni', 's3ppIni'] as const;
+// names a repro's save_game steps write (the dry run counts them as present for later jobs of the same queue)
+export function savesWrittenBy(steps: any[] | undefined): string[] { return (steps ?? []).filter(s => s.cmd === 'save_game' && s.args?.name).map(s => String(s.args.name)); }
+export function preflightProblems(jobs: Job[], o: { root: string; mainRoot: string; exists: (p: string) => boolean; link: (target: string, path: string) => void; reproIds: (j: Job) => string[]; knownRepros: Set<string>; log?: (m: string) => void; kind?: (p: string) => 'none' | 'link' | 'other'; real?: (p: string) => string; unlink?: (p: string) => void; mkdir?: (p: string) => void }): string[] {
+  const out: string[] = [], gc = resolve(o.root, 'game-copy'), mainGc = resolve(o.mainRoot, 'game-copy'), wt = resolve(o.root) !== resolve(o.mainRoot);
+  // 2026-12-05: 62 worktrees lost their game-copy junction, 26 their build/ -> every job died in 0 min on copyfile. Heal both before the first job.
+  if (wt) {
+    const kind = o.kind?.(gc) ?? (o.exists(gc) ? 'link' : 'none');
+    if (kind === 'other') out.push(`game-copy in ${o.root} is a real file or directory, not a link to ${mainGc} (move its contents out or delete it, then rerun)`);
+    else if (kind === 'link' && o.exists(gc) && o.real && o.real(gc) !== o.real(mainGc)) out.push(`game-copy in ${o.root} links to ${o.real(gc)}, not to ${mainGc}`);
+    else if (kind === 'link' && !o.exists(gc)) { try { o.unlink?.(gc); o.link(mainGc, gc); o.log?.(`preflight: dangling game-copy link relinked: ${gc} -> ${mainGc}`); } catch (e: any) { out.push(`game-copy in ${o.root} is a dangling link and relinking to ${mainGc} failed: ${e.message}`); } }
+    else if (kind === 'none') {
+      if (o.exists(mainGc)) { try { o.link(mainGc, gc); o.log?.(`preflight: game-copy junction created: ${gc} -> ${mainGc}`); } catch (e: any) { out.push(`game-copy missing in ${o.root} and the junction to ${mainGc} failed: ${e.message}`); } }
+      else out.push(`game-copy missing in ${o.root} (no main checkout game-copy to link to)`);
+    }
+    const bd = resolve(o.root, 'build');
+    if (!o.exists(bd) && o.mkdir) { try { o.mkdir(bd); o.log?.(`preflight: build/ created: ${bd}`); } catch (e: any) { out.push(`build/ missing in ${o.root} and mkdir failed: ${e.message}`); } }
+  } else if (!o.exists(gc)) out.push(`game-copy missing in ${o.root} (no main checkout game-copy to link to)`);
+  for (const j of jobs) {
+    const pins: [string, unknown][] = PIN_FILE_KEYS.filter(k => !(k === 'asi' && (j.asi === 'tested' || j.asi === 'none'))).map(k => [k, (j as any)[k]]);
+    pins.push(['extraAsi.asi', j.extraAsi?.asi]);
+    for (const [k, v] of pins) if (typeof v === 'string' && v && !o.exists(resolve(o.root, v))) out.push(`${j.id}: ${k} missing: ${v}`);
+    for (const id of o.reproIds(j)) if (!o.knownRepros.has(id)) out.push(`${j.id}: repro ${id} not in tools/harness/repros.json`);
+  }
+  return out;
+}
+
 if (values['self-check']) {
+  // the fixtures expect the default launch; LAUNCH is read at import, so an EA machine's TS3_LAUNCH needs a clean child
+  if (process.env.TS3_LAUNCH) { const env = { ...process.env }; delete env.TS3_LAUNCH; process.exit(spawnSync(process.execPath, process.argv.slice(1), { env, stdio: 'inherit', windowsHide: true }).status ?? 1); }
   const assert = (await import('node:assert')).strict;
+  { // preflight: worktree without its game-copy junction (2026-11-30 npm671 failure), missing pins, unknown repro
+    const made: string[] = [], have = new Set(['/main/game-copy', '/main/game-copy/ts3native.asi.ok']);
+    const norm = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '');
+    const mk = (extra: Record<string, unknown>) => ({ id: 'j', asi: 'game-copy/ts3native.asi.ok', save: 'S', run: { repro: 'r1' }, ...extra }) as unknown as Job;
+    const o = (root: string, ex: Set<string>) => ({ root, mainRoot: '/main', exists: (p: string) => ex.has(norm(p)), link: (t: string, p: string) => { made.push(norm(p)); ex.add(norm(p)); }, reproIds: (j: Job) => [j.run.repro ?? ''].filter(Boolean), knownRepros: new Set(['r1']) });
+    assert.deepEqual(preflightProblems([mk({})], o('/main', new Set(have))), []);
+    assert.deepEqual(savesWrittenBy([{ cmd: 'save_game', args: { name: 'X' } }, { cmd: 'save_game' }, { cmd: 'load_save', args: { name: 'Y' } }]), ['X'], 'only save_game with a name');
+    assert.deepEqual(savesWrittenBy(undefined), []);
+    assert.deepEqual(preflightProblems([mk({ asi: 'game-copy/missing.asi' })], o('/main', new Set(have))), ['j: asi missing: game-copy/missing.asi'], 'a missing asi still refuses');
+    assert.deepEqual(preflightProblems([mk({ asi: 'none', ourMods: false })], o('/main', new Set(have))), [], 'asi none is no file');
+    const wt = new Set(['/main/game-copy', '/main/game-copy/ts3native.asi.ok']), r1 = preflightProblems([mk({})], { ...o('/main/wt', wt), exists: (p: string) => wt.has(norm(p)) || norm(p) === '/main/wt/game-copy/ts3native.asi.ok' });
+    assert.deepEqual(r1, []); assert.deepEqual(made, ['/main/wt/game-copy'], 'junction created in the worktree');
+    const bare = preflightProblems([mk({ asi: 'game-copy/ts3native.asi.npm671-1129a', iniBase: 'game-copy/x.ini', run: { repro: 'nope' } })], o('/main', new Set(have)));
+    assert.deepEqual(bare, ['j: asi missing: game-copy/ts3native.asi.npm671-1129a', 'j: iniBase missing: game-copy/x.ini', 'j: repro nope not in tools/harness/repros.json']);
+    assert.match(preflightProblems([mk({})], o('/other', new Set()))[0], /^game-copy missing in /);
+    assert.deepEqual(preflightProblems([mk({ asi: 'tested' })], o('/main', new Set(have))), [], 'tested asi is not a path');
+    assert.ok(harnessSetupError("ENOENT: no such file or directory, copyfile 'a' -> 'b'", false) && harnessSetupError('asi missing: x (refused before touching the game)', false) && !harnessSetupError('ENOENT x', true) && !harnessSetupError('world load: nothing moved', false), 'harness setup error = VOID + stop');
+    { // heal: build/ created, dangling link relinked, real dir / foreign link refused
+      const ex = new Set(['/main/game-copy', '/main/game-copy/ts3native.asi.ok', '/main/wt/game-copy', '/main/wt/game-copy/ts3native.asi.ok']), dirs: string[] = [], logs: string[] = [];
+      const h = (kind: 'none' | 'link' | 'other', real = '/main/game-copy') => ({ ...o('/main/wt', ex), kind: () => kind, real: (p: string) => norm(p) === '/main/game-copy' ? '/main/game-copy' : real, unlink: () => {}, mkdir: (p: string) => { dirs.push(norm(p)); }, log: (m: string) => logs.push(m) });
+      assert.deepEqual(preflightProblems([mk({})], h('link')), []); assert.deepEqual(dirs, ['/main/wt/build'], 'missing build/ created'); assert.equal(logs.length, 1);
+      assert.match(preflightProblems([mk({})], h('other'))[0], /real file or directory/);
+      assert.match(preflightProblems([mk({})], h('link', '/elsewhere/game-copy'))[0], /not to /);
+      made.length = 0; ex.delete('/main/wt/game-copy'); assert.deepEqual(preflightProblems([mk({ asi: 'tested' })], h('none')), []); assert.deepEqual(made, ['/main/wt/game-copy'], 'missing link recreated');
+    }
+  }
+  { // keep-crash-logging: log, bridge logs, Apex crash file, new ScriptError xml kept; old ones and missing sources skipped
+    const d = mkdtempSync(join(tmpdir(), 'q-crashkeep-')), bin = join(d, 'bin'), user = join(d, 'user'), ap = join(user, 'Apex Radiance');
+    try {
+      mkdirSync(join(bin, 'rtx-remix', 'logs'), { recursive: true }); mkdirSync(ap, { recursive: true });
+      writeFileSync(join(bin, 'ts3native.log'), 'L'); writeFileSync(join(bin, 'rtx-remix', 'logs', 'bridge64.log'), 'B');
+      writeFileSync(join(ap, 'ApexRadiance_Crash.txt'), 'C'); writeFileSync(join(user, 'ScriptError_new.xml'), 'S');
+      writeFileSync(join(user, 'ScriptError_old.xml'), 'O'); utimesSync(join(user, 'ScriptError_old.xml'), 1, 1);
+      const kept = keepCrashFiles(join(d, 'j'), Date.now() - 60000, bin, user, ap);
+      assert.deepEqual(kept.sort(), ['ApexRadiance_Crash.txt', 'ScriptError_new.xml', 'bridge64.log', 'ts3native.log']);
+      assert.equal(readFileSync(join(d, 'j-ts3native.log'), 'utf8'), 'L'); assert.equal(existsSync(join(d, 'j-ScriptError_old.xml')), false);
+      assert.deepEqual(keepCrashFiles(join(d, 'k'), 0, join(d, 'nobin'), join(d, 'nouser'), join(d, 'noap')), []);
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  }
   { // bridge + Apex logs kept per job; the Apex log from the launch offset, all of it when it was rewritten shorter
     const d = mkdtempSync(join(tmpdir(), 'q-apexlogs-')), bin = join(d, 'bin'), al = join(d, 'apex.txt');
     try {
@@ -1323,11 +1837,27 @@ if (values['self-check']) {
       writeFileSync(al, 'old run;this run;');
       assert.deepEqual(keepApexLogs(join(d, 'j'), 8, bin, al), ['bridge32.log', 'ApexRadiance_LOG.txt']);
       assert.equal(readFileSync(join(d, 'j-bridge32.log'), 'utf8'), 'client');
+      // apexProfiler: the job's part of Hitches.txt (grows across sessions); -1 or no growth = not kept
+      const hf = join(d, 'hitches.txt'); writeFileSync(hf, 'old;new');
+      assert.deepEqual(keepApexLogs(join(d, 'h'), 0, join(d, 'none'), join(d, 'none.txt'), hf, 4), ['ApexRadiance_Hitches.txt']);
+      assert.equal(readFileSync(join(d, 'h-ApexRadiance_Hitches.txt'), 'utf8'), 'new');
+      assert.deepEqual(keepApexLogs(join(d, 'h2'), 0, join(d, 'none'), join(d, 'none.txt'), hf, 7), []);
+      assert.deepEqual(keepApexLogs(join(d, 'h3'), 0, join(d, 'none'), join(d, 'none.txt'), hf, -1), []);
+      // match: the LOG_INFO format of frame_profiler.cpp:3278 with the log's time/level prefix; noMatch: real Apex log lines
+      assert.ok(APEX_PROFILER_STARTED.test('05:56:45.506 [INFO] [FrameProfiler] Timeline section 1 starts (ApexRadiance_FrameTimeline.csv): time_s 0 = tick_ms 123456789'));
+      for (const l of ['05:56:45.506 [INFO] [Main] Loaded as ApexRadiance.asi', 'Apex Radiance Log - started 2026-11-17 05:56:45']) assert.ok(!APEX_PROFILER_STARTED.test(l));
+      assert.equal(mergeIni('[ui]\ndeveloper_mode = false\n', tomlSet(APEX_PROFILER_KEYS)), '[ui]\ndeveloper_mode=true\n\n[qol.frame_profiler]\nstart_at_load=true\nwrite_file=true\n');
       assert.equal(readFileSync(join(d, 'j-ApexRadiance_LOG.txt'), 'utf8'), 'this run;');
       assert.equal(existsSync(join(d, 'j-bridge64.log')), false);
       keepApexLogs(join(d, 'k'), 999, bin, al);
       assert.equal(readFileSync(join(d, 'k-ApexRadiance_LOG.txt'), 'utf8'), 'old run;this run;');
       assert.deepEqual(keepApexLogs(join(d, 'n'), 0, join(d, 'none'), join(d, 'none.txt')), []);
+      // a new session (other head) that outgrew the launch size is kept whole; the same head keeps the slice
+      writeFileSync(al, 'Log - started 11:02;new session, longer than the old one');
+      keepApexLogs(join(d, 'r'), 8, bin, al, APEX_HITCHES, -1, 'Log - started 10:26;');
+      assert.equal(readFileSync(join(d, 'r-ApexRadiance_LOG.txt'), 'utf8'), 'Log - started 11:02;new session, longer than the old one');
+      keepApexLogs(join(d, 's'), 20, bin, al, APEX_HITCHES, -1, headOf(al));
+      assert.equal(readFileSync(join(d, 's-ApexRadiance_LOG.txt'), 'utf8'), 'new session, longer than the old one');
     } finally { rmSync(d, { recursive: true, force: true }); }
   }
   { // tested-build source version: the release define, not the rftest one before it
@@ -1341,6 +1871,12 @@ if (values['self-check']) {
     assert.equal(publishPlan({ GH_TOKEN: 't' }, false, false).run, true, 'GH_TOKEN alone');
     assert.equal(publishPlan({ PERSONAL_GITHUB_TOKEN: 'p', GH_TOKEN: 'g' }, false, false).token, 'p', 'personal token wins');
     assert.equal(publishPlan({}, false, false).run, false, 'no token');
+    assert.equal(publishPlan({ GH_TOKEN: 't' }, false, false, 'master').run, true, 'master checkout publishes');
+    assert.equal(publishPlan({ GH_TOKEN: 't' }, false, false, 'merge/x-1208').why, '(checkout is not master: merge/x-1208)', 'non-master checkout skips');
+    assert.equal(publishPlan({ GH_TOKEN: 't' }, false, false, 'HEAD').run, false, 'detached HEAD skips');
+    assert.equal(publishReason(['(node) warning', 'publish-public: Command failed: gh api user -q .login', 'HTTP 401: Bad credentials (https://api.github.com/user)']), 'Command failed: gh api user -q .login | HTTP 401: Bad credentials (https://api.github.com/user)');
+    assert.equal(publishReason(['publish-public: git add timed out after 30 s']), 'git add timed out after 30 s');
+    assert.equal(publishReason([]), 'unknown');
     assert.equal(publishPlan({ PERSONAL_GITHUB_TOKEN: 't' }, true, false).run, false, '--no-publish');
     assert.equal(publishPlan({ PERSONAL_GITHUB_TOKEN: 't', TS3_NO_PUBLISH: '1' }, false, false).run, false, 'TS3_NO_PUBLISH=1');
     assert.equal(publishPlan({ PERSONAL_GITHUB_TOKEN: 't' }, false, true).run, false, 'dry run');
@@ -1353,8 +1889,22 @@ if (values['self-check']) {
     { id: 'c', asi: 'tested', save: 'menu', run: { menuMemory: { waitS: 30 } } }]);
   assert.equal(ok.length, 3);
   assert.equal(parseQueue({ jobs: [{ id: 'm', asi: 'tested', save: 'S', run: { matrix: ['--cases', 'control'] } }] })[0].id, 'm');
-  const pq = parseQueue({ pin: false, jobs: [{ id: 'p', asi: 'tested', save: 'S', run: { soak: { minutes: 1 } } }, { id: 'q', asi: 'tested', save: 'S', pin: { cpus: '2-3' }, run: { soak: { minutes: 1 } } }] });
-  assert.equal(pq[0].pin, false); assert.deepEqual(pq[1].pin, { cpus: '2-3' }); // queue-level default, job wins
+  // queue-level regexCases: real gcsub ts3native.log line vs the unescaped-paren key that FAILed bp-gcsub-smoke
+  const gcLine = 'GC idle gate: IdleGate=2 (gcgMode 0) IdleGateMB=64 IdleGateHeapPct=15 ready=0x3', gcNo = 'GC idle gate off (IdleGate=0)';
+  const qrc = (re: string) => parseQueue({ regexCases: { [re]: { match: [gcLine], noMatch: [gcNo] } }, jobs: [{ id: 'g', asi: 'tested', save: 'S', logRequire: { [re]: 1 }, run: { soak: { minutes: 1 } } }] });
+  assert.equal(qrc('^GC idle gate: IdleGate=2 \\(gcgMode 0\\) IdleGateMB=64 IdleGateHeapPct=15 ready=0x3$')[0].id, 'g');
+  assert.throws(() => qrc('^GC idle gate: IdleGate=2 (gcgMode 0) IdleGateMB=64 IdleGateHeapPct=15 ready=0x3$'), /does not match/);
+  const pq = parseQueue({ pin: false, jobs: [{ id: 'p', asi: 'tested', save: 'S', run: { soak: { minutes: 1 } } }, { id: 'q', asi: 'tested', save: 'S', pin: { cpus: '0-1' }, run: { soak: { minutes: 1 } } }] });
+  // CPUs 0-1: parseQueue checks the set against this machine, and GitHub's runners for private repos have 2 CPUs
+  assert.equal(pq[0].pin, false); assert.deepEqual(pq[1].pin, { cpus: '0-1' }); // queue-level default, job wins
+  // timing sweep (pin.ts): on for timing jobs, pin.sweep true forces it on a noiseCheck-false profile job, non-boolean refused
+  const sw = (pin: unknown, extra = {}) => parseQueue({ pin, jobs: [{ id: 't', asi: 'tested', save: 'S', ...extra, run: { profile: { minutes: 5 } } }] })[0];
+  if (pinConfig(undefined)) { // machines with rest CPUs only (CI runners have <= 8)
+    assert.equal(pinConfig(sw(undefined).pin, process.env, undefined, isTimingJob(sw(undefined)))!.sweep, true);
+    const nc = sw(undefined, { noiseCheck: false }); assert.equal(pinConfig(nc.pin, process.env, undefined, isTimingJob(nc))!.sweep, false);
+    assert.throws(() => sw({ sweep: 'yes' }), /pin: sweep must be true or false/); // validated after the small-machine exit
+    const ns = sw({ sweep: true }, { noiseCheck: false }); assert.equal(pinConfig(ns.pin, process.env, undefined, isTimingJob(ns))!.sweep, true);
+  }
   // docs/170: reuseSession (queue-level default, job wins) and profile.repros
   const rq = parseQueue({ reuseSession: { maxJobs: 3 }, jobs: [{ id: 'r1', asi: 'tested', save: 'S', run: { profile: { minutes: 5, repros: ['a', { id: 'b', minutes: 3, nativeRequire: 'x>=1' }] } } },
     { id: 'r2', asi: 'tested', save: 'S', reuseSession: false, run: { profile: { minutes: 5 } } }] });
@@ -1394,11 +1944,23 @@ if (values['self-check']) {
     [[{ id: 'a', asi: 'tested', save: 'menu', run: { menuMemory: { draws: 0 } } }], /draws/],
   ];
   assert.equal(parseQueue([{ id: 'a', asi: 'tested', save: 'menu', content: 'no-cc', run: { menuMemory: {} } }])[0].content, 'no-cc');
-  assert.equal(contentSets('no-cc').length, 2);
+  assert.equal(contentSets('no-cc').length, 1);
+  assert.deepEqual(contentSets('no-cc')[0].include, ['Packages', 'Overrides'], 'no-cc = the whole player Mods minus fix files (keep)');
   assert.ok(contentSets('no-store')[0].include.includes('Packages/Sims 3 Store'));
   assert.equal(parseQueue([{ id: 'p', asi: 'tested', save: 'S', gameArgs: ['-disablestoryprogression'], run: { profile: { minutes: 10, seed: 7 } } },
     { id: 'i', asi: 'tested', save: 'menu', defaultIni: { 'Config.SimulatorRandomSeed': 7 }, run: { menuMemory: { draws: 3 } } }]).length, 2);
   for (const [q, re] of bad) assert.throws(() => parseQueue(q), re);
+  { // launch direct (Apex launcher path): accepted on a save job, refused where the menu is needed or no switch can pass
+    const dj = (x: object) => ({ id: 'd', asi: 'tested', save: 'Baseline-SV', run: { profile: { minutes: 2 } }, launch: 'direct', ...x });
+    assert.equal(parseQueue([dj({})])[0].launch, 'direct'); assert.equal(parseQueue([dj({ launch: 'menu' })]).length, 1);
+    assert.ok(isDirect(dj({}) as any) && !isDirect(dj({ launch: 'menu' }) as any) && !isDirect(dj({ launch: undefined }) as any));
+    for (const [x, re] of [[{ launch: 'steam' }, /launch must be "direct" or "menu"/], [{ save: 'menu', run: { menuMemory: {} } }, /job-level save.*run\.menuMemory/],
+      [{ save: 'Sunset Valley.world' }, /\.sims3 save name/], [{ agentArm: 'sim_gone_load' }, /agentArm/], [{ gameArgs: ['-worldFile:"X.sims3"'] }, /-worldFile in gameArgs/]] as const)
+      assert.throws(() => parseQueue([dj(x)]), re);
+    assert.deepEqual(launchRefusals(dj({}) as any, 'ea'), ['TS3_LAUNCH=ea (EALauncher.exe passes no game arguments)']);
+    assert.deepEqual(launchRefusals(dj({}) as any, 'steam'), []);
+    assert.deepEqual(launchRefusals({ id: 'x', asi: 'tested', save: 'menu', run: { menuMemory: {} } } as any, 'ea'), [], 'the menu path is untouched');
+  }
   assert.throws(() => parseQueue({ rewindGroupBySave: "yes", jobs: [{ id: "x", asi: "tested", save: "S", run: { soak: { minutes: 1 } } }] }), /rewindGroupBySave must be true or false/);
   assert.equal(parseQueue({ rewindGroupBySave: true, jobs: [{ id: "x", asi: "tested", save: "S", run: { soak: { minutes: 1 } } }] }).length, 1);
   const age = (a: object, extra: object = {}) => [{ id: 'age-bp', asi: 'tested', save: 'Baseline-BP', run: { age: { days: 14, checkpoint: 2, ...a } }, ...extra }];
@@ -1458,15 +2020,39 @@ if (values['self-check']) {
     assert.equal(fridaAttach(pj({ ini: { 'ProbeSnap.Enabled': 1 } })), '', 'ProbeSnap.Enabled forces --no-prof');
     assert.throws(() => pj({ callSites: true }), /second Frida agent \(stutter profiler\)/);
     assert.throws(() => pj({ noiseCheck: false, ini: { 'ProbeSnap.CallSites': 1 } }), /docs\/67/);
-    assert.deepEqual(rowIni(pj({ ini: { 'ProbeSnap.CallSites': 0 } })), { 'CrashForensics.Light': 1, 'ProbeSnap.CallSites': 0 });
+    assert.deepEqual(rowIni(pj({ ini: { 'ProbeSnap.CallSites': 0 } })), { 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1, 'ProbeSnap.CallSites': 0 });
     assert.deepEqual(callSitesIni(cj({ callSites: false })), {});
     assert.deepEqual(callSitesIni(cj({ ini: { 'ProbeSnap.Enabled': 1 } })), {});
-    assert.deepEqual(rowIni(cj({ ini: { 'ProbeSnap.CallSites': 0 } })), { 'CrashForensics.Light': 1, 'ProbeSnap.CallSites': 0 });
-    assert.deepEqual(jobIni(cj({ ini: { 'Alloc.Enabled': 1 } })), { 'ProbeSnap.CallSites': 1, 'CrashForensics.Light': 1, 'Alloc.Enabled': 1 });
-    assert.deepEqual(jobIni(pj({})), { 'CrashForensics.Light': 1 }, 'docs/67 §18: timing jobs get Light too');
-    assert.deepEqual(rowIni(pj({ ini: { 'CrashForensics.Light': 0 } })), { 'CrashForensics.Light': 0 }, 'a job can drop it');
-    assert.equal(jobIni(pj({ asi: 'game-copy/ts3native.asi.rel015' })), undefined, 'release asi: shipped ini as is');
-    assert.deepEqual(jobIni(cj({ releaseDefaults: true })), { 'ProbeSnap.CallSites': 1 }, 'releaseDefaults: no Light');
+    assert.deepEqual(rowIni(cj({ ini: { 'ProbeSnap.CallSites': 0 } })), { ...DOGFOOD?.ini, 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1, 'ProbeSnap.CallSites': 0 });
+    assert.deepEqual(jobIni(cj({ ini: { 'Alloc.Enabled': 1 } })), { ...DOGFOOD?.ini, 'ProbeSnap.CallSites': 1, 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1, 'Alloc.Enabled': 1 });
+    assert.deepEqual(jobIni(pj({})), { 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1 }, 'docs/67 §18: timing jobs get Light too');
+    assert.deepEqual(rowIni(pj({ ini: { 'CrashForensics.Light': 0, 'Startup.DxDiagCache': 0 } })), { 'CrashForensics.Light': 0, 'Startup.DxDiagCache': 0, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1, 'CrashReport.Enabled': 1 }, 'a job can drop them');
+    assert.deepEqual(rowIni(pj({ ini: { 'PkgLock.Mode': 0, 'PkgLock.ReproWiden': 50 } }))['PkgLock.Mode'], 0, 'the pkg-abba off arm keeps Mode 0');
+    assert.deepEqual(rowIni(pj({ releaseDefaults: true })), { 'CrashReport.Enabled': 1 }, 'release tests run the shipped ini, only the crash report on (no PkgLock overlay)');
+    assert.deepEqual(rowIni(pj({ releaseDefaults: true, ini: { 'CrashReport.Enabled': 0 } })), { 'CrashReport.Enabled': 0 }, 'a job can still drop the crash report');
+    // docs/279 "Dogfood": correctness jobs only, job keys win, no own iniBase, opt-out
+    const nc = (o: object) => pj({ noiseCheck: false, ...o });
+    assert.equal(isTimingJob(pj({})), true); assert.equal(dogfoodOn(pj({})), false, 'timing jobs keep master defaults');
+    // a timing queue refuses a TIMING-deferred selftest stamp and names the command; full / old / missing stamps and non-timing queues pass
+    const dst = { timing: 'deferred', deferred: ['tools/a.ts', 'tools/b.ts'] };
+    assert.match(timingStampProblem([pj({})], dst), /TIMING deferred \(2 checks\): run node tools\/selftest-all\.ts --timing/);
+    assert.match(timingStampProblem([pj({})], undefined), /no selftest stamp for this tree: run node tools\/selftest-all\.ts --timing/, 'no stamp at all: refused too');
+    assert.equal(timingStampProblem([pj({}), { ...pj({}), run: {} } as Job], { timing: 'run' }), '');
+    assert.equal(timingStampProblem([{ ...pj({}), run: {} } as Job], undefined), '', 'no timing job, no stamp: fine'); assert.equal(timingStampProblem([pj({})], {}), '');
+    assert.equal(timingStampProblem([{ ...pj({}), run: {} } as Job], dst), '', 'no timing job: deferred stamp is fine');
+    assert.equal(timingStampProblem([{ ...pj({}), noiseCheck: false } as Job], dst), '', 'noiseCheck false is not a timing job');
+    assert.equal(dogfoodOn(nc({})), !!DOGFOOD); assert.equal(dogfoodOn(cj({})), !!DOGFOOD, 'soak/script jobs are correctness');
+    assert.equal(dogfoodOn(nc({ iniBase: 'game-copy/ts3native.ini.master-1117c' })), !!DOGFOOD, 'a master pin still gets it');
+    assert.equal(dogfoodOn(nc({ iniBase: 'game-copy/ts3native.ini.rc-1119' })), false); assert.equal(dogfoodOn(nc({ iniBase: 'game-copy/asi-v024/ts3native.ini' })), false); assert.equal(dogfoodOn(nc({ pinReason: 'branch build' })), !!DOGFOOD); assert.equal(dogfoodOn(nc({ dogfood: false })), false);
+    assert.equal(rowBase(pj({})), 'repo'); assert.equal(rowBase(nc({ iniBase: 'x.ini.rel0211b' })), 'iniBase x.ini.rel0211b');
+    if (DOGFOOD) {
+      assert.equal(rowBase(nc({})), `dogfood ${DOGFOOD.id}`);
+      for (const [k, v] of Object.entries(DOGFOOD.ini)) assert.equal(rowIni(nc({}))[k], v);
+      for (const k of Object.keys(DOGFOOD.ini)) assert.equal(rowIni(nc({ ini: { [k]: 42 } }))[k], 42, 'the job (an A/B arm) sets its own value');
+    }
+    assert.throws(() => parseQueue([{ id: 'd', asi: 'tested', save: 'S', dogfood: 1, run: { soak: { minutes: 1 } } }]), /dogfood must be true or false/);
+    assert.deepEqual(jobIni(pj({ asi: 'game-copy/ts3native.asi.rel015' })), { 'CrashReport.Enabled': 1 }, 'release asi: shipped ini plus the crash report');
+    assert.deepEqual(jobIni(cj({ releaseDefaults: true })), { 'ProbeSnap.CallSites': 1, 'CrashReport.Enabled': 1 }, 'releaseDefaults: no Light, crash report on');
     assert.throws(() => cj({ releaseDefaults: 1 }), /releaseDefaults/);
     assert.throws(() => cj({ callSites: 1 }), /callSites/);
   }
@@ -1475,12 +2061,48 @@ if (values['self-check']) {
   assert.equal(mergeConf('d3d9.samplerAnisotropy = 16\r\n', { 'd3d9.textureMemory': 64 }), 'd3d9.samplerAnisotropy = 16\r\nd3d9.textureMemory = 64\r\n');
   assert.equal(mergeConf('d3d9.textureMemory=100\n# x\n', { 'd3d9.textureMemory': 64 }), 'd3d9.textureMemory = 64\n# x\n');
   assert.throws(() => parseQueue([{ id: 'a', asi: 'tested', save: 'menu', dxvkConf: { textureMemory: 64 }, run: { menuMemory: {} } }]), /dxvkConf/);
+  { // extraAsi (Boundless Atlas P0): shape, refusals, regex cases, ini text, log rules
+    const xj = (extraAsi: object, more: object = {}) => parseQueue([{ id: 'x', asi: 'tested', save: 'menu', extraAsi: { sha256: 'cd'.repeat(32), ...extraAsi }, run: { menuMemory: {} }, ...more }]);
+    assert.throws(() => parseQueue([{ id: 'x', asi: 'tested', save: 'menu', extraAsi: { asi: 'x/atlas.asi' }, run: { menuMemory: {} } }]), /extraAsi\.sha256 is required/); // no pin, no job
+    for (const n of ['ts3native', 'ApexRadiance', 'turbo']) assert.throws(() => xj({ asi: `x/${n}.asi` }), /not ts3native, ApexRadiance or Turbo/); // the block list extraOwned uses too
+    const line = 'physics root: 4096 -> 8192 m at 0x00FEFBCC, read back 0x46000000', off = 'physics root: off (PhysicsRootM=0), 0x00FEFBCC holds 4096', re = '^physics root: 4096 -> 8192 m at 0x00FEFBCC, read back 0x46000000$';
+    assert.equal(xj({ asi: 'x/atlas.asi', ini: { 'WorldSize.PhysicsRootM': 8192 }, logRequire: { [re]: 1 } })[0].extraAsi!.ini!['WorldSize.PhysicsRootM'], 8192);
+    for (const bad of [{ asi: 'x/ts3native.asi' }, { asi: 'x/atlas.dll' }, { asi: 'x/atlas.asi', ini: { PhysicsRootM: 1 } }, { asi: 'x/atlas.asi', logRequire: { x: 0 } }, { asi: 'x/atlas.asi', logForbid: { x: -1 } }, { asi: 'x/atlas.asi', logForbid: { x: 0.5 } }, { asi: 'x/atlas.asi', log: 1 }, {},
+      { asi: '../x/atlas.asi' }, { asi: 'C:\\x\\atlas.asi' }, { asi: '/x/atlas.asi' }, { asi: 'x/atlas.asi', ini: { 'A.B': true } }, { asi: 'x/atlas.asi', ini: { 'A.B': 'a\nb' } }, { asi: 'x/atlas.asi', ini: [] }, { asi: 'x/atlas.asi', sha256: 'abc' }, { asi: 7 }]) assert.throws(() => xj(bad), /extraAsi/);
+    assert.equal(xj({ asi: 'game-copy/atlas/atlas.asi', sha256: 'AB'.repeat(32), ini: { 'A.B': 'x', 'A.C': 1.5 } })[0].extraAsi!.sha256, 'AB'.repeat(32));
+    // [Kit] Release=1: added to release jobs that stage Atlas, refused when set otherwise there, left alone in test jobs
+    assert.deepEqual(xj({ asi: 'x/atlas.asi', ini: { 'A.B': 1 } }, { releaseDefaults: true })[0].extraAsi!.ini, { 'A.B': 1, 'Kit.Release': 1 });
+    assert.equal(xj({ asi: 'x/atlas.asi' }, { asi: 'game-copy/ts3native.asi.rel5' })[0].extraAsi!.ini!['Kit.Release'], 1, 'a release asi counts as a release job');
+    assert.throws(() => xj({ asi: 'x/atlas.asi', ini: { 'Kit.Release': 0 } }, { releaseDefaults: true }), /Kit\] Release=1/);
+    assert.equal(xj({ asi: 'x/atlas.asi' })[0].extraAsi!.ini, undefined, 'test jobs keep their own ini');
+    assert.equal(xj({ asi: 'x/other.asi' }, { releaseDefaults: true })[0].extraAsi!.ini, undefined, 'only Atlas gets the kit switch');
+    atlasKitSelfCheck();
+    atlasSetSelfCheck();
+    extraAsiSelfCheck(); // install, refusals, marker, sweep, Default.ini backup and read-back in a temp dir
+    assert.throws(() => xj({ asi: 'x/atlas.asi', logRequire: { [re]: 1 } }, { regexCases: {} }), /no case for/);
+    assert.equal(xj({ asi: 'x/atlas.asi', logRequire: { [re]: 1 } }, { regexCases: { [re]: { match: [line], noMatch: [off] } } }).length, 1);
+    assert.deepEqual(extraAsiLogFails(`atlas 0.1.0-p0\r\n${line}\r\n`, { [re]: 1 }), []);
+    assert.deepEqual(extraAsiLogFails(off, { [re]: 1 }), [`extraAsi log /${re}/ 0 lines (want >= 1)`]);
+    const fre = '^w8192 routing: fallback', fb = 'w8192 routing: fallback to the stored 14 bits: portal reference 0x00004123 at (0, 0), graph 256 x 256 chunks';
+    assert.throws(() => xj({ asi: 'x/atlas.asi', logForbid: { [fre]: 0 } }, { regexCases: {} }), /no case for/); // forbid rules need regex cases too
+    assert.equal(xj({ asi: 'x/atlas.asi', logForbid: { [fre]: 0 } }, { regexCases: { [fre]: { match: [fb], noMatch: ['w8192 counters: routing graph 256 x 256 chunks, rebuilt 1 (above 16383: 0), fallback 0'] } } })[0].extraAsi!.logForbid![fre], 0);
+    assert.deepEqual(extraAsiLogFails(['atlas 0.2.1', line, ''].join('\r\n'), { [re]: 1 }, { [fre]: 0 }), []);
+    assert.deepEqual(extraAsiLogFails(['atlas 0.2.1', line, fb, ''].join('\r\n'), { [re]: 1 }, { [fre]: 0 }), [`extraAsi log /${fre}/ 1 lines (want <= 0)`]);
+    assert.deepEqual(extraAsiLogFails([fb, fb, ''].join('\n'), {}, { [fre]: 1 }), [`extraAsi log /${fre}/ 2 lines (want <= 1)`]);
+    assert.deepEqual(extraAsiLogFails(off, { [re]: 1 }, { [fre]: 0 }), [`extraAsi log /${re}/ 0 lines (want >= 1)`]); // both kinds in one list
+    assert.match(mergeIni('', { 'WorldSize.PhysicsRootM': 8192 }), /\[WorldSize\]\nPhysicsRootM=8192/);
+    assert.equal(extraIni('C:\\Bin\\atlas.asi'), 'C:\\Bin\\atlas.ini'); assert.equal(extraLog('b/Atlas.ASI'), 'b/Atlas.log');
+  }
+  assert.throws(() => parseQueue([{ id: 'a', asi: 'tested', save: 'menu', optionsIni: { 'Config.lightingquality': 1 }, run: { menuMemory: {} } }]), /optionsIni/);
+  assert.equal(mergeIni('[options]\r\nlightingquality = 3\r\ngeneralreflections = 2\r\n', { 'options.lightingquality': 1, 'options.generalreflections': 0 }), '[options]\r\nlightingquality=1\r\ngeneralreflections=0\r\n');
   assert.throws(() => parseQueue([{ id: 'a', asi: 'tested', save: 'menu', d3d9Dll: '../evil.dll', run: { menuMemory: {} } }]), /d3d9Dll/);
   assert.doesNotThrow(() => parseQueue([{ id: 'a', asi: 'tested', save: 'menu', d3d9Dll: 'tools/d3d9on12-test/out/d3d9.dll', run: { menuMemory: {} } }]));
   // S3SS.toml: dotted tables, true/false values
   const toml = '[patches.Mimalloc]\nenabled = true\n\n[patches.LotStreamingOptimizations]\nenabled = true\n';
   assert.equal(mergeIni(toml, tomlSet({ 'patches.LotStreamingOptimizations.enabled': false })), '[patches.Mimalloc]\nenabled = true\n\n[patches.LotStreamingOptimizations]\nenabled=false\n');
   assert.equal(parseQueue([{ id: 'l', asi: 'x', save: 'S', s3ssToml: { 'patches.LotStreamingOptimizations.enabled': false }, run: { profile: { minutes: 6, repro: 'lotstream-pan' } } }])[0].run.profile!.repro, 'lotstream-pan');
+  assert.equal(parseQueue([{ id: 'l', asi: 'x', save: 'S', apexToml: { 'patches.StringTableIndex.enabled': true }, run: { profile: { minutes: 6, repro: 'lotstream-pan' } } }]).length, 1);
+  assert.throws(() => parseQueue([{ id: 'l', asi: 'x', save: 'S', apexToml: { enabled: true }, run: { profile: { minutes: 6, repro: 'lotstream-pan' } } }]), /apexToml key/);
   assert.equal(parseQueue([{ id: 'm', asi: 'x', save: 'S', run: { profile: { minutes: 6, mainstack: 'main' } } }])[0].run.profile!.mainstack, 'main');
   assert.throws(() => parseQueue([{ id: 's', asi: 'x', save: 'S', run: { profile: { minutes: 6, story: '{"seed":1}' } } }]), /profile.story/);
   assert.deepEqual(parseQueue([{ id: 's', asi: 'x', save: 'S', run: { profile: { minutes: 10, story: { seed: 1 } } } }])[0].run.profile!.story, { seed: 1 });
@@ -1495,6 +2117,9 @@ if (values['self-check']) {
   assert.equal(storyCopy(sj({ seed: 1 }), 'Story-Baseline-BP-Spring-s1'), 'Story-Baseline-BP-Spring-s1');
   assert.equal(parseQueue([{ id: 't', asi: 'x', save: 'S', run: { profile: { minutes: 6, travel: 'university' } } }])[0].run.profile!.travel, 'university');
   assert.throws(() => parseQueue([{ id: 't', asi: 'x', save: 'S', run: { profile: { minutes: 6, travel: 'Moon' } } }]), /travel/);
+  assert.equal(parseQueue([{ id: 't', asi: 'x', save: 'menu', run: { profile: { minutes: 6, loadWorld: 'AtlasStripSet.world' } } }])[0].run.profile!.loadWorld, 'AtlasStripSet.world');
+  assert.throws(() => parseQueue([{ id: 't', asi: 'x', save: 'S', run: { profile: { minutes: 6, loadWorld: 'AtlasStripSet.world' } } }]), /needs save "menu"/);
+  assert.throws(() => parseQueue([{ id: 't', asi: 'x', save: 'menu', run: { profile: { minutes: 6, loadWorld: 'x.sims3' } } }]), /.world file name/);
 
   const c = { version: 14, enabled: 0, calls: 5, allocHitsK: 10, allocMode: 1, heightHits: 3, flushJobs: 2, workerCalls: 9, lotAdds: 4, pumpMaxUs: 9, lsMode: 1, lotsX: 1 };
   assert.deepEqual(pickCounters(c, ['LotStream']), { version: 14, lotAdds: 4, pumpMaxUs: 9, lsMode: 1 });
@@ -1531,6 +2156,19 @@ if (values['self-check']) {
   // self checks: start-up FAIL lines, lazy route worker hook, async jobs actually started
   assert.deepEqual(logForbidFails('snap replay audit MISMATCH lot 0x1: Q 1\nok', { 'snap replay audit MISMATCH': 0, 'P4 FAULT': 0 }), ['log /snap replay audit MISMATCH/ 1 lines (want <= 0)']);
   assert.throws(() => parseQueue([{ id: 'v', asi: 'x', save: 'S', logForbid: { x: -1 }, run: { soak: { minutes: 1 } } }]), /logForbid/);
+  { // apexLogRequire / apexLogForbid: logRequire / logForbid rules over the kept Apex log (docs/301 switch read-back)
+    const on = '11:02:37.509 [INFO] [StringTableIndex] On at 0x0059c5c2 (list changes at 0x0059af00, 0x0059b190, 0x0059bde0): the index is built';
+    assert.deepEqual(apexLogFails(`${on}\nx`, { 'StringTableIndex\\] On at': 1, 'Index built': 1 }, { 'StringTableIndex\\] On at': 0 }), ['apex log /Index built/ 0 lines (want >= 1)', 'apex log /StringTableIndex\\] On at/ 1 lines (want <= 0)']);
+    assert.deepEqual(apexLogFails(on, { 'On at': 1 }), []);
+    const aj = (k: object) => parseQueue([{ id: 'v', asi: 'x', save: 'S', run: { soak: { minutes: 1 } }, ...k }]);
+    assert.throws(() => aj({ apexLogRequire: { x: 0 } }), /apexLogRequire/);
+    assert.throws(() => aj({ apexLogForbid: { x: -1 } }), /apexLogForbid/);
+    assert.equal(aj({ apexLogRequire: { x: 1 }, apexLogForbid: { y: 0 } })[0].apexLogForbid!.y, 0);
+    assert.throws(() => aj({ apexLogRequire: { 'On at': 1 }, regexCases: {} }), /no case for \/On at\//);
+    assert.throws(() => aj({ apexLogForbid: { 'On at': 0 }, regexCases: { 'On at': { match: ['x'], noMatch: ['y'] } } }), /does not match/);
+    assert.equal(aj({ apexLogRequire: { 'On at': 1 }, regexCases: { 'On at': { match: [on], noMatch: ['Index built'] } } }).length, 1);
+    assert.deepEqual(vanillaRefusals(aj({ asi: 'none', apexLogForbid: { x: 0 } })[0]), ['apexLogForbid']);
+  }
   { // regexCases: the 11-09 miss (#d+ matched the letter d) is refused, a tested pair passes, an untested regex is refused
     const rc = (regexCases: object, logRequire: object = { '^save #\\d+ ok': 1 }) => parseQueue([{ id: 'v', asi: 'x', save: 'S', logRequire, regexCases, run: { soak: { minutes: 1 } } }]);
     assert.equal(rc({ '^save #\\d+ ok': { match: ['save #12 ok'], noMatch: ['save #d ok'] } }).length, 1);
@@ -1538,6 +2176,10 @@ if (values['self-check']) {
     assert.throws(() => rc({ '^save #\\d+ ok': { match: ['save #12 ok'], noMatch: ['save #3 ok'] } }), /matches a noMatch/);
     assert.throws(() => rc({ '^save #\\d+ ok': { match: ['save #12 ok'], noMatch: [] } }), /needs match and noMatch/);
     assert.throws(() => rc({}), /no case for/);
+    const pins = [{ name: 'ts3native.asi.master-1117b', version: '0.36.269-mb1117' }];
+    assert.match(versionPinMiss({ asi: 'game-copy/ts3native.asi.master-1117b', logRequire: { '^ts3native 0.36.266-mb1116 ': 1 } }, pins) ?? '', /does not match/);
+    assert.equal(versionPinMiss({ asi: 'game-copy/ts3native.asi.master-1117b', logRequire: { '^ts3native 0\\.36\\.269-mb1117 ': 1, '^gcsize: ': 20 } }, pins), undefined);
+    assert.equal(versionPinMiss({ asi: 'game-copy/ts3native.asi.unknown', logRequire: { '^ts3native 0.1 ': 1 } }, pins), undefined);
     assert.throws(() => rc({ '^save #\\d+ ok': { match: ['save #1 ok'], noMatch: ['x'] }, y: { match: ['y'], noMatch: ['x'] } }), /no logRequire/);
   }
   assert.throws(() => parseQueue([{ id: 'v', asi: 'x', save: 'S', routingFailFast: { ms: 300, scope: 'all' }, run: { profile: { minutes: 5, ab: 'unseenfb' } } }]), /scope "all" on an --ab/);
@@ -1555,12 +2197,20 @@ if (values['self-check']) {
   assert.equal(routeHookState('[RouteAsync]\nEnabled=0\nMode=1\n', { invokeHook: -1 }), ''); assert.equal(routeHookState(raOn, {}), ''); // old asi: no field
   assert.match(asyncIdle(raOn, { asyncStarted: 0 }, { asyncStarted: 0, invokeHook: -1 }), /0 async route jobs started \(invokeHook -1\)/);
   assert.equal(asyncIdle(raOn, { asyncStarted: 3 }, { asyncStarted: 90 }), ''); assert.equal(asyncIdle('[RouteAsync]\nEnabled=1\nMode=0\n', {}, { asyncStarted: 0 }), '');
+  // save-only job: no plan in the window = no void; a plan with no async job, or a normal job with no plan, stays void
+  const np = { asyncStarted: 0, invokeHook: 0, planOnCalls: 30, planOffCalls: 0 };
+  assert.equal(asyncIdle(raOn, np, np, true), '');
+  assert.match(asyncIdle(raOn, np, { ...np, planOnCalls: 31 }, true), /0 async route jobs started/);
+  assert.match(asyncIdle(raOn, np, np), /0 async route jobs started/);
+  assert.match(asyncIdle(raOn, {}, { asyncStarted: 0, invokeHook: 0 }, true), /0 async route jobs started/); // asi without plan counters: no skip
   // feature activity table: enabled + counter present + no rise = void; counter missing (old asi) or feature off = skip
   const fIni = '[RouteAsync]\nEnabled=1\nMode=1\nRefcountGuard=1\n[RouteGate]\nEnabled=1\nEnforce=1\n[Discourage]\nEnabled=1\nDeferFootprint=1\n';
   assert.deepEqual(featureIdle(fIni, { rgEntries: 5, usfDeferred: 1, rcDeferred: 0, rcWould: 0 }, { rgEntries: 90, usfDeferred: 7, rcDeferred: 0, rcWould: 3 }), []);
   assert.deepEqual(featureIdle(fIni, { rgEntries: 5, usfDeferred: 1, rcDeferred: 2, rcWould: 0 }, { rgEntries: 5, usfDeferred: 7, rcDeferred: 2, rcWould: 0 }),
     ['self check: [RouteGate] Enforce on but rgEntries rose 0: feature idle, run void', 'self check: [RouteAsync] RefcountGuard on but rcDeferred+rcWould rose 0: feature idle, run void']);
   assert.deepEqual(iniFeaturesOn('[General]\nLog=1\n[RouteAsync]\nEnabled=1\nMode=1\n[WaterJps]\nEnabled=0\n[LotSinCos]\r\nEnabled = 1\r\n'), ['RouteAsync', 'LotSinCos']);
+  assert.match(asyncIdle(raOn, {}, { error: 'InvalidOperationError: script has been destroyed' }), /\/native did not answer: run void/);
+  assert.ok(featureIdle(fIni, {}, { error: 'x' }).every(l => l.endsWith('(no answer): run void')), 'an error reply is no answer');
   assert.deepEqual(featureIdle(fIni, {}, { rgEntries: 3 }), ['UNKNOWN: [Discourage] DeferFootprint on but usfDeferred missing from /native (asi without the counter): run void',
     'UNKNOWN: [RouteAsync] RefcountGuard on but rcDeferred+rcWould missing from /native (asi without the counter): run void'], 'docs/236: absent counters are UNKNOWN');
   const vIni = '[WaterJps]\nEnabled=1\nVerify=1\n[LotSinCos]\nEnabled=1\nVerify=0\n';
@@ -1578,15 +2228,32 @@ if (values['self-check']) {
   const fx = { overwatchchain: true, stuckcheckasync: true, errortrapspread: true, owchain_alarms: 2, owspread_types_run: 40, stuckcheckasync_queued: 10, stuckcheckasync_run: 10, etspread_passes: 1 };
   const night = [{ minutes_total: 0, clock: '01:00' }, { minutes_total: 300, clock: '06:00' }];
   assert.deepEqual(fixActivity(fx, { ...fx, owchain_alarms: 3, stuckcheckasync_run: 22 }, night[0], night[1]).fails, []);
+  assert.deepEqual(patchCensus({ a_n: 2, b_n: 5, on1: true }, { a_n: 5, b_n: 5, c_n: 1, on1: true, off1: false, applied: ['x'], l: [1] }), { on: ['on1'], rose: { a_n: 3, c_n: 1 } });
+  assert.equal(patchCensus({}, null), null);
   const idleR = fixActivity(fx, fx, night[0], night[1]);
   assert.equal(idleR.fails.length, 2); assert.match(idleR.fails[0], /overwatchchain on but owchain_alarms\+owspread_types_run rose 0 .*03:00/);
   assert.deepEqual(idleR.counters.owchain_alarms, { before: 2, after: 2 });
+  // real rows: bp-ddc-park1 11-17 (11:53 +985, owchain 0->0) = not reached; 11:53 +1043 (bp-m1112b-verify 11-12 fired) still judged
+  const owOnly = { overwatchchain: true, owchain_alarms: 0, owspread_types_run: 0 }, bp = { minutes_total: 0, clock: '11:53' };
+  assert.deepEqual(fixActivity(owOnly, owOnly, bp, { minutes_total: 985 }).fails, []);
+  assert.match(fixActivity(owOnly, owOnly, bp, { minutes_total: 985 }).notes[0], /overwatchchain: not reached/);
+  assert.match(fixActivity(owOnly, owOnly, bp, { minutes_total: 1043 }).fails[0], /overwatchchain on but .* rose 0/);
   const dayR = fixActivity(fx, fx, { minutes_total: 0, clock: '09:00' }, { minutes_total: 120 });
   assert.deepEqual(dayR.fails, []); assert.equal(dayR.notes.length, 2); assert.match(dayR.notes[0], /not reached \(sim 09:00 \+120 min, no 03:00\)/);
   const noEt = { ...fx, etspread_passes: 0, applied: ['errortrapspread: ErrorTrap not loaded, off'] };
   const etR = fixActivity(noEt, noEt, night[0], { minutes_total: 20 });
   assert.deepEqual(etR.fails, []); assert.equal(etR.notes.at(-1), 'ts3fixes errortrapspread: stood down (errortrapspread: ErrorTrap not loaded, off)');
-  assert.match(fixActivity({ ...fx, etspread_passes: 0 }, { ...fx, etspread_passes: 0 }, night[0], { minutes_total: 20 }).fails.join(), /errortrapspread on but etspread_passes is 0/);
+  assert.match(fixActivity({ ...fx, etspread_passes: 0 }, { ...fx, etspread_passes: 0 }, night[0], { minutes_total: 20 }).fails.join(), /errortrapspread on but etspread_passes is 0/); // no work counter: as before
+  { // docs/51 §645: slow pass (rising) = note, stall (flat over the last two reads) or a failure = FAIL
+    const e0 = { ...fx, etspread_passes: 0, etspread_inventories: 0, etspread_failed: 0 }, e1 = { ...e0, etspread_inventories: 531 };
+    const first = fixActivity(e0, e1, night[0], { minutes_total: 20 });
+    assert.equal(first.needLater, true); assert.deepEqual(first.fails, []);
+    const slow = fixActivity(e0, e1, night[0], { minutes_total: 20 }, {}, { ...e1, etspread_inventories: 539 });
+    assert.deepEqual(slow.fails, []); assert.match(slow.notes.join(), /pass in progress \(etspread_inventories 0 -> 531 -> 539/);
+    assert.match(fixActivity(e0, e1, night[0], { minutes_total: 20 }, {}, e1).fails.join(), /stalled, no pass and etspread_inventories stayed 531/);
+    assert.match(fixActivity(e0, { ...e1, etspread_failed: 1 }, night[0], { minutes_total: 20 }).fails.join(), /etspread_failed rose 1/);
+    assert.equal(fixActivity(e0, { ...e1, etspread_passes: 1 }, night[0], { minutes_total: 20 }).needLater, false); // a finished pass: no wait
+  }
   // docs/196 §4 step 1: the agent reads an unset default-on switch as false (shipped package): counters recorded, never judged
   const relR = fixActivity(fx, { ...fx, overwatchchain: false, stuckcheckasync: false, errortrapspread: false, owchain_alarms: 5 }, night[0], night[1]);
   assert.deepEqual([relR.fails, relR.notes, relR.counters.owchain_alarms, relR.counters.etspread_passes], [[], [], { before: 2, after: 5 }, { before: 1, after: 1 }]);
@@ -1630,10 +2297,32 @@ if (values['self-check']) {
   }
   const afR = fixActivity(null, { autoff_lot_a4: 7, autoff_reasons: [0, 3] }, night[0], night[1], jobFixesCfg({ fixesOn: 'autofflot' }));
   assert.deepEqual([afR.counters, afR.lists], [{ autoff_lot_a4: { before: null, after: 7 } }, { autoff_reasons: [0, 3] }]);
+  { // savefail_ours: never allowed in a saving job (the detector's line, SaveStackHooks.cs)
+    const re = Object.keys(SAVEFAIL_FORBID)[0];
+    for (const l of ['savefail: savefail_ours 1 savefail_game 0 (session: ours 1 game 0)', 'savefail: savefail_ours 12 savefail_game 3 (session: ours 12 game 3)']) assert.ok(new RegExp(re).test(l), l);
+    for (const l of ['savefail: savefail_ours 0 savefail_game 4 (session: ours 0 game 4)', 'savefail: task=1 scope=other ours=yes why=method frames=A>B', 'savefail: savefail_ours 0 savefail_game 1 (session: ours 10 game 1)']) assert.ok(!new RegExp(re).test(l), l);
+    assert.deepEqual(logForbidFails('x\nsavefail: savefail_ours 2 savefail_game 0 (session: ours 2 game 0)', SAVEFAIL_FORBID).length, 1);
+    assert.deepEqual(logForbidFails('savefail: savefail_ours 0 savefail_game 0 (session: ours 0 game 0)', SAVEFAIL_FORBID), []);
+    for (const j of [{ run: { saveReload: ['a'] } }, { run: { matrix: ['a'] } }, { saveMatrix: {}, run: {} }, { run: { repro: 'srm3-savefail-fix' } }, { run: { profile: { repro: 'save-write-loop' } } }]) assert.deepEqual(jobLogForbid(j), SAVEFAIL_FORBID, JSON.stringify(j));
+    assert.equal(jobLogForbid({ run: { repro: 'v035-final3-smoke' } }), undefined);
+    assert.deepEqual(jobLogForbid({ run: { repro: 'x-save' }, logForbid: { '^FAIL': 0 } }), { ...SAVEFAIL_FORBID, '^FAIL': 0 });
+    assert.deepEqual(jobLogForbid({ run: { repro: 'x' }, logForbid: { '^FAIL': 0 } }), { '^FAIL': 0 });
+  }
   assert.deepEqual(callsiteLogs({ nativeLog: 'm', repros: [{ nativeLog: 'a' }, {}, { nativeLog: 'm' }] }), ['a', 'm']);
   assert.deepEqual(ruleLogs({ nativeLog: import.meta.filename, phaseLogs: ['no-such-file', import.meta.filename] }), [import.meta.filename, import.meta.filename]);
+  { const f = import.meta.filename;
+    assert.deepEqual(ruleLogs({ nativeLog: f, repros: [{ nativeLog: f }, { nativeLog: f }] }), [f], 'no reload: the final copy has every window');
+    assert.deepEqual(ruleLogs({ nativeLog: f, repros: [{ nativeLog: f }, { nativeLog: f, reloadedAfter: true }, { nativeLog: f }] }), [f, f, f],
+      'the windows up to the last reload, then the final copy (the window after the reload is in it)');
+    assert.deepEqual(ruleLogs({ nativeLog: f, games: [{ nativeLog: f }, { nativeLog: f, reloaded: true }, { nativeLog: f }] }), [f, f],
+      'rewind games: the ones before the reloaded game, then the final copy');
+    assert.deepEqual(ruleLogs({ nativeLog: f, games: [{ nativeLog: f }, { nativeLog: f }] }), [f], 'rewind games, no reload');
+    assert.deepEqual(callsiteLogs({ nativeLog: 'm', games: [{ nativeLog: 'g' }] }), ['g', 'm']);
+    assert.deepEqual(sumDeltas([flatDelta({ a: 1, xReady: 1 }, { a: 4, xReady: 1 }), flatDelta({ a: 0, xReady: 3 }, { a: 2, xReady: 3 })]),
+      { '@a': 2, a: 5, '@xReady': 3, xReady: 3 }, 'per-game deltas add up; @ and *Ready keep the last game\'s value'); }
   assert.deepEqual(featureIdle(fIni.replace('DeferFootprint=1', 'DeferFootprint=0').replace('Mode=1', 'Mode=0'), {}, { rgEntries: 3, usfDeferred: 0, rcDeferred: 0, rcWould: 0 }), []);
   assert.equal(featureIdle(fIni, null, null).length, 3); assert.match(featureIdle(fIni, null, null)[0], /missing from \/native \(no answer\)/);
+  assert.equal(earlyStopKeepsFail(['FAIL: FAIL early: log /x/ 0 lines (want >= 1) at the repro end; child stopped'], null), true); assert.equal(earlyStopKeepsFail(['FAIL: FAIL early: x; child stopped'], { asyncStarted: 3 }), false); assert.equal(earlyStopKeepsFail(['FAIL: exit 1 with no verdict line'], null), false); // only an early log stop keeps its FAIL
   assert.match(asyncIdle(raOn, {}, null), /^UNKNOWN: \[RouteAsync\] on but \/native did not answer/); assert.match(asyncIdle(raOn, {}, { invokeHook: 1 }), /has no asyncStarted/);
   assert.equal(fixesOnFail(undefined, ''), ''); assert.equal(fixesOnFail('a,b', '12:00:00 fixes on: a,b (verified)\n'), '');
   assert.match(fixesOnFail('a,b', '12:00:00 fixes on: a (verified)\n'), /fixesOn a,b without/);
@@ -1654,6 +2343,13 @@ if (values['self-check']) {
     assert.equal(allowedCorrection(rep(shreds), []), true, 'correction-only passes without an allow list');
     assert.equal(allowedCorrection(rep(' SimDescription Removed: Farah Horse'), []), true);
     assert.equal(allowedCorrection(rep(' Destroyed Object Found: Ts3Fixes.Wildflower'), []), false, 'Wildflower line counts');
+    // real lines of atlas-4096-b-reload-travel (2026-11-27): EA Wildflower corrections are correction-only (REPORT), not a FAIL
+    const real = ' Out of World Object Found 2: Sims3.Gameplay.Objects.Wildflower\n Destroyed Object Found: Sims3.Gameplay.Objects.Decorations.FishBowl\n Destroyed: Sims3.Gameplay.Objects.Wildflower (ID=0x3cf400f5c2f14490)';
+    assert.equal(correctionOnly(rep(real)), true, 'EA Wildflower correction lines are correction-only');
+    assert.equal(correctionOnly(rep(`${real}\n Destroyed Object Found: Ts3Agent.Foo`)), false, 'Ts3Agent line counts');
+    assert.deepEqual(correctionLoss(rep(`${real}\n SimDescription Removed: Lucas Flores`)), { sims: 1, destroyed: 1, outOfWorld: 1 });
+    assert.deepEqual(correctionLoss(rep(' Destroyed Object Found: Sims3.Gameplay.Objects.Door.DoorSlidingPatio')), { sims: 0, destroyed: 0, outOfWorld: 0 }, 'a non-loss line is not reported');
+    assert.equal(CORRECTION_LOSS.test('Destroyed Object Found: X'), false);
     assert.equal(allowedCorrection(rep(' System.NullReferenceException: x\n at Sims3.Gameplay.X.Y()'), []), false, 'exception counts');
     assert.equal(allowedCorrection('<NRaas.ErrorTrap>\n<Content>\n-- Correction Logs --\n Destroyed Object Found: A\n-- Exception --\n boom\n Loaded Assemblies: A\n</Content>', []), false, 'second section counts');
     const jig = ' Out of World Object Found 2: Sims3.Gameplay.Core.SocialJigOnePerson\n Destroyed: Sims3.Gameplay.Core.SocialJigOnePerson (ID=0x0)\n\n -- Dereferencing --\n Potential Object Found: Sims3.Gameplay.Core.SocialJigOnePerson\n Reference Continue: Sims3.Gameplay.Roles.RolePaparazzi+FollowCelebrity mJig';
@@ -1665,6 +2361,29 @@ if (values['self-check']) {
     assert.equal(reportedError(' System.InvalidOperationException: Collection was modified;enumeration operation may not execute.\n #0: in Sims3.Gameplay.Objects.Decorations.DanceFloor:FindAndRouteOntoADanceFloorWithFollower', df), true, 'the dance floor throw is reported');
     assert.equal(reportedError(' System.InvalidOperationException: Collection was modified\n #0: in Sims3.Gameplay.X:Y', df), false, 'another collection throw still counts');
     assert.equal(reportedError('anything', []), false);
+    { // scriptErrorsReportBefore (docs/330 §8.3): the off-arm #166 throw is studied; the same throw in the on arm, another stack, an unknown window count
+      const re = String.raw`System\.NullReferenceException[^\n]*\r?\n\s*#0:[^\n]*Socializing\.Conversation:RemoveSim \([^\n]*\r?\n\s*#1:[^\n]*SocialComponent:(LeaveOrig|LeaveConversation) \(`;
+      const x166 = (t: string, f1 = 'SocialComponent:LeaveOrig ()') => ` Log-Time: 11/23/2026 ${t}\r\nSystem.NullReferenceException: A null value was found where an object instance was required.\r\n#0: 0x0010f callvirt   in Sims3.Gameplay.Socializing.Sims3.Gameplay.Socializing.Conversation:RemoveSim (Sims3.Gameplay.Actors.Sim) (3D166BD0 [44045000] )\r\n#1: 0x0010a callvirt   in Sims3.Gameplay.Socializing.Sims3.Gameplay.Socializing.${f1} ()\r\n#2: x`;
+      const jobLog = '17:2026-11-22T22:12:58.100Z $ node profile-world.ts\n22:13:26 repro conversation-gone-check step reflect_call [off: the hard state (5 samples)]: {}\n22:13:50 repro conversation-gone-check step patches [on] (setup): {}\n';
+      const on = reproStepStart(jobLog, 'on');
+      assert.equal(on, Date.UTC(2026, 10, 22, 22, 13, 50));
+      assert.equal(reproStepStart(jobLog, 'nope'), null);
+      assert.equal(reproStepStart('x 2026-11-22T23:59:00Z\n00:00:05 repro r step patches [on] (setup)', 'on'), Date.UTC(2026, 10, 23, 0, 0, 5), 'after midnight UTC');
+      // a same-day rerun appends to the job log (2026-11-23 try 2: the first run's [on] at 22:13:49 made a 23:17 off-arm throw count)
+      assert.equal(reproStepStart(jobLog + '17:2026-11-22T23:17:10.000Z $ node profile-world.ts\n23:18:04 repro conversation-gone-check step patches [on] (setup): {}\n', 'on'), Date.UTC(2026, 10, 22, 23, 18, 4), 'last run of an appended log');
+      const loc = (d: Date) => [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+      const offT = new Date(Date.UTC(2026, 10, 22, 22, 13, 32)), onT = new Date(Date.UTC(2026, 10, 22, 22, 14, 2));
+      // xmlLogTime reads local time: fixtures use 11/23 only when the local date is 11/23 (PHT); else build the date from offT
+      const xd = (d: Date) => x166(loc(d)).replace('11/23/2026', `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`);
+      assert.equal(studiedError(xd(offT), [re], on), true, 'off arm #166 throw (our pass-through hook in the stack): studied');
+      assert.equal(studiedError(xd(offT).replace('SocialComponent:LeaveOrig', 'SocialComponent:LeaveConversation'), [re], on), true, 'off arm, EA frame without our hook: studied');
+      assert.equal(studiedError(xd(onT), [re], on), false, 'the same throw in the on arm: counts');
+      assert.equal(studiedError(xd(offT).replace('SocialComponent:LeaveOrig', 'SocialComponent:OnSimDestroyed'), [re], on), false, 'another caller of RemoveSim: counts');
+      assert.equal(studiedError(xd(offT), [re], null), false, 'window unknown: counts');
+      assert.equal(studiedError(xd(offT).replace(/ Log-Time[^\n]*\n/, ''), [re], on), false, 'no Log-Time: counts');
+      assert.equal(studiedError(xd(offT), [re], undefined), true, 'no window key: plain scriptErrorsReport');
+      assert.equal(studiedError(xd(offT).replace('NullReferenceException', 'InvalidCastException'), [re], on), false, 'another exception: counts');
+    }
   }
   // pair check: same id stem, profiler tools differ -> one warning line (the 2026-10-24 sv-soak case); other jobs left alone
   const pj = (id: string, p: object = {}) => ({ id, asi: 'tested', save: 'S', run: { profile: { minutes: 45, ...p } } });
@@ -1699,6 +2418,8 @@ if (values['self-check']) {
     ['WARN pair bp-d-offfirst / bp-d-onfirst differ in profiler tools: profOpts {"stages":false} vs - (cost known? else not comparable)']);
   assert.deepEqual(pairWarnings(parseQueue([pj('bp-e-off-1', { fixesOff: 'a' }), pj('bp-e-on-1', { fixesOff: 'b' })])), []);
   assert.throws(() => parseQueue([{ ...pj('n'), noiseCheck: 'no' }]), /noiseCheck/);
+assert.equal(parseQueue([{ ...pj('n'), memAtLoad: true }]).length, 1);
+assert.throws(() => parseQueue([{ ...pj('n'), memAtLoad: 'yes' }]), /memAtLoad/);
   assert.throws(() => parseQueue([{ id: 'v', asi: 'x', save: 'S', nativeRequire: 'a=>1', run: { soak: { minutes: 1 } } }]), /not name/);
   // saveMatrix: release mode reaches save-matrix.ts; the release queue's rel-matrix jobs use it
   assert.equal(parseQueue([{ id: 'm', asi: 'x', save: 'S', run: { matrix: [] }, saveMatrix: { fixes: 'shipped' } }])[0].saveMatrix?.fixes, 'shipped'); // -> --fixes shipped (--dry-run shows it)
@@ -1738,9 +2459,28 @@ if (values['self-check']) {
   assert.equal(hangCaptureLine('no hang'), null);
   { // EA package-lock deadlock (docs/539 §13.8): one retry right after, the first attempt's row is N/A, a second or other hang fails
     const job = { id: 'bp-x', note: 'n', run: {} } as unknown as Job, hung = `FAIL: world load: nothing moved for 60 s (fail-fast guard); kill dump procdump 1700 MB: x.dmp; lock waits: 3 of 150 threads; deadlock cycle 1>2>1; ${EA_PACKAGE_LOCK}`;
+    { // docs/370 §77.2 clouded sweep resume jobs
+      const sj = { id: 'sv-sweep', run: { repro: 'clouded-sweep-sv' } } as Job, open = '{"t":"begin"}\n{"t":"start","hex":"A"}\n';
+      const r1 = sweepResume(sj, open, ['sv-sweep'])!;
+      assert.deepEqual([r1.id, r1.sweepResumeOf], ['sv-sweep-resume1', 'sv-sweep']);
+      assert.equal(sweepResume(r1, open, ['sv-sweep', 'sv-sweep-resume1'])!.id, 'sv-sweep-resume2', 'a resume of a resume counts from the root');
+      assert.equal(sweepResume(sj, open, ['sv-sweep', 'sv-sweep-resume1', 'sv-sweep-resume2', 'sv-sweep-resume3']), null, 'at most SWEEP_RESUMES');
+      assert.equal(sweepResume(sj, open + '{"t":"end"}\n', ['sv-sweep']), null, 'a sweep that ended');
+      assert.equal(sweepResume(sj, '', ['sv-sweep']), null, 'no progress');
+      assert.equal(sweepResume({ ...sj, run: { profile: { minutes: 1 } } } as Job, open, []), null, 'only repro jobs');
+    }
     const r = deadlockRetry(job, {}, hung, ['bp-x']);
     assert.equal(r?.id, 'bp-x-retry'); assert.equal(r?.retryOf, 'bp-x'); assert.match(r!.note!, new RegExp(`${DEADLOCK_RETRY.replace(/[().]/g, '\\$&')} in bp-x`));
     assert.equal(deadlockRetry(r!, {}, hung, ['bp-x', 'bp-x-retry']), null, 'the retry itself is not retried');
+    { // fold groups: only a failure in a shared step runs again alone, in its own repro
+      const f = { id: 'f', run: { repro: 'fold-f' }, soloRepro: 'f0', foldGroup: 'g1', rewindAt: 'Final' } as any, w = { ...f, rewindAt: undefined };
+      const s = soloRetry(f, { pass: false }, ['f'])!;
+      assert.deepEqual([s.id, s.run.repro, s.rewindAt, s.foldGroup, s.soloRepro, s.retryOf], ['f-solo', 'f0', undefined, undefined, undefined, 'f']);
+      assert.equal(soloRetry(f, { pass: true }, ['f']), null); assert.equal(soloRetry(s, { pass: false }, ['f', 'f-solo']), null, 'once only');
+      assert.equal(soloRetry(w, { pass: false }, ['f']), null, 'an in-world check fails its own job'); assert.equal(soloRetry(w, { pass: false, prefixFail: true }, ['f'])?.id, 'f-solo');
+      assert.equal(soloRetry({ ...f, soloRepro: undefined }, { pass: false }, ['f']), null);
+      assert.equal(soloRetry(f, { pass: false }, ['f', 'f-solo']), null, 'a job with soloRepro whose solo id already ran: once only');
+    }
     assert.equal(deadlockRetry(job, {}, hung, ['bp-x', 'bp-x-retry']), null);
     assert.equal(deadlockRetry(job, {}, hung.replace(EA_PACKAGE_LOCK, 'no cycle'), []), null, 'any other hang fails');
     assert.equal(deadlockRetry(job, {}, hung.replace('world load: nothing moved', 'heartbeat frozen'), []), null, 'only the menu/load stall guard');
@@ -1759,6 +2499,7 @@ if (values['self-check']) {
     neutralizeRetried(row, 'bp-x-retry'); neutralizeRetried(row, 'bp-x-retry'); // idempotent
     assert.deepEqual(row.verdict.slice(0, 2), ['N/A: retry: EA package-lock deadlock (docs/539 §13.8), rerun queued as bp-x-retry', 'first attempt (hung): FAIL: world load: nothing moved']);
     assert.equal(row.verdict.length, 5); assert.equal(row.error, null); assert.equal(row.retriedAs, 'bp-x-retry');
+    const sr: any = { verdict: ['FAIL: x'], error: null, retryWhy: SOLO_RETRY }; neutralizeRetried(sr, 'f-solo'); assert.match(sr.verdict[0], /^N\/A: retry: failed in a step shared with other jobs, rerun queued as f-solo$/, 'retryWhy names the solo reason, not the deadlock');
     assert.equal(naRow(row), true, 'N/A, not a FAIL'); assert.equal(row.verdict.some(isFail), false);
   }
   assert.deepEqual(verdicts(matrix), ['control: PASS', 'identical: FAIL', 'summary: 2 cases, 1 passed, 1 failed (identical)']);
@@ -1855,7 +2596,7 @@ if (values['self-check']) {
     assert.throws(() => wj({}), /WorldImage.Enabled=1/);
     assert.throws(() => wj({ 'WorldImage.Enabled': 1, 'WorldImage.MaxCaptures': 1 }), /MaxCaptures/);
     assert.throws(() => wj({ 'WorldImage.Enabled': 1 }, { captures: 0 }), /captures/);
-    assert.deepEqual(jobIni({ id: 'x', asi: 'tested', run: { soak: { minutes: 1 } } }), { 'ProbeSnap.CallSites': 1, 'CrashForensics.Light': 1 }); // docs/133 §7, docs/67 §18
+    assert.deepEqual(jobIni({ id: 'x', asi: 'tested', run: { soak: { minutes: 1 } } }), { ...DOGFOOD?.ini, 'ProbeSnap.CallSites': 1, 'CrashReport.Enabled': 1, 'CrashForensics.Light': 1, 'Startup.DxDiagCache': 1, 'PkgLock.Mode': 1, 'PkgLock.Detect': 1 }); // docs/133 §7, docs/67 §18
     assert.equal(wi['CrashForensics.Light'], undefined, 'worldimage: no Light');
     assert.deepEqual(callSitesIni(wj({ 'WorldImage.Enabled': 1 })), {});
     const hd = wiHeader('worldimage 1\nthread 10 7ffd0000 a00000 9f0000 1 2 3 4 5 6 7 8 9 a\ntls 114c908 2 1 0\ntls 11f4160 5 0 0\nlock 11f43a8 ffffffff 0 0\nlock 11f4130 fffffffe 1 4242\nmodule 400000 e5a000 52dec247 TS3W.exe\nstats 900 2147483648 3 2500\n');
@@ -1866,6 +2607,8 @@ if (values['self-check']) {
     'AutLedger: ts3native Ledger=0 this load (off)', 'TooltipManager.Simulate at patch time: not started', 'Autonomy.CalculateScore: ok']),
     ['Localization.LocalizeString: already compiled', 'AutShadow: game assemblies = accepted set 1', 'AutLedger: ts3native Ledger=0 this load (off)']);
   assert.deepEqual(fixesApplied(null), []);
+  assert.deepEqual(fixesApplied(['EnvListMemo: wrong hit lot 12 room 3 list Sims n 4', 'EnvListMemo: on', 'EnvListMemoX: wrong hit lot 1']),
+    ['EnvListMemo: wrong hit lot 12 room 3 list Sims n 4']);
   assert.deepEqual(fixesApplied(['tuned: tuning-gated patches at app startup', 'tuned: kVenueMemo on: venue score hook patched']),
     ['tuned: tuning-gated patches at app startup', 'tuned: kVenueMemo on: venue score hook patched']);
   assert.deepEqual(tunedFails(['tuned: kVenueMemo on: venue score hook patched', 'tuned: kAutLive on: go-live B14 hook MISSING', 'GoHome.Run: ok']),
@@ -1900,11 +2643,29 @@ if (values['self-check']) {
   assert.deepEqual(routelockSummary({ since: 1, g11: null }), { since: 1, g11: null });
   assert.equal(routelockSummary(null), null);
 
+  // KILLED: the guard's own taskkill + the xcpt EA wrote 1 s later (sv-gcgate-ab 2026-11-19: kill 23:16:32, report 23:16:33.785)
+  const k0 = Date.parse('2026-11-19T23:16:32.600Z'), why = 'self check: ts3native hook failed, run void (FAIL door memo x: a memo answer differed from the live ask in mode 1: DoorMemoX off for this session) for ~60 s (fail-fast guard)';
+  assert.equal(killedByHarness({ at: k0, why }, Date.parse('2026-11-19T23:16:33.785Z')), why); // 1 s after our kill
+  assert.equal(killedByHarness({ at: k0, why }, 0), why); // no report: game gone by our kill
+  assert.equal(killedByHarness({ at: k0, why }, k0 + 30000), ''); // 30 s later: a crash of its own
+  assert.equal(killedByHarness({ at: k0, why }, k0 - 20000), ''); // report before our kill: it crashed first
+  assert.equal(killedByHarness(null, k0), ''); // no kill of ours: CRASH stays
   assert.equal(crashStop(false, 3, true), '');
   assert.equal(crashStop(true, 0, false), '');
   assert.equal(crashStop(true, 1, false), 'same job crashed twice');
   assert.equal(crashStop(true, 0, true), 'two jobs in a row crashed');
   assert.equal(crashStop(true, 1, true, true), ''); // crashHunt: crashes never stop the queue
+  { // loadCrashError: real crash-ledger triage lines (2026-10-22 xcpt, 2026-11-07 no-report exit code); non-matching: no crash text, other errors
+    const xc = '\nxcpt <pc> 26-10-22 09.11.05.txt\n  2026-10-22T01:11:05.000Z  ACCESS_VIOLATION reading from address 0x00000010 (Unmappable address)  at 0x0084eac3 in TS3W.exe  stack: TS3W.exe, MSVCR80.dll, ntdll.dll\n  pid 1';
+    assert.equal(loadCrashError('cycle.ts --save exit 1', xc), 'crashed during load (code ACCESS_VIOLATION at 0x0084eac3 in TS3W.exe); cycle.ts --save exit 1');
+    assert.equal(loadCrashError('reload: cycle.ts --save exit 1', '  2026-11-20T11:58:00.000Z  ACCESS_VIOLATION reading from address 0x00000010  at 0x00d71e7d in TS3W.exe+0x971e7d  stack: TS3W.exe'),
+      'crashed during load (code ACCESS_VIOLATION at 0x00d71e7d in TS3W.exe+0x971e7d); reload: cycle.ts --save exit 1');
+    assert.equal(loadCrashError('cycle.ts --save exit 1', 'no crash report of this run written since 2026-11-07T10:54:18.502Z with pid 43144; game exit code 0xC0000409 (fast fail)'),
+      'crashed during load (code 0xC0000409 (fast fail)); cycle.ts --save exit 1');
+    assert.equal(loadCrashError('cycle.ts --save exit 1', 'no crash report of this run written since 2026-11-09T04:18:52.078Z with pid 50132'), 'crashed during load (code unknown); cycle.ts --save exit 1');
+    assert.equal(loadCrashError('agentArm x: nothing moved', xc), 'agentArm x: nothing moved');
+    assert.equal(loadCrashError(null, xc), null);
+  }
   assert.equal(parseQueue({ crashHunt: true, jobs: [{ id: 's', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] })[0].crashHunt, true);
   assert.throws(() => parseQueue([{ id: 's', asi: 'x', save: 'S', crashHunt: 1, run: { soak: { minutes: 1 } } }]), /crashHunt must be true or false/);
   // stopQueueOnFail / --stop-on-fail (2026-10-31): queue-level default, type check, STOP reason names the job
@@ -1912,6 +2673,13 @@ if (values['self-check']) {
   assert.equal(parseQueue({ stopQueueOnFail: true, jobs: [{ id: 's', asi: 'x', save: 'S', stopQueueOnFail: false, run: { soak: { minutes: 1 } } }] })[0].stopQueueOnFail, false);
   assert.throws(() => parseQueue([{ id: 's', asi: 'x', save: 'S', stopQueueOnFail: 'yes', run: { soak: { minutes: 1 } } }]), /stopQueueOnFail must be true or false/);
   assert.equal(failStop({ id: 'a', stopQueueOnFail: true }, { pass: true }, false), '');
+  // docs/410 §3: independentJobs drops the queue-level stopQueueOnFail default, keeps a job's own gate, refuses the contradiction
+  assert.equal(parseQueue({ independentJobs: true, jobs: [{ id: 's', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] })[0].stopQueueOnFail, undefined);
+  assert.equal(parseQueue({ independentJobs: true, stopQueueOnFail: false, jobs: [{ id: 's', asi: 'x', save: 'S', stopQueueOnFail: true, run: { soak: { minutes: 1 } } }] })[0].stopQueueOnFail, true, 'a smoke gate of its own stays');
+  assert.equal(failStop(parseQueue({ independentJobs: true, jobs: [{ id: 's', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] })[0], { pass: false, verdict: ['FAIL: x'] }, false), '', 'a FAIL goes on');
+  assert.throws(() => parseQueue({ independentJobs: true, stopQueueOnFail: true, jobs: [{ id: 's', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] }), /contradict/);
+  assert.throws(() => parseQueue({ independentJobs: 'yes', jobs: [{ id: 's', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] }), /independentJobs must be true or false/);
+  assert.equal(independentJobs([{ id: 's' }]), false); assert.equal(independentJobs({ jobs: [] }), false);
   assert.equal(failStop({ id: 'a' }, { pass: false, verdict: ['FAIL: x'] }, false), '');
   assert.equal(failStop({ id: 'a', stopQueueOnFail: true }, { pass: false, rerun: 'a-rerun' }, false), '');
   assert.equal(failStop({ id: 'a', stopQueueOnFail: true }, { pass: false, verdict: ['note', 'FAIL: x'] }, false), 'a failed (stopQueueOnFail): FAIL: x');
@@ -1968,6 +2736,7 @@ if (values['self-check']) {
   assert.ok(all.filter(r => !moved.includes(r)).every(r => existsSync(join(mods, r))), 'the rest stays');
   assert.deepEqual(JSON.parse(readFileSync(manifestOf(stash), 'utf8')).files, moved);
   assert.throws(() => stashContent(mods, stash, []), /manifest exists/);
+  writeFileSync(join(stash, 'Overrides/Body/C.PACKAGE.tmp'), 'scanner'); // a scanner's leftover is not content
   assert.deepEqual(restoreContent(stash), { restored: 4, problems: [] });
   assert.ok(all.every(r => readFileSync(join(mods, r), 'utf8') === r) && !existsSync(stash), 'all back, stash gone');
   // interrupted: manifest written, only one file moved; a file present in both places is never overwritten
@@ -2016,6 +2785,46 @@ if (values['self-check']) {
   assert.ok(!existsSync(ccd) && existsSync(join(set1, 'ccgen-1-object-00000.package')), 'both sets back');
   assert.throws(() => parseQueue([{ id: 'c', asi: 'x', save: 'S', ccSet: ['game-copy/cc-synth/a', 'game-copy/cc-synth/../a'], run: { soak: { minutes: 1 } } }]), /ccSet must be/);
   assert.throws(() => parseQueue([{ id: 'c', asi: 'x', save: 'S', ccLots: 'x/lots', run: { soak: { minutes: 1 } } }]), /ccLots must be/);
+  // modSet: same move pair into Mods/Packages/mod-set; set.json stays in the set; a killed run's manifest restores it
+  { const st = join(tmp, 'inuse'); mkdirSync(st, { recursive: true }); assert.equal(setInUse('game-copy/mod-sets/x', st), 0, 'no manifest');
+    writeFileSync(join(st, 'manifest.json'), JSON.stringify({ queue: 'q', modSet: 'game-copy/mod-sets/x', files: ['atlas.package'] })); assert.equal(setInUse('game-copy/mod-sets/x', st), 1, 'set in use by a running job');
+    assert.equal(setInUse('game-copy/mod-sets/y', st), 0, 'another set'); rmSync(st, { recursive: true }); }
+  for (const bad of ['../x', 'game-copy/cc-synth/a', 'game-copy/mod-sets/a/b', ['game-copy/mod-sets/a']]) assert.throws(() => parseQueue([{ id: 'm', asi: 'x', save: 'S', modSet: bad, run: { soak: { minutes: 1 } } }]), /modSet must be/);
+  { const as = { world: 'game-copy/worlds/p0/B.world', sha256: 'a'.repeat(64), set: 'PondSet', sea: 5, stage: 'game-copy/worlds/p0/sets/PondSet' };
+    assert.deepEqual(parseQueue([{ id: 'a', asi: 'x', save: 'S', atlasSet: as, run: { soak: { minutes: 1 } } }])[0].atlasSet, as, 'atlasSet parses');
+    assert.throws(() => parseQueue([{ id: 'a', asi: 'x', save: 'S', atlasSet: { ...as, set: 'a_b' }, run: { soak: { minutes: 1 } } }]), /atlasSet.set/); }
+  assert.equal(parseQueue([{ id: 'm', asi: 'x', save: 'S', modSet: 'game-copy/mod-sets/many-mods-s', run: { soak: { minutes: 1 } } }])[0].modSet, 'game-copy/mod-sets/many-mods-s');
+  const mset = join(tmp, 'game-copy', 'mod-sets', 'mm'), mdir = join(tmp, 'Mods3', 'Packages', 'mod-set');
+  mkdirSync(mset, { recursive: true }); for (const f of ['NRaas_StoryProgression.package', 'Buzz_MoarInteractions.package', 'set.json']) writeFileSync(join(mset, f), f);
+  const mp = ccPlan('game-copy/mod-sets/mm', tmp);
+  assert.deepEqual(mp.files, ['Buzz_MoarInteractions.package', 'NRaas_StoryProgression.package']);
+  mkdirSync(join(tmp, 'Mods3', 'Packages'), { recursive: true }); writeFileSync(join(tmp, 'Mods3', 'Packages', 'NRaas_StoryProgression.package'), 'own');
+  assert.deepEqual(modClash(join(tmp, 'Mods3', 'Packages'), mp.files, mdir), ['NRaas_StoryProgression.package'], 'a second copy of a mod is caught');
+  rmSync(join(tmp, 'Mods3', 'Packages', 'NRaas_StoryProgression.package'));
+  stashContent(mp.dir, mdir, mp.files, { modSet: 'game-copy/mod-sets/mm' });
+  assert.deepEqual(modClash(join(tmp, 'Mods3', 'Packages'), mp.files, mdir), [], 'the installed set itself is no clash');
+  assert.ok(existsSync(join(mdir, 'Buzz_MoarInteractions.package')) && existsSync(join(mset, 'set.json')) && !existsSync(join(mset, 'Buzz_MoarInteractions.package')), 'moved, set.json kept');
+  assert.deepEqual(restoreContent(mdir), { restored: 2, problems: [] });
+  assert.ok(!existsSync(mdir) && ccSetFiles(mset).length === 2, 'back in the set, Mods/Packages/mod-set gone');
+  // clearUserDirs: files of the named dir go, a sibling dir and a subfolder stay, bad paths are refused
+  const ud = join(tmp, 'user'); mkdirSync(join(ud, 'ts3native/lw/clouded/skip/sub'), { recursive: true }); mkdirSync(join(ud, 'ts3native/lw/other'), { recursive: true });
+  writeFileSync(join(ud, 'ts3native/lw/clouded/skip/a.world.txt'), 'x'); writeFileSync(join(ud, 'ts3native/lw/other/keep.txt'), 'x');
+  assert.equal(clearUserDirs(['ts3native/lw/clouded/skip', 'ts3native/lw/none'], ud), 1);
+  assert.ok(!existsSync(join(ud, 'ts3native/lw/clouded/skip/a.world.txt')) && existsSync(join(ud, 'ts3native/lw/other/keep.txt')) && existsSync(join(ud, 'ts3native/lw/clouded/skip/sub')));
+  // --rerun (docs/270 §43): N copies, unique ids, gates off, the rest equal (so they share one rewind group and snapshot)
+  const rr = rerunJobs([{ id: 'a', save: 'menu', run: { repro: 'r' } } as any, { id: 'b', save: 'menu', run: { repro: 'q' }, stopQueueOnFail: true, rewindRequire: 'snapshot', rewindAt: 'S2' } as any], 'b', 3);
+  assert.deepEqual(rr.map(j => [j.id, j.stopQueueOnFail, j.rewindRequire, j.rewindAt, j.run.repro]), [1, 2, 3].map(i => [`b-rr${i}`, undefined, undefined, 'S2', 'q']), 'mutation: copies keep rewindAt and the repro');
+  // keepUserDirs / putBackUserDirs (docs/270 §42): after the snapshot a job adds, changes and removes skip files; the put-back restores the snapshot's set
+  const sk = join(ud, 'ts3native/lw/clouded/skip'), kept = join(tmp, 'rw-user');
+  writeFileSync(join(sk, 'a.txt'), 'born'); writeFileSync(join(sk, 'b.txt'), 'b');
+  assert.equal(keepUserDirs(['ts3native/lw/clouded/skip'], kept, ud), 2);
+  writeFileSync(join(sk, 'a.txt'), 'recloud changed'); rmSync(join(sk, 'b.txt')); writeFileSync(join(sk, 'c.txt'), 'new');
+  assert.equal(putBackUserDirs(['ts3native/lw/clouded/skip'], kept, ud), 2);
+  assert.deepEqual(readdirSync(sk, { withFileTypes: true }).filter(e => e.isFile()).map(e => `${e.name}=${readFileSync(join(sk, e.name), 'utf8')}`).sort(), ['a.txt=born', 'b.txt=b'], 'mutation: changed/removed/added files all back to the snapshot');
+  assert.ok(existsSync(join(sk, 'sub')), 'subfolder untouched');
+  assert.throws(() => putBackUserDirs(['ts3native/lw/clouded/skip'], join(tmp, 'none'), ud), /no copy/, 'no kept copy: refused, nothing cleared');
+  assert.ok(existsSync(join(sk, 'a.txt')));
+  assert.ok(USER_DIR_RE.test('ts3native/lw/clouded/skip') && !USER_DIR_RE.test('ts3native/../Saves') && !USER_DIR_RE.test('Saves') && !USER_DIR_RE.test('/ts3native/x'));
   // ccLots: copies in, a player's own Library lot untouched, removed after; a changed copy is kept
   const lots = join(tmp, 'lots'), lib = join(tmp, 'Library'), lm = join(tmp, 'cc-lots.json'), lotA = 'ebf_0x00000000000000aa.package';
   mkdirSync(lots, { recursive: true }); mkdirSync(lib, { recursive: true });
@@ -2036,6 +2845,17 @@ if (values['self-check']) {
   assert.equal(parseQueue([{ id: 'f4', asi: 'x', save: 'S', fixesPackage: 'game-copy/p', run: { profile: { minutes: 1 } } }])[0].fixesPackage, 'game-copy/p');
   assert.deepEqual(missingFixes('pending    a-mod                      v1   manual: MISSING (https://x/1)\ninstalled  b-mod                      v1   manual: found\n'), ['a-mod <- https://x/1']);
   assert.throws(() => parseQueue([{ id: 'sm', asi: 'x', save: 'S', skipIfMissing: true, run: { profile: { minutes: 1 } } }]), /skipIfMissing/);
+  const lw = [{ cmd: 'dialog_expect', args: { seconds: 600 } }, { cmd: 'load_world', timeoutS: 900, args: { file: 'AtlasP0thin_2048.world', state: 'LiveMode' }, until: { cmd: 'game_state' } }, { cmd: 'load_world', args: { state: 'PlayFlow' } }, { cmd: 'load_save', args: { file: 'x.world' } }];
+  assert.deepEqual(missingWorlds(lw, () => false), ['AtlasP0thin_2048.world']);
+  assert.deepEqual(missingWorlds(lw, f => f === 'AtlasP0thin_2048.world'), []);
+  assert.deepEqual(missingWorlds(undefined, () => false), []);
+  { const d = mkdtempSync(join(tmpdir(), 'q-worlds-')), w = (...p: string[]) => { mkdirSync(join(d, ...p.slice(0, -1)), { recursive: true }); writeFileSync(join(d, ...p), ''); };
+    try {
+      w('user', 'InstalledWorlds', 'AtlasP0thin_2048.world'); w('game', 'GameData', 'Shared', 'NonPackaged', 'Worlds', 'Sunset Valley.world'); w('game', 'EP2', 'GameData', 'Shared', 'NonPackaged', 'Worlds', 'Twinbrook.world');
+      const has = (f: string) => worldInstalled(f, join(d, 'user'), join(d, 'game'));
+      assert.ok(has('AtlasP0thin_2048.world') && has('Sunset Valley.world') && has('Twinbrook.world'), 'InstalledWorlds, base game and pack worlds');
+      assert.ok(!has('AtlasP0thin_4096.world') && !worldInstalled('Sunset Valley.world', join(d, 'user'), join(d, 'nogame')));
+    } finally { rmSync(d, { recursive: true, force: true }); } }
   assert.throws(() => parseQueue([{ id: 'f5', asi: 'x', save: 'S', fixesPackage: 'p', fixesBuild: 'b', run: { soak: { minutes: 1 } } }]), /fixesPackage/);
   assert.equal(parseQueue([{ id: 'ib', asi: 'x', save: 'S', iniBase: 'game-copy/asi-v027/ts3native.ini', fixesPackage: 'game-copy/p', run: { script: ['idle-watch.ts'] } }])[0].iniBase, 'game-copy/asi-v027/ts3native.ini'); // idle-watch queue
   assert.equal(parseQueue([{ id: 'f6', asi: 'x', save: 'S', fixesPackage: 'game-copy/p', run: { matrix: ['--cases', 'reload'] }, saveMatrix: { fixes: 'shipped' } }])[0].fixesPackage, 'game-copy/p'); // reload on a pinned pair
@@ -2114,7 +2934,16 @@ if (values['self-check']) {
     assert.throws(() => parseQueue([oj({ run: { profile: { minutes: 10, repros: ['r'] } } })]), /run.profile.repros/);
     assert.throws(() => parseQueue([oj({ reuseSession: true })]), /refuses: reuseSession/);
     assert.deepEqual(rowIni(parseQueue([oj({})])[0]), {}, 'no Light or call-site keys in the row of a run without ts3native');
+    assert.equal(mdCell('a 0->1, b 0->397', 14), 'a 0->1 [cut: full row in the jsonl]', 'md cell cut at an item boundary, not inside 397');
+    assert.equal(mdCell('x|y\nz'), 'x/y<br>z', 'md cell: pipes and newlines escaped, short text untouched');
     assert.ok(OURMODS_NA.length === VANILLA_NA.length - 1 && !OURMODS_NA.includes('ts3fixes activity'), 'ts3fixes activity is checked, not N/A');
+    { // ourMods false: the quit-cycle script alone (with quitsGame) passes; any other script, or quit-cycle beside a profile, is refused
+      const qj = (run: any, quitsGame = true) => ({ id: 'q', asi: 'none', ourMods: false, quitsGame, run }) as any as Job;
+      assert.deepEqual(ourModsRefusals(qj({ script: ['quit-cycle.ts', '--minutes', '2'] })), []);
+      assert.deepEqual(ourModsRefusals(qj({ script: ['quit-cycle.ts'] }, false)), ['quit-cycle.ts without quitsGame']);
+      assert.ok(ourModsRefusals(qj({ script: ['other.ts'] })).includes('no run.profile'));
+      assert.ok(ourModsRefusals(qj({ script: ['quit-cycle.ts'], profile: { minutes: 2 } })).includes('a run kind besides profile'));
+    }
     // a reply without ts3fixes (PatchHandlers.cs Patches): applied null, counters 0, rates -1, switches at their defaults
     const clean = { applied: null, gohome: true, gohome_runs: 0, unseenroute_c_hit_pm: -1, recent: null };
     assert.deepEqual(ourModsFails({ logExists: false, native: [null, null], patches: [clean, clean] }), []);
@@ -2124,6 +2953,11 @@ if (values['self-check']) {
     assert.match(ourModsFails({ logExists: false, native: [null], patches: [clean, { ...clean, owchain_alarms: 4 }] })[0], /ts3fixes activity: owchain_alarms 4/); // the bp-baseline-rel row
     assert.match(ourModsFails({ logExists: false, native: [null], patches: [{ ...clean, recent: ['x'] }] })[0], /ts3fixes activity: recent/);
     assert.match(ourModsFails({ logExists: false, native: [null], patches: [clean, undefined] })[0], /^UNKNOWN: no patches reply/);
+    assert.match(ourModsFails({ logExists: false, native: [null], patches: [undefined, undefined], fixesOnDisk: true })[0], /^UNKNOWN: no patches reply/, 'package still on disk: no reply stays UNKNOWN');
+    assert.deepEqual(ourModsFails({ logExists: false, native: [null, null], patches: [undefined, undefined], fixesOnDisk: false }), [], 'package gone from disk: no reply = absent (the apexalone rows)');
+    assert.match(ourModsFails({ logExists: false, native: [null], patches: [undefined, { ...clean, applied: [] }], fixesOnDisk: false })[0], /ts3fixes\.applied set/, 'a reply still counts when the disk says gone');
+    { const d = mkdtempSync(join(tmpdir(), 'fxdisk-')); assert.equal(fixesPackagesOnDisk(d), false); writeFileSync(join(d, 'ts3agent.package'), ''); assert.equal(fixesPackagesOnDisk(d), false, 'other packages do not count');
+      writeFileSync(join(d, 'ts3fixes.package'), ''); assert.equal(fixesPackagesOnDisk(d), true); assert.equal(fixesPackagesOnDisk(join(d, 'none')), true, 'unreadable = present'); rmSync(d, { recursive: true, force: true }); }
     assert.equal(ourModsFails({ logExists: true, native: [{ a: 1 }, { a: 1 }], patches: [{ ...clean, applied: [] }, { ...clean, applied: [] }] }).length, 3, 'one line per cause');
     assert.ok(isFail(`FAIL: our mods present: ${ourModsFails({ logExists: true, native: [], patches: [] })[0]}`));
     assert.ok(!isFail(`N/A (ourMods false): ${OURMODS_NA.join(', ')}`), 'the N/A line is no FAIL'); assert.ok(!naRow({ pass: true, verdict: [`N/A (ourMods false): x`] }), 'not an N/A row');
@@ -2156,6 +2990,100 @@ if (values['self-check']) {
       if (j.run.script) assert.ok(existsSync(H(j.run.script[0])), `vanilla-matrix ${j.id}: ${j.run.script[0]} missing`);
     }
   }
+  { // night-run rules (2026-11-24): early logRequire checkpoints, checkAt, expectFail, agentPackage, modSet set.json
+    assert.equal('12:00:01 repro checkpoint *end'.match(CHECKPOINT_RE)?.[1], '*end');
+    assert.equal('12:00:01 repro checkpoint ["^a"]'.match(CHECKPOINT_RE)?.[1], '["^a"]');
+    assert.equal('12:00:01 repro lanea step travel: {"ok":true}'.match(CHECKPOINT_RE), null);
+    const req = { '^travel done': 1, '^gcsize: ': 20, '^save ok': 1 }, log = 'travel done x\ngcsize: 1\n';
+    assert.deepEqual(earlyLogFails(log, req, undefined, '*end'), ['log /^save ok/ 0 lines (want >= 1) at the repro end'], 'repro end: 0-line rules only');
+    assert.deepEqual(earlyLogFails(log, req, { '^save ok': 'end' }, '*end'), [], 'checkAt end rule skipped');
+    assert.deepEqual(earlyLogFails(log, req, 'end', '*end'), [], 'job checkAt end: no early check');
+    assert.deepEqual(earlyLogFails(log, req, undefined, '["^gcsize: "]'), ['log /^gcsize: / 1 lines (want >= 20) at an expectLog step'], 'named step: full count');
+    assert.equal(earlyLogFails(log, req, undefined, '*').length, 2, 'expectLog true: every early rule, full count');
+    { // m1124b vbowner-correct-1: a UTF-8 "§" line read back by the shared reader matches the § rule, a line without "on:" does not
+      const d = mkdtempSync(join(tmpdir(), 'q-rulelog-')), f = join(d, 'ts3native.log'), re = '^crash forensics: VB guard .docs/67 §44. on: release ring 2048';
+      writeFileSync(f, 'crash forensics: VB guard (docs/67 §44) on: release ring 2048, owner delete ring 2048\ncrash forensics: VB guard (docs/67 §44) off\n', 'utf8');
+      assert.deepEqual(earlyLogFails(ruleLogText(f), { [re]: 1 }, undefined, '*end'), [], '§ line matches after the shared read');
+      assert.equal(logFails(ruleLogText(f), { [re]: 2 }).length, 1, 'the "off" line does not match');
+      rmSync(d, { recursive: true, force: true });
+    }
+    const pj = (x: object) => parseQueue([{ id: 'n', asi: 'x', save: 'S', logRequire: { a: 1 }, run: { soak: { minutes: 1 } }, ...x }])[0];
+    assert.equal(pj({ checkAt: { a: 'end' } }).checkAt!['a' as never], 'end');
+    assert.throws(() => pj({ checkAt: { b: 'end' } }), /checkAt \/b\//);
+    assert.throws(() => pj({ checkAt: 'later' }), /checkAt must be/);
+    assert.throws(() => pj({ expectFail: 'yes' }), /expectFail/);
+    assert.throws(() => pj({ probeTestSqueeze: 1 }), /probeTestSqueeze/); assert.equal(pj({ probeTestSqueeze: true }).probeTestSqueeze, true);
+    assert.throws(() => pj({ agentPackage: 'game-copy/x.asi' }), /agentPackage/);
+    const adb = [{ name: 'ts3agent.package.t1', kind: 'ts3agent', sha256: 'ab'.repeat(32), created: '' }] as Build[];
+    assert.deepEqual(agentDbProblem(adb, 'game-copy/ts3agent.package.t1', 'ab'.repeat(32)), { text: '', refuse: false });
+    assert.equal(agentDbProblem(adb, 'game-copy\\ts3agent.package.t1', 'cd'.repeat(32)).refuse, true, 'registered name, other bytes');
+    assert.match(agentDbProblem(adb, 'game-copy/ts3agent.package.t1', 'cd'.repeat(32)).text, /^is not ts3agent\.package\.t1 of builds\.json \(sha256 cdcdcdcdcdcd, registered abababababab\)$/);
+    assert.deepEqual(agentDbProblem(adb, 'game-copy/ts3agent.package.flfh1', 'ab'.repeat(32)), { text: 'not registered in builds.json as ts3agent.package.flfh1', refuse: false });
+    assert.equal(parseQueue({ agentPackage: 'game-copy/ts3agent.package.t1', jobs: [{ id: 'n', asi: 'x', save: 'S', run: { soak: { minutes: 1 } } }] })[0].agentPackage, 'game-copy/ts3agent.package.t1', 'queue-level default');
+    const f = (): any => ({ pass: false, verdict: ['FAIL: x'], error: 'e', exitCode: 1 });
+    const r1 = f(); expectedFail({ expectFail: true }, r1); assert.ok(r1.pass && /^PASS: failed as expected/.test(r1.verdict[0]) && r1.verdict.includes('(failed as expected) FAIL: x'));
+    const r2: any = { pass: true, verdict: ['PASS: y'] }; expectedFail({ expectFail: true }, r2); assert.ok(!r2.pass && r2.verdict.some(isFail), 'an expectFail PASS is a FAIL');
+    const r3 = { ...f(), crashed: true }; expectedFail({ expectFail: true }, r3); assert.ok(!r3.pass, 'a crash stays a crash');
+    const r4 = f(); expectedFail({}, r4); assert.ok(!r4.pass, 'no key: untouched');
+    // hollow run (hollowWhy / eventsLine): a logRequire miss of a run that reported its own non-event reads HOLLOW, a real miss FAIL
+    const miss = ['log /^ts3fixes: x done/ 0 lines (want >= 1)'], hr = 'FAIL: hollow repro: no Sim left the lot; go_here until [] not met in 60 s';
+    assert.equal(hollowWhy(['PASS: profile 10 min', hr]), hr);
+    assert.equal(eventsLine(miss, hollowWhy(['PASS: profile 10 min', hr])), `HOLLOW: events not fired: ${miss[0]} (hollow run: ${hr})`, 'hollow condition + missing line => HOLLOW');
+    assert.ok(!isFail(eventsLine(miss, hr)), 'a HOLLOW line is no FAIL line (no regex-miss triage, no queue exit 1 from it)');
+    const sm = '12:00:00 FAIL: hollow repro: h; reflect_call until [] : answer 3 unchanged for 90 s (sameMaxS 60)'; // repro.ts sameMaxS stop (hollowTag)
+    assert.equal(hollowWhy(verdicts(sm)), verdicts(sm)[0], 'the sameMaxS hollow stop survives verdicts() and marks the run');
+    const na = 'N/A: repro step ilp_scavenger_check: none of 4 scavenger opportunities spawned anything';
+    assert.equal(hollowWhy([na]), na, 'an N/A precondition line is hollow');
+    assert.ok(naRow({ pass: false, verdict: [na, eventsLine(miss, na)] }), 'N/A precheck + miss stays an N/A row, not a FAIL row');
+    assert.ok(!naRow({ pass: false, verdict: [na, `FAIL: events not fired: ${miss[0]}`] }), 'the old FAIL line turned the N/A row into a FAIL');
+    assert.equal(hollowWhy(['N/A: retry: EA package-lock deadlock, rerun queued as x-retry']), '', 'a retry line is no precondition');
+    assert.equal(hollowWhy(['fartrace: HOLLOW no hour compared (PASS 0)']), 'fartrace: HOLLOW no hour compared (PASS 0)', "a child's HOLLOW verdict word");
+    const real = ['PASS: profile 10 min', 'FAIL: repro step x answer does not match /ok/: bad'];
+    assert.equal(hollowWhy(real), '', 'a run that did not report hollow');
+    assert.equal(eventsLine(miss, hollowWhy(real)), `FAIL: events not fired: ${miss[0]}`, 'real failure (event happened, line missing or wrong) => FAIL');
+    assert.equal(eventsLine([], hr), 'PASS: repro events fired', 'no miss: PASS whatever the marker');
+    assert.equal(eventsLine(miss, hr, 'w1: ').slice(0, 33), 'HOLLOW: w1: events not fired: log', 'window line keeps its id');
+    assert.equal(eventsLine(miss, '', 'w1: '), `FAIL: w1: events not fired: ${miss[0]}`);
+    const wh = { verdict: [hr] }, wr = { verdict: ['PASS: w2: profile 10 min'] };
+    assert.equal(hollowWhy([hr], [wh, wr]), '', 'one window ran: the miss may be its own, stays FAIL');
+    assert.equal(hollowWhy([hr], [wh, { verdict: [na] }]), hr, 'every window hollow: HOLLOW');
+    // a forbidden line in a hollow run: its own FAIL line, so the row stays FAIL (the events line alone turns HOLLOW)
+    const fl = `FAIL: forbidden log lines: ${logForbidFails('ts3fixes: HOUSEHOLD CHECK MISSED', { '^ts3fixes: HOUSEHOLD CHECK MISSED': 0 }).join('; ')}`;
+    const hrow = [hr, eventsLine(miss, hollowWhy([hr])), fl];
+    assert.deepEqual(hrow.map(isFail), [true, false, true], 'forbidden line => FAIL even if hollow');
+    // expectFail: a HOLLOW-only row is never "failed as expected"; a row with a real FAIL line keeps the old rewrite
+    const h1: any = { pass: false, exitCode: 0, verdict: ['PASS: profile 10 min', 'fartrace: HOLLOW no hour compared (PASS 0)', eventsLine(miss, 'x')] };
+    expectedFail({ expectFail: true }, h1); assert.ok(!h1.pass && h1.verdict.every((v: string) => !/failed as expected/.test(v)), 'HOLLOW-only expectFail row stays not passed');
+    const h2: any = { pass: false, exitCode: 1, verdict: [hr, eventsLine(miss, hr)] };
+    expectedFail({ expectFail: true }, h2); assert.ok(h2.pass && h2.verdict[0] === `PASS: failed as expected (expectFail): ${hr}`, 'a hollow repro FAIL line keeps the old expectFail rewrite');
+    const d = mkdtempSync(join(tmpdir(), 'q-modset-'));
+    assert.match(modSetProblem(d), /no .*set\.json/);
+    writeFileSync(join(d, 'set.json'), JSON.stringify({ set: 's', note: 'split' })); assert.match(modSetProblem(d), /no "files" list/);
+    writeFileSync(join(d, 'set.json'), JSON.stringify({ files: [{ file: 'A.package' }] })); assert.match(modSetProblem(d), /missing in the set: A\.package/);
+    writeFileSync(join(d, 'A.package'), 'x'); assert.equal(modSetProblem(d), '');
+  }
+  assert.equal(apexAsiLabel('ab'.repeat(32), { sha: 'da4b80eb0bf2', asi: 'ab'.repeat(32) }), 'abababababab (fork da4b80eb)');
+  assert.equal(apexAsiLabel('cd'.repeat(32), { sha: 'da4b80eb0bf2', asi: 'ab'.repeat(32) }), 'cdcdcdcdcdcd (NOT the fork build)');
+  assert.equal(apexAsiLabel('cd'.repeat(32), null), 'cdcdcdcdcdcd (NOT the fork build)');
+  assert.equal(apexAsiLabel(null, null), 'missing');
+  { // module-level hooks the pure self-check cannot run: the job loop checks the repin boundary after a job, and the sweep world-coverage hook runs the tool quietly (never blocks)
+    const code = readFileSync(import.meta.filename, 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+    assert.match(code, /\n\s*if \(rp\) \{ log\(`REPIN: [^\n]*break; \}/, 'job loop stops at the repin boundary');
+    assert.match(code, /\nif \(hookNeeded\(jobs\)\) \{ const wc = spawnSync\(process\.execPath, \[join\(ROOT, 'tools', 'harness', 'world-coverage\.ts'\), '--quiet'\][^\n]*if \(wc\.stdout\?\.trim\(\)\) log\(wc\.stdout\.trim\(\)\); \}/, 'sweep queues run world-coverage --quiet and log its diff');
+    assert.ok(code.indexOf('hookNeeded(jobs)') < code.indexOf('for (const j of jobs) {', code.indexOf('hookNeeded(jobs)')), 'coverage hook runs before the first job');
+    // missing game-copy pins are waived only by --dry-run together with --no-preflight (not by --dry-run alone, never always off)
+    assert.match(code, /\nconst pinsOptional = !!values\['dry-run'\] && !!values\['no-preflight'\];/, 'pins optional only for --dry-run --no-preflight');
+    assert.match(code, /if \(!pinsOptional\) process\.exit\(2\); \}/, 'missing pins refuse the queue unless waived');
+    // the dry-run's test-audit pass gets the --only/--from slice and its exit 2 stays exit 2 unless TS3_AUDIT_EXIT=0
+    assert.match(code, /\[H\('test-audit\.ts'\), '--at', 'write', resolve\(file\) \+ \(values\.only \|\| values\.from \? `\?\$\{\[values\.only && `--only=\$\{values\.only\}`, values\.from && `--from=\$\{values\.from\}`\]\.filter\(Boolean\)\.join\('&'\)\}` : ''\)\]/, 'dry-run audit sees the --only/--from slice');
+    assert.match(code, /\n\s*process\.exit\(audit\.status === 2 && process\.env\.TS3_AUDIT_EXIT !== '0' \? 2 : 0\);/, 'audit failure exits 2 unless TS3_AUDIT_EXIT=0');
+    // the job's and each window's events line go through eventsLine with hollowWhy; logForbid keeps its own FAIL line
+    assert.match(code, /\n\s*row\.verdict\.push\(eventsLine\(fails, fails\.length \? hollowWhy\(row\.verdict, row\.repros\) : ''\)\);[^\n]*\n\s*if \(fails\.length\) row\.pass = false;/, 'job events line: eventsLine + hollowWhy, row not passed');
+    assert.match(code, /rr\.verdict\.push\(eventsLine\(f, f\.length \? hollowWhy\(rr\.verdict\) : '', `\$\{it\.id\}: `\)\);\s*if \(f\.length\) rr\.exitCode \|\|= 1;/, 'window events line: eventsLine + hollowWhy');
+    assert.match(code, /if \(!logGone\) row\.verdict\.push\(bad\.length \? `FAIL: forbidden log lines: /, 'a forbidden line stays FAIL');
+    const outside = code.slice(0, code.indexOf("if (values['self-check']) {")) + code.slice(code.indexOf("console.log('self-check ok');"));
+    assert.ok(!/`FAIL: (\$\{it\.id\}: )?events not fired/.test(outside), 'no events line outside eventsLine');
+  }
   console.log('self-check ok');
   process.exit(0);
 }
@@ -2163,21 +3091,21 @@ if (values['self-check']) {
 const fixesTool = join(ROOT, 'tools', 'setup', 'install-fixes.ts');
 // the Steam TS3W.exe exits on its own ("application-requested") when Steam is not running: start it silently, wait up to 180 s
 // for its web helper (2026-10-17: Steam had closed, so one job's game quit mid-run and the next two quit at launch)
-const steamUp = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq steamwebhelper.exe']).toString().includes('steamwebhelper'); } catch { return false; } };
+const steamUp = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq steamwebhelper.exe'], { windowsHide: true }).toString().includes('steamwebhelper'); } catch { return false; } };
 async function ensureSteam() {
   if (!isSteamGame()) return; // EA app edition: no Steam
   if (steamUp()) return;
   const exe = join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Steam', 'steam.exe');
   log(`Steam not running: starting ${exe} -silent`);
-  spawn(exe, ['-silent'], { detached: true, stdio: 'ignore' }).unref();
+  spawn(exe, ['-silent'], { detached: true, stdio: 'ignore' }).unref(); // visible: Steam is a GUI app, SW_HIDE would hide its window
   for (let i = 0; i < 180 && !steamUp(); i++) await sleep(1000);
   if (!steamUp()) throw new Error('Steam is not running and did not start in 180 s (the Steam game quits without it)');
   await sleep(15000); // login
 }
 
 if (values['restore-content']) {
-  const stashes = [CC_DIR, CONTENT_STASH].filter(d => existsSync(manifestOf(d))), ours = existsSync(ourModsMf());
-  if (!stashes.length && !existsSync(LOTS_MANIFEST) && !ours) { console.log(`no content stash manifest in ${CONTENT_STASH} or ${CC_DIR}, no ${LOTS_MANIFEST}: nothing to restore`); process.exit(0); }
+  const stashes = [MOD_DIR, CC_DIR, CONTENT_STASH].filter(d => existsSync(manifestOf(d))), ours = existsSync(ourModsMf());
+  if (!stashes.length && !existsSync(LOTS_MANIFEST) && !ours) { console.log(`no content stash manifest in ${CONTENT_STASH}, ${CC_DIR} or ${MOD_DIR}, no ${LOTS_MANIFEST}: nothing to restore`); process.exit(0); }
   if (gameRunning()) { console.error(`${GAME_EXE} is running: close the game first`); process.exit(2); }
   if (ours) try { console.log(`restored ts3native + ts3fixes: ${vanillaRestore(ourModsSpec())} files, sha read back`); }
   catch (e) { console.error(`manifest kept: ${ourModsMf()}; ${(e as Error).message}`); process.exit(1); }
@@ -2193,7 +3121,7 @@ if (values['restore-content']) {
     for (const p of r.problems) console.error(`  ${p}`);
     if (r.problems.length) { console.error(`manifest kept: ${manifestOf(d)}; fix by hand, then rerun --restore-content`); process.exit(1); }
   }
-  execFileSync(process.execPath, [fixesTool, 'install', '--only', 'cache-clear'], { stdio: 'inherit' });
+  execFileSync(process.execPath, [fixesTool, 'install', '--only', 'cache-clear'], { windowsHide: true, stdio: 'inherit' });
   process.exit(0);
 }
 
@@ -2201,12 +3129,28 @@ if (values['restore-content']) {
 const file = positionals[0];
 if (!file) { console.error('usage: node tools/harness/queue.ts <queue.json> [--from id] [--only id,id] [--dry-run] [--no-smoke] [--stop-on-fail] | --self-check | --restore-content'); process.exit(2); }
 // an unfinished run's packages are still in the stash: put them back before measuring anything
+// modSet (mandatory cleanup): a set left in Mods by a crash or kill goes back here, game closed; a problem refuses the start
+if (existsSync(manifestOf(MOD_DIR)) && !values['dry-run']) {
+  if (gameRunning()) { console.error(`refusing to start: modSet from an unfinished run in ${MOD_DIR} and ${GAME_EXE} is running; close the game`); process.exit(2); }
+  const r = restoreContent(MOD_DIR);
+  if (r.problems.length) { console.error(`refusing to start: modSet restore from an unfinished run: ${r.problems.slice(0, 3).join('; ')}; manifest kept: ${manifestOf(MOD_DIR)}`); process.exit(2); }
+  console.log(`modSet from an unfinished run: ${r.restored} packages moved back to their set (the first job's cycle.ts --restart clears scriptCache)`);
+}
 const staleDir = [CONTENT_STASH, CC_DIR].find(d => existsSync(manifestOf(d)));
 const staleFile = staleDir ? manifestOf(staleDir) : existsSync(LOTS_MANIFEST) ? LOTS_MANIFEST : '';
 const stale = staleFile ? `content stash manifest from an unfinished run: ${staleFile}; run node tools/harness/queue.ts --restore-content` : '';
 if (stale && !values['dry-run']) { console.error(`refusing to start: ${stale}`); process.exit(2); }
 const queueName = basename(file).replace(/\.json$/i, '');
 const queueJson = JSON.parse(readFileSync(resolve(file), 'utf8'));
+const INDEPENDENT = independentJobs(queueJson);
+// preflight.ts (2026-12-04): log rules against the pinned binaries' formats, pins, atlasRequires; FAIL refuses the queue
+// (exit PREFLIGHT_EXIT, chain.ts logs FAIL-preflight). --dry-run prints it too. --no-preflight skips it (false FAIL at night);
+// with --dry-run it also keeps missing pins and worlds from refusing the plan (queue-wiring-selftest.ts on CI, which has no game-copy).
+if (!values['no-preflight']) {
+  const rows = preflight(resolve(file), { cwd: ROOT });
+  console.log(`preflight: ${failed(rows) ? 'FAIL' : 'ok'}`); for (const l of preflightReport(rows)) console.log(`  ${l}`);
+  if (failed(rows) && !values['dry-run']) { console.error('refusing to start: preflight FAIL (node tools/harness/preflight.ts <queue> --all; --no-preflight skips)'); process.exit(PREFLIGHT_EXIT); }
+}
 const all = parseQueue(queueJson);
 // vanilla mode (header): the env or the queue file turns it on; children (cycle.ts, save-matrix.ts) read TS3_VANILLA
 const VANILLA = vanillaEnv() || queueJson?.vanilla === true;
@@ -2230,7 +3174,16 @@ function selectJobs(): Job[] {
     if (miss.length) { console.error(`--only: no job ${miss.join(', ')}`); process.exit(2); }
     js = js.filter(j => ids.includes(j.id));
   }
+  if (values.rerun) js = rerunJobs(all, values.rerun, Number(values.times ?? 3));
   return js;
+}
+// --rerun <id> [--times N] (docs/270 §43 triage): N copies of one job (ids <id>-rr1..N, no stop gate, no rewindRequire); copy 1 runs the
+// prefix (or derive chain start) and takes the snapshot, copies 2..N rewind to it and run only the job's own steps
+export function rerunJobs(js: Job[], id: string, times: number): Job[] {
+  const j = js.find(x => x.id === id);
+  if (!j) { console.error(`--rerun: no job ${id}`); process.exit(2); }
+  if (!(Number.isInteger(times) && times >= 2 && times <= 20)) { console.error('--times must be 2..20'); process.exit(2); }
+  return Array.from({ length: times }, (_, i) => ({ ...j, id: `${id}-rr${i + 1}`, stopQueueOnFail: undefined, rewindRequire: undefined }));
 }
 let jobs = selectJobs();
 // minutes a repro's steps always take: fixed waitS run to the end even after the window end, only until/waitUntil steps stop
@@ -2246,13 +3199,13 @@ const REPROS = JSON.parse(readFileSync(H('repros.json'), 'utf8')) as { id: strin
 const loopOfId = (id?: string) => REPROS.find(r => r.id === id)?.loop;
 const loopOf = (j: Job) => { const l = loopOfId(j.run.profile?.repro); return l && withRule(l, j.run.profile?.loopRule); };
 const asiPath = (j: Job) => (j.asi === 'tested' ? TESTED_ASI : resolve(ROOT, j.asi));
-// "tested" must be the source's version: a stale out/ build (0.10.1, async without the route gate) ran as "tested" for 3 days
-// and crashed bp-watch-stalk-worker (docs/113 §8.6). The DLL holds the log line format "ts3native <version> %04d".
+// a stale out/ build (0.10.1, async without the route gate) once ran as "tested" for 3 days and crashed bp-watch-stalk-worker
+// (docs/113 §8.6); "tested" is now the newest master set, so stale = its game-copy file is not the version builds.json names
 const SRC_VERSION = SRC_VERSION_RE.exec(readFileSync(join(ROOT, 'native', 'ts3native', 'ts3native.cpp'), 'utf8'))?.[1];
 const staleAsi = (j: Job) => {
   if (j.asi !== 'tested' || !existsSync(TESTED_ASI)) return '';
-  const v = /ts3native (\d+\.\d+\.\d+\S*) %04d/.exec(readFileSync(TESTED_ASI).toString('latin1'))?.[1];
-  return v === SRC_VERSION ? '' : `tested build is ts3native ${v ?? '?'}, source is ${SRC_VERSION}: rebuild with native/ts3native/build.cmd`;
+  const v = asiVersion(readFileSync(TESTED_ASI));
+  return v === TESTED?.version ? '' : `tested build ${TESTED_REL} is ts3native ${v ?? '?'}, builds.json says ${TESTED?.version}: recopy the master set`;
 };
 const saveOf = (j: Job) => j.save ?? (j.run.menuMemory ? 'menu' : REPROS.find(r => r.id === j.run.repro)?.save);
 const saveFile = (s: string) => (/\.sims3$/i.test(s) ? s : `${s}.sims3`);
@@ -2272,10 +3225,10 @@ const rewindTag = (j: Job, k: number, arm: string) => subTag(profileTag(j), `g${
 // p: the job's profile, or for one repro of profile.repros that merged with the item (docs/170 §1); extra: session flags
 const profileArgs = (j: Job, p: any = j.run.profile!, tag = profileTag(j), extra: string[] = []): string[] => [H('profile-world.ts'), '--tag', tag, '--minutes', String(p.minutes), ...(p.seed !== undefined ? ['--seed', String(p.seed)] : []),
       ...(p.repro ? ['--repro', p.repro] : []), ...(p.loopRule ? ['--loop-rule', JSON.stringify(p.loopRule)] : []),...(p.mainstack ? ['--mainstack', String(p.mainstack)] : []),
-      ...(p.ab ? ['--ab', p.ab, '--slice', String(p.slice ?? 2), ...(p.abOnFirst ? ['--ab-on-first'] : []), ...(p.fixedwork ? ['--fixedwork', String(p.fixedwork === true ? 8 : p.fixedwork)] : [])] : []), ...(p.untilCompares ? ['--until-compares', String(p.untilCompares)] : []), ...(p.fixesOff ? ['--fixes-off', p.fixesOff] : []), ...(p.fixesOn ? ['--fixes-on', p.fixesOn] : []), ...(p.taskstall ? ['--taskstall', String(p.taskstall)] : []),
-      ...(p.inroom ? ['--inroom'] : []), ...(p.watchstalk ? ['--watchstalk'] : []), ...(p.watchstalk === 'worker' ? ['--watchstalk-worker'] : []), ...(p.livereads2 ? ['--livereads2'] : []), ...(p.f4b ? ['--f4b'] : []), ...(p.vres ? ['--vres'] : []), ...(p.vresDry ? ['--vres-dry', String(p.vresDry)] : []), ...(p.noSamplers ? ['--no-samplers'] : []), ...(p.noFrames ? ['--no-frames'] : []), ...(p.svcSplit ? ['--svcsplit'] : []), ...(p.cameraPan ? ['--camera-pan'] : []), ...(p.profOpts ? ['--prof-opts', JSON.stringify(p.profOpts)] : []), ...(p.quitJobs ? ['--quit-jobs'] : []), ...(p.noEnv ? ['--no-env'] : []), ...(p.envGuard === false ? ['--no-env-guard'] : []), ...(p.story ? ['--story', JSON.stringify(p.story)] : []), ...(Number(j.ini?.['ProbeSnap.Enabled']) || p.noProf ? ['--no-prof'] : []), ...(p.travel ? ['--travel', p.travel] : []), ...(p.fixesRequire ? ['--fixes-require', p.fixesRequire] : []), ...(p.frameLead ? ['--frame-lead', JSON.stringify(p.frameLead)] : []), ...(p.hitchTasks ? ['--hitch-tasks', JSON.stringify(p.hitchTasks)] : []), ...extra];
+      ...(p.ab ? ['--ab', p.ab, '--slice', String(p.slice ?? 2), ...(p.abOnFirst ? ['--ab-on-first'] : []), ...(p.fixedwork ? ['--fixedwork', String(p.fixedwork === true ? 8 : p.fixedwork)] : [])] : []), ...(p.untilCompares ? ['--until-compares', String(p.untilCompares)] : []), ...(p.fixesOff ? ['--fixes-off', p.fixesOff] : []), ...(p.fixesOn ? ['--fixes-on', p.fixesOn] : []), ...(p.taskstall ? ['--taskstall', String(p.taskstall)] : []), ...(p.routelockDiag ? ['--routelock-diag'] : []),
+      ...(p.inroom ? ['--inroom'] : []), ...(p.watchstalk ? ['--watchstalk'] : []), ...(p.watchstalk === 'worker' ? ['--watchstalk-worker'] : []), ...(p.livereads2 ? ['--livereads2'] : []), ...(p.f4b ? ['--f4b'] : []), ...(p.vres ? ['--vres'] : []), ...(p.vresDry ? ['--vres-dry', String(p.vresDry)] : []), ...(p.noSamplers ? ['--no-samplers'] : []), ...(p.noFrames ? ['--no-frames'] : []), ...(p.svcSplit ? ['--svcsplit'] : []), ...(p.cameraPan ? ['--camera-pan'] : []), ...(p.profOpts ? ['--prof-opts', JSON.stringify(p.profOpts)] : []), ...(p.quitJobs ? ['--quit-jobs'] : []), ...(p.noEnv ? ['--no-env'] : []), ...(p.envGuard === false ? ['--no-env-guard'] : []), ...(p.story ? ['--story', JSON.stringify(p.story)] : []), ...(Number(j.ini?.['ProbeSnap.Enabled']) || p.noProf ? ['--no-prof'] : []), ...(p.travel ? ['--travel', p.travel] : []), ...(p.loadWorld ? ['--load-world', p.loadWorld] : []), ...(p.fixesRequire ? ['--fixes-require', p.fixesRequire] : []), ...(p.frameLead ? ['--frame-lead', JSON.stringify(p.frameLead)] : []), ...(p.hitchTasks ? ['--hitch-tasks', JSON.stringify(p.hitchTasks)] : []), ...extra];
 const runArgs = (j: Job): string[] | null =>
-  j.run.script ? [H(j.run.script[0]), ...j.run.script.slice(1)] : j.run.repro ? [H('repro.ts'), 'run', j.run.repro, '--no-load'] : j.run.saveReload ? [H('save-reload.ts'), ...j.run.saveReload, '--port', values.port!] : j.run.matrix ? [H('save-matrix.ts'), ...j.run.matrix, ...(j.saveMatrix?.fixes ? ['--fixes', j.saveMatrix.fixes] : [])]
+  j.run.script ? [H(j.run.script[0]), ...j.run.script.slice(1)] : j.run.repro ? [H('repro.ts'), 'run', j.run.repro, '--no-load', ...(j.sweepResumeOf ? ['--sweep-resume'] : []), ...(rwCutOf(j) ? ['--steps', `${rwCutOf(j)}:`] : [])] : j.run.saveReload ? [H('save-reload.ts'), ...j.run.saveReload, '--port', values.port!] : j.run.matrix ? [H('save-matrix.ts'), ...j.run.matrix, ...(j.saveMatrix?.fixes ? ['--fixes', j.saveMatrix.fixes] : [])]
     : j.run.profile ? profileArgs(j)
     : j.run.age ? [H('age-save.ts'), '--days', String(j.run.age.days), '--checkpoint', String(j.run.age.checkpoint), '--save', ageName(j), '--port', values.port!,
       '--keep-alive', String(j.run.age.keepAlive ?? -50)] : null;
@@ -2292,31 +3245,89 @@ const installFixesPackage = (j: Job) => {
 const LOG = join(BIN, 'ts3native.log');
 // saves an age job would overwrite: <name>.sims3 and <name>-day*.sims3
 const ageClash = (j: Job) => { const n = ageName(j).toLowerCase(); return existsSync(SAVES) ? readdirSync(SAVES).filter(f => f.toLowerCase() === `${n}.sims3` || f.toLowerCase().startsWith(`${n}-day`)) : []; };
-const DEFAULT_INI = join(BIN, 'Default.ini'), S3PP_INI = join(BIN, 'Sims3Performance.ini'), S3SS_TOML = join(USER, 'S3SS', 'S3SS.toml'), DXVK_CONF = join(BIN, 'dxvk.conf'), D3D9_DLL = join(BIN, 'd3d9.dll'), D3D9_BAK = join(BIN, 'd3d9.dll.dxvk-bak'), D3D9_PROXY_LOG = join(BIN, 'd3d9on12-proxy.log');
+const DEFAULT_INI = join(configBin(), 'Default.ini'), DEFAULT_INIS = [...new Set([DEFAULT_INI, join(BIN, 'Default.ini')])], S3PP_INI = join(BIN, 'Sims3Performance.ini'), S3SS_TOML = join(USER, 'S3SS', 'S3SS.toml'), DXVK_CONF = join(BIN, 'dxvk.conf'), OPTIONS_INI = join(USER, 'Options.ini'), D3D9_DLL = join(BIN, 'd3d9.dll'), D3D9_BAK = join(BIN, 'd3d9.dll.dxvk-bak'), D3D9_PROXY_LOG = join(BIN, 'd3d9on12-proxy.log');
 const sha = (p: string) => (existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 12) : 'missing');
+// the Apex asi in Bin, read back for every job (row apexAsi, log line, dry-run line): tests run on our fork build (Rodney 11-19),
+// told by the fork install's fork.json asi sha256 (tools/turbo-compat.ts install-copy)
+export function apexAsiLabel(asiSha: string | null, fork: { sha?: string; asi?: string } | null): string { // a declaration: the self-check runs above
+  return !asiSha ? 'missing' : `${asiSha.slice(0, 12)} (${fork?.asi && asiSha === fork.asi ? `fork ${String(fork.sha).slice(0, 8)}` : 'NOT the fork build'})`;
+}
+function binApex(): string {
+  const p = join(BIN, 'ApexRadiance.asi');
+  let fork = null; try { fork = JSON.parse(readFileSync(join(ROOT, 'game-copy', 'rewind-bridge-1119', 'install', 'fork.json'), 'utf8')); } catch { /* no fork install */ }
+  return apexAsiLabel(existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex') : null, fork);
+}
 // docs/170: jobs with the same key need the same game start (what is written before the launch); reuseOf null = reuse off
 const reuseOf = (j: Job): ReuseOpts | null => parseReuse(j.reuseSession);
-const keyOf = (j: Job) => stableKey({ asi: asiPath(j), sha: sha(asiPath(j)), ini: jobIni(j) ?? {}, fixes: j.fixes ?? null, fixesPackage: j.fixesPackage ?? null, save: saveFile(saveOf(j) ?? ''), content: j.content ?? 'as-is', ccSet: j.ccSet ?? null, ccLots: j.ccLots ?? null,
-  gameArgs: j.gameArgs ?? [], defaultIni: j.defaultIni ?? null, s3ppIni: j.s3ppIni ?? null, s3ssToml: j.s3ssToml ?? null, dxvkConf: j.dxvkConf ?? null, d3d9Dll: j.d3d9Dll ?? null, pin: pinConfig(j.pin) ?? null });
+const keyOf = (j: Job) => stableKey({ asi: asiPath(j), sha: sha(asiPath(j)), ini: jobIni(j) ?? {}, fixes: j.fixes ?? null, fixesPackage: j.fixesPackage ?? null, save: saveFile(saveOf(j) ?? ''), ...(isDirect(j) ? { launch: 'direct' } : {}), content: j.content ?? 'as-is', ccSet: j.ccSet ?? null, ccLots: j.ccLots ?? null, modSet: j.modSet ?? null,
+  gameArgs: j.gameArgs ?? [], defaultIni: j.defaultIni ?? null, optionsIni: j.optionsIni ?? null, s3ppIni: j.s3ppIni ?? null, s3ssToml: j.s3ssToml ?? null, apexProfiler: j.apexProfiler ?? false, apexToml: j.apexToml ?? null, dxvkConf: j.dxvkConf ?? null, d3d9Dll: j.d3d9Dll ?? null, pin: pinConfig(j.pin) ?? null, ...(j.extraAsi ? { extraAsi: j.extraAsi, extraAsiSha: sha(resolve(ROOT, j.extraAsi.asi)) } : {}), ...(j.agentPackage ? { agent: sha(resolve(ROOT, j.agentPackage)) } : {}) });
 const itemsOf = (j: Job): ReproItem[] | null => (j.run.profile?.repros ? reproItems(j.run.profile.repros) : null);
 // the next job may take over the running game: reuse on for it, same key, a profile run that can share a load
 const canTakeOver = (key: string, next?: Job) => !!next && !!reuseOf(next) && !reuseBlock(next) && keyOf(next) === key;
 // docs/270 §30: rewind groups (queue-rewind.ts); keyed with the ini and callSites the group adds, so they never split a group
-const REWIND = queueRewind(queueJson), BRIDGE_CONF = join(BIN, 'bridge.conf');
-const rwBin = existsSync(BRIDGE_CONF) && REWIND_ON.test(readFileSync(BRIDGE_CONF, 'utf8'));
-const rwKey = (j: Job) => keyOf({ ...j, callSites: false, ini: { ...j.ini, ...REWIND_INI } });
+// docs/270 §41: a Bin whose own bridge pair has rewind mode but no rewindMode line (the player's stock Apex 4.3.6) gets Bin state
+// player-rewind after the player record (below, put back with it); rewind is then the default for queues without a "rewind" key
+const BRIDGE_CONF = join(BIN, 'bridge.conf'), rwConf = existsSync(BRIDGE_CONF) && REWIND_ON.test(readFileSync(BRIDGE_CONF, 'utf8'));
+const rwPlayer = !rwConf && !VANILLA && !rewindPairWhy(BIN);
+const REWIND = queueRewind(queueJson, process.env, rwPlayer ? 'auto' : undefined), rwBin = rwConf || rwPlayer;
+// docs/270 §42: a save "menu" repro job's steps (menu-prefix groups); its key adds the steps up to the first Play (the world and its first load)
+const reproSteps = (j: Job): any[] | undefined => j.save === 'menu' && j.run.repro ? REPROS.find(r => r.id === j.run.repro)?.steps : undefined;
+const rwBlock = (j: Job) => rewindBlock(j, VANILLA, reproSteps(j));
+const rwKey = (j: Job) => keyOf({ ...j, callSites: false, ini: { ...j.ini, ...REWIND_INI } }) + (reproSteps(j) ? `|fold:${j.foldGroup ?? ''}|prefix:${prefixKey(reproSteps(j)!)}|clear:${(j.clearUserDirs ?? []).join(',')}` : '');
 // docs/272 §3: queue rewindGroupBySave reorders the whole list (barriers: no-rewind jobs, stopQueueOnFail gates, smoke jobs); the gain line is in every dry run
-const rwBarrier = (j: Job) => rewindBlock(j, VANILLA) || (j.stopQueueOnFail ? 'stopQueueOnFail' : '') || (/smoke/i.test(j.id) ? 'smoke job' : '');
+const rwBarrier = (j: Job) => rwBlock(j) || (j.stopQueueOnFail ? 'stopQueueOnFail' : '') || (/smoke/i.test(j.id) ? 'smoke job' : '');
 const BY_SAVE = queueJson?.rewindGroupBySave === true, grouped = groupBySave(all, rwKey, rwBarrier);
 const bySaveLine = bySaveGain(all, grouped, rwBarrier, rwKey, BY_SAVE);
 if (BY_SAVE) { all.splice(0, all.length, ...grouped); jobs = selectJobs(); }
-const rwGroups = rewindGroups(jobs, () => REWIND === 'auto', j => rewindBlock(j, VANILLA), rwKey);
-const rwPlanned = rewindSummary({ groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length });
+const rwGroups = rewindGroups(jobs, () => REWIND === 'auto', rwBlock, rwKey);
+// menu-prefix groups: the step cut per group (repro.ts --steps 0:cut before the snapshot, cut: for each job's own steps)
+const rwCut = new Map<number, number>();
+for (const g of new Set(rwGroups.values())) {
+  const ms = jobs.filter(j => rwGroups.get(j) === g);
+  if (!reproSteps(ms[0])) continue;
+  const c = groupCut(ms.map(j => reproSteps(j)!));
+  if (c) rwCut.set(g, c); else for (const j of ms) rwGroups.delete(j); // cannot happen with equal keys; never a group without a cut
+}
+// docs/270 §43: a job's rewindAt (S1 / S2 / S2b) sets its own cut; the group then holds one snapshot at a time (snapPlan per neighbour pair)
+for (const j of all) if (j.rewindAt && !snapCut(REPROS.find(r => r.id === j.run.repro)?.steps ?? [], j.rewindAt)) throw new Error(`${j.id}: rewindAt ${j.rewindAt}: repro ${j.run.repro} has no such point (docs/270 §43)`);
+function rwCutOf(j: Job): number { const g = rwGroups.get(j); return g === undefined ? 0 : j.rewindAt ? snapCut(reproSteps(j)!, j.rewindAt) : rwCut.get(g) ?? 0; }
+// how j starts after prev kept the game: rewind / derive (rewind + the steps between the cuts + a new snapshot) / fresh; save groups always rewind
+const rwPlan = (j?: Job, prev?: Job): 'rewind' | 'derive' | 'leave' | 'fresh' => !j || !prev || !rwGroups.has(j) || rwGroups.get(j) !== rwGroups.get(prev) ? 'fresh'
+  : !reproSteps(j) ? 'rewind' : snapPlan({ cut: rwCutOf(prev), steps: reproSteps(prev)! }, { cut: rwCutOf(j), steps: reproSteps(j)!, leave: j.rewindAt === 'Final' });
+// the job's own steps leave the world (menu, load, travel) or rewind by themselves (sweep): never with the snapshot held
+const rwLeaves = (j: Job) => leavesWorld(reproSteps(j) ?? REPROS.find(r => r.id === j.run.repro)?.steps ?? [], rwCutOf(j));
+// docs/370 §220.3a: a member whose own steps (from its cut) go to the menu, load or travel would hold a snapshot there: EA's LoadWorld fails
+// (1208z reload failures). It runs fresh instead: out of its group, then groups left without a neighbour are dropped.
+// a fold job with rewindAt "Final" reloads on purpose: its snapshot is dropped first (plan 'leave', fold-queue.ts)
+for (const j of [...rwGroups.keys()]) {
+  const why = j.run.repro && j.rewindAt !== 'Final' ? reloadStepAfter(REPROS.find(r => r.id === j.run.repro)?.steps ?? [], rwCutOf(j)) : '';
+  if (why) { console.log(`${j.id}: rewind: not grouped: ${why} would reload with a snapshot held (docs/370 §220.3a); set "rewind": false to silence`); rwGroups.delete(j); }
+}
+for (const j of [...rwGroups.keys()]) { const n = jobs.indexOf(j); if (rwGroups.get(jobs[n - 1]) !== rwGroups.get(j) && rwGroups.get(jobs[n + 1]) !== rwGroups.get(j)) rwGroups.delete(j); }
+const rwSnapName = (j: Job) => j.rewindAt ?? `cut ${rwCutOf(j)}`;
+const rwPlanned = rewindSummary({ groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length, planned: jobs.filter((j, i) => rwPlan(j, jobs[i - 1]) !== 'fresh').length });
 if (!values['dry-run'] && rwGroups.size && !rwBin) { log('rewind: Bin state is not apex-rewind (no rewindMode = True in Bin\\bridge.conf): every job starts fresh, no [Rewind] ini added'); rwGroups.clear(); }
+const rwIniBefore = new Map([...rwGroups.keys()].map(j => [j, { ini: j.ini, callSites: j.callSites }] as const));
 for (const j of rwGroups.keys()) { j.ini = { ...j.ini, ...REWIND_INI }; j.callSites ??= false; }
+// docs/370 §77.2: a job with sweepRewind (clouded_sweep) holds its own rewind session in repro.ts for per-lot isolation: same Bin state and
+// [Rewind] ini as a group; never in a group (save "menu"), so one serve process per game. No rewind Bin state: the sweep runs as before
+const swRw = jobs.filter(j => REWIND === 'auto' && j.sweepRewind && !rwGroups.has(j) && !VANILLA && j.ourMods !== false && !j.d3d9Dll);
+if (!values['dry-run'] && swRw.length && !rwBin) { log('rewind: Bin state is not apex-rewind / player-rewind: clouded sweeps run without rewind, no [Rewind] ini added'); swRw.length = 0; }
+for (const j of swRw) { rwIniBefore.set(j, { ini: j.ini, callSites: j.callSites }); j.ini = { ...j.ini, ...REWIND_INI }; j.callSites ??= false; }
 let rwOff = false, rwFails = 0;
 const armRuns: ArmSummary[] = []; // docs/272 §4: this run's per-arm profile data for the A/B summary at the end
 const rwRun = { rewinds: [] as number[], fresh: [] as number[], refused: 0, failed: 0 };
+// preflight (docs/283): one line per problem for the whole queue, in the first second, --dry-run too
+const pinsOptional = !!values['dry-run'] && !!values['no-preflight'];   // a checkout without game-copy (CI) can still check the plan
+{
+  const pf = preflightProblems(jobs, { root: ROOT, mainRoot: MAIN_ROOT, exists: existsSync, link: (t, l) => symlinkSync(t, l, 'junction'), kind: p => { try { return lstatSync(p).isSymbolicLink() ? 'link' : 'other'; } catch { return 'none'; } }, real: p => realpathSync(p), unlink: p => rmSync(p, { force: true }), mkdir: p => { mkdirSync(p, { recursive: true }); }, log, knownRepros: new Set(REPROS.map(r => r.id)),
+    reproIds: j => [j.run.repro, j.run.profile?.repro, ...(j.run.profile?.repros ? reproItems(j.run.profile.repros).map(i => i.id) : [])].filter((x): x is string => !!x) });
+  // a timing queue needs the full selftest set on this tree (lane stamps defer TIMING checks, Rodney 2026-12-12); a dry-run only says so
+  if (jobs.some(isTimingJob)) { const ts = timingStampProblem(jobs, (() => { try { return treeStamp(ROOT).stamp; } catch { return undefined; } })()); if (ts) (values['dry-run'] ? log(`preflight (real run only): ${ts}`) : pf.push(ts)); }
+  if (pf.length) { console.error(pf.map(l => `preflight: ${l}`).join('\n')); console.error(`preflight: ${pf.length} problem(s), ${pinsOptional ? 'ignored (--dry-run --no-preflight)' : 'queue refused before touching the game'}`); if (!pinsOptional) process.exit(2); }
+}
+// sweep world coverage (docs/370 §78): a queue with a clouded sweep job prints only what differs from docs/data/world-coverage.json; never blocks
+if (hookNeeded(jobs)) { const wc = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'world-coverage.ts'), '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: 60_000, windowsHide: true }); if (wc.stdout?.trim()) log(wc.stdout.trim()); }
 for (const j of jobs) {
   if (j.run.repro && !REPROS.some(r => r.id === j.run.repro)) { console.error(`${j.id}: no repro ${j.run.repro} in tools/harness/repros.json`); process.exit(2); }
   if (j.run.profile?.repro && !REPROS.some(r => r.id === j.run.profile!.repro)) { console.error(`${j.id}: no repro ${j.run.profile.repro} in tools/harness/repros.json`); process.exit(2); }
@@ -2325,12 +3336,40 @@ for (const j of jobs) {
     if (need > (j.timeoutMin ?? 60)) { console.error(`${j.id}: timeoutMin ${j.timeoutMin ?? 60} < ${need.toFixed(1)} min: repro ${j.run.profile.repro} fixed waits run past the window end (repro-loop.ts runSteps) plus ${REPRO_LOAD_MIN} min load`); process.exit(2); }
   }
   try { if (loopOf(j)) { checkLoop(loopOf(j)); if (j.run.profile!.ab || j.run.profile!.untilCompares) throw new Error('a loop repro takes no profile.ab / untilCompares'); } } catch (e: any) { console.error(`${j.id}: repro ${j.run.profile!.repro}: ${e.message}`); process.exit(2); }
+  // a step key the job's runner passes over: a hollow PASS (save-removal-timers-day 2026-12-14); refused here, so --dry-run shows it
+  for (const [id, runner] of [[j.run.repro, 'repro'], [j.run.profile?.repro, 'prof'], ...(itemsOf(j) ?? []).map(i => [i.id, 'prof'])] as [string | undefined, 'repro' | 'prof'][]) {
+    const e = REPROS.find(r => r.id === id), ig = e ? ignoredKeys(e, runner) : [];
+    if (ig.length) { console.error(`${j.id}: repro ${id}: keys the runner ignores: ${ig.join('; ')}`); process.exit(2); }
+  }
   for (const it of itemsOf(j) ?? []) {
     if (!REPROS.some(r => r.id === it.id)) { console.error(`${j.id}: profile.repros: no repro ${it.id} in tools/harness/repros.json`); process.exit(2); }
     try { if (loopOfId(it.id)) checkLoop(loopOfId(it.id)); } catch (e: any) { console.error(`${j.id}: repro ${it.id}: ${e.message}`); process.exit(2); }
   }
   if (!saveOf(j)) { console.error(`${j.id}: no save`); process.exit(2); }
+  const noWorld = [j.run.repro, j.run.profile?.repro, ...(itemsOf(j) ?? []).map(it => it.id)].flatMap(id => id ? missingWorlds(REPROS.find(r => r.id === id)?.steps, f => worldInstalled(f, USER, dirname(dirname(BIN))) || existsSync(join(WORLD_STORE, f)) /* staged at the start */ || (!!j.atlasSet && f === setWorld(j.atlasSet) && existsSync(stagedWorldPath(j.atlasSet)))) : []);
+  if (noWorld.length) { console.error(`${j.id}: world not installed: ${[...new Set(noWorld)].join(', ')} not in ${join(USER, 'InstalledWorlds')} nor the game's GameData worlds (node tools/world-gen.ts install game-copy/worlds/...)`); if (!pinsOptional) process.exit(2); }
+  const pinMiss = versionPinMiss(j, BUILDS as { name: string; version?: string }[]);
+  if (pinMiss) { console.error(`${j.id}: ${pinMiss}`); process.exit(2); }
   if (j.fixesBuild && !BUILDS.some(b => b.name === j.fixesBuild && b.kind === 'ts3fixes')) { console.error(`${j.id}: fixesBuild ${j.fixesBuild} is not a ts3fixes entry in docs/data/builds.json (node tools/builds.ts list)`); process.exit(2); }
+}
+
+// docs/410 §4 (--dry-run only): static reachability per job: save / world / agent ops exist, hollow-repro risk. ERROR stops the dry run (exit 2), WARN is printed.
+if (values['dry-run']) {
+  const agentOps = agentOpsFrom(join(ROOT, 'mods', 'ts3agent', 'src')); let errs = 0;
+  // saves an earlier job's repro writes (save_game); "savesFromEarlierQueue" = saves an earlier queue of the chain writes (dry run only; a missing one still N/As the job at start)
+  const made = new Set<string>(((queueJson.savesFromEarlierQueue as string[] | undefined) ?? []).map(saveFile));
+  for (const j of jobs) {
+    const ids = [j.run.repro, j.run.profile?.repro, ...(itemsOf(j) ?? []).map(it => it.id)].filter((x): x is string => !!x);
+    const sv = saveOf(j);
+    for (const id of ids.length ? ids : [undefined]) {
+      for (const r of reachProblems(sv, id ? REPROS.find(x => x.id === id)?.steps : undefined, { agentOps, saveOk: n => hashSave(join(SAVES, saveFile(n))) !== 'missing' || existsSync(join(SAVE_STORE, saveFile(n))) /* staged at the start */ || made.has(saveFile(n)),
+        worldOk: w => worldInstalled(w, USER, dirname(dirname(BIN))) || existsSync(join(WORLD_STORE, w)) || (!!j.atlasSet && w === setWorld(j.atlasSet)) })) {
+        console.log(`reach: ${r.level} ${j.id}${id ? ` (${id})` : ''}: ${r.msg}`); if (r.level === 'ERROR' && !(pinsOptional && /^world .* not installed/.test(r.msg))) errs++;
+      }
+    }
+    for (const id of ids) for (const n of savesWrittenBy(REPROS.find(x => x.id === id)?.steps)) made.add(saveFile(n));
+  }
+  console.log(`reach: ${errs} error(s)`); if (errs) process.exit(2);
 }
 
 // Keyboard/chassis RGB off while the queue runs (night runs in a dark room): Alienware Command Center turns the lights back
@@ -2344,37 +3383,57 @@ if (!values['dry-run'] && process.env.TS3_LIGHTS !== 'on' && existsSync(AFX)) {
 // Spotify costs CPU beside timing runs: stopped at night-run starts (TS3_NIGHT=1) or with --close-spotify (Rodney 2026-10-24);
 // daytime runs keep his work apps (Rodney 2026-10-26); other apps stay behind night-run.ts --close
 if (!values['dry-run'] && (process.env.TS3_NIGHT === '1' || values['close-spotify'])) {
-  const spotify = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq Spotify.exe']).toString().split(/\r?\n/).filter(l => /^Spotify\.exe/i.test(l)).length; } catch { return 0; } };
+  const spotify = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq Spotify.exe'], { windowsHide: true }).toString().split(/\r?\n/).filter(l => /^Spotify\.exe/i.test(l)).length; } catch { return 0; } };
   const n = spotify();
-  if (n) { try { execFileSync('taskkill', ['/F', '/T', '/IM', 'Spotify.exe'], { stdio: 'ignore', timeout: 15000 }); } catch { /* checked below */ } }
+  if (n) { try { execFileSync('taskkill', ['/F', '/T', '/IM', 'Spotify.exe'], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* checked below */ } }
   log(n ? `Spotify: ${n} processes stopped${spotify() ? ` (${spotify()} still running)` : ''}` : 'Spotify: not running');
 }
 let fixesSrcAt = 0; // last commit time of the ts3fixes source (ms), for the stale package pin warning
-try { fixesSrcAt = 1000 * Number(execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%ct', '--', 'mods/ts3fixes', 'tools/setup/build-fixes.ts']).toString().trim()); } catch { /* not a repo */ }
+try { fixesSrcAt = 1000 * Number(execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%ct', '--', 'mods/ts3fixes', 'tools/setup/build-fixes.ts'], { windowsHide: true }).toString().trim()); } catch { /* not a repo */ }
 const pairs = [...pairWarnings(all), ...pinWarnings(all, SRC_VERSION, p => (existsSync(resolve(ROOT, p)) ? asiVersion(readFileSync(resolve(ROOT, p))) : undefined),
   p => existsSync(resolve(ROOT, p)) && statSync(resolve(ROOT, p)).mtimeMs < fixesSrcAt)];
 const iniRefuse = VANILLA ? [] : iniPinRefusals(all, SRC_VERSION, p => (existsSync(resolve(ROOT, p)) ? asiVersion(readFileSync(resolve(ROOT, p))) : undefined));
 if (iniRefuse.length && !values['dry-run']) { console.error(iniRefuse.map(r => `refusing to start: ${r}`).join('\n')); process.exit(2); }
+// quality gate (AGENTS.md "Build lane quality gate"): a queue naming "gateBranch" (the lane branch its build comes from) starts only when
+// tools/harness/gate-check.ts passed on that branch's current head (probe-out/gate/<branch>.json); "gateWaived": "<reason>" skips it.
+// Queues without gateBranch (master-set builds, harness-only) are not checked: the merger gates every input branch before the fold.
+if (typeof queueJson?.gateBranch === 'string' && !values['dry-run']) {
+  const gb: string = queueJson.gateBranch;
+  if (typeof queueJson.gateWaived === 'string' && queueJson.gateWaived.trim()) console.log(`gate: ${gb} waived: ${queueJson.gateWaived}`);
+  else {
+    let tip = '', stamp: { sha?: string } = {};
+    try { tip = execFileSync('git', ['-C', ROOT, 'rev-parse', gb], { encoding: 'utf8', windowsHide: true }).trim(); } catch { /* unknown branch */ }
+    try {
+      const common = execFileSync('git', ['-C', ROOT, 'rev-parse', '--git-common-dir'], { encoding: 'utf8', windowsHide: true }).trim();
+      stamp = JSON.parse(readFileSync(join(dirname(resolve(ROOT, common)), 'probe-out', 'gate', `${gb.replace(/[\\/]/g, '__')}.json`), 'utf8'));
+    } catch { /* no stamp */ }
+    if (!tip || stamp.sha !== tip) { console.error(`refusing to start: no gate pass for ${gb} at ${tip.slice(0, 10) || '(unknown branch)'} (stamp ${stamp.sha?.slice(0, 10) ?? 'none'}): node tools/harness/gate-check.ts --branch ${gb}; or set "gateWaived": "<reason>" in the queue`); process.exit(2); }
+    console.log(`gate: ${gb} passed at ${tip.slice(0, 10)}`);
+  }
+}
 
 // measurement smoke (header): planned here so --dry-run shows it, run below before the queue touches the machine
 const smoke = values['no-smoke'] || timingMinutes(jobs) <= SMOKE_OVER_MIN ? null : smokeJob(queueJson, jobs);
 const smokeHeavy = smoke ? [...jobs.filter(isTimingJob), smoke].flatMap(j => heavyTools(j, readFileSync(REPO_INI, 'utf8')).map(t => `${j.id}: ${t}`)) : [];
 let harnessCommit = '';
-try { harnessCommit = execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%H', '--', 'tools/harness']).toString().trim(); } catch { /* not a repo */ }
+try { harnessCommit = execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%H', '--', 'tools/harness'], { windowsHide: true }).toString().trim(); } catch { /* not a repo */ }
 // shortcut: uncommitted harness edits do not change the key, upgrade if smoke runs from a dirty tree ever matter
 const smokeKey = smoke ? createHash('sha256').update(readFileSync(resolve(file))).update(existsSync(asiPath(smoke)) ? readFileSync(asiPath(smoke)) : 'no asi').update(harnessCommit).digest('hex') : '';
 const SMOKE_CACHE = join(OUT, 'smoke-cache.json');
 const smokeCache: Record<string, { at: string }> = (() => { try { return JSON.parse(readFileSync(SMOKE_CACHE, 'utf8')); } catch { return {}; } })();
 const smokeLine = smoke ? `measurement smoke ${smoke.id} (${smoke.run.profile!.minutes} min) before ${timingMinutes(jobs)} timing minutes${smokeCache[smokeKey] ? `: passed ${smokeCache[smokeKey].at}, skipped` : ''}${smokeHeavy.length ? `; heavy tools on, the queue would stop: ${smokeHeavy.join(', ')}` : ''}`
   : `measurement smoke: none (${values['no-smoke'] ? '--no-smoke' : `${timingMinutes(jobs)} timing minutes <= ${SMOKE_OVER_MIN}`})`;
+const backupFull = jobs.some(j => !!j.run.matrix); // save-matrix jobs test the save path: full user-folder copy
 
 if (values['dry-run']) {
   console.log(`queue ${queueName}: ${jobs.length} of ${all.length} jobs (dry run, nothing touched)`);
   if (VANILLA) console.log(`  vanilla mode (docs/236): ${existsSync(join(vanillaSpec().stash, 'manifest.json')) ? 'stash already installed: read back only, left in place' : `vanilla.ts install at the start (agent ${vanillaSpec().agent ?? '** TS3_AGENT_PACKAGE unset: a real run refuses **'}), restore at the end`}; N/A per row: ${VANILLA_NA.join(', ')}`);
   console.log(`  ${smokeLine}`);
   console.log(`  ${bySaveLine}${BY_SAVE ? `; order now: ${jobs.map(j => j.id).join(', ').slice(0, 600)}` : ''}`);
-  console.log(`  rewind ${REWIND}: ${rwPlanned}${rwGroups.size && !rwBin ? '; Bin state is not apex-rewind now: a real run would start every job fresh' : ''}`);
+  if (swRw.length) console.log(`  clouded sweep rewind (docs/370 §77.2): ${swRw.map(j => j.id).join(', ')} hold their own rewind session per lot${rwBin ? `${rwPlayer ? ' (Bin state player-rewind at the start)' : ''}, [Rewind] ini added` : '; Bin state is not apex-rewind / player-rewind now: a real run sweeps without rewind'}`);
+  console.log(`  rewind ${REWIND}: ${rwPlanned}${rwGroups.size && !rwBin ? '; Bin state is not apex-rewind now: a real run would start every job fresh' : rwGroups.size && rwPlayer ? '; Bin state player-rewind at the start (rewindMode = True in both bridge.conf, put back at the end)' : ''}`);
   if (stale) console.log(`** a real run would refuse to start: ${stale}`);
+  if (strayAsi(BIN).length) console.log(`** a real run would refuse to start: Bin holds ${strayAsi(BIN).join(', ')} (not a Bin-state module, no Bin/extra-asi.queue.json names it)`);
   for (const r of iniRefuse) console.log(`** a real run would refuse to start: ${r}`);
   if (existsSync(ourModsMf())) console.log(`** ts3native + ts3fixes are in the stash of an unfinished run (${ourModsSpec().stash}): a real run restores them first`);
   for (const w of pairs) console.log(`** ${w}`);
@@ -2382,12 +3441,16 @@ if (values['dry-run']) {
   for (const [di, j] of jobs.entries()) {
     const a = asiPath(j), s = saveOf(j)!, r = runArgs(j);
     console.log(`\n${j.id}${j.note ? ` - ${j.note}` : ''} (timeout ${j.timeoutMin ?? 60} min)`);
+    console.log(`  0 Bin ApexRadiance.asi now: ${binApex()} (the chain sets the queue's Bin state before the run)`);
     // docs/170: the game of the job before is taken over when both have reuse on, the same game start and the window budget left
-    const rg = rwGroups.get(j), rwPrev = rg !== undefined && rwGroups.get(jobs[di - 1]) === rg, rwNext = rg !== undefined && rwGroups.get(jobs[di + 1]) === rg;
+    const rg = rwGroups.get(j), plan = rwPlan(j, jobs[di - 1]), rwPrev = plan !== 'fresh', rwNext = rwPlan(jobs[di + 1], j) !== 'fresh';
+    if (rwCutOf(j)) console.log(`  0 snapshot plan (docs/270 §43): needs ${rwSnapName(j)} (steps 0-${rwCutOf(j) - 1}); start: ${plan === 'rewind' ? `rewind to ${rwSnapName(jobs[di - 1])}` : plan === 'derive' || plan === 'leave' ? `rewind to ${rwSnapName(jobs[di - 1])} + steps ${rwCutOf(jobs[di - 1])}-${rwCutOf(j) - 1} (${plan}), drop ${rwSnapName(jobs[di - 1])}${plan === 'leave' ? ' first' : ''}` : `fresh + steps 0-${rwCutOf(j) - 1}`}; after: ${rwNext ? `${plan === 'rewind' ? 'keep' : 'take'} snapshot ${rwSnapName(j)} for ${jobs[di + 1].id} (${rwPlan(jobs[di + 1], j)})` : 'no snapshot kept (the next job starts fresh)'}`);
     const ro = reuseOf(j), key = keyOf(j), items = itemsOf(j), reused = rwPrev || (!!ro && !reuseBlock(j) && key === dryKey && dryWin < ro.maxJobs);
     if (rwPrev) console.log(`  0 start: rewind to the snapshot after the load (rewind group ${rg}; refused or failed -> close + fresh load, row.start says which); steps 1-6 skipped`);
     else if (rwNext) console.log(`  0 start: fresh; after the load a rewind snapshot for the next job(s) of rewind group ${rg} (ini + ${Object.entries(REWIND_INI).map(([k, v]) => `${k}=${v}`).join(', ')}, callSites off)`);
-    else if (REWIND === 'auto') console.log(`  0 start: fresh (no rewind: ${rewindBlock(j, VANILLA) || 'game start differs from its neighbours'})`);
+    else if (REWIND === 'auto') console.log(`  0 start: fresh (no rewind: ${rwBlock(j) || 'game start differs from its neighbours'})`);
+    if (rwCutOf(j)) console.log(`  0 rewind group ${rg} (${j.run.repro}, menu prefix): ${rwPrev ? 'after the rewind' : 'after the game start'}: clearUserDirs files ${rwPrev ? 'put back to the snapshot copy' : 'cleared'}; ${plan === 'rewind' ? '' : plan === 'derive' || plan === 'leave' ? `repro steps ${rwCutOf(jobs[di - 1])}-${rwCutOf(j) - 1} (--steps ${rwCutOf(jobs[di - 1])}:${rwCutOf(j)}, ts3native.log lines kept as part of the prefix)${rwNext ? ', then the new snapshot' : ''}; ` : `repro steps 0-${rwCutOf(j) - 1} (the shared prefix)${rwNext ? ', then the snapshot (+ copy of clearUserDirs files)' : ''}; `}ts3native.log copy = start-up + prefix lines + this job's own; then steps ${rwCutOf(j)}-${reproSteps(j)!.length - 1} (--steps ${rwCutOf(j)}:); a refused/failed rewind -> fresh start to the menu + the prefix again + a new snapshot`);
+    if (rwNext) console.log(`  0 rewound after this job: profile-world --rewind-next (no frames session, no repro save; docs/270 §36-37)`);
     if (!rwPrev) console.log(`  0 session: ${reused ? `reuses the game of ${dryPrev} (window #${dryWin} since load, if its carry-over check passes: switches back to the load values, drift within ${JSON.stringify(ro)}); steps 1-6 skipped`
       : `fresh game start + load${ro && reuseBlock(j) ? ` (no reuse: ${reuseBlock(j)})` : ro && dryKey && key !== dryKey ? ' (game start differs from the job before)' : ro && dryKey ? ` (maxJobs ${ro.maxJobs} reached)` : ''}`}`);
     dryWin = (reused ? dryWin : 0) + (items?.length ?? 1); dryKey = ro && !reuseBlock(j) ? key : ''; dryPrev = j.id;
@@ -2400,6 +3463,17 @@ if (values['dry-run']) {
       const n = ccSetReady(j.ccSet) ? ccPlan(j.ccSet).files.length : 0;
       console.log(`  0 ccSet ${[j.ccSet].flat().join(' + ')}: ${n ? `game closed, manifest, move ${n} packages to ${CC_DIR}; cache-clear; back to the set + cache-clear after the job` : '** MISSING or empty: make it with tools/cc-gen.ts; the job refuses before touching the game **'}`);
     }
+    if (j.atlasSet) console.log(`  0 ${atlasSetPlan(j.atlasSet, USER)}`);
+    if (j.modSet) {
+      const inUse = ccSetReady(j.modSet) ? 0 : setInUse(j.modSet);
+      const files = ccSetReady(j.modSet) ? ccPlan(j.modSet).files : [], clash = modClash(join(USER, 'Mods', 'Packages'), files, MOD_DIR);
+      const msp = files.length ? modSetProblem(join(ROOT, j.modSet)) : '';
+      console.log(`  0 modSet ${j.modSet}: ${inUse ? `${inUse} packages in ${MOD_DIR} for a running job (manifest names this set); they go back before this job starts`
+        : !files.length ? '** MISSING or empty: build it with tools/mod-set.ts build; the job refuses before touching the game **'
+        : msp ? `** REFUSED: ${msp} **`
+        : clash.length ? `** REFUSED: already under Mods/Packages: ${clash.slice(0, 5).join(', ')}${clash.length > 5 ? ` +${clash.length - 5}` : ''} **`
+        : `game closed, manifest, move ${files.length} packages to ${MOD_DIR}; cache-clear; inventory -> ${queueName}-<date>-${j.id}-modset.txt (set files, offload-override-scan --summary, script assemblies line); back + cache-clear after the job`}`);
+    }
     if (j.ccLots) {
       const n = existsSync(join(ROOT, j.ccLots)) ? lotFiles(join(ROOT, j.ccLots)).length : 0;
       console.log(`  0 ccLots ${j.ccLots}: ${n ? `manifest ${LOTS_MANIFEST}, copy ${n} lots into ${LIBRARY}; deleted after the job` : '** MISSING or empty: make it with tools/cc-lot-gen.ts; the job refuses before touching the game **'}`);
@@ -2407,9 +3481,9 @@ if (values['dry-run']) {
     console.log(`  1 node tools/harness/cycle.ts --restart`);
     if (VANILLA) console.log('  2 vanilla read-back (no *.asi, no ts3native.*, no ts3fixes, agent/wininet/d3d9 sha): a miss FAILs before the game starts; no asi, ini or ts3fixes copy');
     else if (j.ourMods === false) {
-      const miss = COMMUNITY.filter(c => !existsSync(join(BIN, c)));
+      const miss = community().filter(c => !existsSync(join(BIN, c)));
       console.log(`  2 ourMods false: move Bin/ts3native.asi + .ini + .log + autshadow.jsonl, Mods/Packages/ts3fixes*.package, scriptCache.package to ${ourModsSpec().stash} (manifest first, sha read back); no asi, ini or ts3fixes copy`);
-      console.log(`  2 stays loaded: ${COMMUNITY.join(', ')}, the other Mods, ts3agent + ts3-nointro packages, Frida probe${miss.length ? `  ** MISSING: ${miss.join(', ')}: the job refuses **` : ''}`);
+      console.log(`  2 stays loaded: ${community().join(', ')}, the other Mods, ts3agent + ts3-nointro packages, Frida probe${miss.length ? `  ** MISSING: ${miss.join(', ')}: the job refuses **` : ''}`);
       console.log('  8 proof: FAIL if Bin/ts3native.log appears, /native answers, ts3fixes.applied is set or a patches counter rises; moved back + sha read back in every outcome');
     } else {
     console.log(`  2 asi ${j.asi === 'tested' ? 'tested build' : j.asi}${existsSync(a) ? '' : '  ** MISSING: the job refuses before touching the game **'}${staleAsi(j) ? `  ** STALE: ${staleAsi(j)}; the job refuses **` : ''} -> Bin/ts3native.asi`);
@@ -2429,23 +3503,30 @@ if (values['dry-run']) {
     console.log(`  2 save guard: ${Object.entries(hashSaves(SAVES, guardedSaves(s))).map(([k, v]) => `${k} ${v}`).join(', ')} hashed before and after; a change FAILs the job and stops the queue`);
     const ji = jobIni(j);
     if (callSitesOffNote(j)) console.log(`  3 ${callSitesOffNote(j)}`);
-    if (!noOurs(j)) console.log(`  3 Bin/ts3native.ini = ${j.iniBase ? `iniBase ${j.iniBase}` : 'repo ini'}${Object.keys(ji ?? {}).length ? ` + ${Object.entries(ji!).map(([k, v]) => `${k}=${v}`).join(', ')}` : ' (unchanged)'}`);
+    if (!noOurs(j)) console.log(`  3 Bin/ts3native.ini = ${j.iniBase ? `iniBase ${j.iniBase}` : dogfoodOn(j) ? `repo ini, dogfood base (${DOGFOOD!.id})` : 'repo ini'}${Object.keys(ji ?? {}).length ? ` + ${Object.entries(ji!).map(([k, v]) => `${k}=${v}`).join(', ')}` : ' (unchanged)'}`);
     if (j.run.worldimage && !existsSync(String(ji!['WorldImage.Helper']))) console.log(`  3 ** helper MISSING: build native\\worldimage\\build.cmd; the job refuses before touching the game **`);
-    if (j.defaultIni) console.log(`  3 Bin/Default.ini + ${Object.entries(j.defaultIni).map(([k, v]) => `${k}=${v}`).join(', ')}   (put back after the job)`);
+    if (j.defaultIni) console.log(`  3 ${DEFAULT_INI} + ${Object.entries(j.defaultIni).map(([k, v]) => `${k}=${v}`).join(', ')}   (original kept at Default.ini.queue-bak, each key read back, put back after the job)${existsSync(DEFAULT_INI + INI_BAK) ? '  ** Default.ini.queue-bak PENDING **' : ''}`);
+    if (j.optionsIni) console.log(`  3 <user>/Options.ini + ${Object.entries(j.optionsIni).map(([k, v]) => `${k}=${v}`).join(', ')}   (put back after the job)`);
+    if (j.extraAsi) console.log(`  3 extraAsi Bin/${basename(j.extraAsi.asi)} from ${j.extraAsi.asi} (sha256 ${sha(resolve(ROOT, j.extraAsi.asi))})${j.extraAsi.sha256 ? (existsSync(resolve(ROOT, j.extraAsi.asi)) && createHash('sha256').update(readFileSync(resolve(ROOT, j.extraAsi.asi))).digest('hex') === j.extraAsi.sha256.toLowerCase() ? ', pin ok' : '  ** NOT THE PINNED sha256 **') : ', no pin'}${[basename(j.extraAsi.asi), extraIni(basename(j.extraAsi.asi))].filter(f => existsSync(join(BIN, f)) && !extraOwned(extraMarker(BIN)).includes(f)).map(f => `  ** ${f} ALREADY IN Bin **`).join('')} + ini ${Object.entries(j.extraAsi.ini ?? {}).map(([k, v]) => `${k}=${v}`).join(', ') || '(empty)'}; log rules ${Object.keys(j.extraAsi.logRequire ?? {}).length} required, ${Object.keys(j.extraAsi.logForbid ?? {}).length} forbidden   (removed after the job)`);
     if (j.s3ppIni) console.log(`  3 Bin/Sims3Performance.ini + ${Object.entries(j.s3ppIni).map(([k, v]) => `${k}=${v}`).join(', ')}   (put back after the job)`);
     if (j.d3d9Dll) console.log(`  3 Bin/d3d9.dll replaced by ${j.d3d9Dll}${existsSync(join(ROOT, j.d3d9Dll)) ? '' : '  ** MISSING **'}   (DXVK dll saved as d3d9.dll.dxvk-bak, put back and read back after the job)`);
     if (j.dxvkConf) console.log(`  3 Bin/dxvk.conf + ${Object.entries(j.dxvkConf).map(([k, v]) => `${k} = ${v}`).join(', ')}${existsSync(DXVK_CONF) ? '' : '  ** MISSING **'}   (put back after the job)`);
     if (j.s3ssToml) console.log(`  3 S3SS/S3SS.toml + ${Object.entries(j.s3ssToml).map(([k, v]) => `${k}=${v}`).join(', ')}${existsSync(S3SS_TOML) ? '' : '  ** MISSING **'}   (put back after the job)`);
+    if (j.apexToml) console.log(`  3 Apex Radiance/ApexRadiance.toml + ${Object.entries(j.apexToml).map(([k, v]) => `${k}=${v}`).join(', ')}${existsSync(APEX_TOML) ? '' : '  ** MISSING **'}   (put back after the job)`);
+    if (j.apexProfiler) console.log(`  3 Apex Radiance/ApexRadiance.toml + ${Object.entries(APEX_PROFILER_KEYS).map(([k, v]) => `${k}=${v}`).join(', ')}${existsSync(APEX_TOML) ? '' : '  ** MISSING **'}   (put back after the job; Developer Apex build only)`);
     if (j.routingFailFast) console.log(`  5 ${describeFailFast(j.routingFailFast)}`);
     if (j.earlyGates) console.log(`  5 ${describeGates(j.earlyGates)}`);
+    if (j.logRequire && j.run.profile?.repro && j.checkAt !== 'end') console.log(`  5 early logRequire: at expectLog steps and the repro end (0-line rules) a missing line stops the job (FAIL early)${j.checkAt ? `; end only: ${Object.keys(j.checkAt).join(', ')}` : ''}`);
+    if (j.agentPackage) console.log(`  0 agentPackage ${j.agentPackage}: ${existsSync(resolve(ROOT, j.agentPackage)) ? `${sha(resolve(ROOT, j.agentPackage))} -> build/ts3agent.package, put back at the end; builds.json: ${(d => d.text ? (d.refuse ? `** MISMATCH: ${d.text}, the job refuses **` : `WARN ${d.text}`) : 'registered, sha256 matches')(agentDb(j.agentPackage))}` : '** MISSING: the job refuses before touching the game **'}`);
+    if (j.expectFail) console.log('  6 expectFail: a FAIL row is a PASS as expected (no rerun), a PASS row is a FAIL');
     if (j.stopQueueOnFail || values['stop-on-fail']) console.log('  9 stopQueueOnFail: a FAIL row stops the queue (STOP: line)');
     if (j.crashHunt) console.log('  9 crashHunt: crashes do not stop the queue (crash bisect)');
     if (j.fixes?.install?.length) console.log(`  4 node tools/setup/install-fixes.ts install --only ${j.fixes.install.join(',')}   (uninstalled after the job)`);
     if (j.fixes?.uninstall?.length) console.log(`  4 node tools/setup/install-fixes.ts uninstall --only ${j.fixes.uninstall.join(',')}   (reinstalled after the job)`);
-    console.log(`  5 python tools/probe/ts3probe.py serve --launch -- ${launchArgs(j.gameArgs).join(' ')}   (child, killed at job end)${LAUNCH === 'ea' ? `; TS3_LAUNCH=ea: ${EA_LAUNCHER} ${EA_URI}, then waits for ${GAME_EXE} (game args are not passed)` : ''}`);
-    console.log(`  5 ${describePin(pinConfig(j.pin))}; machine load every 30 s -> ${queueName}-<date>-${j.id}-machine.jsonl (noise verdict in the note)${j.run.profile ? (j.noiseCheck === false ? '; early noise check off (noiseCheck false)' : '; early noise check ~2.5 min in: other CPU >= 10% or clock drop stops the job; noisy -> rerun once as ' + (j.rerunOf ? 'none (this is the rerun)' : `${j.id}-rerun`) + ' at the end') : ''}`);
+    console.log(`  5 python tools/probe/ts3probe.py serve --launch${j.probeTestSqueeze ? " --test-squeeze (TEST-ONLY address-space squeeze allowed, released on probe unload)" : ""}${isDirect(j) ? ` --world ${saveFile(storyCopy(j, s))}` : ''} -- ${launchArgs(j.gameArgs).join(' ')}   (child, killed at job end)${isDirect(j) ? `; launch direct: TS3W.exe ... -worldFile:"${saveFile(storyCopy(j, s))}"${LAUNCH === 'steam' ? ' through steam://run/47890//' : ', SteamAppId=47890 unless set'}` : ''}${LAUNCH === 'ea' ? `; TS3_LAUNCH=ea: ${EA_LAUNCHER} ${EA_URI}, then waits for ${GAME_EXE} (game args are not passed)` : ''}`);
+    console.log(`  5 ${describePin(pinConfig(j.pin, process.env, undefined, isTimingJob(j)))}; machine load every 30 s -> ${queueName}-<date>-${j.id}-machine.jsonl (noise verdict in the note)${j.run.profile ? (j.noiseCheck === false ? '; early noise check off (noiseCheck false)' : '; early noise check ~2.5 min in: other CPU >= 10% or clock drop stops the job; noisy -> rerun once as ' + (j.rerunOf ? 'none (this is the rerun)' : `${j.id}-rerun`) + ' at the end') : ''}`);
     if (storyCopy(j, s) !== s) console.log(`  6 copy Saves/${saveFile(s)} -> Saves/${saveFile(storyCopy(j, s))}   (story scratch copy, replaced each job; the Baseline file is only read)`);
-    console.log(`  6 ${s === 'menu' ? 'wait for the main menu (agent ping)' : `node tools/harness/cycle.ts --save ${saveFile(storyCopy(j, s))}`}`);
+    console.log(`  6 ${s === 'menu' ? 'wait for the main menu (agent ping)' : `node tools/harness/cycle.ts --save ${saveFile(storyCopy(j, s))}${isDirect(j) ? ' --direct   (no main menu, no load_save: waits for the world, reads load_file back, FAIL at the menu; needs its "direct load:" line)' : ''}`}`);
     }
     if (items) items.forEach((it, k) => {
       const p = { ...j.run.profile, ...it, repro: it.id }, l = loopOfId(it.id);
@@ -2464,8 +3545,15 @@ if (values['dry-run']) {
     if (j.minCounters !== undefined) console.log(`  7 refuse unless /native after the load reports counters >= v${j.minCounters}; full /native -> ${queueName}-<date>-${j.id}-native.json${j.ini?.['Verify.Enabled'] ? ' ([Verify] maxima zeroed after that read: live window)' : ''}`);
     console.log(`  8 /memory + /native (${['version', ...Object.keys(j.ini ?? {}).map(k => k.split('.')[0]).filter((v, i, x) => x.indexOf(v) === i)].join(', ')}) before/after; close game; ai-usage.ts G ${j.id}`);
   }
-  process.exit(0);
+  console.log(`backup: node tools/harness/backup-docs.ts${backupFull ? ' --full' : ''} --tag ${queueName} at the start (skipped when identical); end: cleanup.ts saves --apply --harness-only, backups --apply`);
+  // test-audit.ts (docs/1011 §3.2): queue-write rules; a V line fails the dry-run (exit 2) unless TS3_AUDIT_EXIT=0 (repin.ts checks its
+  // own rewrite, queue-wiring-selftest checks wiring: both print the lines but do not fail on rules about other keys)
+  const audit = spawnSync(process.execPath, [H('test-audit.ts'), '--at', 'write', resolve(file) + (values.only || values.from ? `?${[values.only && `--only=${values.only}`, values.from && `--from=${values.from}`].filter(Boolean).join('&')}` : '')], { stdio: 'inherit', windowsHide: true, timeout: 300000 });
+  process.exit(audit.status === 2 && process.env.TS3_AUDIT_EXIT !== '0' ? 2 : 0);
 }
+
+// user-folder backup before any game run, smoke included (CLAUDE.md, docs/283 §7): scoped; --full when a job runs the save matrix (save-path test)
+if (!process.env.TS3_SMOKE_PARENT) { const b = backupGate(backupFull, queueName); log(b.line); if (!b.ok) { log('STOP: user-folder backup failed (backup-docs.ts): fix it, then start again'); process.exit(5); } }
 
 // measurement smoke (header): the smoke job runs as a child queue (same game handling), then its outputs are judged
 if (smoke) {
@@ -2477,15 +3565,15 @@ if (smoke) {
     mkdirSync(OUT, { recursive: true });
     writeFileSync(qf, JSON.stringify({ ...queueLevel, jobs: [smoke] }, null, 1));
     await waitHold(log); // crash-triage build running (hold.ts): no smoke until it is done
-    const code = await new Promise<number | null>(res => spawn(process.execPath, [import.meta.filename, qf, '--no-smoke', '--port', values.port!],
-      { cwd: ROOT, stdio: 'inherit', env: { ...process.env, TS3_SMOKE_PARENT: String(process.pid) } }).on('exit', c => res(c)));
+    const code = await new Promise<number | null>(res => track(spawn(process.execPath, [import.meta.filename, qf, '--no-smoke', '--port', values.port!],
+      { windowsHide: true, cwd: ROOT, stdio: 'inherit', env: { ...process.env, TS3_SMOKE_PARENT: String(process.pid) } })).on('exit', c => res(c)));
     const qj = queueFile(name, undefined, OUT), row = qj ? jsonlRows(qj).filter(r => r.job === smoke.id || r.job === `${smoke.id}-rerun`).at(-1) ?? null : null;
     const p: any = smoke.run.profile, read = (f: string) => { try { return readFileSync(f, 'latin1'); } catch { return ''; } };
     const wins: SmokeWin[] = (row?.repros?.length ? row.repros.map((r: any) => ({ tag: r.tag, repro: r.id })) : row?.profileTag ? [{ tag: row.profileTag, repro: p.repro }] : [])
       .map(({ tag, repro }: { tag: string; repro?: string }) => {
         let iters = null, invalid: string | null = null, wait = null;
         try { const r = hitchRun(tag); iters = runIters(r); invalid = r.invalid; } catch (e) { invalid = `no hitch files (${String(e).split('\n')[0]})`; }
-        try { const m = /: on (\d+) s, off (\d+) s/.exec(execFileSync(process.execPath, [H('wait-ab.ts'), tag], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); if (m) wait = { on: +m[1], off: +m[2] }; } catch { /* no <tag>-ab.json */ }
+        try { const m = /: on (\d+) s, off (\d+) s/.exec(execFileSync(process.execPath, [H('wait-ab.ts'), tag], { windowsHide: true, cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); if (m) wait = { on: +m[1], off: +m[2] }; } catch { /* no <tag>-ab.json */ }
         return { tag, arms: !!p.ab || (loopOfId(repro)?.arms.length ?? 0) > 1, iters, invalid, wait };
       });
     const probs = smokeProblems({ row, wins, log: qj && row ? read(qj.replace(/\.jsonl$/, `-${row.job}.log`)) : '', p6: Number(smoke.ini?.['P6Waits.Enabled']) === 1, nativeLog: row ? callsiteLogs(row).map(read).join('\n') : '' });
@@ -2501,7 +3589,7 @@ async function get(path: string, timeoutMs = 20000): Promise<any> {
   try { return await (await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(timeoutMs) })).json(); } catch { return null; }
 }
 const agent = (cmd: string, args?: object) => { const q = new URLSearchParams({ cmd, timeout: '8000' }); if (args) q.set('args', JSON.stringify(args)); return get(`agent?${q}`); };
-const killTree = (pid?: number) => { if (pid) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore' }); } catch { /* gone */ } };
+const killTree = (pid?: number) => { if (pid) try { treeKill(pid); } catch { /* gone */ } };
 
 // set while a job's game runs: '' when the game and the probe server are up, else why not; stall = the guard's verdict
 let jobGuard: (() => string) | null = null, stall = '';
@@ -2511,7 +3599,16 @@ let jobGuard: (() => string) | null = null, stall = '';
 // sessions just detach. Not a crash: the job's row reads guardClosed. (2026-11-06 al260: the mode guard killed the child alone
 // after "household -> none", and the paused game ended 4 s later with 0xC0000409.)
 let guardClosed = false;
-const stopGameFirst = () => { if (gameRunning()) { guardClosed = true; try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* gone */ } } };
+// 2026-11-19 sv-gcgate-ab: the fail-fast guard killed the game after a ts3native self-check FAIL and EA wrote an xcpt ('?  at ?', no
+// stack) 1 s later; the job was filed CRASH. A kill the harness started with a guard/stall reason owns an xcpt within 10 s after it:
+// that row reads KILLED (row.killed = the reason), not CRASH. Same pattern as the 10-18 f4b and travel rows (not reclassified).
+let harnessKill: { at: number; why: string } | null = null;
+const noteKill = (why: string) => { if (why) harnessKill = { at: Date.now(), why }; };
+export function killedByHarness(kill: { at: number; why: string } | null, xcptMs: number, windowMs = 10000): string {
+  if (!kill) return '';
+  return xcptMs === 0 || (xcptMs >= kill.at - 2000 && xcptMs - kill.at <= windowMs) ? kill.why : '';
+}
+const stopGameFirst = () => { if (gameRunning()) { guardClosed = true; noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ } } };
 // set while a timing (profile) job's child runs: '' = fine or not judged yet, else the early noise verdict (stops the child at once)
 let noiseGuard: (() => string) | null = null;
 // set while a routingFailFast job's profile runs: '' or the FAIL reason (stops the child at once, like noiseGuard)
@@ -2519,6 +3616,17 @@ let routeGuard: (() => string) | null = null;
 // set while an earlyGates job's profile runs: '' or the FAIL reason. The guard is sync, so each call starts one async /native
 // (+ agent patches when a gate reads fixes:) read and returns the verdict of the previous one (one GUARD_MS behind)
 let gateGuard: (() => string) | null = null;
+// set while a profile job with logRequire runs (not checkAt "end"): '' or the FAIL early reason, per child output line
+let earlyLog: ((line: string) => string) | null = null;
+function earlyLogGuard(j: Job): (line: string) => string {
+  return line => {
+    const m = line.match(CHECKPOINT_RE);
+    if (!m) return '';
+    let text = ''; try { text = ruleLogText(LOG); } catch { return ''; } // no log: the end check names it
+    const fails = earlyLogFails(text, j.logRequire!, j.checkAt, m[1]);
+    return fails.length ? `FAIL early: ${fails.join('; ')}` : '';
+  };
+}
 // set while a launched game runs: '' or "unrequested mode exit ..." / the autopilot's "no safe button" line (docs/236). Sync like
 // gateGuard: each call starts one async game_state + /status read and returns the previous verdict. Log lines from `from` on only.
 let modeGuard: (() => string) | null = null;
@@ -2588,12 +3696,18 @@ function earlyGateGuard(gs: EarlyGate[], report?: string[]): () => string {
 // child process with output to the console and the job log; killed (whole tree) at the deadline
 function run(cmd: string, args: string[], logFile: string, deadline: number, onLine?: (l: string) => void, plannedEnd = false): Promise<{ code: number | null; signal: string | null; out: string; timedOut: boolean }> {
   return new Promise(res => {
-    const p = spawn(cmd, args, { cwd: ROOT }), f = createWriteStream(logFile, { flags: 'a' });
+    const p = track(spawn(cmd, args, { windowsHide: true, cwd: ROOT })), f = createWriteStream(logFile, { flags: 'a' });
     let out = '', timedOut = false, part = '';
     f.write(`\n${new Date().toISOString()} $ ${cmd} ${args.join(' ')}\n`);
     const on = (d: Buffer) => {
       const s = d.toString(); out += s; process.stdout.write(s); f.write(s);
-      if (onLine) { const ls = (part + s).split(/\r?\n/); part = ls.pop()!; ls.forEach(onLine); }
+      if (onLine || earlyLog) { const ls = (part + s).split(/\r?\n/); part = ls.pop()!; for (const l of ls) { onLine?.(l); earlyStop(l); } }
+    };
+    // early logRequire check at a repro checkpoint line (earlyLogGuard): written directly, not through on() (part is mid-split)
+    const earlyStop = (l: string) => {
+      const el = earlyLog?.(l) ?? '';
+      if (!el) return;
+      earlyLog = null; stall ||= el; const msg = `FAIL: ${el}; child stopped\n`; out += msg; process.stdout.write(msg); f.write(msg); stopGameFirst(); killTree(p.pid);
     };
     p.stdout.on('data', on); p.stderr.on('data', on);
     const t = setTimeout(() => { timedOut = true; if (!plannedEnd) on(Buffer.from(`${dumpHungGame('job deadline')}\n`)); killTree(p.pid); }, Math.max(1000, deadline - Date.now()));
@@ -2613,7 +3727,7 @@ function run(cmd: string, args: string[], logFile: string, deadline: number, onL
       if (mx) { modeGuard = null; stall ||= mx; on(Buffer.from(`FAIL: ${mx}; child stopped\n`)); stopGameFirst(); killTree(p.pid); return; }
       const why = jobGuard!();
       misses = why ? misses + 1 : 0;
-      if (misses >= 2) { stall ||= `${why} for ~${2 * GUARD_MS / 1000} s (fail-fast guard)`; on(Buffer.from(`FAIL: ${stall}; child stopped\n${dumpHungGame('fail-fast guard')}\n`)); killTree(p.pid); }
+      if (misses >= 2) { stall ||= `${why} for ~${2 * GUARD_MS / 1000} s (fail-fast guard)`; on(Buffer.from(`FAIL: ${stall}; child stopped\n${dumpHungGame('fail-fast guard')}\n`)); noteKill(stall); killTree(p.pid); }
     }, GUARD_MS);
     p.on('error', e => on(Buffer.from(`spawn failed: ${e}\n`)));
     p.on('close', (code, signal) => { clearTimeout(t); if (g) clearInterval(g); f.end(); res({ code, signal, out, timedOut }); });
@@ -2628,15 +3742,18 @@ const node = (args: string[], logFile: string, deadline: number, onLine?: (l: st
 async function closeGame(probePid?: number) {
   await get('detach', 10000); // detach first: killing a host mid-call can take the game down
   killTree(probePid);
-  if (gameRunning()) try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* gone */ }
-  for (let i = 0; i < 60 && gameRunning(); i++) await sleep(1000);
+  // the kill is retried every 10 s: one kill did not take (2026-11-17), the game ran on for 2 min with the asi locked,
+  // and the Bin restore failed with EBUSY
+  const kill = () => { if (gameRunning()) noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone, or it failed: the loop tries again */ } };
+  kill();
+  for (let i = 0; i < 60 && gameRunning(); i++) { await sleep(1000); if (i % 10 === 9) kill(); }
   if (gameRunning()) log(`closeGame: ${GAME_EXE} still running after 60 s`);
   else { const left = killLeftovers(); if (left.length) log(`closeGame: leftovers killed: ${left.join('; ')}`); } // EA helpers of a hung launch (docs/236 round 4)
 }
 // an EA crash report (xcpt*.txt) written since the job started
-const freshCrashReport = (since: string) => {
-  try { return readdirSync(USER).some(n => /^xcpt .*\.txt$/i.test(n) && statSync(join(USER, n)).mtime >= new Date(since)); }
-  catch { return false; }
+const crashReportMs = (since: string): number => {
+  try { return Math.max(0, ...readdirSync(USER).filter(n => /^xcpt .*\.txt$/i.test(n)).map(n => statSync(join(USER, n)).mtimeMs).filter(m => m >= new Date(since).getTime())); }
+  catch { return 0; }
 };
 // docs/236 #19: ScriptError_*.xml newer than `since` in dir; a failed readdir or stat is a problem, never "0 new" (an unstat-able file counts as new)
 export function newScriptErrors(dir: string, since: number): { files: string[]; problem: string } {
@@ -2647,7 +3764,7 @@ export function newScriptErrors(dir: string, since: number): { files: string[]; 
 // docs/16 §5 #2: every harness launch skips the DirtySock UPnP discovery (0xF73760, SSDP + AddPortMapping on the LAN); no firewall rule
 export function launchArgs(a: string[] = []): string[] { return a.some(x => x.toLowerCase() === '-noupnp') ? a : ['-noupnp', ...a]; }
 const triage = (since: string) => {
-  try { return execFileSync(process.execPath, [H('crash-ledger.ts'), 'triage', '--since', since, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])]).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; }
+  try { return execFileSync(process.execPath, [H('crash-ledger.ts'), 'triage', '--since', since, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])], { windowsHide: true }).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; }
   catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
 };
 
@@ -2715,31 +3832,73 @@ const jsonl = join(OUT, `${queueName}-${date}.jsonl`), md = join(ROOT, 'docs', '
 const earlier: any[] = existsSync(jsonl) ? readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const pht = (iso: string) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(11, 16);
 let build = 'unknown';
-try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { /* not a repo */ }
+try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim(); } catch { /* not a repo */ }
 if (!existsSync(md)) writeFileSync(md, `# Queue ${queueName} ${date}\n\nTool: \`tools/harness/queue.ts\` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: \`probe-out/queue/${queueName}-${date}.jsonl\`.\n${machineTag() ? `\nMachine: ${MACHINE}\n` : ''}`);
 appendFileSync(md, `\n## ${new Date().toISOString().slice(0, 16)} UTC, build ${build}, jobs ${jobs.map(j => j.id).join(', ')}\n\n| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |${machineCols(machineTag()).head}\n|---|---|---|---|---|---|---|---|---|${machineCols(machineTag()).sep}\n`);
 
 // keep what Bin had, to restore the ini and fall back for the asi at the end
 const BEFORE = join(OUT, 'bin-before');
+// agentPackage (night run 11-24: the chain guessed the agent per queue): build/ts3agent.package is set from this file before the game
+// starts (cycle.ts installs build/ into Mods and keeps a package copied over its own build), sha read back; the file found at the
+// first install goes back at the queue end
+const AGENT_PKG = join(ROOT, 'build', 'ts3agent.package'), AGENT_BAK = join(OUT, 'agent-before.package');
+let agentSaved = false;
+// The pinned agent file against docs/data/builds.json: the entry is found by the file's base name (as asi and ini pins), so
+// game-copy/ts3agent.package.<tag> must be registered as ts3agent.package.<tag>. '' = registered and the bytes match;
+// a registered name with other bytes refuses the job; an unregistered file only warns (older queues).
+export function agentDbProblem(db: Build[], src: string, sha256: string): { text: string; refuse: boolean } {
+  const name = src.replace(/\\/g, '/').split('/').pop()!, e = db.find(b => b.kind === 'ts3agent' && b.name === name);
+  if (!e) return { text: `not registered in builds.json as ${name}`, refuse: false };
+  return e.sha256 === sha256 ? { text: '', refuse: false } : { text: `is not ${name} of builds.json (sha256 ${sha256.slice(0, 12)}, registered ${e.sha256.slice(0, 12)})`, refuse: true };
+}
+function agentDb(src: string) { return agentDbProblem(loadDb(), src, createHash('sha256').update(readFileSync(resolve(ROOT, src))).digest('hex')); }  // a function: the dry run calls it above this line
+function installAgent(src: string): string {
+  const p = resolve(ROOT, src);
+  if (!existsSync(p)) throw new Error(`agentPackage missing: ${src} (refused before touching the game)`);
+  const dbp = agentDb(src);
+  if (dbp.refuse) throw new Error(`agentPackage ${src} ${dbp.text} (refused before touching the game)`);
+  if (dbp.text) console.log(`WARN: agentPackage ${src} ${dbp.text}`);
+  if (!agentSaved && existsSync(AGENT_PKG)) { copyFileSync(AGENT_PKG, AGENT_BAK); agentSaved = true; }
+  mkdirSync(join(ROOT, 'build'), { recursive: true }); // a fresh worktree has no build/ (2026-12-04: ENOENT stopped a queue at its first job)
+  if (sha(AGENT_PKG) !== sha(p)) copyFileSync(p, AGENT_PKG);
+  if (sha(AGENT_PKG) !== sha(p)) throw new Error(`agentPackage ${src}: build/ts3agent.package read-back differs`);
+  return sha(p);
+}
 // Mods/Packages ts3fixes/ts3agent/ts3-nointro at queue start (mods-restore.ts), put back at the end like the Bin pair
 const MODS_BEFORE = join(OUT, 'mods-before'), MODS_PKGS = join(USER, 'Mods', 'Packages');
+// player baseline guard: the whole queue, not in a smoke child (its parent holds the record); TS3_PLAYER_GUARD=0 = off (chain.ts sets it:
+// the chain guards every queue itself, so a worktree queue.ts older than the guard is covered too)
+const PLAYER_GUARD = !values['dry-run'] && !process.env.TS3_SMOKE_PARENT && process.env.TS3_PLAYER_GUARD !== '0';
+let playerHeld = false;
 // one queue at a time (2026-10-17: a queue whose parent shell was stopped kept running, and a second one fought it for the
 // game: each restart killed the other's TS3W.exe)
 if (!values['dry-run']) {
   const others = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
-    `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.ProcessId -ne ${Number(process.env.TS3_SMOKE_PARENT) || 0} -and $_.CommandLine -match 'harness[\\/]queue\.ts' -and $_.CommandLine -notmatch '--dry-run|--self-check' } | ForEach-Object { $_.ProcessId }`]).toString().trim();
+    `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.ProcessId -ne ${Number(process.env.TS3_SMOKE_PARENT) || 0} -and $_.CommandLine -match 'harness[\\/]queue\.ts' -and $_.CommandLine -notmatch '--dry-run|--self-check' } | ForEach-Object { $_.ProcessId }`], { windowsHide: true }).toString().trim();
   if (others) { console.error(`another queue is running (node PID ${others.split(/\s+/).join(', ')}): stop it first (taskkill /PID <pid> /T /F)`); process.exit(3); }
 }
+// disk gate (docs/283, 2026-11-17: C: at 0 bytes broke builds and runs mid-job): < 30 GB free runs cleanup.ts --apply, < 15 GB refuses here
+{ const s3 = s3mmFiles(); if (s3.length) { log(`STOP: Sims3MonoModder (S3MM) found in the game folder: ${s3.join(', ')}. We never install it (its profiler is not compatible with ts3native, docs/291); remove it, then start again`); process.exit(5); } }
+if (!values['dry-run'] && !process.env.TS3_SMOKE_PARENT) { const g = diskGate(); log(g.line); if (!g.ok) { log('STOP: not enough free disk space to start (cleanup.ts gate)'); process.exit(5); } }
+if (!values['dry-run']) registerOwner(); // track.ts stop from another checkout leaves this queue alone (hold.ts owners/)
 if (!values['dry-run']) saveForeground(); // the window to give focus back to once the game takes it (focus-game.ts)
 // apps a killed run left on the narrowed CPUs go back first; the same on any exit of this run (pin.ts)
 if (pinStatePending()) log(`pin: leftover from an earlier run: ${restorePins()}`);
+if (sweepStatePending()) log(`sweep: leftover from an earlier run: ${restoreSweep()}`);
 process.on('exit', () => { // a throw outside the job's try, a signal: with the game closed nothing has to wait for the next queue start
-  if (pinStatePending()) restorePins(); clearJob();
+  if (pinStatePending()) restorePins(); if (sweepStatePending()) restoreSweep(); clearJob();
   try { if (existsSync(ourModsMf()) && !gameRunning()) log(`restored ts3native + ts3fixes on exit: ${vanillaRestore(ourModsSpec())} files`); } catch (e) { console.error(`ts3native + ts3fixes left in the stash: ${e}; run --restore-content`); }
   // a throw or signal before the end restore: Mods packages back now when the game is closed, else the next queue start / track.ts stop does it
+  // extraAsi / defaultIni of a job that never reached restoreStart: gone now when the game is closed, else the next queue start does it
+  try { if (!values['dry-run'] && (extraPending(BIN) || DEFAULT_INIS.some(f => existsSync(f + INI_BAK)))) log(gameRunning() ? `extraAsi files / Default.ini.queue-bak left in Bin (${GAME_EXE} running): the next queue start removes them` : `on exit: extraAsi ${extraSweep(BIN) || 'removed'}; Default.ini ${DEFAULT_INIS.map(f => iniBackupRestore(f)).filter(Boolean).join('; ') || 'as before'}`); } catch (e) { console.error(`extraAsi / Default.ini cleanup on exit failed: ${e}`); }
   try { if (!values['dry-run'] && !VANILLA && modsPending(MODS_BEFORE)) log(gameRunning() ? `Mods packages left as the job installed them (${GAME_EXE} running): node tools/harness/mods-restore.ts restore` : `on exit: ${restoreMods(MODS_BEFORE).line}`); } catch (e) { console.error(`Mods restore on exit failed: ${e}`); }
+  // player baseline (docs/handoff/player-baseline-1205.md): his settings back, test saves/worlds out, when this run holds the record
+  try { if (PLAYER_GUARD && playerHeld && playerPending()) log(gameRunning() ? `player record kept (${GAME_EXE} running): node tools/harness/player-baseline.ts restore` : `on exit: ${playerRestore().line}`); } catch (e) { console.error(`player restore on exit failed: ${e}`); }
 });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => process.exit(130));
+guardExit();   // every tracked child tree (probe+game helpers, job commands, smoke queue) ends with this process: exit, signal (tools/proctree.ts)
+// tail/grep watchers of this queue's logs that outlived their Monitor (87 piled up 2026-11-29): reaped by pid on exit, count logged (watch.ts is the way to follow logs)
+if (!values['dry-run']) process.on('exit', () => { try { const o = execFileSync(process.execPath, [join(import.meta.dirname, 'track.ts'), 'reap-watchers', '--log', queueName], { windowsHide: true, encoding: 'utf8', timeout: 40000 }).trim(); if (!/killed 0 /.test(o)) log(o); } catch { /* best effort */ } try { const r = execFileSync(process.execPath, [join(import.meta.dirname, 'reap-watchers.ts'), '--runs', '--kill'], { windowsHide: true, encoding: 'utf8', timeout: 60000 }).trim(); if (!/ 0 stale run/.test(r)) log(r); } catch { /* best effort */ } });
 mkdirSync(BEFORE, { recursive: true });
 // a d3d9Dll job of a killed queue left the proxy in Bin: the DXVK dll is in d3d9.dll.dxvk-bak, put it back before anything starts
 if (!values['dry-run'] && existsSync(D3D9_BAK)) {
@@ -2754,7 +3913,17 @@ if (!values['dry-run'] && existsSync(ourModsMf())) {
   try { log(`restored ts3native + ts3fixes: ${vanillaRestore(ourModsSpec())} files, sha read back (an earlier ourMods false job was killed)`); }
   catch (e) { console.error(`could not restore ts3native + ts3fixes from ${ourModsSpec().stash}, stash kept: ${(e as Error).message}`); process.exit(4); }
 }
-for (const f of ['ts3native.asi', 'ts3native.ini', 'Default.ini', 'Sims3Performance.ini', 'dxvk.conf']) if (existsSync(join(BIN, f))) copyFileSync(join(BIN, f), join(BEFORE, f));
+// an extraAsi / defaultIni job of a killed queue: the module leaves Bin and the Default.ini it found goes back before bin-before reads it
+// (bin-before must never hold a job's Default.ini)
+if (!values['dry-run'] && (extraPending(BIN) || DEFAULT_INIS.some(f => existsSync(f + INI_BAK)))) {
+  await closeGame(); // the game of the killed queue may still run and hold the module
+  const a = extraSweep(BIN), b = DEFAULT_INIS.map(f => iniBackupRestore(f)).filter(Boolean).join('; '); // the old Bin path too: a queue of an older harness
+  if (a || b) { console.error(`leftovers of an earlier queue could not be cleaned: ${[a && `extraAsi (${a}; Bin/extra-asi.queue.json)`, b && `Default.ini (${b}; Bin/Default.ini.queue-bak)`].filter(Boolean).join('; ')}`); process.exit(4); }
+  log('removed the extraAsi files / put back Default.ini of an earlier queue that was killed (extra-asi.queue.json, Default.ini.queue-bak)');
+}
+// an .asi no Bin state and no marker accounts for (a killed queue of an older harness, a hand copy): every job would load it
+if (!values['dry-run'] && strayAsi(BIN).length) { console.error(`refusing to start: Bin holds ${strayAsi(BIN).join(', ')}, not a Bin-state module and not named by Bin/extra-asi.queue.json: remove it (and its .ini) first (your own module that stays in Bin: name it in TS3_STATE_ASI or tools/harness/local-state-asi.json, extra-asi.ts)`); process.exit(4); }
+for (const f of ['ts3native.asi', 'ts3native.ini', 'Default.ini', 'Sims3Performance.ini', 'dxvk.conf']) if (existsSync(join(BIN, f)) && !(f === 'Default.ini' && existsSync(DEFAULT_INI + INI_BAK))) copyFileSync(join(BIN, f), join(BEFORE, f));
 // Mods packages: a killed queue's record goes back first (else this run would record its job's packages as the start state), then record
 if (!values['dry-run'] && !VANILLA) {
   if (modsPending(MODS_BEFORE)) {
@@ -2763,6 +3932,20 @@ if (!values['dry-run'] && !VANILLA) {
     if (r.problems.length) { console.error('Mods packages of an earlier run could not be restored: fix by hand, then rerun'); process.exit(4); }
   }
   log(snapshotMods(MODS_PKGS, MODS_BEFORE));
+}
+// player baseline (Rodney 12-05): a killed queue's record goes back first, then his configs + folder listings are recorded and the
+// test saves / worlds this queue names are moved in from the harness stores; queue end (or exit) moves them out and puts configs back
+if (PLAYER_GUARD) {
+  if (playerPending()) await closeGame(); // the killed queue's game may still run
+  try { for (const l of playerGuardStart(resolve(file), ROOT)) log(l); playerHeld = true; } catch (e) { console.error(`player baseline: ${(e as Error).message}`); process.exit(4); }
+}
+// docs/270 §41: Bin state player-rewind once a player record (this queue's or chain.ts's) holds both bridge.conf; refused = fresh starts
+if (!values['dry-run'] && rwPlayer && (rwGroups.size || swRw.length)) {
+  try { log(playerRewindOn()); } catch (e) {
+    log(`rewind: Bin state player-rewind not set (${(e as Error).message}): every job starts fresh, no [Rewind] ini added`);
+    for (const [j, b] of rwIniBefore) { j.ini = b.ini; j.callSites = b.callSites; }
+    rwGroups.clear(); swRw.length = 0;
+  }
 }
 // vanilla: vanilla.ts moves the pair out and back (manifest + sha read-back); the pair is never copied into Bin here
 let vanillaHere = false;
@@ -2778,6 +3961,7 @@ if (VANILLA && !values['dry-run']) {
   if (vp.length) { console.error(`vanilla mode: state check failed before any job: ${vp.join('; ')}`); process.exit(2); }
 }
 if (existsSync(S3SS_TOML)) copyFileSync(S3SS_TOML, join(BEFORE, 'S3SS.toml'));
+if (existsSync(APEX_TOML)) copyFileSync(APEX_TOML, join(BEFORE, 'ApexRadiance.toml'));
 const repoIni = readFileSync(REPO_INI, 'utf8');
 // iniBase: a job's own base ini (path from the repo root, e.g. a release zip's ts3native.ini) instead of the repo one; job.ini still merges over it
 const baseIni = (j: Job) => (j.iniBase ? readFileSync(resolve(ROOT, j.iniBase), 'utf8') : repoIni);
@@ -2787,8 +3971,8 @@ let prevCrashed = !!earlier.at(-1)?.crashed, stopWhy = '', exitCode = 0;
 const ledgerBlocks: string[] = [];  // mono ledger probe (docs/51, mono-ledger-report.ts): printed under the result table at the end
 // the running game and what its start changed; kept across jobs only when reuseSession lets the next job take it over (docs/170 §2)
 let d3d9Orig: Buffer | null = null; // DXVK d3d9.dll while a d3d9Dll job has the Bin swapped; not reset per job (a failed put-back must survive)
-let stopPin = () => {}, probe: ReturnType<typeof spawn> | undefined, applied = { install: [] as string[], uninstall: [] as string[] }, launched = false, defaultIniOrig: string | null = null, s3ppIniOrig: string | null = null, s3ssTomlOrig: string | null = null, dxvkConfOrig: string | null = null, stashed = false, ccInstalled = false, lotsInstalled = false;
-type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean };
+let stopPin = () => {}, probe: ReturnType<typeof spawn> | undefined, applied = { install: [] as string[], uninstall: [] as string[] }, launched = false, defaultIniOrig: string | null = null, s3ppIniOrig: string | null = null, s3ssTomlOrig: string | null = null, apexTomlOrig: string | null = null, dxvkConfOrig: string | null = null, optionsIniOrig: string | null = null, stashed = false, ccInstalled = false, modInstalled = false, lotsInstalled = false;
+type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean; ext?: [number, number] };
 let sess: Sess | null = null, loads = 0;
 const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
 // build verification (2026-10-24: the whole v0.1.5 release check ran an old ts3fixes.package; docs/TESTING.md "Build verification"):
@@ -2798,7 +3982,7 @@ const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } }
 type BuildRec = { asiSha: string; asiDb: string[]; version?: string; fixesSha?: string; fixesTuning?: string; fixesDb: string[]; fixesExpected: string; fixesExpectedTuning?: string; logVersion?: string; launchedAt: number };
 let lastBuild: BuildRec | null = null;
 function buildCheck(j: Job, binAsi: Buffer): { fails: string[]; rec: BuildRec } {
-  const a = asiCheck(BUILDS, readFileSync(asiPath(j)), j.asi === 'tested' ? 'native/ts3native/out/ts3native.asi' : j.asi, binAsi);
+  const a = asiCheck(BUILDS, readFileSync(asiPath(j)), j.asi === 'tested' ? TESTED_REL : j.asi, binAsi);
   const f = fixesCheck(BUILDS, readOr(FIXES_INST), { name: j.fixesBuild, built: readOr(fixesSrc(j)) });
   return { fails: [...a.fails, ...f.fails], rec: { asiSha: a.sha, asiDb: a.names, version: a.version, fixesSha: f.sha, fixesTuning: f.digest, fixesDb: f.names,
     fixesExpected: j.fixesBuild ?? j.fixesPackage ?? 'build/ts3fixes.package', fixesExpectedTuning: f.expected, launchedAt: Date.now() } };
@@ -2815,20 +3999,23 @@ function logVersionGate() {
   b.logVersion = b.version;
   log(`build check ok: ${buildLine(b)}`);
 }
-const startProbe = (j: Job) => {
+const startProbe = (j: Job, world?: string) => { // world: the save of a launch direct start (-worldFile)
+  const stray = strayAsi(BIN); // the job's own extraAsi is named by the Bin marker; anything else would load unasked
+  if (stray.length) throw new Error(`Bin holds ${stray.join(', ')}: not a Bin-state module and not this job's extraAsi; refused before the game started`);
   if (noOurs(j)) lastBuild = null; // no asi or ts3fixes to check: N/A in the row
   else {
   const bc = buildCheck(j, readFileSync(join(BIN, 'ts3native.asi')));
   lastBuild = bc.rec;
   if (bc.fails.length) throw new Error(`build check: ${bc.fails.join('; ')}; refused before the game started`);
   }
-  const sc = spawnSync('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'session-check'], { encoding: 'utf8', timeout: 30000 });
+  const sc = spawnSync('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'session-check'], { windowsHide: true, encoding: 'utf8', timeout: 30000 });
   const scOut = sc.stdout.split(/\r?\n/);
   log(`${j.id}: ${scOut[0]}`);
   if (sc.status === 3) throw new Error(`${scOut[1]}; refused before the game started`); // FAIL, never PASS
   const pf =createWriteStream(join(OUT, `${queueName}-${date}-${j.id}-probe.log`), { flags: 'a' });
-  const pr = probe = spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch', '--port', values.port!, '--', ...launchArgs(j.gameArgs)], { cwd: ROOT });
-  apexLogOff = sizeOf(APEX_LOG);
+  const pr = probe = track(spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch', '--port', values.port!, ...(j.probeTestSqueeze ? ['--test-squeeze'] : []), ...(world ? ['--world', world] : []), '--', ...launchArgs(j.gameArgs)], { windowsHide: true, cwd: ROOT }));
+  if (world) log(`${j.id}: launch direct: -worldFile:"${world}" (Apex launcher path: no main menu, no load_save)${LAUNCH === 'steam' ? ', through steam://run' : ''}`);
+  apexLogOff = sizeOf(APEX_LOG); apexLogHead = headOf(APEX_LOG); apexHitchesOff = j.apexProfiler ? sizeOf(APEX_HITCHES) : -1;
   pr.stdout?.pipe(pf); pr.stderr?.pipe(pf); launched = true;
   const clicksFile = noOurs(j) ? join(OUT, `${queueName}-${date}-${j.id}.clicks.log`) : '';
   if (clicksFile) process.env.TS3_CLICKS_LOG = clicksFile; // children (vanilla-steps.ts accept) read the accept lines from it
@@ -2852,6 +4039,16 @@ async function carryCheck(o: ReuseOpts, x: Extra): Promise<{ reasons: string[]; 
   if (rs.failed.length) reasons.push(`switch restore failed: ${rs.failed.join(', ')}`);
   return { reasons, line: `${rs.restored.length ? `switches back: ${rs.restored.join(', ')}; ` : ''}${driftLine(sess!.base!, cur, x, reasons)}` };
 }
+// the job's own load of `file` (the probe was started with startProbe(j, isDirect(j) ? file : undefined)): launch direct waits for
+// the world only (cycle.ts --direct) and must log its "direct load:" proof for this save, else the load is a FAIL
+async function cycleSave(j: Job, file: string, logFile: string, deadline: number) {
+  const r = await node([H('cycle.ts'), '--save', file, ...(isDirect(j) ? ['--direct'] : [])], logFile, deadline);
+  if (r.code !== 0 || !isDirect(j)) return r;
+  const p = directLoadProof(r.out, file);
+  if (!p.ok) throw new Error(`launch direct: ${p.why}`);
+  log(`${j.id}: launch direct ok: ${file} in world ${p.s} s after launch`);
+  return r;
+}
 // a reload inside a job (drift or a failed repro between profile.repros): close, restart, the job's asi and ini again, load
 async function reloadGame(j: Job, logFile: string, deadline: number, why: string) {
   log(`${j.id}: reload (${why})`);
@@ -2862,12 +4059,37 @@ async function reloadGame(j: Job, logFile: string, deadline: number, why: string
   copyFileSync(asiPath(j), join(BIN, 'ts3native.asi')); // --restart installs the source build
   writeFileSync(join(BIN, 'ts3native.ini'), mergeIni(baseIni(j), jobIni(j)));
   installFixesPackage(j);
-  startProbe(j); stopPin = startPinner(pinConfig(j.pin));
-  const ls = await node([H('cycle.ts'), '--save', saveFile(saveOf(j)!)], logFile, deadline);
+  if (rwCutOf(j)) { // docs/270 §42 menu-prefix group: back to the menu with the job's start files; the caller runs the prefix + a new snapshot
+    if (j.clearUserDirs) log(`${j.id}: clearUserDirs ${j.clearUserDirs.join(', ')}: ${clearUserDirs(j.clearUserDirs)} files deleted`);
+    startProbe(j); stopPin = startPinner(pinConfig(j.pin));
+    const end = Math.min(deadline, Date.now() + 300000);
+    while ((await agent('ping'))?.ok !== true) { if (Date.now() > end) throw new Error('reload: agent not answering at the menu within 300 s'); await sleep(2000); }
+    logVersionGate();
+    loaded(j); // base switches: read after the prefix, in world
+    return;
+  }
+  startProbe(j, isDirect(j) ? saveFile(saveOf(j)!) : undefined); stopPin = startPinner(pinConfig(j.pin));
+  const ls = await cycleSave(j, saveFile(saveOf(j)!), logFile, deadline);
   if (ls.code !== 0) throw new Error(`reload: cycle.ts --save exit ${ls.code}${ls.timedOut ? ' (timeout)' : ''}`);
   logVersionGate();
   loaded(j); sess!.base = await snapshot(ioAgent);
 }
+// docs/270 §42: a menu-prefix group job on a game at the menu (fresh start or a fallback): the group's shared repro steps; a failure
+// throws (the job fails, the game closes, the next job starts fresh and runs the prefix again)
+const RW_USER = join(ROOT, 'probe-out', 'queue', 'rewind-user');
+// from > 0 (docs/270 §43 derive): after a rewind to the held snapshot, only the steps between its cut and this job's (S1 -> S2)
+async function rwPrefix(j: Job, row: any, logFile: string, deadline: number, from = 0) {
+  const cut = rwCutOf(j), l0 = logSize();
+  log(`${j.id}: rewind group ${rwGroups.get(j)}: ${from ? `derive ${rwSnapName(j)}` : 'shared prefix'} = ${j.run.repro} steps ${from}-${cut - 1}`);
+  const t = Date.now(), r = await node([H('repro.ts'), 'run', j.run.repro!, '--no-load', '--steps', `${from}:${cut}`], logFile, deadline);
+  row.prefixFail = r.code !== 0;
+  row.prefix = `${from ? `derive ${rwSnapName(j)}: ` : ''}steps ${from}-${cut - 1}: exit ${r.code} (${Math.round((Date.now() - t) / 1000)} s)`;
+  if (r.code !== 0) throw new Error(`rewind group ${from ? 'derive' : 'prefix'} (${j.run.repro} steps ${from}-${cut - 1}) exit ${r.code}${r.timedOut ? ' (timeout)' : ''}: ${(r.out.match(/FAIL.*/g) ?? []).slice(-1)[0]?.slice(0, 300) ?? ''}`);
+  // the prefix's ts3native.log lines (world loads, born lines) count as the load part of every group job's log copy; a derive adds its own range
+  if (from) sess!.ext = [l0, logSize()]; else { sess!.logOff = logSize(); sess!.ext = undefined; }
+}
+// a group job's ts3native.log copy: start-up + prefix [+ derive steps] + its own lines from `from`
+const sessLog = (b: Buffer, from: number) => sess?.ext ? Buffer.concat([b.subarray(0, sess.logOff), b.subarray(...sess.ext), b.subarray(Math.max(from, sess.ext[1]))]) : logCopy(b, sess!.logOff, from);
 // docs/270 §30: the tool holds the snapshot; quit it before the game closes (puts the pool worker minimums back)
 async function rwDrop() { if (sess?.rw) { const rw = sess.rw; sess.rw = undefined; log(`rewind: snapshot dropped (tool exit ${await rw.quit()})`); } }
 // docs/270 §33: every refusal reason with its owner goes to probe-out/rewind-refusals.jsonl; a kind+owner pair not seen before is logged
@@ -2880,14 +4102,17 @@ function noteRefusals(j: Job, c: string, op: { code: number; why: string[] }) {
 async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
   let bridgeRuns = true;
   try { pidOf('NvRemixBridge.exe'); } catch { bridgeRuns = false; }
-  const why = rewindReady({ exe: existsSync(REWIND_EXE), conf: existsSync(BRIDGE_CONF) ? readFileSync(BRIDGE_CONF, 'utf8') : null, bridgeRuns, log: existsSync(LOG) ? readFileSync(LOG, 'latin1') : '' });
+  const why = rewindReady({ exe: rewindExe(), conf: existsSync(BRIDGE_CONF) ? readFileSync(BRIDGE_CONF, 'utf8') : null, bridgeRuns, log: existsSync(LOG) ? readFileSync(LOG, 'latin1') : '' });
   if (why) { row.snapshot = `skipped: ${why}`; log(`${j.id}: rewind snapshot skipped: ${why} (the next job starts fresh)`); return; }
-  const kept = existsSync(LOG) && COMBASE_KEPT.test(readFileSync(LOG, 'latin1'));  // docs/270 §32: combase patched, no settle wait
-  const rw = rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${j.id}: ${m}`), settleS: kept ? 0 : SETTLE_S });
+  const kept = existsSync(LOG) && COMBASE_KEPT.test(readFileSync(LOG, 'latin1'));  // docs/270 §32: combase patched: no idle-end wait; §36: busy-worker wait
+  const rw = rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${j.id}: ${m}`), settleS: kept ? 0 : SETTLE_S, settleBusy: kept,
+    later: jobs.slice(jobs.indexOf(j) + 1).filter(x => rwGroups.get(x) === rwGroups.get(j)).length });
   const op = await rw.snapshot();
   row.snapshot = op.code === 0 ? `taken (${op.ms} ms)` : `${op.code === 2 ? 'refused' : 'failed'}: ${op.why.join('; ').slice(0, 200)}`;
   log(`${j.id}: rewind snapshot ${row.snapshot}`);
   noteRefusals(j, 'snapshot', op);
+  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: kept ${keepUserDirs(j.clearUserDirs, RW_USER)} clearUserDirs files with the snapshot`); }
+  catch (e) { row.snapshot = `dropped: clearUserDirs copy failed (${(e as Error).message})`; log(`${j.id}: rewind snapshot ${row.snapshot}; tool exit ${await rw.quit()}`); return; }
   if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; return; }
   log(`rewind: tool exit ${await rw.quit()}`);
   if (op.code === 2) return; // refused before any change: the game plays on, the next job starts fresh
@@ -2899,6 +4124,8 @@ async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
 async function rwStart(j: Job, row: any, logFile: string, deadline: number) {
   const op = await sess!.rw!.rewind();
   if (op.code === 0 && sess!.base) { const d = switchDiff(sess!.base, await readSwitches(ioAgent)); if (d.length) Object.assign(op, { code: 3, why: [`switches differ from the load after the rewind: ${d.slice(0, 6).join(', ')}`] }); }
+  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: ${putBackUserDirs(j.clearUserDirs, RW_USER)} clearUserDirs files put back from the snapshot copy`); }
+  catch (e) { Object.assign(op, { code: 3, why: [`clearUserDirs put-back failed: ${(e as Error).message}`] }); }
   row.start = startLine(op); row.startMs = op.ms;
   noteRefusals(j, 'rewind', op);
   log(`${j.id}: start: ${row.start}`);
@@ -2932,12 +4159,21 @@ async function restoreStart(id: string, logFile: string): Promise<string[]> {
   if (defaultIniOrig !== null) try { writeFileSync(DEFAULT_INI, defaultIniOrig); } catch (e) { stopWhy ||= `could not put back Bin/Default.ini (${e}; copy in probe-out/queue/bin-before)`; }
   if (s3ppIniOrig !== null) try { writeFileSync(S3PP_INI, s3ppIniOrig); } catch (e) { stopWhy ||= `could not put back Bin/Sims3Performance.ini (${e}; copy in probe-out/queue/bin-before)`; }
   if (s3ssTomlOrig !== null) try { writeFileSync(S3SS_TOML, s3ssTomlOrig); } catch (e) { stopWhy ||= `could not put back S3SS/S3SS.toml (${e}; copy in probe-out/queue/bin-before)`; }
+  if (apexTomlOrig !== null) try { writeFileSync(APEX_TOML, apexTomlOrig); } catch (e) { stopWhy ||= `could not put back Apex Radiance/ApexRadiance.toml (${e}; copy in probe-out/queue/bin-before)`; }
+  if (optionsIniOrig !== null) try { writeFileSync(OPTIONS_INI, optionsIniOrig); } catch (e) { stopWhy ||= `could not put back Options.ini (${e})`; }
   if (dxvkConfOrig !== null) try { writeFileSync(DXVK_CONF, dxvkConfOrig); } catch (e) { stopWhy ||= `could not put back Bin/dxvk.conf (${e}; copy in probe-out/queue/bin-before)`; }
-  for (const [p, orig] of [[DEFAULT_INI, defaultIniOrig], [S3PP_INI, s3ppIniOrig], [S3SS_TOML, s3ssTomlOrig], [DXVK_CONF, dxvkConfOrig]] as const) {
+  if (extraPending(BIN)) { // the game is closed here; a locked file gets a few tries, a leftover stops the queue (the next job would load it); the marker stays until the files are gone
+    const names = extraOwned(extraMarker(BIN)).join(', ');
+    let why = 'not tried';
+    for (let t = 0; t < 5 && why; t++) { why = extraSweep(BIN, true); if (why) await new Promise(r => setTimeout(r, 2000)); }
+    if (why) { stopWhy ||= `could not remove extraAsi files from Bin (${names}: ${why}); marker kept at Bin/extra-asi.queue.json`; errs.push(stopWhy); log(`${id}: ${stopWhy}`); } else log(`${id}: extraAsi removed from Bin (${names} + log)`);
+  }
+  for (const [p, orig] of [[DEFAULT_INI, defaultIniOrig], [S3PP_INI, s3ppIniOrig], [S3SS_TOML, s3ssTomlOrig], [APEX_TOML, apexTomlOrig], [DXVK_CONF, dxvkConfOrig], [OPTIONS_INI, optionsIniOrig]] as const) {
     const why = orig === null ? '' : readBack(p, orig); // docs/236 #16: the next job must not start on a config we think we put back
     if (why) { stopWhy ||= why; errs.push(why); log(`${id}: ${why}`); }
   }
-  defaultIniOrig = s3ppIniOrig = s3ssTomlOrig = dxvkConfOrig = null;
+  if (defaultIniOrig !== null && !readBack(DEFAULT_INI, defaultIniOrig)) rmSync(DEFAULT_INI + INI_BAK, { force: true }); // the original is back and read back: the on-disk copy is done
+  defaultIniOrig = s3ppIniOrig = s3ssTomlOrig = apexTomlOrig = dxvkConfOrig = optionsIniOrig = null;
   if (d3d9Orig !== null) { // the DXVK dll must never stay out of Bin: retry, read back, then drop the backup copy
     let why = 'not tried';
     for (let t = 0; t < 5 && why; t++) { try { writeFileSync(D3D9_DLL, d3d9Orig); why = readBack(D3D9_DLL, d3d9Orig); } catch (e) { why = String(e); } if (why) await new Promise(r => setTimeout(r, 2000)); }
@@ -2960,6 +4196,17 @@ async function restoreStart(id: string, logFile: string): Promise<string[]> {
       log(`${id}: ccLots: ${rl.removed} lots removed from ${LIBRARY}${rl.problems.length ? `; problems: ${rl.problems.slice(0, 3).join('; ')}` : ''}`);
       if (rl.problems.length) why = `ccLots removal incomplete, manifest kept: ${LOTS_MANIFEST}`;
     } catch (e) { why = `ccLots removal failed: ${String(e).split('\n')[0]}; run --restore-content`; }
+    if (why) { stopWhy ||= why; errs.push(why); }
+  }
+  if (modInstalled) { // mod set back to its set dir (cache-clear by the ccSet / content restore below when they run)
+    modInstalled = false;
+    let why = '';
+    try {
+      const rs = gameRunning() ? { restored: 0, problems: [`${GAME_EXE} still running`] } : restoreContent(MOD_DIR);
+      log(`${id}: modSet: ${rs.restored} packages moved back${rs.problems.length ? `; ${rs.problems.length} problems: ${rs.problems.slice(0, 3).join('; ')}` : ''}`);
+      if (rs.problems.length) why = `modSet restore incomplete (${rs.problems.length} problems), manifest kept: ${manifestOf(MOD_DIR)}`;
+      else if (!stashed && !ccInstalled && (await node([fixesTool, 'install', '--only', 'cache-clear'], logFile, Date.now() + 600000)).code !== 0) why = 'install-fixes cache-clear failed after the modSet restore';
+    } catch (e) { why = `modSet restore failed: ${String(e).split('\n')[0]}; run --restore-content`; }
     if (why) { stopWhy ||= why; errs.push(why); }
   }
   if (ccInstalled) { // synthetic CC back to its set dir before the content stash comes back
@@ -3002,39 +4249,60 @@ for (const [n, j] of jobs.entries()) {
   const sections = [...new Set(Object.keys(j.ini ?? {}).map(k => k.split('.')[0]))];
   const s = saveOf(j)!;
   log(`== ${j.id} (${n + 1}/${jobs.length})${j.note ? `: ${j.note}` : ''}; log ${logFile}`);
-  const row: any = { time: t0, ...machineField(machineTag()), queue: queueName, build, job: j.id, note: j.note ?? null, asi: j.asi, asiSha: sha(asiPath(j)), ini: rowIni(j), fixes: j.fixes ?? null,
+  const row: any = { time: t0, apexAsi: binApex(), ...machineField(machineTag()), queue: queueName, build, job: j.id, base: rowBase(j), note: j.note ?? null, asi: j.asi, asiSha: sha(asiPath(j)), ini: rowIni(j), fixes: j.fixes ?? null,
     save: s, content: j.content ?? 'as-is', contentMoved: 0, run: j.run, gameArgs: j.gameArgs ?? [], defaultIni: j.defaultIni ?? null, s3ppIni: j.s3ppIni ?? null, s3ssToml: j.s3ssToml ?? null, dxvkConf: j.dxvkConf ?? null, profileTag: j.run.profile ? profileTag(j) : null, exitCode: null, verdict: [], pass: false, crashed: false, crash: null, timedOut: false, memory: {}, counters: {}, error: null };
-  const pin = pinConfig(j.pin), machineFile = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-machine.jsonl`);
+  log(`${j.id}: Bin ApexRadiance.asi ${row.apexAsi}`);
+  const pin = pinConfig(j.pin, process.env, undefined, isTimingJob(j)), machineFile = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-machine.jsonl`);
+  const sweepFile = machineFile.replace(/-machine\.jsonl$/, '-sweep.json');
+  process.env.TS3_SWEEP_ON = pin?.sweep ? '1' : '0'; // machine-load.ts in children (profile-world.ts): rule figures from the apps on the game CPUs
   if (pin) process.env.TS3_GAME_CPUS = pin.cpus; // child samplers (profile-world.ts) split by the same set
   row.pin = describePin(pin);
   if (j.rerunOf) row.rerunOf = j.rerunOf;
   if (j.retryOf) row.retryOf = j.retryOf;
   if (j.kcOf) row.kcOf = j.kcOf;
   let miss: string[] = [];
-  if (j.skipIfMissing) try { miss = missingFixes(execFileSync(process.execPath, [fixesTool, 'plan', '--only', j.fixes!.install!.join(',')], { cwd: ROOT, encoding: 'utf8' })); } catch (e) { log(`${j.id}: install-fixes plan: ${String(e).split('\n')[0]}`); } // the install below then decides
+  if (j.skipIfMissing) try { miss = missingFixes(execFileSync(process.execPath, [fixesTool, 'plan', '--only', j.fixes!.install!.join(',')], { windowsHide: true, cwd: ROOT, encoding: 'utf8' })); } catch (e) { log(`${j.id}: install-fixes plan: ${String(e).split('\n')[0]}`); } // the install below then decides
   if (miss.length) {
     row.verdict = [`N/A: skipped, download missing: ${miss.join('; ')}`]; row.end = t0; row.minutes = 0; row.na = naRow(row);
     appendFileSync(jsonl, JSON.stringify(row) + '\n');
     appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | 0 | **N/A** | ${row.verdict[0].replace(/\|/g, '/')} | - | - | - | - |${machineCols(machineTag()).cell(MACHINE)}\n`);
     log(`${j.id}: ${row.verdict[0]}`); clearJob(); continue;
   }
+  // 2026-11-19 rc-1119a bp-save-bundle-big: BigSave-LR was not in Saves/; the game's load-error dialog and a 600 s wait read as a save-path FAIL
+  if (!sess && s !== 'menu' && (j.run.profile || j.run.repro) && hashSave(join(SAVES, /\.sims3$/i.test(s) ? s : `${s}.sims3`)) === 'missing') {
+    row.verdict = [`N/A: save ${s} missing in Saves/ (copy it back, then rerun)`]; row.end = t0; row.minutes = 0; row.na = naRow(row);
+    appendFileSync(jsonl, JSON.stringify(row) + '\n');
+    appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | 0 | **N/A** | ${row.verdict[0].replace(/\|/g, '/')} | - | - | - | - |${machineCols(machineTag()).cell(MACHINE)}\n`);
+    log(`${j.id}: ${row.verdict[0]}`); clearJob(); continue;
+  }
+  // docs/377 skip-fixed: a hard step whose failure a ledger fix already covers (fix not in this job's build) is skipped inside a live chain; never fatal
+  const sf = (() => { try { return skipFixedGate(file, queueJson, j, ROOT, m => log(m)); } catch (e) { log(`${j.id}: skip-fixed error, job runs: ${String(e).split('\n')[0]}`); return null; } })();
+  if (sf?.skip) {
+    row.verdict = [`N/A: SKIPPED-FIXED ${sf.skip}`]; row.end = t0; row.minutes = 0; row.na = naRow(row);
+    appendFileSync(jsonl, JSON.stringify(row) + '\n');
+    appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | 0 | **N/A** | ${row.verdict[0].replace(/\|/g, '/')} | - | - | - | - |${machineCols(machineTag()).cell(MACHINE)}\n`);
+    log(`${j.id}: ${row.verdict[0]}`); clearJob(); continue;
+  }
+  if (sf?.known) row.knownFixed = sf.known;
   const guarded = guardedSaves(s);
   row.saveHashes = { before: hashSaves(SAVES, guarded) };
-  let stopLoad: (() => Promise<void>) | null = null, iniUsed: string | undefined;
+  let stopLoad: (() => Promise<void>) | null = null, iniUsed: string | undefined, stopSweep = () => {};
   // docs/170 §2: sess is still set only when the job before kept its game for this one (same key, reuse on, carry-over check ok)
   const reused = !!sess;
   row.session = reused ? { load: sess!.load, window: sess!.windows, line: `reused session (#${sess!.windows} since load)`, before: sess!.carry ?? null } : { line: 'fresh load' };
   row.start = reused ? 'reused session' : 'fresh';
   if (reused) log(`${j.id}: ${row.session.line}; game start steps skipped`);
-  else { stopPin = () => {}; probe = undefined; applied = { install: [], uninstall: [] }; launched = false; defaultIniOrig = s3ppIniOrig = s3ssTomlOrig = dxvkConfOrig = null; stashed = false; ccInstalled = false; lotsInstalled = false; lastBuild = null; }
+  else { stopPin = () => {}; probe = undefined; applied = { install: [], uninstall: [] }; launched = false; defaultIniOrig = s3ppIniOrig = s3ssTomlOrig = apexTomlOrig = dxvkConfOrig = optionsIniOrig = null; stashed = false; ccInstalled = false; modInstalled = false; lotsInstalled = false; lastBuild = null; }
   let jobLogOff = 0, rwOffs: { sh: number; aut: number } | null = null; // rwOffs: Bin jsonl sizes at a rewound job's start (not truncated then)
   try {
     if (!noOurs(j) && !existsSync(asiPath(j))) throw new Error(`asi missing: ${j.asi} (refused before touching the game)`);
     if (j.ccSet && !ccSetReady(j.ccSet)) throw new Error(`ccSet missing or empty: ${[j.ccSet].flat().join(' + ')} (make it with tools/cc-gen.ts; refused before touching the game)`);
     if (j.ccLots && !(existsSync(join(ROOT, j.ccLots)) && lotFiles(join(ROOT, j.ccLots)).length)) throw new Error(`ccLots missing or empty: ${j.ccLots} (make it with tools/cc-lot-gen.ts; refused before touching the game)`);
+    if (j.modSet && !ccSetReady(j.modSet)) throw new Error(`modSet missing or empty: ${j.modSet} (build it with tools/mod-set.ts build; refused before touching the game)`);
+    if (j.agentPackage && !values['dry-run']) log(`${j.id}: agentPackage ${j.agentPackage} (${installAgent(j.agentPackage)}) in build/ts3agent.package`);
     if (!reused) { // ---- game start and load (indent kept: the pre-docs/170 body)
     if (j.run.worldimage && !existsSync(String(jobIni(j)!['WorldImage.Helper']))) throw new Error(`worldimage helper missing: ${jobIni(j)!['WorldImage.Helper']} (build: native\\worldimage\\build.cmd; refused before touching the game)`);
-    if (staleAsi(j)) console.log(`${stamp()} queue: WARN ${staleAsi(j)} (the tested build is pinned on purpose; rebuild out/ to move it)`);
+    if (staleAsi(j)) console.log(`${stamp()} queue: WARN ${staleAsi(j)} (tested = newest master set in builds.json)`);
     if (!values['dry-run']) await ensureSteam();
     if (CONTENT[row.content].length) {
       await closeGame(); // files must not be open when they move
@@ -3046,6 +4314,24 @@ for (const [n, j] of jobs.entries()) {
       log(`${j.id}: content ${row.content}: ${files.length} packages moved to ${CONTENT_STASH}`);
       const rc = await node([fixesTool, 'install', '--only', 'cache-clear'], logFile, noGameDeadline(deadline));
       if (rc.code !== 0) throw new Error(`install-fixes cache-clear exit ${rc.code}`);
+    }
+    if (j.modSet) {
+      await closeGame();
+      if (gameRunning()) throw new Error(`modSet: ${GAME_EXE} still running, nothing moved`);
+      const { dir, files } = ccPlan(j.modSet), clash = modClash(join(USER, 'Mods', 'Packages'), files, MOD_DIR), msp = modSetProblem(dir);
+      if (msp) throw new Error(`modSet ${j.modSet}: ${msp} (nothing moved)`);
+      if (clash.length) throw new Error(`modSet ${j.modSet}: already under Mods/Packages: ${clash.join(', ')} (a second copy of the same mod; drop it from the set; nothing moved)`);
+      modInstalled = true; // manifest from here on, even if a move below throws
+      stashContent(dir, MOD_DIR, files, { queue: queueName, job: j.id, modSet: j.modSet });
+      row.modSet = j.modSet; row.modMoved = files.length;
+      log(`${j.id}: modSet ${j.modSet}: ${files.length} packages moved to ${MOD_DIR}`);
+      const rc = await node([fixesTool, 'install', '--only', 'cache-clear'], logFile, noGameDeadline(deadline));
+      if (rc.code !== 0) throw new Error(`install-fixes cache-clear exit ${rc.code}`);
+      // inventory (docs/302 §5): what was installed; before ccSet, so the scan never walks a 20k-package CC set; read-only, a failure is noted, not fatal
+      const sc = spawnSync(process.execPath, [join(ROOT, 'tools', 'offload-override-scan.ts'), '--summary'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 600000 });
+      const scan = sc.status === 0 ? sc.stdout.slice(Math.max(0, sc.stdout.lastIndexOf('\n{'))) : `scan failed (exit ${sc.status}${sc.error ? `, ${sc.error.message}` : ''}): ${(sc.stderr ?? '').slice(-300)}`;
+      writeFileSync(row.modInventory = join(OUT, `${queueName}-${date}-${j.id}-modset.txt`), modInventory(j.modSet, join(ROOT, j.modSet), files, scan));
+      log(`${j.id}: modSet inventory: ${row.modInventory}${sc.status === 0 ? '' : ' (offload-override-scan failed, see file)'}`);
     }
     if (j.ccSet) {
       await closeGame();
@@ -3066,6 +4352,19 @@ for (const [n, j] of jobs.entries()) {
       row.ccLots = j.ccLots; row.ccLotsCopied = files.length;
       log(`${j.id}: ccLots ${j.ccLots}: ${files.length} lots copied to ${LIBRARY}`);
     }
+    if (j.clearUserDirs) {
+      await closeGame();
+      if (gameRunning()) throw new Error(`clearUserDirs: ${GAME_EXE} still running, nothing deleted`);
+      log(`${j.id}: clearUserDirs ${j.clearUserDirs.join(', ')}: ${clearUserDirs(j.clearUserDirs)} files deleted`);
+    }
+    if (j.atlasSet && !values['dry-run']) { // atlas-set.ts: stage (offline, once) and install the generated set, game closed
+      await closeGame();
+      if (gameRunning()) throw new Error(`atlasSet: ${GAME_EXE} still running, nothing installed`);
+      for (const l of atlasSetStage(j.atlasSet)) log(`${j.id}: ${l}`);
+      const p = atlasSetInstall(j.atlasSet, USER);
+      row.atlasSet = { set: j.atlasSet.set, copied: p.copy.length, same: p.same.length };
+      log(`${j.id}: atlasSet ${j.atlasSet.set}: ${p.copy.length} files installed, ${p.same.length} already there`);
+    }
     const r0 = await node([H('cycle.ts'), '--restart'], logFile, noGameDeadline(deadline));
     if (r0.code !== 0) throw new Error(`cycle.ts --restart exit ${r0.code}`);
     if (VANILLA) { // read back before the game starts; a miss FAILs the job here (H-fault #4)
@@ -3074,10 +4373,10 @@ for (const [n, j] of jobs.entries()) {
       if (vp.length) throw new Error(`vanilla read-back: ${vp.join('; ')}; refused before the game started`);
     } else if (j.ourMods === false) { // after --restart, which installs build/ts3fixes.package; install read-back failing leaves the manifest for restoreStart
       if (gameRunning()) throw new Error(`ourMods false: ${GAME_EXE} still running, nothing moved`);
-      const miss = COMMUNITY.filter(c => !existsSync(join(BIN, c)));
+      const miss = community().filter(c => !existsSync(join(BIN, c)));
       if (miss.length) throw new Error(`ourMods false: community file ${miss.join(', ')} missing from Bin; refused before the game started`);
       const m = vanillaInstall(ourModsSpec());
-      row.ourMods = { removed: m.entries.map(e => e.rel), kept: [...COMMUNITY, 'other Mods', 'ts3agent.package', 'ts3-nointro.package', 'Frida probe'], na: OURMODS_NA };
+      row.ourMods = { removed: m.entries.map(e => e.rel), kept: [...community(), 'other Mods', 'ts3agent.package', 'ts3-nointro.package', 'Frida probe'], na: OURMODS_NA };
       log(`${j.id}: ourMods false: ${row.ourMods.removed.join(', ')} moved to ${ourModsSpec().stash}, read back ok`);
     } else {
     installFixesPackage(j);
@@ -3087,7 +4386,24 @@ for (const [n, j] of jobs.entries()) {
     try { writeFileSync(join(BIN, 'autshadow.jsonl'), ''); } catch (e) { log(`${j.id}: truncate autshadow.jsonl: ${e}`); }
     }
     if (callSitesOffNote(j)) log(`${j.id}: ${callSitesOffNote(j)}`);
-    if (j.defaultIni) { defaultIniOrig = readFileSync(DEFAULT_INI, 'utf8'); writeFileSync(DEFAULT_INI, mergeIni(defaultIniOrig, j.defaultIni)); }
+    if (j.defaultIni) { // the original goes to Default.ini.queue-bak first (a killed queue is recoverable); every merged key is read back from the file
+      defaultIniOrig = iniBackupWrite(DEFAULT_INI, mergeIni(readFileSync(DEFAULT_INI, 'utf8'), j.defaultIni));
+      const back = readFileSync(DEFAULT_INI, 'utf8');
+      for (const [k, v] of Object.entries(j.defaultIni)) {
+        const line = iniLine(back, k), want = typeof v === 'boolean' ? (v ? '1' : '0') : String(v);
+        if (line.slice(line.indexOf('=') + 1).trim() !== want) throw new Error(`defaultIni: ${k} read back as "${line}" from ${DEFAULT_INI}, want ${want}`);
+        log(`${j.id}: ${DEFAULT_INI} read back [${k.slice(0, k.lastIndexOf('.'))}] ${line}`);
+      }
+    }
+    if (j.extraAsi) {
+      const src = resolve(ROOT, j.extraAsi.asi), name = basename(src);
+      const got = extraAsiInstall(BIN, extraMarker(BIN), src, mergeIni('', j.extraAsi.ini ?? {}), j.extraAsi.sha256);
+      log(`${j.id}: extraAsi Bin/${name} (sha256 ${got}${j.extraAsi.sha256 ? ', pinned' : ''}) + ${extraIni(name)}: ${Object.entries(j.extraAsi.ini ?? {}).map(([k, v]) => `${k}=${v}`).join(', ') || 'no keys'}`);
+    }
+    if (j.optionsIni) {
+      if (!existsSync(OPTIONS_INI)) throw new Error('optionsIni: <user>/Options.ini missing (start the game once)');
+      optionsIniOrig = readFileSync(OPTIONS_INI, 'utf8'); writeFileSync(OPTIONS_INI, mergeIni(optionsIniOrig, j.optionsIni));
+    }
     if (j.s3ppIni) {
       if (!existsSync(S3PP_INI)) throw new Error('s3ppIni: Bin/Sims3Performance.ini missing (s3pp not installed)');
       s3ppIniOrig = readFileSync(S3PP_INI, 'utf8'); writeFileSync(S3PP_INI, mergeIni(s3ppIniOrig, j.s3ppIni));
@@ -3095,6 +4411,11 @@ for (const [n, j] of jobs.entries()) {
     if (j.s3ssToml) {
       if (!existsSync(S3SS_TOML)) throw new Error('s3ssToml: S3SS/S3SS.toml missing (s3ss-config not installed)');
       s3ssTomlOrig = readFileSync(S3SS_TOML, 'utf8'); writeFileSync(S3SS_TOML, mergeIni(s3ssTomlOrig, tomlSet(j.s3ssToml)));
+    }
+    if (j.apexProfiler || j.apexToml) { // apexToml: any Apex keys for the job (an Apex feature's A/B, docs/301)
+      if (!existsSync(APEX_TOML)) throw new Error('apexProfiler/apexToml: Apex Radiance/ApexRadiance.toml missing (Bin state apex not set?)');
+      apexTomlOrig = readFileSync(APEX_TOML, 'utf8');
+      writeFileSync(APEX_TOML, mergeIni(apexTomlOrig, tomlSet({ ...(j.apexProfiler ? APEX_PROFILER_KEYS : {}), ...(j.apexToml ?? {}) })));
     }
     if (j.d3d9Dll) {
       const src = join(ROOT, j.d3d9Dll);
@@ -3118,9 +4439,17 @@ for (const [n, j] of jobs.entries()) {
       const r = await node([join(ROOT, 'tools', 'setup', 'install-fixes.ts'), k, '--only', ids.join(',')], logFile, noGameDeadline(deadline));
       if (r.code !== 0) throw new Error(`install-fixes ${k} exit ${r.code}`);
     }
-    startProbe(j);
+    const ld = s === 'menu' ? s : storyCopy(j, s);
+    if (ld !== s) { // fresh copy each job; the name starts with Story-, so the rm can never hit a Baseline save
+      // before the launch: a launch direct game opens this file at start-up
+      rmSync(join(SAVES, saveFile(ld)), { recursive: true, force: true });
+      cpSync(join(SAVES, saveFile(s)), join(SAVES, saveFile(ld)), { recursive: true });
+      log(`${j.id}: story scratch copy ${saveFile(s)} -> ${saveFile(ld)}`);
+    }
+    startProbe(j, isDirect(j) ? saveFile(ld) : undefined);
     stopPin = startPinner(pin); // waits for TS3W.exe, then keeps it (and the apps) on their CPUs
     stopLoad = startMachineLoad(machineFile, 30, pin?.cpus ?? gameCpus());
+    stopSweep = startSweep(pin, sweepFile, machineFile); // timing jobs: every other process off the game CPUs (pin.ts)
     if (s === 'menu') {
       let up = false, misses = 0, nextCheck = Date.now() + GUARD_MS;
       const end = Math.min(deadline, Date.now() + 300000);
@@ -3136,24 +4465,25 @@ for (const [n, j] of jobs.entries()) {
       }
       if (!up) throw new Error('agent not answering at the menu within 300 s');
     } else {
-      const ld = storyCopy(j, s);
-      if (ld !== s) { // fresh copy each job; the name starts with Story-, so the rm can never hit a Baseline save
-        rmSync(join(SAVES, saveFile(ld)), { recursive: true, force: true });
-        cpSync(join(SAVES, saveFile(s)), join(SAVES, saveFile(ld)), { recursive: true });
-        log(`${j.id}: story scratch copy ${saveFile(s)} -> ${saveFile(ld)}`);
-      }
-      const r = await node([H('cycle.ts'), '--save', saveFile(ld)], logFile, deadline);
+      const r = await cycleSave(j, saveFile(ld), logFile, deadline);
       if (r.code !== 0) throw new Error(`cycle.ts --save exit ${r.code}${r.timedOut ? ' (timeout)' : ''}`);
+      row.launch = isDirect(j) ? 'direct' : 'menu';
+      try { row.loadSplit = parseLoadSplit(readFileSync(logFile, 'utf8').slice(logOff)); if (row.loadSplit) log(`${j.id}: load split (${row.launch}): launch->menu ${row.loadSplit.menuS ?? '-'} s, menu->live ${row.loadSplit.liveS} s, peak private ${row.loadSplit.peakPrivateMB ?? '-'} MB, launch->live ${row.loadSplit.totalS ?? '-'} s`); } catch { /* the split is a measurement aid, never a job failure */ }
     }
     logVersionGate();
     loaded(j); clicksOn = true;
     row.startMs = Date.now() - Date.parse(t0); rwRun.fresh.push(row.startMs);
     } else {
       stopLoad = startMachineLoad(machineFile, 30, pin?.cpus ?? gameCpus());
+      stopSweep = startSweep(pin, sweepFile, machineFile);
       if (sess!.rw) await rwStart(j, row, logFile, deadline); // docs/270 §30
+      if (sess!.rw && rwLeaves(j)) await rwDrop(); // before its load / quit / travel, or its sweep's own session
     } // ---- end of game start and load
     sess!.reuse = reuseOf(j); // this job's limits decide whether the next one may take the game over
-    const rwNext = !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(jobs[n + 1]);
+    const rwNext = !rwOff && rwPlan(jobs[n + 1], j) !== 'fresh' && !rwLeaves(j); // docs/270 §43: snapshot only when the next job rewinds to it or derives from it
+    if (rwCutOf(j) && !/^rewind \(/.test(row.start)) await rwPrefix(j, row, logFile, deadline); // menu prefix (docs/270 §42): the game is at the menu
+    else if (rwCutOf(j) && rwPlan(j, jobs[n - 1]) === 'leave') { await rwDrop(); await rwPrefix(j, row, logFile, deadline, rwCutOf(jobs[n - 1])); sess!.base = null; } // shared final: no snapshot over the reload
+    else if (rwCutOf(j) && rwPlan(j, jobs[n - 1]) === 'derive') { await rwPrefix(j, row, logFile, deadline, rwCutOf(jobs[n - 1])); await rwDrop(); } // S1 -> S2: rewound to S1, its steps to S2, S1 dropped (one slot)
     if ((sess!.reuse || itemsOf(j) || rwNext) && !sess!.base) sess!.base = await snapshot(ioAgent); // switch values and world right after the load
     if (rwNext && !sess!.rw) await rwSnapshot(j, row, logFile, deadline);
     jobLogOff = logSize();
@@ -3177,9 +4507,21 @@ for (const [n, j] of jobs.entries()) {
     const c0 = await get(resetMax ? 'native?vfresetmax=1' : 'native'); // read first, then the [Verify] maxima start again
     const gate = counterGate(c0, j.minCounters);
     if (gate) throw new Error(`${gate}; refused, nothing run`);
+    // a reload mid-job (repro windows, rewind games) starts a new game: fresh /native counters and a rewritten ts3native.log.
+    // nativeRequire adds up each game's own delta; the final log copy starts at the new load (ruleLogs reads the slices before)
+    const nSegs: Record<string, number>[] = [];
+    let nFrom = c0;
+    const reloadJob = async (why: string) => {
+      if (j.nativeRequire) { const n = await get('native'); if (!n) row.nativeSegLost = true; nSegs.push(flatDelta(nFrom, n)); }
+      await reloadGame(j, logFile, deadline, why);
+      if (j.nativeRequire) nFrom = await get('native');
+      jobLogOff = sess!.logOff;
+      if (rwOffs) rwOffs.sh = 0; // ts3native-shadow.jsonl is made anew at each game start (p4.cpp CREATE_ALWAYS); autshadow appends
+    };
     const fixRead = async () => ({ p: (await agent('patches'))?.result, t: (await agent('time'))?.result }); // ts3fixes rows of ACTIVITY
     const fx0 = !VANILLA && (j.run.profile || j.run.soak || j.ourMods === false) ? await fixRead() : null;
-    const items = itemsOf(j), args = j.run.profile && !items ? profileArgs(j, j.run.profile, profileTag(j), sessionFlags(j)) : runArgs(j);
+    // rewound after this run (docs/270 §36): no kept frames session and no repro save
+    const items = itemsOf(j), args = j.run.profile && !items ? profileArgs(j, j.run.profile, profileTag(j), [...sessionFlags(j), ...(rwNext && sess!.rw ? ['--rewind-next'] : [])]) : runArgs(j);
     let afterRun: { mem: any; native: any } | null = null;
     // early machine-load verdict (PLAN.md 2026-10-24): a timing run on a noisy machine stops ~2.5 min in instead of finishing void;
     // judged once, on the samples after the profiler's first minute. noiseCheck: false = correctness job, no timing read
@@ -3189,6 +4531,7 @@ for (const [n, j] of jobs.entries()) {
     }
     if (j.routingFailFast) { routeGuard = routingGuard(j.routingFailFast, LOG, join(ROOT, 'probe-out', 'profile', profileTag(j))); log(`${j.id}: ${describeFailFast(j.routingFailFast)}`); }
     if (j.earlyGates) { gateGuard = earlyGateGuard(j.earlyGates, j.report); log(`${j.id}: ${describeGates(j.earlyGates)}`); }
+    if (j.logRequire && j.run.profile?.repro && !items && j.checkAt !== 'end') earlyLog = earlyLogGuard(j);
     if (items) {
       // ---- profile.repros (docs/170 §1): one window per repro in this load, each its own tag, pass rules and log slice
       row.repros = [];
@@ -3198,7 +4541,8 @@ for (const [n, j] of jobs.entries()) {
         if (prev && !prev.reloadedAfter) {
           const c = await carryCheck(o, { windows: sess!.windows, stuck: prev.stuck, cleanupFailed: prev.cleanupFailed });
           prev.carry = c.line; log(`${j.id}: after ${prev.id}: ${c.line}`);
-          if (c.reasons.length) await reloadGame(j, logFile, deadline, c.reasons.join('; '));
+          // a fresh game rewrites ts3native.log: the windows so far live on in their slices only (ruleLogs)
+          if (c.reasons.length) { await reloadJob(c.reasons.join('; ')); prev.reloadedAfter = true; }
         }
         const tag = subTag(profileTag(j), it.id), p = { ...j.run.profile, ...it, repro: it.id }, sinceLoad = sess!.windows;
         const n0 = await get('native'), from = logSize();
@@ -3212,17 +4556,17 @@ for (const [n, j] of jobs.entries()) {
         if (fo) { rr.verdict.push(`FAIL: ${it.id}: ${fo}`); rr.exitCode = 1; }
         if (it.nativeRequire) {
           const f = checkRequire(it.nativeRequire, flatDelta(n0, await get('native')));
-          rr.verdict.push(f.length ? `FAIL: ${it.id}: events not fired: ${f.join('; ')}` : `PASS: ${it.id}: repro events fired`);
+          rr.verdict.push(eventsLine(f, f.length ? hollowWhy(rr.verdict) : '', `${it.id}: `));
           if (f.length) rr.exitCode ||= 1;
         }
-        if (existsSync(LOG)) try { writeFileSync(rr.nativeLog = join(OUT, `${tag}-${new Date().toISOString().slice(11, 16).replace(':', '')}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from)); } catch (e) { log(`${j.id}: ${it.id}: ts3native.log slice: ${e}`); }
+        if (existsSync(LOG)) try { writeFileSync(rr.nativeLog = join(OUT, `${tag}-${new Date().toISOString().slice(11, 16).replace(':', '')}-ts3native.log`), sessLog(readFileSync(LOG), from)); } catch (e) { log(`${j.id}: ${it.id}: ts3native.log slice: ${e}`); }
         row.repros.push(rr); row.verdict.push(...rr.verdict);
         const lost = r.timedOut || stall ? '' : await childLost('profile-world', r, closeLost, s => log(`${j.id}: ${s}`));
         if (lost) { row.error = lost; break; }
         if (rr.exitCode !== 0 || r.timedOut) {
           if (!gameRunning() || r.timedOut || k === items.length - 1) break; // crash or deadline: the job ends, the crash rules decide
           if (stopOnFail) { row.verdict.push(`STOP: ${it.id} failed: ${items.length - k - 1} repros not run (daytime rule; TS3_NIGHT=1 or reuseSession.onFail "restart" reloads and goes on)`); stopWhy ||= `repro ${it.id} of ${j.id} failed (daytime rule)`; break; }
-          await reloadGame(j, logFile, deadline, `repro ${it.id} failed (night rule: fresh start, go on)`);
+          await reloadJob(`repro ${it.id} failed (night rule: fresh start, go on)`);
           rr.reloadedAfter = true;
         }
       }
@@ -3234,11 +4578,11 @@ for (const [n, j] of jobs.entries()) {
       let bridgeRuns = true;
       try { pidOf('NvRemixBridge.exe'); } catch { bridgeRuns = false; }
       // the shared readiness check and snapshot/rewind ops of the queue's rewind reuse (queue-rewind.ts): one code path
-      const notReady = rewindReady({ exe: existsSync(REWIND_EXE), conf: existsSync(BRIDGE_CONF) ? readFileSync(BRIDGE_CONF, 'utf8') : null, bridgeRuns, log: existsSync(LOG) ? readFileSync(LOG, 'latin1') : '' });
+      const notReady = rewindReady({ exe: rewindExe(), conf: existsSync(BRIDGE_CONF) ? readFileSync(BRIDGE_CONF, 'utf8') : null, bridgeRuns, log: existsSync(LOG) ? readFileSync(LOG, 'latin1') : '' });
       if (notReady) throw new Error(`run.rewindGames: ${notReady}; refused, nothing run`);
       let s: ReturnType<typeof rewindSession> | null = null;
       const snap = async () => {
-        s = rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${j.id}: ${m}`) });
+        s = rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${j.id}: ${m}`), later: arms.length - 1 });
         const r = await s.snapshot();
         log(`${j.id}: rewind snapshot code ${r.code}, ${r.ms} ms${r.why.length ? `; ${r.why.join('; ')}` : ''}`);
         if (r.code) { await s.quit(); s = null; }
@@ -3255,7 +4599,7 @@ for (const [n, j] of jobs.entries()) {
             if (!r || r.code !== 0) { // refused (2), target ended (3) or no snapshot: a fresh load and a new snapshot instead
               if (s) await (s as ReturnType<typeof rewindSession>).quit();
               s = null;
-              await reloadGame(j, logFile, deadline, r ? `rewind code ${r.code}: ${r.why.join('; ') || 'no reason given'}` : 'no snapshot to rewind to');
+              await reloadJob(r ? `rewind code ${r.code}: ${r.why.join('; ') || 'no reason given'}` : 'no snapshot to rewind to');
               gr.reloaded = true; gr.load = sess!.load;
               row.rewindSnapshots.push(await snap());
             }
@@ -3267,7 +4611,7 @@ for (const [n, j] of jobs.entries()) {
           const r = await node(profileArgs(j, p, tag), join(OUT, `${tag}.log`), deadline);
           // read now: the next rewind puts the counters back, and the log keeps growing past this game
           writeFileSync(gr.counters = join(OUT, `${tag}-counters.json`), JSON.stringify({ before, after: { native: await get('native'), patches: (await agent('patches'))?.result ?? null } }, null, 1));
-          if (existsSync(LOG)) try { writeFileSync(gr.nativeLog = join(OUT, `${tag}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from)); } catch (e) { log(`${j.id}: game ${k + 1}: ts3native.log slice: ${e}`); }
+          if (existsSync(LOG)) try { writeFileSync(gr.nativeLog = join(OUT, `${tag}-ts3native.log`), sessLog(readFileSync(LOG), from)); } catch (e) { log(`${j.id}: game ${k + 1}: ts3native.log slice: ${e}`); }
           Object.assign(gr, { tag, exitCode: r.code, timedOut: r.timedOut });
           gr.verdict = [`${r.code === 0 ? 'PASS' : 'FAIL'}: game ${k + 1}${arm ? ` ${arm}` : ''}: profile ${p.minutes} min, ${how}`, ...(r.code === 0 ? verdicts(r.out).filter(isFail) : silentFail(r.code, r.out, r.timedOut))];
           // the arm's switches read back after the rewind
@@ -3323,8 +4667,9 @@ for (const [n, j] of jobs.entries()) {
       Object.assign(row, { exitCode: r.code, verdict: silentFail(r.code, r.out, r.timedOut), timedOut: r.timedOut });
       const lost = r.timedOut || stall ? '' : await childLost(basename(args[0], '.ts'), r, closeLost, s => log(`${j.id}: ${s}`));
       if (lost) row.error = lost;
-      // release mode: the matrix's reload case runs here (two restarts, as its printed commands), not by hand
-      if (j.saveMatrix?.fixes === 'shipped' && !lost && !r.timedOut && !stall && /\breload: PENDING/.test(r.out)) {
+      // the matrix's reload case runs here (two restarts, as its printed commands), not by hand: release mode and any other matrix job
+      // (2026-11-29 bp-yb-reload: a plain run.matrix reload job left PENDING and was rowed PASS)
+      if (j.run.matrix && !lost && !r.timedOut && !stall && /\breload: PENDING/.test(r.out)) {
         afterRun = { mem: await get('memory'), native: await get('native') }; // the matrix load's numbers, not the reload loads'
         if (existsSync(LOG)) { const f = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-matrix-ts3native.log`); copyFileSync(LOG, f); row.phaseLogs = [...(row.phaseLogs ?? []), f]; }
         const pend = JSON.parse(readFileSync(join(ROOT, 'probe-out', 'save-matrix', 'reload-pending.json'), 'utf8'));
@@ -3389,8 +4734,9 @@ for (const [n, j] of jobs.entries()) {
     }
     row.memory.after = afterRun?.mem ?? await get('memory');
     const c1 = afterRun?.native ?? await get('native');
-    if (j.nativeRequire) row.nativeDelta = flatDelta(c0, c1);
-    const idle = j.run.menuMemory || j.run.matrix || noOurs(j) ? '' : asyncIdle(jobIniText, c0, c1); // the hook can still fail after the check: plans prove it ran
+    if (j.nativeRequire) row.nativeDelta = nSegs.length ? sumDeltas([...nSegs, flatDelta(nFrom, c1)]) : flatDelta(c0, c1);
+    // no world loaded (save "menu", e.g. the dxdiag-cache menu arms 11-17): no route plan can run, so 0 async jobs is no void
+    const idle = j.run.menuMemory || j.run.matrix || noOurs(j) || !j.save || j.save === 'menu' || earlyStopKeepsFail(row.verdict, c1) ? '' : asyncIdle(jobIniText, c0, c1, !!j.quitsGame); // the hook can still fail after the check: plans prove it ran
     if (idle) { row.verdict.push(`FAIL: ${idle}`); row.selfCheckFail = idle; }
     // forced repro loops exercise one path: a default-on feature the job's own ini does not name may idle there (2026-10-25:
     // DeferFootprint voided the boat and Overwatch verify jobs), so it is a note; natural and bundle runs keep the void
@@ -3400,13 +4746,17 @@ for (const [n, j] of jobs.entries()) {
       row.verdict.push(`FAIL: ${f}`); row.selfCheckFail ||= f;
     }
     if (j.ourMods === false) { // read while the game is up; a job that threw before this has row.error, and the jobGuard watched the Bin
-      const fails = ourModsFails({ logExists: existsSync(LOG), native: [c0, c1], patches: [fx0?.p, (await fixRead()).p] });
-      row.ourMods.proof = fails.length ? fails : 'clean: no Bin/ts3native.log, /native null, ts3fixes.applied null, no counter above 0';
+      const fixesOnDisk = fixesPackagesOnDisk(join(USER, 'Mods', 'Packages'));
+      const fails = ourModsFails({ logExists: existsSync(LOG), native: [c0, c1], patches: [fx0?.p, (await fixRead()).p], fixesOnDisk });
+      row.ourMods.proof = fails.length ? fails : `clean: no Bin/ts3native.log, /native null, ${fixesOnDisk ? '' : 'no ts3fixes*.package on disk, '}ts3fixes.applied null, no counter above 0`;
       for (const f of fails) { row.verdict.push(`FAIL: our mods present: ${f}`); row.selfCheckFail ||= f; }
       if (!fails.length) row.verdict.push(`PASS: clean baseline: ${row.ourMods.proof}`);
     } else if (fx0) {
-      const fx1 = await fixRead(), fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, jobFixesCfg(j.run.profile ?? scriptFixesCfg(j.run.script)));
+      const fx1 = await fixRead(), fcfg = jobFixesCfg(j.run.profile ?? scriptFixesCfg(j.run.script));
+      let fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, fcfg);
+      if (fa.needLater) { await new Promise(r => setTimeout(r, 30000)); fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, fcfg, (await fixRead()).p); } // a slow pass: still moving?
       row.fixActivity = { simStart: fx0.t?.clock, simMinutes: Number(fx1.t?.minutes_total) - Number(fx0.t?.minutes_total), counters: fa.counters, lists: fa.lists, notes: fa.notes };
+      row.fixCensus = patchCensus(fx0.p, fx1.p);
       // 0->0 counters stay in the row only (a fixesReport prefix can match ~30 gates)
       const cs = Object.entries(fa.counters).filter(([, v]) => v.after || v.before).map(([k, v]) => `${k} ${v.before ?? '?'}->${v.after}`).join(', ');
       const ls = Object.entries(fa.lists).map(([k, v]) => `${k} [${v.slice(0, 12).join(' | ')}${v.length > 12 ? ` | +${v.length - 12}` : ''}]`).join('; ');
@@ -3445,24 +4795,37 @@ for (const [n, j] of jobs.entries()) {
       else row.verdict.push(`PASS: d3d9on12 proxy: ${row.d3d9on12}`);
     }
     for (const f of counterGaps(j.ini ?? {}, row.counters.after)) { row.verdict.push(`FAIL: ${f}`); row.selfCheckFail ||= f; }
-  } catch (e) { row.error = String((e as Error).message ?? e); log(`${j.id}: ${row.error}`); }
-  noiseGuard = null; routeGuard = null; gateGuard = null; // modeGuard stays for the next job of a shared load
+  } catch (e) { row.error = String((e as Error).message ?? e); log(`${j.id}: ${row.error}`); if (harnessSetupError(row.error, launched)) { row.harnessVoid = true; row.verdict.push(`VOID (harness): ${row.error}`); } }
+  noiseGuard = null; routeGuard = null; gateGuard = null; earlyLog = null; // modeGuard stays for the next job of a shared load
   // a machine-load failure never ends the queue (2026-11-15: EBUSY here killed ilpatch-b80-b87 mid-job)
   if (stopLoad) try { await stopLoad(); const ml = loadSummary(machineFile); Object.assign(row, { machine: ml.line, noise: ml.noise, noiseNote: ml.short, machineLog: machineFile }); log(`${j.id}: ${ml.line}`); if (/unread/.test(ml.short)) (row.verdict ??= []).push('note: machine load unread'); }
     catch (e) { Object.assign(row, { machine: `machine load unread: ${(e as Error).message ?? e}`, noise: 'unknown', machineLog: machineFile }); (row.verdict ??= []).push('note: machine load unread'); log(`${j.id}: machine load unread: ${(e as Error).message ?? e}`); }
+  // timing sweep: everything it moved goes back now (also on a failed job); the count + og before/after joins the machine line
+  if (pin?.sweep) try {
+    stopSweep(); stopSweep = () => {};
+    const sn = `${sweepNote(sweepFile, rowsOf(machineFile) ?? [])}; restore: ${restoreSweep() || 'nothing recorded'}`;
+    row.sweep = sn; if (row.machine) row.machine += `; ${sn}`; log(`${j.id}: ${sn}`);
+  } catch (e) { log(`${j.id}: sweep restore failed: ${(e as Error).message ?? e} (node tools/harness/pin.ts --restore-affinity)`); }
   if (stall && !row.error?.includes(stall)) row.error = [row.error, stall].filter(Boolean).join('; ');
   stall = '';
   // a fresh EA crash report also counts (2026-11-04: the game died while a read-back FAIL closed it, so closedByUs was set
   // and the job showed as FAIL; the queue's two-crashes stop then missed it)
-  row.crashed = launched && !closedByUs && !guardClosed && !j.quitsGame && !gameRunning() || // quitsGame: gone by design; its script's 'game died' line counts
-    row.verdict.some((v: string) => /game died/.test(v)) ||
-    launched && freshCrashReport(t0);
+  const xcptMs = launched ? crashReportMs(t0) : 0, killedWhy = killedByHarness(harnessKill, xcptMs);
+  harnessKill = null;
+  row.killed = killedWhy; // our own guard/stall kill (and the xcpt it caused): KILLED, not CRASH
+  row.crashed = row.verdict.some((v: string) => /game died/.test(v)) ||
+    !killedWhy && (launched && !closedByUs && !guardClosed && !j.quitsGame && !gameRunning() || // quitsGame: gone by design; its script's 'game died' line counts
+    xcptMs > 0);
   guardClosed = false;
-  if (row.crashed) { row.crash = triage(t0); log(`${j.id}: game crashed\n${row.crash}`); await logUntrackedGame(s => log(`${j.id}: ${s}`)); } // EA only: names game processes this run never saw (docs/236 #20)
+  if (launched && (row.crashed || row.timedOut)) { const ck = keepCrashFiles(join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-crash`), Date.parse(t0)); if (ck.length) { row.crashFiles = ck; log(`${j.id}: crash/hang files kept: ${ck.join(', ')}`); } }
+  if (row.crashed) { row.crash = triage(t0); row.error = loadCrashError(row.error, row.crash); log(`${j.id}: game crashed\n${row.crash}`); await logUntrackedGame(s => log(`${j.id}: ${s}`)); } // EA only: names game processes this run never saw (docs/236 #20)
   let jobLogText = ''; try { jobLogText = readFileSync(logFile).subarray(logOff).toString(); } catch { /* no job log */ }
   try { row.hangCapture = hangCaptureLine(jobLogText); } catch { /* no job log */ }
   const retry = deadlockRetry(j, row, jobLogText, [...all, ...jobs].map(x => x.id));
   if (retry) { jobs.splice(n + 1, 0, retry); neutralizeRetried(row, retry.id); log(`${j.id}: ${DEADLOCK_RETRY}: ${retry.id} queued next`); }
+  const swp = j.run.repro ? join(ROOT, 'probe-out', 'queue', 'clouded-sweep', `${j.run.repro}.jsonl`) : '';  // repro.ts sweepDeps progress file
+  const resume = !retry && swp && existsSync(swp) && statSync(swp).mtimeMs >= Date.parse(t0) ? sweepResume(j, readFileSync(swp, 'utf8'), [...all, ...jobs].map(x => x.id)) : null;
+  if (resume) { jobs.splice(n + 1, 0, resume); log(`${j.id}: clouded sweep did not end (crash or failed rewind): ${resume.id} queued next, the sweep goes on at the next lot`); }
   // known third-party cause (known-causes.json, Rodney 2026-11-16): the row is VOID and the job runs once more right after it; a hit on
   // that relaunch is a normal CRASH/FAIL row (today's stop rules: a crash right after the VOID crash is "two jobs in a row crashed")
   const kc = retry || j.expectHang ? null : matchCause({ crashed: row.crashed, crash: row.crash, jobLog: jobLogText });
@@ -3476,44 +4839,77 @@ for (const [n, j] of jobs.entries()) {
   else if (j.ourMods === false) row.verdict.push(`N/A (ourMods false): ${OURMODS_NA.join(', ')}`);
   row.pass = !row.knownCause && row.exitCode === 0 && !row.crashed && !row.error && !row.timedOut && !row.selfCheckFail && !row.verdict.some(isFail); // any FAIL line counts, exit 0 or not (docs/236 #15)
   // docs/170 §2: the next job may take this game over (reuse on for both, same game start); else it closes now, as always
+  const solo = soloRetry(j, row, [...all, ...jobs].map(x => x.id));
+  if (solo) {
+    jobs.splice(n + 1, 0, solo); row.retryWhy = SOLO_RETRY; neutralizeRetried(row, solo.id); row.pass = false; log(`${j.id}: ${SOLO_RETRY}: ${solo.id} queued next`);
+    if (row.prefixFail) for (const x of jobs.slice(n + 2)) if (x.soloRepro && x.foldGroup === j.foldGroup && x.rewindAt === j.rewindAt) { rwGroups.delete(x); Object.assign(x, soloJob(x)); }
+  }
   const next = jobs[n + 1];
   // docs/270 §30: a rewind group keeps the game for its next job whatever the verdict (the rewind puts it back), not after a crash or hang
-  const rwKeep = !!sess?.rw && !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(next) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
+  const rwKeep = !!sess?.rw && !rwOff && rwPlan(next, j) !== 'fresh' && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
   if (!rwKeep) await rwDrop();
   const mayKeep = rwKeep || (!!sess?.reuse && !reuseBlock(j) && !row.crashed && !row.knownCause && !stopWhy && canTakeOver(sess.key, next));
   if (!mayKeep) await endGame(j);
   // the game rewrites Bin/ts3native.log at every start: keep this job's copy (travel save lines, hook OK lines); in a shared load
   // the start-up part plus this job's own lines (session-reuse.ts logCopy)
-  if (launched && existsSync(LOG)) try { writeFileSync(row.nativeLog = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-ts3native.log`), sess && (sess.reuse || sess.rwUsed || row.repros) ? logCopy(readFileSync(LOG), sess.logOff, jobLogOff) : readFileSync(LOG)); } catch (e) { log(`${j.id}: copy ts3native.log: ${e}`); }
+  if (launched && existsSync(LOG)) try { writeFileSync(row.nativeLog = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-ts3native.log`), sess && (sess.reuse || sess.rwUsed || row.repros) ? sessLog(readFileSync(LOG), jobLogOff) : readFileSync(LOG)); } catch (e) { log(`${j.id}: copy ts3native.log: ${e}`); }
+  // [Diag] ModTime (docs/298) writes these next to the log and the next job overwrites them: keep this job's copy
+  for (const f of ['modtime-summary.txt', 'modtime.csv']) try {
+    const p = join(BIN, f);
+    if (launched && existsSync(p) && statSync(p).mtimeMs >= Date.parse(t0)) copyFileSync(p, (row.binDiag ??= {})[f] = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-${f}`));
+  } catch (e) { log(`${j.id}: copy ${f}: ${e}`); }
+  if (row.modInventory) try { appendFileSync(row.modInventory, `\nts3native.log (docs/188 §2): ${(row.nativeLog && existsSync(row.nativeLog) && scriptAsmLine(readFileSync(row.nativeLog, 'utf8'))) || 'no "ts3fixes: script assemblies" line'}\n`); } catch (e) { log(`${j.id}: modSet inventory: ${e}`); }
   // docs/133 §7: call-site coverage lines of this run into the cumulative DB (a failed merge only costs coverage)
   // every game start of the row: profile.repros reloads keep their starts only in the per-repro slices (docs/133 §8)
   if (launched && Number(rowIni(j)['ProbeSnap.CallSites'])) for (const f of callsiteLogs(row)) try { log(`${j.id}: ${mergeCallsites(f, j.id)}`); } catch (e) { log(`${j.id}: callsites merge ${f}: ${e}`); }
+  // memAtLoad (default off, docs/66): the memory breakdown of the first world load, read from this job's log copy (the load sample is
+  // taken before any timing window; nothing is asked of the game). One INFO verdict line + probe-out/memload/<queue>__<job>.json for mem-at-load-report.ts
+  if (j.memAtLoad && launched && row.nativeLog) try {
+    const ml = recordMemAtLoad(row.nativeLog, { queue: queueName, job: j.id, asi: j.asi, save: j.save, date });
+    if (ml) { row.memAtLoad = ml; row.verdict.push(`REPORT: ${memAtLoadLine(ml)}`); } else row.verdict.push('REPORT: mem@load: no diag: mem load line in the log ([MemDiag] Light off?)');
+  } catch (e) { log(`${j.id}: memAtLoad: ${e}`); }
   // repro event checks (docs/169): the job passes only when the repro fired what it is for (native counter deltas, log lines)
-  const logGone = (j.logRequire || j.logForbid) && !(row.nativeLog && existsSync(row.nativeLog));
+  const forbid = jobLogForbid(j);
+  const logGone = (j.logRequire || forbid) && !(row.nativeLog && existsSync(row.nativeLog));
   // log rules read every copy of the job: a save matrix restarts the game for its reloads, and the final copy only has the last
   // load (2026-11-04: the matrix phase's verdict lines were in the -matrix- copy and the rule saw 0)
-  const ruleLog = (j.logRequire || j.logForbid) ? ruleLogs(row).map(f => readFileSync(f, 'utf8')).join('\n') : '';
+  const ruleLog = (j.logRequire || forbid) ? ruleLogs(row).map(ruleLogText).join('\n') : '';
   if (logGone) { row.verdict.push('FAIL: UNKNOWN: no ts3native.log copy, log rules not checked'); row.pass = false; } // docs/236: absent log is not "no lines"
   if (j.nativeRequire || j.logRequire) {
     const fails = [...(j.nativeRequire ? checkRequire(j.nativeRequire, row.nativeDelta) : []),
+      ...(j.nativeRequire && row.nativeSegLost ? ['nativeRequire: /native not read before a mid-job reload, that game\'s counts are missing'] : []),
       ...(j.logRequire ? logFails(ruleLog, j.logRequire) : [])];
-    row.verdict.push(fails.length ? `FAIL: events not fired: ${fails.join('; ')}` : 'PASS: repro events fired');
+    row.verdict.push(eventsLine(fails, fails.length ? hollowWhy(row.verdict, row.repros) : '')); // a hollow run's miss reads HOLLOW (hollowWhy)
     if (fails.length) row.pass = false;
   }
-  if (j.logForbid) {  // correctness lines that must not appear (a replay audit MISMATCH, a clone-run fault)
-    const bad = logForbidFails(ruleLog, j.logForbid);
+  if (forbid) {  // correctness lines that must not appear (a replay audit MISMATCH, a clone-run fault, savefail_ours in a saving job)
+    const bad = logForbidFails(ruleLog, forbid);
     if (!logGone) row.verdict.push(bad.length ? `FAIL: forbidden log lines: ${bad.join('; ')}` : 'PASS: no forbidden log lines');
     if (bad.length) row.pass = false;
+  }
+  if (j.rewindRequire) {  // docs/270 §40: a rewind smoke proves the snapshot / the rewind start itself, not only the run
+    const bad = rewindRequireFail(j.rewindRequire, row);
+    row.verdict.push(bad ? `FAIL: ${bad}` : `PASS: rewind ${j.rewindRequire} (${j.rewindRequire === 'snapshot' ? row.snapshot : row.start})`);
+    if (bad) row.pass = false;
   }
   if (j.scriptErrorsMax !== undefined) {
     const se = newScriptErrors(USER, Date.parse(t0)), news = se.files;
     if (se.problem) { row.verdict.push(`FAIL: UNKNOWN: script errors not checked (${se.problem})`); row.pass = false; } // docs/236 #19: an unreadable folder is not "0 new"
-    const studied = news.filter(f => { try { return reportedError(readFileSync(join(USER, f), 'utf8'), j.scriptErrorsReport ?? []); } catch { return false; } });
+    for (const f of news) { try { copyFileSync(join(USER, f), join(OUT, `${queueName}-${date}-${j.id}-${f}`)); } catch { /* listed below either way */ } } // docs/330 §8: keep the xml (the user folder is restored later)
+    let before: number | null | undefined;
+    if (j.scriptErrorsReportBefore !== undefined) { try { before = reproStepStart(readFileSync(join(OUT, `${queueName}-${date}-${j.id}.log`), 'utf8'), j.scriptErrorsReportBefore); } catch { before = null; } }
+    const studied = news.filter(f => { try { return studiedError(readFileSync(join(USER, f), 'utf8'), j.scriptErrorsReport ?? [], before); } catch { return false; } });
     if (j.scriptErrorsReport) row.verdict.push(`REPORT: ${studied.length} script errors matching ${j.scriptErrorsReport.join(' | ')}${studied.length ? `: ${studied.slice(0, 3).join(', ')}` : ''}`);
-    const unknown = news.filter(f => { try { const x = readFileSync(join(USER, f), 'utf8'); return !studied.includes(f) && !matchKnown(x) && !allowedCorrection(x, j.scriptErrorsAllow ?? []); } catch { return true; } });
+    const unknown = news.filter(f => { try { const x = readFileSync(join(USER, f), 'utf8'); return !studied.includes(f) && !matchKnown(x) && !matchDump(x) && !allowedCorrection(x, j.scriptErrorsAllow ?? []); } catch { return true; } });
     row.scriptErrors = unknown;
+    // triage (known-script-errors.ts): mod report dumps are not script errors; yield refusals grouped with their yieldrefuse line. No xml text is printed (names).
+    const tri = scriptErrorTriage(news.flatMap(f => { try { return [readFileSync(join(USER, f), 'utf8')]; } catch { return []; } }), (() => { try { return ruleLogs(row).map(ruleLogText).join('\n'); } catch { return ''; } })());
+    const dumpN = Object.values(tri.dumps).reduce((a, b) => a + b, 0), knownN = news.length - unknown.length - dumpN;
+    for (const l of triageLines(tri)) row.verdict.push(`REPORT: ${l}`);
+    { const loss = news.filter(f => !unknown.includes(f)).map(f => { try { return { f, ...correctionLoss(readFileSync(join(USER, f), 'utf8')) }; } catch { return { f, sims: 0, destroyed: 0, outOfWorld: 0 }; } }).filter(x => x.sims + x.destroyed + x.outOfWorld > 0);
+      if (loss.length) row.verdict.push(`REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): ${loss.reduce((a, x) => a + x.sims, 0)} SimDescription Removed, ${loss.reduce((a, x) => a + x.destroyed, 0)} Destroyed: Sims3, ${loss.reduce((a, x) => a + x.outOfWorld, 0)} Out of World in ${loss.slice(0, 3).map(x => x.f).join(', ')}`); }
     const bad = unknown.length > j.scriptErrorsMax;
-    row.verdict.push(`${bad ? 'FAIL' : 'PASS'}: ${unknown.length} new script errors (max ${j.scriptErrorsMax}${news.length > unknown.length ? `, ${news.length - unknown.length} known EA ignored` : ''})${unknown.length ? `: ${unknown.slice(0, 3).join(', ')}` : ''}`);
+    row.verdict.push(`${bad ? 'FAIL' : 'PASS'}: ${unknown.length} new script errors (max ${j.scriptErrorsMax}${knownN > 0 ? `, ${knownN} known EA ignored` : ''}${dumpN ? `, ${dumpN} mod report dump(s) not counted` : ''})${unknown.length ? `: ${unknown.slice(0, 3).join(', ')}` : ''}`);
     if (bad) row.pass = false;
   }
   if (noOurs(j)) { // safe-default clicks: WARN, never FAIL (no safe button still stops the run in the mode guard)
@@ -3538,7 +4934,28 @@ for (const [n, j] of jobs.entries()) {
   // [AutShadow] records (go-live dry-diff / dry-sim-mis, docs/124 §17), truncated at job start (row.autshadowLog)
   const AUTSHADOW = join(BIN, 'autshadow.jsonl');
   if (launched && existsSync(AUTSHADOW) && statSync(AUTSHADOW).size > (rwOffs?.aut ?? 0)) try { copyFrom(AUTSHADOW, row.autshadowLog = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-autshadow.jsonl`), rwOffs?.aut); } catch (e) { log(`${j.id}: copy autshadow.jsonl: ${e}`); }
-  if (launched) try { const k = keepApexLogs(join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}`), apexLogOff); if (k.length) log(`${j.id}: kept ${k.join(', ')}`); } catch (e) { log(`${j.id}: copy bridge/Apex logs: ${e}`); }
+  const ap = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}`); let apexKept: string[] = [];
+  if (launched) try { const k = apexKept = keepApexLogs(ap, apexLogOff, BIN, APEX_LOG, APEX_HITCHES, apexHitchesOff, apexLogHead); if (k.length) log(`${j.id}: kept ${k.join(', ')}`);
+    if (j.apexProfiler) log(`${j.id}: Apex frame profiler ${existsSync(`${ap}-ApexRadiance_LOG.txt`) && APEX_PROFILER_STARTED.test(readFileSync(`${ap}-ApexRadiance_LOG.txt`, 'utf8')) ? 'ran (Timeline section line in the Apex log)' : 'did NOT start: no Timeline section line in the Apex log (public Apex build ignores developer_mode; needs the Developer build, docs/280)'}`); } catch (e) { log(`${j.id}: copy bridge/Apex logs: ${e}`); }
+  if (j.apexLogRequire || j.apexLogForbid) { // Apex switch / version read-back (docs/301): the same rules over this job's kept Apex log
+    if (!apexKept.includes('ApexRadiance_LOG.txt')) { row.verdict.push('FAIL: UNKNOWN: no ApexRadiance_LOG.txt copy, apex log rules not checked'); row.pass = false; }
+    else {
+      const at = readFileSync(`${ap}-ApexRadiance_LOG.txt`, 'utf8'), req = apexLogFails(at, j.apexLogRequire ?? {}), bad = apexLogFails(at, {}, j.apexLogForbid ?? {});
+      if (j.apexLogRequire) row.verdict.push(req.length ? `FAIL: apex log events not fired: ${req.join('; ')}` : 'PASS: apex log lines present');
+      if (j.apexLogForbid) row.verdict.push(bad.length ? `FAIL: forbidden apex log lines: ${bad.join('; ')}` : 'PASS: no forbidden apex log lines');
+      if (req.length || bad.length) row.pass = false;
+    }
+  }
+  if (j.extraAsi) { // the extra module's own log (this start's: removed before the launch) is always kept; restoreStart removes it with the module
+    const src = extraLog(join(BIN, basename(j.extraAsi.asi))), name = basename(src), req = j.extraAsi.logRequire ?? {}, forb = j.extraAsi.logForbid ?? {};
+    if (!launched || !existsSync(src)) { if (Object.keys(req).length + Object.keys(forb).length) { row.verdict.push(`FAIL: UNKNOWN: no Bin/${name}, extraAsi log rules not checked (module not loaded?)`); row.pass = false; } }
+    else {
+      const text = readFileSync(src, 'utf8'), fails = extraAsiLogFails(text, req, forb);
+      try { writeFileSync(`${ap}-${name}`, text); } catch (e) { log(`${j.id}: keep ${name}: ${e}`); }
+      if (Object.keys(req).length + Object.keys(forb).length) row.verdict.push(fails.length ? `FAIL: ${name} log rules: ${fails.join('; ')}` : `PASS: ${name} log rules (required present, forbidden absent) (${text.trim().split(/\r?\n/).join(' | ').slice(0, 300)})`);
+      if (fails.length) row.pass = false;
+    }
+  }
   let keep = mayKeep && (rwKeep || row.pass);
   if (rwKeep) row.session.next = `rewind for ${next.id}`;
   else if (keep) {
@@ -3551,7 +4968,7 @@ for (const [n, j] of jobs.entries()) {
   if (mayKeep && !keep) await endGame(j);
   if (!keep) { const errs = await restoreStart(j.id, logFile); if (errs.length) row.error = [row.error, ...errs].filter(Boolean).join('; '); }
   // docs/170: a crash or failed window of a session job ends the session; daytime that also stops the queue
-  if (reuseOf(j) && !row.pass && !row.retriedAs && !row.relaunchedAs && failMode(reuseOf(j)!) === 'stop') stopWhy ||= `${j.id} ${row.crashed ? 'crashed' : 'failed'} in a reuseSession queue (daytime rule; TS3_NIGHT=1 or reuseSession.onFail "restart" goes on with a fresh start)`;
+  if (reuseOf(j) && !row.pass && !row.retriedAs && !row.relaunchedAs && !INDEPENDENT && failMode(reuseOf(j)!) === 'stop') stopWhy ||= `${j.id} ${row.crashed ? 'crashed' : 'failed'} in a reuseSession queue (daytime rule; TS3_NIGHT=1 or reuseSession.onFail "restart" goes on with a fresh start)`;
   // baseline save integrity: a changed Baseline-*/Story-*/ApexTest-Town save fails the job and stops the queue
   row.saveHashes.after = hashSaves(SAVES, guarded);
   const changedSaves = saveDrift(row.saveHashes.before, row.saveHashes.after);
@@ -3562,6 +4979,7 @@ for (const [n, j] of jobs.entries()) {
   row.buildCheck = lastBuild;
   if (row.retriedAs) neutralizeRetried(row, row.retriedAs); // checks above that ran on the hung game added their own FAIL lines
   if (row.knownCause) voidRow(row, row.knownCause, row.relaunchedAs);
+  expectedFail(j, row);
   // noisy timing job: once more at the end of this run as <id>-rerun (both rows kept; the note says which counts)
   const again = noisyRerun(j, row, [...all, ...jobs].map(x => x.id));
   if (again) { jobs.push(again); row.rerun = again.id; log(`${j.id}: noisy machine: ${again.id} queued at the end of this run`); }
@@ -3583,23 +5001,30 @@ for (const [n, j] of jobs.entries()) {
   appendFileSync(jsonl, JSON.stringify(row) + '\n');
   clearJob();
   const cd = row.counters.delta ? Object.entries(row.counters.delta).map(([k, v]) => `${k} ${(v as number) > 0 ? '+' : ''}${v}`).join(', ') : '-';
-  const cell = (x: string) => x.replace(/\|/g, '/').replace(/\r?\n/g, '<br>').slice(0, 400);
-  appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | ${row.minutes} | ${row.pass ? 'PASS' : row.knownCause ? '**VOID**' : row.na ? '**N/A**' : row.crashed ? '**CRASH**' : '**FAIL**'} | ${cell(row.verdict.join('<br>') || row.error || '-')} | ${row.exitCode ?? '-'} | ${memLine(row.memory.before)} -> ${memLine(row.memory.after)} | ${cell(cd || '-')} | ${cell([countsNote(row), `timing: ${timingText({ timing: row.timing, why: row.timingWhy })}`, buildLine(row.buildCheck), row.saveHashes.after && saveDrift(row.saveHashes.before, row.saveHashes.after).length ? 'BASELINE SAVE CHANGED' : '', row.session.line !== 'fresh load' || row.session.after ? [row.session.line, row.session.after, row.session.next].filter(Boolean).join('; ') : '',
-    rwGroups.size || row.start !== 'fresh' ? `start: ${row.start}${row.startMs ? ` (${Math.round(row.startMs / 1000)} s)` : ''}${row.snapshot ? `; snapshot ${row.snapshot}` : ''}` : '', row.noiseNote, row.hangCapture, j.note, row.content !== 'as-is' ? `content ${row.content} (${row.contentMoved} moved)` : '', row.crashed ? row.crash.split('\n')[1]?.trim() : '', row.error && row.verdict.length ? row.error : ''].filter(Boolean).join('; ') || '')}${row.armMs ? `<br>${row.armMs.line}` : ''} |${machineCols(machineTag()).cell(MACHINE)}\n`);
-  log(`${j.id}: ${row.pass ? 'PASS' : row.knownCause ? 'VOID' : row.na ? 'N/A' : row.crashed ? 'CRASH' : 'FAIL'} in ${row.minutes} min${row.pass || row.na ? '' : row.knownCause ? ` | ${row.verdict[0]}` : ` | ${(failText(row.verdict) || row.error || '').replace(/\s+/g, ' ').slice(0, 400)}`}`); // after "in N min": log greps match that prefix
+  const cell = (x: string) => mdCell(x);
+  appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | ${row.minutes} | ${row.pass ? 'PASS' : row.knownCause || row.harnessVoid ? '**VOID**' : row.na ? '**N/A**' : row.killed ? '**KILLED**' : row.crashed ? '**CRASH**' : '**FAIL**'} | ${cell(row.verdict.join('<br>') || row.error || '-')} | ${row.exitCode ?? '-'} | ${memLine(row.memory.before)} -> ${memLine(row.memory.after)} | ${cell(cd || '-')} | ${cell([countsNote(row), `timing: ${timingText({ timing: row.timing, why: row.timingWhy })}`, buildLine(row.buildCheck), row.saveHashes.after && saveDrift(row.saveHashes.before, row.saveHashes.after).length ? 'BASELINE SAVE CHANGED' : '', row.session.line !== 'fresh load' || row.session.after ? [row.session.line, row.session.after, row.session.next].filter(Boolean).join('; ') : '',
+    rwGroups.size || row.start !== 'fresh' ? `start: ${row.start}${row.startMs ? ` (${Math.round(row.startMs / 1000)} s)` : ''}${row.snapshot ? `; snapshot ${row.snapshot}` : ''}` : '', row.noiseNote, row.hangCapture, j.note, row.content !== 'as-is' ? `content ${row.content} (${row.contentMoved} moved)` : '', row.crashed ? row.crash.split('\n')[1]?.trim() : '', row.killed ? `killed by the harness: ${row.killed}` : '', row.error && row.verdict.length ? row.error : ''].filter(Boolean).join('; ') || '')}${row.armMs ? `<br>${row.armMs.line}` : ''} |${machineCols(machineTag()).cell(MACHINE)}\n`);
+  log(`${j.id}: ${row.pass ? 'PASS' : row.knownCause || row.harnessVoid ? 'VOID' : row.na ? 'N/A' : row.killed ? 'KILLED' : row.crashed ? 'CRASH' : 'FAIL'} in ${row.minutes} min${row.pass || row.na ? (row.pass && j.expectFail ? ' | failed as expected (expectFail)' : '') : row.knownCause ? ` | ${row.verdict[0]}` : ` | ${(failText(row.verdict) || row.error || '').replace(/\s+/g, ' ').slice(0, 400)}`}`); // after "in N min": log greps match that prefix
   if (!row.pass && !row.na && !row.knownCause) exitCode = 1;
 
   const earlierCrashes = earlier.filter(r => r.job === j.id && r.crashed).length;
-  if (!row.knownCause) stopWhy ||= crashStop(row.crashed, earlierCrashes, prevCrashed, !!j.crashHunt); // VOID: its relaunch runs next
+  if (!row.knownCause) stopWhy ||= crashStop(row.crashed, earlierCrashes, prevCrashed && !j.foldGroup && !j.retryOf, !!j.crashHunt); // VOID: its relaunch runs next
   // stopQueueOnFail / --stop-on-fail (Rodney 2026-10-31): a FAIL row ends the queue; a noisy timing job with its rerun queued does not
+  if (row.harnessVoid) stopWhy ||= `harness setup error, job VOID (not a game FAIL): ${String(row.error).slice(0, 300)}`;
   stopWhy ||= failStop(j, row, !!values['stop-on-fail']);
   prevCrashed = row.crashed;
   earlier.push(row);
   if (stopWhy) { log(`STOP: ${stopWhy}${next ? `; resume: node tools/harness/queue.ts ${file} --from ${next.id}` : ''}`); exitCode = 1; break; }
+  // auto-repin (repin.ts --auto, docs/1010): a newer build of this queue's lineage was registered while it ran; stop at this job boundary,
+  // the remaining job ids go into the marker and chain.ts runs them next from the repinned copy (never mid-job, this file untouched)
+  {
+    const rp = repinBoundary(QUEUE_DIR, resolve(file), jobs.map(x => x.id), n, !!values['dry-run']);
+    if (rp) { log(`REPIN: ${rp.set} supersedes this queue's build; stop after ${j.id}, ${rp.remaining!.length} job(s) move to ${rp.repinned}`); appendFileSync(md, `\nStopped after ${j.id}: auto-repin to ${rp.set}; ${rp.remaining!.join(', ')} run from ${basename(rp.repinned)}.\n`); break; }
+  }
   // AI budget (best effort): pause at >= 80% in either window, or at the percent in probe-out/queue/ai-pause-pct (a day's raised line)
   try {
     const pausePct = (() => { try { return Number(readFileSync(join(ROOT, 'probe-out', 'queue', 'ai-pause-pct'), 'utf8').trim()) || 80; } catch { return 80; } })();
-    const first = execFileSync(process.execPath, [join(ROOT, 'tools', 'ai-usage.ts'), 'G', j.id], { cwd: ROOT }).toString().split(/\r?\n/)[0];
+    const first = execFileSync(process.execPath, [join(ROOT, 'tools', 'ai-usage.ts'), 'G', j.id], { windowsHide: true, cwd: ROOT }).toString().split(/\r?\n/)[0];
     const u = parseUsage(first);
     log(`ai usage: ${first}`);
     if (next && Math.max(u.h5 ?? 0, u.d7 ?? 0) >= pausePct) {
@@ -3637,10 +5062,17 @@ if (VANILLA) {
     if (r.problems.length) exitCode = 1;
   }
 }
+// player baseline: after the Mods / content / Bin pair restores above, so the compare sees the final state
+if (PLAYER_GUARD && playerHeld) {
+  if (gameRunning()) await closeGame();
+  try { const r = playerRestore(); log(r.line); log(playerCheckLine()); if (r.problems.length || r.diffs.length) exitCode = 1; } catch (e) { log(`RESTORE FAILED: player baseline: ${(e as Error).message} (node tools/harness/player-baseline.ts restore)`); exitCode = 1; }
+}
+if (agentSaved) try { copyFileSync(AGENT_BAK, AGENT_PKG); log(`agentPackage: build/ts3agent.package put back (${sha(AGENT_PKG)})`); } catch (e) { log(`RESTORE FAILED: build/ts3agent.package (copy in ${AGENT_BAK}): ${(e as Error).message}`); exitCode = 1; }
 for (const b of ledgerBlocks) appendFileSync(md, b);
 { const ab = abSummary(armRuns); if (ab.length) appendFileSync(md, `\nA/B summary of this run (sim ms/s = script + route + animPose + locomotion, arm-ms.ts; hitches per 10 min over the same arms, hitch-ab.ts):\n\n${ab.map(l => `- ${l}`).join('\n')}\n`); }
 if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }
 if (stopWhy) appendFileSync(md, `\nStopped: ${stopWhy}.\n`);
 log(`results: ${jsonl}, ${md}`);
+if (!values['dry-run'] && !process.env.TS3_SMOKE_PARENT) log(`end sweep: ${sweepSaves()}`); // harness saves, dumps, frames older than 3 d (docs/283)
 publishAtEnd(queueName);
 process.exit(exitCode);

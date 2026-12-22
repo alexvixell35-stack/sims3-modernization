@@ -33,9 +33,8 @@ namespace Ts3Fixes
 
         static void ApplyListenerFixes()
         {
-            const BindingFlags inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            sLfObjListener = typeof(DreamsAndPromisesManager).GetField("mObjectDestroyedListener", inst);
-            sLfObjDelegate = typeof(DreamsAndPromisesManager).GetMethod("ObjectDestroyedDelegate", inst, null, new Type[] { typeof(Event) }, null);
+            sLfObjListener = typeof(DreamsAndPromisesManager).GetField("mObjectDestroyedListener", kInstAll);
+            sLfObjDelegate = typeof(DreamsAndPromisesManager).GetMethod("ObjectDestroyedDelegate", kInstAll, null, new Type[] { typeof(Event) }, null);
             if (sLfObjListener != null && sLfObjDelegate != null)
             {
                 Patch(typeof(DreamsAndPromisesManager), "CreateFromExportData", new Type[] { typeof(Sim), typeof(DnPExportData) }, typeof(LfDnp), "ExportHook", "ExportOrig");
@@ -57,7 +56,7 @@ namespace Ts3Fixes
                 if (l == null || l.EventId != EventTypeId.kDnPSubjectDestroyed) return;
                 if (!ShortcutOn("dnpdisposelistener")) return;
                 EventTracker.RemoveListener(l);
-                ProcessEventDelegate d = (ProcessEventDelegate)Delegate.CreateDelegate(typeof(ProcessEventDelegate), m, sLfObjDelegate);
+                ProcessEventDelegate d = (ProcessEventDelegate)Fixes.Bind(typeof(ProcessEventDelegate), m, sLfObjDelegate);
                 sLfObjListener.SetValue(m, EventTracker.AddListener(EventTypeId.kEventObjectDisposed, d));
                 c[2255]++;
             }
@@ -68,7 +67,13 @@ namespace Ts3Fixes
         {
             public static void ExportHook(Sim actor, DnPExportData data) { ExportOrig(actor, data); LfFixManager(actor); }
             public static void ExportOrig(Sim actor, DnPExportData data) { }
-            public static void InitHook(Sim actor) { InitOrig(actor); LfFixManager(actor); }
+            public static void InitHook(Sim actor)
+            {
+                if (!LwOn()) { InitOrig(actor); LfFixManager(actor); return; }
+                uint t0 = LwBegin();  // lwishlog (LifetimeWishCost.cs): times the new manager, diagnostics only
+                try { InitOrig(actor); } finally { LwEnd(actor, t0); }
+                LfFixManager(actor);
+            }
             public static void InitOrig(Sim actor) { }
         }
 

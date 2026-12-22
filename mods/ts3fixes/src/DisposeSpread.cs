@@ -96,6 +96,8 @@ namespace Ts3Fixes
                 {
                     int state = DisposeSpreadState();
                     if (state == 2) { c[288] += sDisposeQueue.Clear(); return; }
+                    // docs/205 §2.3c: live but paused or the clock stopped: hold (state 1, a save or leaving live mode, still flushes)
+                    if (state == 0 && SimFrozenOrNotLive()) { c[1740]++; Simulator.Sleep(0); continue; }
                     sDisposeWatch.Restart();
                     GameObject o;
                     for (int n = 0; (state == 1 || n < kDisposeSpreadPerTick) && sDisposeQueue.Next(Simulator.TicksElapsed(), out o); n++)
@@ -158,11 +160,20 @@ namespace Ts3Fixes
         {
             public void ReleaseHook()
             {
-                if (!ShortcutOn("disposespread")) { ReleaseOrig(); return; }
-                // the game's own body, Destroy queued instead (Release(fadeOut) already took the car out of the world)
-                CarNpcManager.Singleton.DriveAwayInNpcCar(this, null, LotCurrent);
+                // unseentraffic (UnseenTraffic.cs, docs/855) shares this hook: an unseen traffic car is released where it stands
+                bool inPlace = ShortcutOn("unseentraffic") && UtReleaseInPlace(this, PatchCounters());
+                bool spread = ShortcutOn("disposespread");
+                if (!inPlace && !spread) { ReleaseOrig(); return; }
+                if (inPlace)
+                {
+                    // DriveAwayInNpcCar's finally without its wait and its drive
+                    Sims3.Gameplay.Core.Lot lot = LotCurrent;
+                    if (lot != null && lot.StreetParking != null) lot.StreetParking.FreeParkingSpotForCar(this);
+                }
+                else CarNpcManager.Singleton.DriveAwayInNpcCar(this, null, LotCurrent);  // the game's own body
                 base.Release(true);
-                if (!DisposeSpreadDefer(this)) Destroy();
+                // disposespread: Destroy queued instead (Release(fadeOut) already took the car out of the world)
+                if (!spread || !DisposeSpreadDefer(this)) Destroy();
             }
             public void ReleaseOrig() { } // receives CarNpcWithNoDriver.DriveOffscreenAndRelease's original header
         }
@@ -175,8 +186,13 @@ namespace Ts3Fixes
                 try { SeasonImposterFlush(); } catch (Exception) { } // seasonimposter: the save holds fresh imposters (SeasonImposter.cs)
                 try { PreferredServiceSweep(); } catch (Exception) { } // preferredservice (EaFixes.cs)
                 try { FirePitChairSweep(); } catch (Exception) { } // firepitchair (EaFixes.cs)
+                try { OdFlushAll(); } catch (Exception) { } // unseenoutfitdefer: every waiting outfit is on its Sim before the save (UnseenOutfitDefer.cs)
                 try { DeadRefSavePass(); } catch (Exception) { } // deadrefsweep: cheap final pass, the rest is spread hourly (DeadRefs.cs)
+                try { RecloudSavePageIn(); } catch (Exception) { } // re-cloud D3: changed re-clouded lots page in before EA writes (CloudedRecloud.cs; no-op without re-clouded lots)
+                try { BsSavePageIn(); } catch (Exception) { } // born script state: born lots page in while a world-file logic is held (CloudedBornScript.cs)
+                try { BuSaveAttach(); } catch (Exception) { } // born cemeteries: parked urn logics ride in the write as vanilla's (CloudedBornUrn.cs)
                 bool saved = SaveOrig(synchronous, forceUseSaveName, forceSaveAs);
+                try { BuSaveDetach(); } catch (Exception) { } // no-op while EA's save is still in progress (CbStep detaches later)
                 try { PlayedSyncKey(); } catch (Exception) { } // Save As: the played-household sidecar follows the new name (PlayedHouseholds.cs)
                 return saved;
             }

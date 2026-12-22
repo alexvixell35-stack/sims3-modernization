@@ -14,7 +14,7 @@
 //
 // [EaCrashFixes] PortalFlagRefs (0.36.152, docs/67 §30.5, counters v146 pf*): the cause behind those pairs. Two writers of a
 // waypoint's blocked flag (record + 1, bit 0x80) index R with a pair they never check: 0x82A190 with a lot portal's stored
-// id (chunk = id & 0x3FFF, waypoint = id >> 14 & 0x3FF), 0x82B590 with a neighbour decoded from a lot waypoint's references.
+// id (chunk = id & 0x3FFF, waypoint = id >> 14 & 0x3FF; graphs above 16,384 chunks: the chunk rebuilt, PfFullChunk), 0x82B590 with a neighbour decoded from a lot waypoint's references.
 // For a waypoint past its chunk's count the record offset is read from the next bytes, and the flag write lands inside
 // another record: on Baseline-IP it cleared bit 15 of two references (dz +1 became dz -3), which then sent the A* off the
 // graph. Fix: both index computations become jumps to stubs that skip the write (writer 1: the next portal; writer 2: the
@@ -57,6 +57,10 @@
 // game's answer, unchanged). Any other value is popped and the query goes on at its own "no bridge here" path (the target of
 // its `je` after 0xB793F0, same esp), which ends in the terrain height. One "ea fix: BridgeHeightNaN" line for each of the
 // first 8 hits. Not fixed: why the bridge's curve (0xB73F60 inside 0xB745A0) gives such values.
+//
+// [EaCrashFixes] FglStaleObject (next version, docs/67 §41, no counters; off by default): find-good-location's ignore-list
+// compare reads a looked-up object's id with no NULL test, so an id near the spot whose object was deleted crashed at
+// 0xB11A9C. The compare's entry becomes a jump to FoStub, which sends a NULL object to the game's own missing-object path.
 
 static const DWORD WA_SITE = TS3A(0x00676627), WA_BACK = TS3A(0x0067662E), WA_SKIP = TS3A(0x0067673F);
 static const u8 kWaSite[7] = {0x8B, 0x54, 0x24, 0x1C, 0x0F, 0xB7, 0xC8};  // mov edx,[esp+1Ch]; movzx ecx,ax
@@ -161,26 +165,72 @@ static LONG PfOk(const u8* world, DWORD chunk, DWORD wp, DWORD id, int which) {
     }
     return 0;
 }
-static LONG __stdcall PfIdOk(const u8* world, DWORD id) { return PfOk(world, id & 0x3FFF, (id >> 14) & 0x3FF, id, 1); }
+// docs/362 §6 (found by Atlas docs/026, its reader R7): the portal id keeps its chunk in 14 bits, enough for 16,384 chunks
+// (4096 m). On a larger graph the full chunk is rebuilt: p = the chunk under the portal's own position (row * width +
+// column, 32 m chunks, world origin subtracted); the referenced chunk is the one within -8192..+8191 of p whose low
+// 14 bits are the stored ones. 16,384 chunks or fewer: the stored bits, exactly as the game, with no float work.
+// how: 0 = the stored bits by rule, 1 = rebuilt, 2 = could not rebuild (the stored bits). Same answers as Atlas's
+// [World8192] Routing readers, so both mods agree on a portal's chunk.
+static DWORD PfFullChunk(DWORD id, float x, float z, float ox, float oz, DWORD w, DWORD h, int* how) {
+    const DWORD stored = id & 0x3FFF;
+    const u64 n = (u64)w * h;
+    *how = 0;
+    if (n <= 16384) return stored;
+    if (x == 0 && z == 0) {  // a position never set
+        if (id & 0xFFFFFF) *how = 2;
+        return stored;
+    }
+    *how = 2;
+    if (n > 65536) return stored;  // past 8192 m the other forms of the reference are 16-bit too
+    const double col = floor(((double)x - ox) / 32.0), row = floor(((double)z - oz) / 32.0);
+    if (!(col >= 0 && col < w && row >= 0 && row < h)) return stored;  // outside the graph, or NaN
+    const long p = (long)row * (long)w + (long)col;
+    const long full = p - 8192 + (((long)stored - p + 8192) & 16383);
+    if (full < 0 || (u64)full >= n) return stored;
+    *how = 1;
+    return (DWORD)full;
+}
+// the world manager: origin x / z at +0xB4 / +0xB8 (Atlas docs/010; read only on graphs above 16,384 chunks)
+static const u8* const* g_pfWorldMgr = (const u8* const*)(uintptr_t)TS3A(0x011ECBC4);
+static volatile LONG g_pfRebuilt, g_pfFallback;
+// portal: id at +0x4C, world position x / z at +0x50 / +0x54
+static DWORD PfPortalChunk(const u8* world, const u8* portal, DWORD id) {
+    const DWORD w = *(const DWORD*)(world + 0x54), h = *(const DWORD*)(world + 0x58);
+    if ((u64)w * h <= 16384) return id & 0x3FFF;
+    int how = 2;
+    DWORD full = id & 0x3FFF;
+    const float x = *(const float*)(portal + 0x50), z = *(const float*)(portal + 0x54);
+    const u8* wm = *g_pfWorldMgr;
+    if (wm) full = PfFullChunk(id, x, z, *(const float*)(wm + 0xB4), *(const float*)(wm + 0xB8), w, h, &how);
+    if (how == 1) {
+        if (InterlockedIncrement(&g_pfRebuilt) == 1)
+            Log("ea fix: PortalFlagRefs: routing graph %lu x %lu chunks: lot portal chunks are rebuilt from the stored 14 bits and the portal position (docs/362)", w, h);
+    } else if (how == 2 && InterlockedIncrement(&g_pfFallback) <= 8)
+        Log("ea fix: PortalFlagRefs: lot portal id 0x%08lX at (%g, %g): chunk not rebuilt, the stored 14 bits are used (graph %lu x %lu chunks%s)", id, x, z, w, h,
+            wm ? "" : ", no world manager");
+    return full;
+}
+// the portal's chunk when its pair is a waypoint of R, else -1
+static LONG __stdcall PfIdChunk(const u8* world, const u8* portal) {
+    const DWORD id = *(const DWORD*)(portal + 0x4C);
+    const DWORD chunk = PfPortalChunk(world, portal, id);
+    return PfOk(world, chunk, (id >> 14) & 0x3FF, id, 1) ? (LONG)chunk : -1;
+}
 static LONG __stdcall PfPairOk(const u8* world, DWORD chunk, DWORD wp) { return PfOk(world, chunk, wp, 0, 2); }
 
-// Writer 1 (0x82A1CF): ecx = the portal's id, esi = the world; eax and edx are written next. Skip = the next portal.
+// Writer 1 (0x82A1CF): ecx = the portal's id ([portal+0x4C], loaded at 0x82A1CC), [edi] = the portal, esi = the world;
+// eax and edx are written next (eax = R's chunk offsets, edx = the chunk). Skip = the next portal.
 static __declspec(naked) void PfStub1() {
     __asm {
-        push eax
         push ecx
-        push edx
-        push ecx
+        push dword ptr [edi]
         push esi
-        call PfIdOk
-        test eax, eax
-        pop edx
+        call PfIdChunk
         pop ecx
-        pop eax
-        jz skip
+        cmp eax, -1
+        je skip
+        mov edx, eax
         mov eax, [esi + 0x5C]
-        mov edx, ecx
-        and edx, 0x3FFF
         jmp dword ptr [g_pf1Back]
     skip:
         jmp dword ptr [g_pf1Skip]
@@ -346,9 +396,6 @@ static bool HiPatch(u8* at) {
 
 static bool ApplyHeightsInfLoop(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"EaCrashFixes", L"HeightsInfLoop", 0, ini)) return false;
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP ea fix HeightsInfLoop ([EaCrashFixes] HeightsInfLoop): no EA 1.69 address, docs/232 §8"); return false; }
-#endif
     if (!Matches((u8*)(uintptr_t)HI_LOOP, kHiLoop, sizeof(kHiLoop)) || !HiPatch((u8*)(uintptr_t)HI_SITE)) {
         Log("SKIP ea fix: HeightsInfLoop: bytes at 0x%08X / 0x%08X differ (another mod or a probe build owns them): not installed", HI_SITE, HI_LOOP);
         return false;
@@ -472,9 +519,6 @@ static bool BhPatch(u8* at, int i) {
 
 static bool ApplyBridgeHeightNaN(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"EaCrashFixes", L"BridgeHeightNaN", 0, ini)) return false;
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP ea fix BridgeHeightNaN ([EaCrashFixes] BridgeHeightNaN): no EA 1.69 address, docs/232 §8"); return false; }
-#endif
     memcpy(g_bhBack, BH_BACK, sizeof(g_bhBack)), memcpy(g_bhSkip, BH_SKIP, sizeof(g_bhSkip));
     int n = 0;
     for (int i = 0; i < 3; i++) {  // each query is patched on its own
@@ -484,5 +528,77 @@ static bool ApplyBridgeHeightNaN(const wchar_t* ini) {
     if (!n) return false;
     Log("OK   ea fix: BridgeHeightNaN (docs/67 §37): bridge heights that are not finite or above 1e6 in magnitude are ignored "
         "(%d of 3 height queries: 0x%08X, 0x%08X, 0x%08X)", n, BH_SITE[0], BH_SITE[1], BH_SITE[2]);
+    return true;  // keep the log open for the hit lines
+}
+
+// --- [EaCrashFixes] FglStaleObject ---
+// The game's find-good-location search (the function holding 0xB11A9C; the script's World.FindGoodLocation /
+// FindGoodLocationOnWorldAtCustomDepth with an objIdsToIgnore array) walks the object ids near a candidate spot (the vector
+// at [esp+0B8h]..[esp+0BCh], 8-byte ids) and looks each one up with 0x939560. A deleted object's id gives NULL, and the game
+// expects that: 0xB11ABF `test esi,esi; je 0xB11AF4` is its own path for a missing object. The ignore-list compare in
+// between (0xB11A89..0xB11ABD, taken only when the caller passed objIdsToIgnore) reads the object's id at [esi+8] first, with
+// no NULL test: read 0x00000008 at 0xB11A9C (docs/67 §41). Fix: the compare's first 7 bytes (xor eax,eax; cmp [ebp+54h],eax;
+// jle 0xB11ABF) become a jump to FoStub, which sends esi == NULL to 0xB11ABF (the game's missing-object path) and otherwise
+// runs the 7 bytes as they were. Only the NULL case changes path. Log: one "ea fix: FglStaleObject" line for each of the first
+// 8 hits, then at 16, 32, 64, ...: the stale id and the vtable of the object being placed ([ebp+8]), to find the caller.
+// Cleanup: none in the game's loop beyond the missing test (the ignore loop is bounded by its count, the id loop by its vector).
+static const DWORD FO_SITE = TS3A(0x00B11A95), FO_BACK = TS3A(0x00B11A9C), FO_NULL = TS3A(0x00B11ABF);
+static const u8 kFoSite[7] = {0x33, 0xC0, 0x39, 0x45, 0x54, 0x7E, 0x23};  // xor eax,eax; cmp [ebp+54h],eax; jle 0xB11ABF
+static const u8 kFoNull[4] = {0x85, 0xF6, 0x74, 0x31};                    // test esi,esi; je 0xB11AF4 (the game's own test)
+static DWORD g_foBack = FO_BACK, g_foNull = FO_NULL;  // stub targets (selftest swaps them)
+static volatile LONG g_foHits;
+
+static void __stdcall FoHit(const DWORD* id, const u8* frame) {
+    const LONG n = InterlockedIncrement(&g_foHits);
+    if (n > 8 && (n & (n - 1))) return;
+    DWORD lo = 0, hi = 0, obj = 0, vt = 0;
+    __try { lo = id[0], hi = id[1]; obj = *(const DWORD*)(frame + 8); if (obj) vt = *(const DWORD*)(uintptr_t)obj; }
+    __except (EXCEPTION_EXECUTE_HANDLER) {}
+    Log("ea fix: FglStaleObject: find-good-location met a deleted object (hit %ld, id %08lX%08lX, placing object 0x%08lX vt "
+        "%08lX); skipped as the game skips a missing object", n, hi, lo, obj, vt);
+}
+
+// At 0xB11A95: esi = 0x939560's answer, edi = the id entry, ebp = the search's frame (+8 the placed object, +50h/+54h the
+// ignore list and its count).
+static __declspec(naked) void FoStub() {
+    __asm {
+        test esi, esi
+        jz gone
+        xor eax, eax
+        cmp [ebp + 0x54], eax
+        jle none
+        jmp dword ptr [g_foBack]
+    none:
+        jmp dword ptr [g_foNull]
+    gone:
+        pushad
+        push ebp
+        push edi
+        call FoHit
+        popad
+        jmp dword ptr [g_foNull]
+    }
+}
+
+// at = the compare's 7 bytes, nul = the game's NULL test they jump to: both must be EA's.
+static bool FoPatch(u8* at, const u8* nul) {
+    if (!Matches(at, kFoSite, sizeof(kFoSite)) || !Matches(nul, kFoNull, sizeof(kFoNull))) return false;
+    u8 b[7] = {0xE9, 0, 0, 0, 0, 0xCC, 0xCC};  // the two int3 never run: the stub jumps on past them
+    *(LONG*)(b + 1) = (LONG)((uintptr_t)&FoStub - ((uintptr_t)at + 5));
+    return Write(at, b, sizeof(b));
+}
+
+static bool ApplyFglStaleObject(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"FglStaleObject", 0, ini)) return false;
+#ifdef TS3A_TABLE
+    if (ts3a_noaddr) { Log("SKIP ea fix FglStaleObject ([EaCrashFixes] FglStaleObject): no EA 1.69 address, docs/232 §8"); return false; }
+#endif
+    if (!FoPatch((u8*)(uintptr_t)FO_SITE, (const u8*)(uintptr_t)FO_NULL)) {
+        Log("SKIP ea fix: FglStaleObject: bytes at 0x%08X / 0x%08X differ (another mod or a probe build owns them): not installed",
+            FO_SITE, FO_NULL);
+        return false;
+    }
+    Log("OK   ea fix: FglStaleObject (docs/67 §41): find-good-location's ignore-list compare skips a deleted object "
+        "instead of reading it (0x%08X)", FO_SITE);
     return true;  // keep the log open for the hit lines
 }

@@ -1,8 +1,8 @@
 // Daily experimental pre-release for testers (docs/279): latest master, every switch whose correctness gate PASSED on.
-//   node tools/release/experimental.ts [--dry-run] [--ref master] [--switches <json>] [--ignore-busy] [--force] [--keep 7]
+//   node tools/release/experimental.ts [--dry-run] [--ref <branch, default master or main>] [--switches <json>] [--ignore-busy] [--force] [--keep 7]
 //   node tools/release/experimental.ts --self-check
-// Steps: skip when a chain / queue / job / the game runs (track.ts status; the scheduled task retries hourly) unless
-// --ignore-busy; skip when the last experimental pre-release was built from the same commit and switch list (unless --force)
+// Steps: while a chain / queue / job / the game runs (track.ts status), skip only when the running job is a timing job
+// (queue.ts isTimingJob; the scheduled task retries hourly) unless --ignore-busy; skip when the last experimental pre-release was built from the same commit and switch list (unless --force)
 // or today's tag exists; build in a detached worktree (probe-out/experimental/wt, never the main checkout's build/ or Bin/):
 // selftest-all, native build.cmd (asi + selftest.exe), ts3fixes package; apply docs/data/verified-switches.json (verified ->
 // on values, blocked -> off values, unverified -> master default) to the ini and the package tuning; scan the files for personal
@@ -12,18 +12,22 @@
 // Windows only for the build (MSVC, csc); the pure parts (switch apply, tags, prune) are platform-free and self-checked.
 // gh uses PERSONAL_GITHUB_TOKEN (else GH_TOKEN); the token is never printed.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 import { zip, unzip, vet } from '../mts-zip.ts';
+import { holdOwner } from '../harness/hold.ts';
+import { defaultBranch } from '../default-branch.ts';
+import { atlasKitProblem, selfCheck as atlasKitSelfCheck } from './atlas-kit.ts';
 import { leftovers, enabledSections } from '../publish-public.ts';
 import { TYPE_S3SA, fnv64, s3saEncode, writePackage } from '../dbpf.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const TYPE_XML = 0x0333406c; // tools/setup/build-fixes.ts
-const EXP_TAG = /^v(\d+)\.(\d+)\.(\d+)-exp\.(\d{8})$/;
+const EXP_TAG = /^v(\d+)\.(\d+)\.(\d+)-exp\.(\d{8})(?:\.\d+)?$/; // .N = extra same-day release (--force)
 
 type Values = { ini?: Record<string, Record<string, string>>; tunables?: Record<string, string> };
 export type Entry = { id: string; status: 'verified' | 'blocked' | 'unverified'; on?: Values; off?: Values; evidence?: string[]; reason?: string };
@@ -105,7 +109,45 @@ export function busy(status: string): string {
   return b.map(([k, v]) => `${k} ${v}`).join('; ');
 }
 
+// The running job, when it is a timing job by queue.ts's own rule (isTimingJob: a profile with the noise check on);
+// a build next to it would trip that job's noise stop. Rerun / known-cause / measurement-smoke ids map back to their base job.
+export type QueueFile = { name: string; jobs?: { id: string; run?: { profile?: unknown }; noiseCheck?: boolean }[] };
+export const baseJob = (id: string) => id.replace(/(-(rerun\d*|kc|smoke))+$/, '');
+export function timingJob(jobId: string, queues: QueueFile[]): string {
+  const base = baseJob(jobId);
+  for (const q of queues) for (const j of q.jobs ?? []) if ((j.id === jobId || j.id === base) && j.run?.profile && j.noiseCheck !== false) return `${q.name}: ${jobId}`;
+  return '';
+}
+
+// The timing job running anywhere ('' = none). queue.ts writes job-running ("<id> <pid> owner=<checkout>") in the main
+// checkout's probe-out/queue (hold.ts, 2026-11-23); older markers ("<id> <pid>") sit in <their checkout>/probe-out/queue, so every
+// checkout (git worktree list) is searched. The job's queue file is read from the marker's owner checkout (else the marker's own
+// checkout). A live marker whose job is in no queue file there counts as timing (wait, never guess).
+export function markerTiming(text: string, r: string): string {
+  const [id] = text.trim().split(/\s+/), o = holdOwner(text), root = o && existsSync(o) ? resolve(o) : r;
+  const kids = (d: string) => { try { return readdirSync(d).map(n => join(d, n)); } catch { return []; } };
+  const qs: QueueFile[] = [];
+  for (const d of [join(root, 'tools', 'harness', 'queues'), join(root, 'probe-out', 'queue')])
+    for (const f of kids(d).filter(p => p.endsWith('.json'))) { try { qs.push({ name: basename(f), ...JSON.parse(readFileSync(f, 'utf8')) }); } catch { /* not a queue */ } }
+  return timingJob(id, qs) || (qs.some(q => q.jobs?.some(j => j.id === id || j.id === baseJob(id))) ? '' : `${id} in ${root}: queue file not found`);
+}
+export function runningTiming(): string {
+  const pids = new Set(run('powershell', ['-NoProfile', '-Command', '(Get-Process).Id'], { timeout: 60_000 }).split(/\s+/).filter(Boolean).map(Number));
+  const roots = run('git', ['worktree', 'list', '--porcelain'], { cwd: ROOT }).split(/\r?\n/).filter(l => l.startsWith('worktree ')).map(l => resolve(l.slice(9)));
+  for (const r of roots) {
+    const m = join(r, 'probe-out', 'queue', 'job-running');
+    if (!existsSync(m)) continue;
+    const text = readFileSync(m, 'utf8').trim(), [id, pid] = text.split(/\s+/);
+    if (!id || !pids.has(Number(pid))) continue;
+    const t = markerTiming(text, r);
+    if (t) return t; // a non-timing marker elsewhere (or a reused pid) must not hide a timing job in a later checkout
+  }
+  return '';
+}
+
 // personal names / home paths (publish-public scrub list) in any file, emails in text files
+// mutant: ["personal paths not found", "leftovers(s).map(", "[].map("]
+// mutant: ["email check off", "if (text) for (const m of", "if (false) for (const m of"]
 export function personal(name: string, b: Buffer, text: boolean): string[] {
   const s = b.toString('latin1');
   const hits = leftovers(s).map(p => `${name}: matches ${p}`);
@@ -169,10 +211,11 @@ const gh = (args: string[], timeout = 120_000) => run('gh', args, { env: ghEnv()
 function main() {
   const { values: a } = parseArgs({ options: {
     'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' }, 'ignore-busy': { type: 'boolean' }, force: { type: 'boolean' },
-    ref: { type: 'string', default: 'master' }, switches: { type: 'string' }, keep: { type: 'string', default: '7' },
+    ref: { type: 'string' }, switches: { type: 'string' }, keep: { type: 'string', default: '7' },
     repo: { type: 'string', default: 'rodneypantonial/sims3-modernization' }, work: { type: 'string', default: join(ROOT, 'probe-out', 'experimental') },
   } });
   if (a['self-check']) return selfCheck();
+  const REF = a.ref ?? defaultBranch(ROOT); // master, or main in a public clone
   const work = resolve(a.work!), wt = join(work, 'wt'), dry = !!a['dry-run'];
   mkdirSync(work, { recursive: true }); LOG = join(work, 'experimental.log');
   if (process.platform !== 'win32') throw new Error('the build needs Windows (MSVC for ts3native, csc for ts3fixes)');
@@ -180,14 +223,19 @@ function main() {
 
   const st = run(process.execPath, [join(ROOT, 'tools/harness/track.ts'), 'status'], { cwd: ROOT, timeout: 60_000 });
   const b = busy(st);
-  if (b && !a['ignore-busy']) { log(`skip: busy (${b}); the scheduled task tries again next hour`); return; }
-  if (b) log(`busy but --ignore-busy: ${b}`);
+  // Rodney 2026-11-23: build while chains run; only a running timing job (or one we cannot classify) waits.
+  if (b && !a['ignore-busy']) {
+    const t = runningTiming();
+    if (t) { log(`skip: timing job running (${t}); the scheduled task tries again next hour`); return; }
+    log(`busy, no timing job running, building anyway: ${b}`);
+  } else if (b) log(`busy but --ignore-busy: ${b}`);
 
-  const sha = run('git', ['rev-parse', a.ref!], { cwd: ROOT });
+  const sha = run('git', ['rev-parse', REF], { cwd: ROOT });
   const rels: Rel[] = JSON.parse(gh(['release', 'list', '-R', a.repo!, '-L', '100', '--json', 'tagName,isPrerelease,isDraft,createdAt']));
   const stable = newestStable(rels); if (!stable) throw new Error('no stable release found');
-  const tag = nextTag(stable, Date.now());
-  log(`source ${a.ref} = ${sha}, stable ${stable}, tag ${tag}${dry ? ' (dry run)' : ''}`);
+  let tag = nextTag(stable, Date.now());
+  if (a.force) { const base = tag; for (let n = 2; rels.some(r => r.tagName === tag); n++) tag = `${base}.${n}`; } // same-day extra release on request
+  log(`source ${REF} = ${sha}, stable ${stable}, tag ${tag}${dry ? ' (dry run)' : ''}`);
 
   if (!existsSync(wt)) run('git', ['worktree', 'add', '-q', '--detach', wt, sha], { cwd: ROOT, timeout: 300_000 });
   else { run('git', ['checkout', '-q', '--force', '--detach', sha], { cwd: wt, timeout: 300_000 }); run('git', ['clean', '-fdxq'], { cwd: wt, timeout: 300_000 }); }
@@ -281,11 +329,31 @@ function selfCheck() {
   assert.deepEqual(toPrune(rels, 7), ['v0.2.13-exp.20261111', 'v0.2.13-exp.20261110']);
   assert.deepEqual(toPrune(rels, 20), []);
   assert.equal(expReleases(rels)[0].tagName, 'v0.2.13-exp.20261118');
+  assert.equal(expReleases([...rels, r('v0.2.13-exp.20261118.2', true, '2026-11-18T22')])[0].tagName, 'v0.2.13-exp.20261118.2', 'same-day .N release counts');
   assert.deepEqual(readSource(`x\n${marker('1aefcef8f'.padEnd(40, '0'), 'abcdef0123456789')}\n`), { sha: '1aefcef8f'.padEnd(40, '0'), sw: 'abcdef0123456789' });
   assert.equal(readSource('no marker'), null);
   assert.equal(busy('hold:        -\njob:         -\ngame:        -\nchains:      -\nqueues:      -\nmain.lock:   -'), '');
   assert.match(busy('hold:        -\njob:         -\ngame:        TS3W.exe 1\nchains:      chain-a.sh pid 2 since x\nqueues:      -'), /^game TS3W\.exe 1; chains chain-a\.sh/);
-  const home = ['C:', 'Users', 'som' + 'eone', 'x'].join('\\');
+  const qf: QueueFile[] = [{ name: 'q.json', jobs: [{ id: 'bp-time', run: { profile: { minutes: 10 } } }, { id: 'bp-repro', run: {} }, { id: 'bp-nc', run: { profile: {} }, noiseCheck: false }] }];
+  assert.equal(timingJob('bp-time', qf), 'q.json: bp-time');
+  assert.equal(timingJob('bp-time-rerun', qf), 'q.json: bp-time-rerun', 'rerun maps to its base job');
+  assert.equal(timingJob('bp-time-kc', qf), 'q.json: bp-time-kc', 'known-cause relaunch maps to its base job');
+  assert.equal(timingJob('bp-time-smoke', qf), 'q.json: bp-time-smoke', 'measurement smoke maps to its base job');
+  assert.equal(timingJob('bp-repro', qf), '', 'no profile: not timing');
+  assert.equal(timingJob('bp-nc', qf), '', 'noise check off: not timing');
+  { // marker in the main checkout, queue file in the owner worktree (2026-11-23: read as "queue file not found" = timing)
+    const t = mkdtempSync(join(tmpdir(), 'exp-mk-')), main = join(t, 'main'), wt = join(t, 'main', '.claude', 'worktrees', 'lc a');
+    try {
+      mkdirSync(join(wt, 'tools', 'harness', 'queues'), { recursive: true }); mkdirSync(join(main, 'probe-out', 'queue'), { recursive: true });
+      writeFileSync(join(wt, 'tools', 'harness', 'queues', 'lc.json'), JSON.stringify({ jobs: [{ id: 'lc-repro', run: {} }, { id: 'lc-time', run: { profile: {} } }] }));
+      assert.equal(markerTiming(`lc-repro 42 owner=${wt}`, main), '', 'owner worktree queue: correctness job, not timing');
+      assert.equal(markerTiming(`lc-time-rerun1 42 owner=${wt}`, main), 'lc.json: lc-time-rerun1', 'owner worktree queue: timing');
+      assert.match(markerTiming('lc-repro 42', main), /^lc-repro in .*main: queue file not found$/, 'old marker without owner: its own checkout, unknown = timing (wait)');
+      assert.match(markerTiming(`lc-repro 42 owner=${join(t, 'gone')}`, main), /queue file not found/, 'owner checkout removed: unknown = timing (wait)');
+    } finally { rmSync(t, { recursive: true, force: true }); }
+  }
+  assert.equal(timingJob('other', qf), '');
+  const home = ['C:', 'Users', 'some' + 'one1', 'x'].join('\\');
   assert.equal(personal('a', Buffer.from(home), false).length, 1, 'home path');
   assert.equal(personal('a', Buffer.from('mail: a.b' + '@example.com'), true).length, 1, 'email');
   assert.deepEqual(personal('a', Buffer.from('C:\\Users\\Public\\x [GC] Enabled=1'), true), []);
@@ -295,6 +363,8 @@ function selfCheck() {
   assert.doesNotMatch(n, /\*\*u\*\*/);
   assert.match(n, /- k1\n/);
   assert.deepEqual(readSource(n), { sha: 'c'.repeat(40), sw: 'd'.repeat(16) });
+  atlasKitSelfCheck();
+  assert.equal(atlasKitProblem(readFileSync(import.meta.filename, 'utf8')), '', 'Atlas staged here needs [Kit] Release=1');
   console.log('experimental self-check ok');
 }
 

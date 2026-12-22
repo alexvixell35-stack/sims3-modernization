@@ -6,6 +6,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Routing;
 using Sims3.Gameplay.Utilities;
@@ -19,8 +20,8 @@ namespace Ts3Fixes
     // has none of these swaps. Runtime switches, all off: alarmtime, boatreplanlog, owresettime.
     //
     // alarmtime: which alarm or lot update made a long Lot.Simulate pass. AlarmManager.Simulate reaches a yield (an inline alarm
-    // may sleep, docs/141), so it is not swapped: its leaf AlarmManager.Timer.get_YieldRequired, which it reads once just before
-    // each callback, stamps the alarm, and the next stamp closes the one before. Not PriorityQueue.RemoveAt: bp-hitch-cause timed 0, it is
+    // may sleep, docs/141), so it is not swapped: its leaf AlarmManager.Timer.get_YieldRequired (swapped by GameSpeed78.cs AzTimerHook,
+    // shared with alarmzeroperiod), which it reads once just before each callback, stamps the alarm, and the next stamp closes the one before. Not PriorityQueue.RemoveAt: bp-hitch-cause timed 0, it is
     // an EA binder body (docs/130 D17, docs/220), and the void hook did not match its object return (a header swap hands callers the hook's signature).
     // AlarmWillYield-marked alarms run in an AlarmOneShot task: only their dispatch is timed here. The rest of the pass is stamped by the
     // leaves Lot.UpdateDoorPrivacy and Lot.UpdateDetailPriority (neither yields, swap-stack-audit). After them come the display
@@ -41,6 +42,8 @@ namespace Ts3Fixes
     //
     // owresettime: which part of a Overwatch reset ran how long. ResetSimTask.Perform and FixInvisibleTask.InstantiateAtHome are
     // swapped with stubs (they can sleep; test package only). Line "owreset:".
+    // The Perform line ends with "from <first 6 callers>, <Sim state>" (interaction, queue, posture, parent, lot, room, safe spot;
+    // docs/903 §2): it named StuckCheck's "Stationary" reset of idle-at-home NPCs as the nightly bucket (owidlehome).
     //
     // Counters: [826] alarms timed, [827] alarmtime lines, [828] lotpass lines, [829] boatreplan lines, [830] of those the
     // docs/176 job could take if it were on, [831] of those with the Sim and the boat unseen, [832] owreset lines, [833] lines
@@ -62,7 +65,8 @@ namespace Ts3Fixes
             sHcCallBack = sHcTimer != null ? sHcTimer.GetField("CallBack") : null;
             sHcDue = sHcTimer != null ? sHcTimer.GetField("AlarmDateAndTime") : null;
             // each on its own: one refused target must not take the others with it, Patch logs which one
-            bool ok = sHcCallBack != null && sHcDue != null && Patch(sHcTimer, "get_YieldRequired", Type.EmptyTypes, typeof(HcTimerHook), "YieldHook", "YieldOrig");
+            // Timer.get_YieldRequired is swapped by GameSpeed78.cs (AzTimerHook, alarmzeroperiod), which calls HcAlarmDue when alarmtime is on
+            bool ok = sHcCallBack != null && sHcDue != null;
             ok &= Patch(typeof(Lot), "UpdateDoorPrivacy", Type.EmptyTypes, typeof(HcLotHook), "DoorHook", "DoorOrig");
             ok &= Patch(typeof(Lot), "UpdateDetailPriority", Type.EmptyTypes, typeof(HcLotHook), "DetailHook", "DetailOrig");
             // here, before the first world load compiles it
@@ -70,11 +74,9 @@ namespace Ts3Fixes
             // reset task's record (HcRstNow), so any other selection runs straight through. DoSelectActor does not sleep [inferred, decompile]
             ok &= Patch(typeof(PlumbBob), "DoSelectActor", new Type[] { typeof(Sim), typeof(bool) }, typeof(HcTailHook), "SelHook", "SelOrig");
             ok &= Patch(typeof(Sims3.Gameplay.GlobalFunctions), "CreateObjectWithOverrides", new Type[] { typeof(string), typeof(ProductVersion), typeof(Vector3), typeof(int), typeof(Vector3), typeof(System.Collections.Hashtable), typeof(Simulator.ObjectInitParameters) }, typeof(HcInstHook), "CowHook", "CowOrig");
-            // spawner placement (docs/546 row 5): ObjectSpawner.TriggerSpawn took up to 242 ms (SeaLifeSpawner, phase-20261114-0032);
-            // TryPlaceSpawnedObjectInWorld tries up to kMaxSpawnAttempts+1 = 11 PlaceAtGoodLocation searches and places the object
-            // at the last start position when all fail. Logs each placement >= 10 ms: spawner, attempts, whether one succeeded.
-            ok &= Patch(typeof(Sims3.Gameplay.Abstracts.ObjectSpawner), "TryPlaceSpawnedObjectInWorld", new Type[] { typeof(IGameObject).MakeByRefType(), typeof(bool), typeof(FindGoodLocationBooleans) }, typeof(HcSpawnHook), "PlaceHook", "PlaceOrig");
-            ok &= Patch(typeof(Sims3.Gameplay.GlobalFunctions), "PlaceAtGoodLocation", new Type[] { typeof(IGameObject), typeof(World.FindGoodLocationParams), typeof(bool) }, typeof(HcSpawnHook), "FglHook", "FglOrig");
+            // spawner placement (docs/546 row 5): ObjectSpawner.TriggerSpawn took up to 242 ms (SeaLifeSpawner, phase-20261114-0032).
+            // TryPlaceSpawnedObjectInWorld and PlaceAtGoodLocation are swapped by SpawnerMapTag79.cs (SpkPlaceHook, spawnerskip,
+            // docs/610 §2), which writes the spawnplace line (each placement >= 10 ms: spawner, tries, successes) when alarmtime is on.
             ok &= ApplySyncWaitLog();  // SyncWaitLog.cs, docs/546 §9
             TunedLog("kHitchCauseHooks", ok, "alarm and lot pass stamps");
             HcApplyOverwatch();
@@ -212,22 +214,11 @@ namespace Ts3Fixes
             return SrcNowUs();
         }
 
-        // same signature as the target: a header swap hands callers the hook's
-        public class HcTimerHook
-        {
-            public bool YieldHook()
-            {
-                if (ShortcutOn("alarmtime")) HcAlarmDue(this);
-                return YieldOrig();
-            }
-            public bool YieldOrig() { return false; } // receives Timer.get_YieldRequired's original header
-        }
-
         public class HcLotHook
         {
             public void DoorHook()
             {
-                if (!ShortcutOn("alarmtime")) { DoorOrig(); return; }
+                if (!SwOn(kSwAlarmTime)) { DoorOrig(); return; }
                 uint t = HcDoorStart((Lot)(object)this);
                 DoorOrig();
                 sHcDoorUs = unchecked(SrcNowUs() - t);
@@ -236,7 +227,7 @@ namespace Ts3Fixes
 
             public void DetailHook()
             {
-                if (!ShortcutOn("alarmtime")) { DetailOrig(); return; }
+                if (!SwOn(kSwAlarmTime)) { DetailOrig(); return; }
                 uint t = SrcNowUs();
                 DetailOrig();
                 sHcDetailUs = unchecked(SrcNowUs() - t);
@@ -408,7 +399,9 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
-                if (!ShortcutOn("owresettime")) { PerformOrig(); return; }
+                if (OwIdleHomeSkip(this)) return;  // owidlehome (OwIdleHome.cs, docs/903): idle-at-home NPC, no Stationary reset
+                OwResetHiddenBefore(this);
+                if (!ShortcutOn("owresettime")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 uint t0 = SrcNowUs();
                 string who = "null", suffix = "null";
                 try
@@ -422,6 +415,7 @@ namespace Ts3Fixes
                 r.OnPerform = true;
                 try { PerformOrig(); }
                 finally { HcOnPerformDone(r, t0, who, suffix); }
+                OwResetHiddenAfter(this);
             }
             public void PerformOrig() { } // receives StuckCheck.ResetTask.OnPerform's original header
         }
@@ -450,16 +444,17 @@ namespace Ts3Fixes
                 string name = sim != null ? sim.FullName : "null";
                 bool home = sim != null && sim.LotHome != null;
                 bool sel = sim != null && Sim.ActiveActor == sim;  // NRaas' "active": the tail then runs DoSelectActor
+                string from = HcCallers() + ", " + HcSimState(sim);  // which Overwatch / NRaas step asked for this reset, and what the Sim was doing (docs/903 §2)
                 HcRstNow(true);
                 Sim r = null;
                 try { r = PerformOrig(sim, fadeOut); }
-                finally { HcResetDone(name, home, fadeOut, r != null, t0, sel); }
+                finally { HcResetDone(name, home, fadeOut, r != null, t0, sel, from); }
                 return r;
             }
             public static Sim PerformOrig(Sim sim, bool fadeOut) { return null; }
         }
 
-        static void HcResetDone(string name, bool home, bool fade, bool made, uint t0, bool sel)
+        static void HcResetDone(string name, bool home, bool fade, bool made, uint t0, bool sel, string from)
         {
             try
             {
@@ -477,9 +472,48 @@ namespace Ts3Fixes
                         + ", rest " + ((t > parts ? t - parts : 0) / 1000) + ")";
                 }
                 HcLine("owreset: Perform " + name + ", " + (unchecked(now - t0) / 1000) + " ms with sleeps, selected " + sel + ", tail " + tail + ", home " + home + " fade " + fade
-                    + " result " + made + ", create " + r.CowN + " " + (r.CowUs / 1000) + " ms null " + r.CowNull + ", retry " + r.RetryN + " " + (r.RetryUs / 1000) + " ms, safe " + r.SafeN + " " + (r.SafeUs / 1000) + " ms, restore " + (r.DisposeUs / 1000) + " ms, " + HcSimTime());
+                    + " result " + made + ", create " + r.CowN + " " + (r.CowUs / 1000) + " ms null " + r.CowNull + ", retry " + r.RetryN + " " + (r.RetryUs / 1000) + " ms, safe " + r.SafeN + " " + (r.SafeUs / 1000) + " ms, restore " + (r.DisposeUs / 1000) + " ms, " + HcSimTime() + ", from " + from);
             }
             catch (Exception) { }
+        }
+
+        // the first 6 frames above our hook (Ts3Fixes frames and the swapped bodies left out): which caller asked for the reset
+        static string HcCallers()
+        {
+            try
+            {
+                System.Text.StringBuilder b = new System.Text.StringBuilder();
+                System.Diagnostics.StackTrace st = new System.Diagnostics.StackTrace(2, false);
+                for (int i = 0, n = 0; i < st.FrameCount && n < 6; i++)
+                {
+                    System.Reflection.MethodBase m = st.GetFrame(i).GetMethod();
+                    Type t = m == null ? null : m.DeclaringType;
+                    if (t == null || t.Namespace == "Ts3Fixes") continue;
+                    if (b.Length > 0) b.Append(" < ");
+                    b.Append(t.Name).Append('.').Append(m.Name);
+                    n++;
+                }
+                return b.Length > 0 ? b.ToString() : "-";
+            }
+            catch (Exception) { return "?"; }
+        }
+
+        // the Sim as Overwatch's StuckCheck saw it: interaction, posture, parent, lot and room (hidden), and whether its spot is safely routable
+        static string HcSimState(Sim sim)
+        {
+            if (sim == null) return "sim null";
+            try
+            {
+                InteractionInstance ia = sim.CurrentInteraction;
+                Lot lot = sim.LotCurrent;
+                string posture = sim.Posture != null ? sim.Posture.GetType().Name : "none";
+                bool hidden = lot != null && lot.IsRoomHidden(sim.RoomId);
+                bool safe = lot != null && sim.IsPointInLotSafelyRoutable(lot, sim.PositionOnFloor);
+                return "ia " + (ia != null ? ia.GetType().Name + (ia.Target != null ? " on " + ia.Target.GetType().Name : "") : "none") + ", queue " + sim.InteractionQueue.Count
+                    + ", posture " + posture + ", parent " + (sim.Parent != null ? sim.Parent.GetType().Name : "none") + ", lot " + (lot == null ? "none" : lot.IsWorldLot ? "street" : lot.Name)
+                    + " room " + sim.RoomId + (hidden ? " hidden" : "") + ", safe " + safe + ", in world " + sim.InWorld + ", at " + sim.Position.x.ToString("0.0") + "," + sim.Position.z.ToString("0.0");
+            }
+            catch (Exception e) { return "state " + e.GetType().Name; }
         }
 
         public class HcInstHook
@@ -546,37 +580,6 @@ namespace Ts3Fixes
         }
 
         // docs/247 §12.4: the reset tail's steps, stamped into the reset task's record; outside a reset they run straight through
-        static int sHcSpTries, sHcSpOk; static bool sHcSpIn;
-        public class HcSpawnHook
-        {
-            public void PlaceHook(ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints)
-            {
-                if (!ShortcutOn("alarmtime") || sHcSpIn) { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); return; }
-                sHcSpIn = true; sHcSpTries = 0; sHcSpOk = 0;
-                uint t0 = SrcNowUs();
-                try { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); }
-                finally
-                {
-                    sHcSpIn = false;
-                    uint us = unchecked(SrcNowUs() - t0);
-                    if (us >= 10000)
-                    {
-                        object sp = this;
-                        HcLine("spawnplace: " + (us / 1000) + " ms, " + sp.GetType().Name + " " + HcName(sp) + ", fgl tries " + sHcSpTries + ", ok " + sHcSpOk
-                            + ", obj " + (retObj != null ? retObj.GetType().Name : "null(deleted)") + ", " + HcSimTime());
-                    }
-                }
-            }
-            public void PlaceOrig(ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints) { }
-            public static bool FglHook(IGameObject obj, World.FindGoodLocationParams fglParams, bool deleteOnFailure)
-            {
-                bool r = FglOrig(obj, fglParams, deleteOnFailure);
-                if (sHcSpIn) { sHcSpTries++; if (r) sHcSpOk++; }
-                return r;
-            }
-            public static bool FglOrig(IGameObject obj, World.FindGoodLocationParams fglParams, bool deleteOnFailure) { return false; }
-        }
-
         public class HcTailHook
         {
             public static bool SelHook(Sim actor, bool force)

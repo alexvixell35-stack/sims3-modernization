@@ -214,15 +214,14 @@ namespace Ts3Fixes
             sLiveMargin = AutShadowNative.Config(15) / 1000f;
             sLiveMaxWait = AutShadowNative.Config(16);
             sLiveDry = AutShadowNative.Config(18) != 0;
-            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-            fInterrupted = typeof(AutonomyT).GetField("mAutonomySearchWasInterrupted", inst);
-            fInspection = typeof(AutonomyT).GetField("IsRunningAutonomyForInspectionWindow", inst);
-            fBestScores = typeof(AutonomyT).GetField("mBestScores", inst);
+            fInterrupted = typeof(AutonomyT).GetField("mAutonomySearchWasInterrupted", kInstAll);
+            fInspection = typeof(AutonomyT).GetField("IsRunningAutonomyForInspectionWindow", kInstAll);
+            fBestScores = typeof(AutonomyT).GetField("mBestScores", kInstAll);
             FieldInfo fTimer = typeof(AutonomyT).GetField("sUpdateTimer", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             sMetaTimer = fTimer != null ? fTimer.GetValue(null) as StopWatch : null;
             Type mt = typeof(Sims3.Gameplay.Autonomy.AutonomyManager);
             fMgrInstance = mt.GetField("sInstance", BindingFlags.Static | BindingFlags.NonPublic);
-            fMgrHigh = mt.GetField("mAutonomyQueueHighLOD", inst); fMgrLow = mt.GetField("mAutonomyQueueLowLOD", inst);
+            fMgrHigh = mt.GetField("mAutonomyQueueHighLOD", kInstAll); fMgrLow = mt.GetField("mAutonomyQueueLowLOD", kInstAll);
             if (fMgrHigh == null || fMgrLow == null) fMgrInstance = null;
             if (fInterrupted == null || fInspection == null || fBestScores == null)
             {
@@ -464,12 +463,13 @@ namespace Ts3Fixes
             LiveStat(kSEligible);
             FlipCheck();
             int[] uk = PatchCounters();
-            // docs/222 scope: the actor only; UfWhy 0 = unseen (never the active household or a selectable Sim)
-            bool unseenOn = sChooseOk && ShortcutOn("autunseen");
-            int why0 = unseenOn ? SafeUfWhy(a.Actor) : -1;
-            // docs/271 [Experimental] HouseholdToo=1: a live household Sim takes the seen-NPC exact path (same pick, worker-helped);
-            // never the unseen direct path (AtPost reads why0, which stays kHousehold)
-            bool hhLift = unseenOn && !sLiveDry && why0 == UnseenFallbackCore.kHousehold && ShortcutOn("autseengame") && HouseholdLift(a.Actor);
+            // docs/222 scope: the actor only; UfWhyCut 0 = unseen (docs/1024 §1: household Sims too, by camera)
+            bool unseenOn = sChooseOk && SwOn(kSwAutUnseen);
+            bool seenGame = SwOn(kSwAutSeenGame);  // docs/622 §3: read once (was up to 4 ShortcutOn per search)
+            int why0 = unseenOn ? SafeUfWhyCut(a.Actor) : -1;
+            // docs/271 HouseholdToo: why0 is never kHousehold now (UfWhyCut), so hhLift stays false; a seen household Sim takes
+            // the seen exact path by its camera reason
+            bool hhLift = unseenOn && !sLiveDry && why0 == UnseenFallbackCore.kHousehold && seenGame && HouseholdLift(a.Actor);
             bool direct = AutLiveCore.Unseen.AtPost(unseenOn, sLiveDry, why0);
             // docs/222 §11.8 V6 test: a seen actor runs the game's own search, no post and no worker wait in the shared manager
             // docs/124 §17.12 autliveseen: with autseengame, a proven seen NPC may take the exact path (seenDry: compare only);
@@ -477,25 +477,30 @@ namespace Ts3Fixes
             int seenPath = AutLiveCore.Unseen.kSeenExact;
             if (unseenOn && !direct && !sLiveDry)
             {
-                seenPath = AutLiveCore.Unseen.SeenPath(ShortcutOn("autseengame"), ShortcutOn("autliveseen"), ShortcutOn("autliveseendry"),
+                seenPath = AutLiveCore.Unseen.SeenPath(seenGame, SwOn(kSwAutLiveSeen), SwOn(kSwAutLiveSeenDry),
                     HouseholdTooCore.SeenExactOk(why0, hhLift));
                 if (seenPath == AutLiveCore.Unseen.kSeenGame) { uk[kCSeenGameRun]++; return h.MetaOrig(c); }
-                if (ShortcutOn("autseengame") && UnseenFallbackCore.HouseholdScope(why0) && !hhLift) { uk[kCSeenHhPost]++; return h.MetaOrig(c); }  // tripwire (must stay 0)
+                if (seenGame && UnseenFallbackCore.HouseholdScope(why0) && !hhLift) { uk[kCSeenHhPost]++; return h.MetaOrig(c); }  // tripwire (must stay 0)
                 uk[kCUnSeenPost]++;
             }
-            bool seenExact = unseenOn && !direct && !sLiveDry && ShortcutOn("autseengame");
+            bool seenExact = unseenOn && !direct && !sLiveDry && seenGame;
             bool seenDry = seenExact && seenPath == AutLiveCore.Unseen.kSeenDry;
             if (!seenDry && !GuardAllow(direct)) return h.MetaOrig(c);
             LiveSearch L = null;
+            bool capped = false;
             try
             {
                 Request q = TryRequest(a, c, true);
                 L = q != null ? q.Live : null;
+                capped = q != null && q.Capped;
             }
             catch (Exception e) { PatchCounters()[121]++; AutNote("go-live request: " + e.Message); }
             if (L == null) { LiveStat(kSNotPosted); return h.MetaOrig(c); }
             double share = 0;  // consumed share of the allow-listed pairs (0 = dropped; live-use record)
             LiveStat(kSPosted);
+            // docs/321 H1: the request left objects or pairs out (fixes-1518): the worker's answer would cover a subset, so the
+            // game's own search runs, as for a worker that never answered (al[] has no cap slot: kSDropOther)
+            if (capped) { LiveAbandon(L); LiveDrop(L, kSDropOther); return h.MetaOrig(c); }
             L.Direct = direct; L.UnseenDry = sLiveDry && unseenOn && why0 == 0; L.SavedPairs = 0;
             L.SeenExact = seenExact;
             if (seenDry) L.Dry = true;  // this search only: the game's B14 runs, the C2 hook records, DryCompare after B13
@@ -511,6 +516,9 @@ namespace Ts3Fixes
                 // the game's YieldIfPossible after its own Sleep: the same two returns
                 if ((bool)fInterrupted.GetValue(a)) { fInterrupted.SetValue(a, false); LiveAbandon(L); LiveStat(kSInterrupted); return 1; }
                 if (a.Actor == null || a.Actor.HasBeenDestroyed) { LiveAbandon(L); LiveStat(kSDestroyed); return 2; }
+                // docs/205 §2.3c: paused, clock stopped or out of live mode while waiting: no worker answer is taken; the game's own
+                // search runs, as for an answer that never came (exact for every Sim; no paused frame counts toward sLiveMaxWait)
+                if (SimFrozenOrNotLive()) { uk[1738]++; if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropOther); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return h.MetaOrig(c); }
                 if (L.Ready) break;
                 if (waited >= sLiveMaxWait) { GuardAdd(L, 0); if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropWait); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return h.MetaOrig(c); }
             }
@@ -523,7 +531,7 @@ namespace Ts3Fixes
             {
                 why = LiveCheck(L, a);
                 // docs/124 §17.12: the household rule again at the resume (household scope or unknown now = the game's B13)
-                int whyR = why == 0 && L.SeenExact ? SafeUfWhy(a.Actor) : -1;
+                int whyR = why == 0 && L.SeenExact ? SafeUfWhyCut(a.Actor) : -1;
                 if (why == 0 && L.SeenExact && !AutLiveCore.Unseen.SeenKeep(UnseenFallbackCore.HouseholdScope(whyR) && !(hhLift && whyR == UnseenFallbackCore.kHousehold))) { uk[kCSeenHhResume]++; why = kSDropActor; }
                 if (why == 0) LiveSelect(L);
             }
@@ -531,19 +539,19 @@ namespace Ts3Fixes
             us += sLiveSw.GetElapsedTime();
             if (why != 0) { if (L.Direct) uk[kCUnDropped]++; GuardAdd(L, us); LiveDrop(L, why); LiveRelease(L); AutShadowNative.LiveStat(kSApplyUs, (int)us); return h.MetaOrig(c); }
             // snap-back at the resume: seen now = this search runs the exact path
-            if (L.Direct && !AutLiveCore.Unseen.Stay(SafeUfWhy(a.Actor))) { L.Direct = false; uk[kCUnSnapResume]++; }
+            if (L.Direct && !AutLiveCore.Unseen.Stay(SafeUfWhyCut(a.Actor))) { L.Direct = false; uk[kCUnSnapResume]++; }
             if (L.Direct)
             {
                 sDirectPairs.Clear(); sDirectSeen.Clear(); sDirectInst = null; sDirectAut = null; L.Pace.Slice();
                 // docs/222 §11.8: each tick spent waiting for the worker already held the manager like one vanilla slice (>= 1 ms)
-                L.Pace.CreditMs = ShortcutOn("autunseenpacecredit") ? waited : 0;
+                L.Pace.CreditMs = SwOn(kSwAutPaceCredit) ? waited : 0;
             }
             BestScores bs = (BestScores)fBestScores.GetValue(a);
             AutLiveCore.Heap before = L.Dry ? Snapshot(L, bs) : null;
             L.ResumeFrame = L.SliceFrame = L.CmpSlice = AutShadowNative.Config(19);
-            L.LateOn = ShortcutOn("autlivelate"); L.LateOk = false;
+            L.LateOn = SwOn(kSwAutLiveLate); L.LateOk = false;
             // docs/222 §9: an unseen actor's Dry search (still unseen at the resume, as the direct path's snap-back) compared per pair
-            L.CmpOn = L.UnseenDry && ShortcutOn("autunseencmp") && AutLiveCore.Unseen.Stay(SafeUfWhy(a.Actor));
+            L.CmpOn = L.UnseenDry && SwOn(kSwAutUnseenCmp) && AutLiveCore.Unseen.Stay(SafeUfWhyCut(a.Actor));
             if (L.CmpOn) uk[kCUnCmpSearches]++;
             sLiveCur = L;
             LiveActive(L, true);  // cleared by LiveRelease
@@ -780,6 +788,9 @@ namespace Ts3Fixes
             L.SliceFrame = f;
             int[] k = PatchCounters();
             k[kCLateSlices]++;
+            // docs/205 §2.3c: a slice that starts paused, with the clock stopped or out of live mode consumes nothing: the rest
+            // of the search is the game's own B14 (the caller makes the refusal sticky), no worker answer is held across a pause
+            if (!L.Late && SimFrozenOrNotLive()) { k[1743]++; L.LateOk = false; return false; }
             int chk = 0;
             if (!L.Late && f - L.ResumeFrame >= 0 && f - L.ResumeFrame <= Instantiator.kAutLiveLateTicks)
             {
@@ -1078,7 +1089,7 @@ namespace Ts3Fixes
         // (the hourly sample's unseen actors), so per-search rates and the cadence (searches per Sim-hour) split by class.
         const int kCPushes = 566, kCNullPicks = 567, kCGoHome = 568, kCSimHours100 = 569, kCLatency0 = 570, kPicksEvery = 100;
         const int kCG8Unseen = 661, kCG8Seen = 665, kCG8UnseenHours100 = 669;  // + 0 searches, 1 pushes, 2 no-pick, 3 GoHome
-        static readonly Dictionary<object, int> sMetaStart = new Dictionary<object, int>();  // autonomy -> frame of its B13 entry
+        static readonly Dictionary<ulong, int> sMetaStart = new Dictionary<ulong, int>();  // actor ObjectId (EnqKey) -> frame of its B13 entry (docs/323 M3: no Autonomy kept alive)
         static readonly Dictionary<string, int>[] sPicks = AutLiveCore.PickGroup.NewTables();
         static float sG8Hours = -1f;
         static int sPushN;
@@ -1136,8 +1147,9 @@ namespace Ts3Fixes
         static void MetaStart(AutonomyT a)
         {
             if (!sLiveMode) return;
-            if (sMetaStart.Count > 256) sMetaStart.Clear();  // searches that never reached the push (destroyed Sims) keep no autonomy alive
-            sMetaStart[a] = AutShadowNative.Config(19);
+            if (sMetaStart.Count > 256) sMetaStart.Clear();  // searches that never reached the push (destroyed Sims)
+            ulong mk = EnqKey(a);
+            if (mk != 0) sMetaStart[mk] = AutShadowNative.Config(19);
         }
 
         static void G8Note(AutonomyT a, InteractionInstance best, bool pushed)
@@ -1154,12 +1166,13 @@ namespace Ts3Fixes
                 k[kCG8UnseenHours100] += (int)(nu * (h - sG8Hours) * 100f);
                 sG8Hours = h;
             }
-            int f0;
+            int f0 = 0;
             // before QueueNote clears sExactAut; the PushHook clears sDirectInst after this call
             int path = best != null && ReferenceEquals(best, sDirectInst) ? AutLiveCore.PickGroup.kDirect
                 : ReferenceEquals(sExactAut, a) ? AutLiveCore.PickGroup.kExact : AutLiveCore.PickGroup.kGame;
-            bool timed = sMetaStart.TryGetValue(a, out f0);
-            if (timed) sMetaStart.Remove(a);
+            ulong mk = EnqKey(a);
+            bool timed = mk != 0 && sMetaStart.TryGetValue(mk, out f0);
+            if (timed) sMetaStart.Remove(mk);
             Sim actor = a.Actor;
             int wc = SafeUfWhy(actor), cls = wc == 0 ? kCG8Unseen : kCG8Seen;
             k[cls]++;
@@ -1212,6 +1225,7 @@ namespace Ts3Fixes
         {
             public static void AddHook(AutonomyT a)
             {
+                if (a != null && ShortcutOn("hhsearchprobe") && !OnWorker()) HhSearchEnqueued(a);  // docs/277 §5 item 3 (HhSearchProbe.cs), read-only
                 try
                 {
                     if (sLiveMode && a != null)
@@ -1231,7 +1245,12 @@ namespace Ts3Fixes
         {
             public bool PushHook(InteractionInstance best)
             {
+                // docs/276 §2.3 A household search-rate probe (HhSearchProbe.cs): queue head read before the push, note after
+                bool hhProbe = ShortcutOn("hhsearchprobe") && !OnWorker();
+                int hhBusy = hhProbe && best != null ? HhBusyKind((AutonomyT)(object)this) : HhSearchRec.kBusyNone;
                 bool r = PushOrig(best);
+                if (hhProbe) HhSearchNote((AutonomyT)(object)this, best, r, hhBusy);
+                if (ShortcutOn("autlastsearch")) LastSearchNote(((AutonomyT)(object)this).Actor, best, r);
                 // Mode 3 only: the hook is in every package since O6, and G8Note walks every Sim each sim-hour
                 try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception) { PatchCounters()[121]++; }
                 if (best != null && ReferenceEquals(best, sDirectInst))
@@ -1244,11 +1263,54 @@ namespace Ts3Fixes
             public bool PushOrig(InteractionInstance best) { return false; } // receives Autonomy.ConsiderPerformingAutonomousAction's original header
         }
 
+        // autlastsearch (log only, default off; docs/584 §4): each Sim's last autonomy search that reached the push decision
+        // (RunAutonomy -> ConsiderPerformingAutonomousAction, every search with a queue to add to) and its result, for the
+        // census's idle question (ts3agent SimHealthHandlers: last_search, last_search_min). AppDomain data
+        // "ts3fixes.lastsearch": SimDescriptionId -> "ticks|result", result "pushed <interaction>" (EA queued its pick), "kept
+        // <head>" (a pick lost to the running head interaction) or "none" (no pick: nothing scored). Read only: the push is EA's.
+        static Dictionary<ulong, string> sLastSearch;
+        // the definition's type (as the census's "definition" field), no localized name lookup per search
+        static string LsName(InteractionInstance i)
+        {
+            if (i == null) return "?";
+            object d = i.InteractionDefinition;
+            return d != null ? d.GetType().FullName : i.GetType().FullName;
+        }
+        static void LastSearchNote(Sim actor, InteractionInstance best, bool pushed)
+        {
+            try
+            {
+                if (actor == null || actor.SimDescription == null) return;
+                if (sLastSearch == null)
+                {
+                    sLastSearch = AppDomain.CurrentDomain.GetData("ts3fixes.lastsearch") as Dictionary<ulong, string>;
+                    if (sLastSearch == null) { sLastSearch = new Dictionary<ulong, string>(); AppDomain.CurrentDomain.SetData("ts3fixes.lastsearch", sLastSearch); }
+                }
+                string what;
+                if (best == null) what = "none";
+                else if (pushed) what = "pushed " + LsName(best);
+                else
+                {
+                    InteractionInstance head = actor.InteractionQueue != null ? actor.InteractionQueue.GetHeadInteraction() : null;
+                    what = "kept " + LsName(head) + " over " + LsName(best);
+                }
+                if (sLastSearch.Count >= 4096) sLastSearch.Clear();  // bounded; the census reads the latest only
+                sLastSearch[actor.SimDescription.SimDescriptionId] = Sims3.Gameplay.Utilities.SimClock.CurrentTicks + "|" + what;
+            }
+            catch (Exception) { PatchCounters()[kCUnExc]++; }
+        }
+
         // ---- docs/222 unseen-direct ----
 
         static int SafeUfWhy(Sim s)
         {
             try { return s == null ? -1 : UfWhy(s); }
+            catch (Exception) { PatchCounters()[kCUnExc]++; return -1; }
+        }
+        // docs/1024 §1: UfWhyCut (no household line) for worker-answer paths; -1 on a failed check as SafeUfWhy
+        static int SafeUfWhyCut(Sim s)
+        {
+            try { return s == null ? -1 : UfWhyCut(s); }
             catch (Exception) { PatchCounters()[kCUnExc]++; return -1; }
         }
 
@@ -1265,7 +1327,9 @@ namespace Ts3Fixes
                 L.SliceFrame = f;
                 if (L.Pace.Forced) k[kCUnPaceForced]++;
                 L.Pace.Slice();
-                if (!L.Snapped && f != L.ResumeFrame && !AutLiveCore.Unseen.Stay(SafeUfWhy(L.Actor))) { L.Snapped = true; k[kCUnSnapSlice]++; }
+                // docs/205 §2.3c: a later slice that starts frozen or not live: the rest of the search is the game's B14
+                if (!L.Snapped && f != L.ResumeFrame && SimFrozenOrNotLive()) { L.Snapped = true; k[1743]++; }
+                if (!L.Snapped && f != L.ResumeFrame && !AutLiveCore.Unseen.Stay(SafeUfWhyCut(L.Actor))) { L.Snapped = true; k[kCUnSnapSlice]++; }
             }
             if (L.Snapped) { k[kCUnObjGame]++; B14Timed(L, m, c, h, kCLateGameUs); return; }
             int why = L.ObjWhy[o];
@@ -1333,7 +1397,7 @@ namespace Ts3Fixes
                 if (f != L.CmpSlice)
                 {
                     L.CmpSlice = f;
-                    if (!L.CmpSnapped && !AutLiveCore.Unseen.Stay(SafeUfWhy(L.Actor))) { L.CmpSnapped = true; k[kCUnCmpSnapped]++; }
+                    if (!L.CmpSnapped && !AutLiveCore.Unseen.Stay(SafeUfWhyCut(L.Actor))) { L.CmpSnapped = true; k[kCUnCmpSnapped]++; }
                 }
                 bool ok = !L.CmpSnapped && L.ObjWhy[o] == 0;
                 if (ok && f != L.ResumeFrame && (AutShadowNative.ObjStale(L.ObjKey[o], 0, L.CutFrame) != 0
@@ -1474,7 +1538,7 @@ namespace Ts3Fixes
                     bool gone = s == null || s.HasBeenDestroyed || s.InteractionQueue == null;
                     bool inQ = !gone && s.InteractionQueue.HasInteraction(inst);
                     bool head = inQ && ReferenceEquals(s.InteractionQueue.GetHeadInteraction(), inst);
-                    bool seen = !gone && inQ && !head && !AutLiveCore.Unseen.Stay(SafeUfWhy(s));
+                    bool seen = !gone && inQ && !head && !AutLiveCore.Unseen.Stay(SafeUfWhyCut(s));
                     v = AutLiveCore.Unseen.Flip(gone, inQ, head, seen, seen && inst.Test());
                     if (v == AutLiveCore.Unseen.kFlipCancel) s.InteractionQueue.CancelInteraction(inst, false);
                 }

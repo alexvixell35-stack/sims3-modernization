@@ -20,6 +20,8 @@
 // Stops on Apex restore-pending (its backup not put back: run.ps1 -Restore), on --stop-on-crash, on 15 min without runner output.
 // Lights: alienfx-cli setall=0,0,0 every 30 s while TS3W.exe runs (as queue.ts; TS3_LIGHTS=on skips). Windows-only by nature.
 // status.ts shows these runs (run.json + runs.jsonl). Env: TS3_BIN, TS3_USER (Documents\Electronic Arts\The Sims 3), TS3_REPO.
+import { diskGate } from './cleanup.ts';
+import { backupGate } from './backup-docs.ts';
 import assert from 'node:assert/strict';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -27,9 +29,12 @@ import { appendFileSync, copyFileSync, createWriteStream, existsSync, mkdirSync,
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { killTracked, killTree as treeKill, track } from '../proctree.ts';
 import { asiVersion, loadDb, type Build } from '../builds.ts';
 import { dumpHungGame } from './game-alive.ts';
+import { clearJob, markJob, waitHold } from './hold.ts';
 import { BIN, GAME_EXE } from './game-exe.ts';
+import { strayAsi } from './extra-asi.ts';
 
 const HERE = resolve(import.meta.dirname, '..', '..');
 export const mainRoot = (r: string) => /^(.*?)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+[\\/]?$/.exec(r)?.[1] ?? r;
@@ -102,22 +107,23 @@ export function newestXcpt(dir: string, since: number): string | null {
   return readdirSync(dir).filter(n => /^xcpt .*\.txt$/i.test(n)).map(n => [n, statSync(join(dir, n)).mtimeMs] as const)
     .filter(([, t]) => t >= since).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
-export function runnerArgs(o: { bin: string; job: string; apexAsi?: string; variant?: string; ab?: boolean; profiler?: string }) {
-  return ['-GameBin', o.bin, '-Job', o.job, ...(o.apexAsi ? ['-Asi', o.apexAsi] : []), ...(o.variant ? ['-Variant', o.variant] : []), ...(o.ab ? ['-AB'] : []), ...(o.profiler ? ['-Profiler', o.profiler] : [])];
+export function runnerArgs(o: { bin: string; job: string; apexAsi?: string; variant?: string; ab?: boolean; profiler?: string; keepSaves?: boolean }) {
+  return ['-GameBin', o.bin, '-Job', o.job, ...(o.apexAsi ? ['-Asi', o.apexAsi] : []), ...(o.variant ? ['-Variant', o.variant] : []), ...(o.ab ? ['-AB'] : []), ...(o.profiler ? ['-Profiler', o.profiler] : []), ...(o.keepSaves ? ['-KeepSaves'] : [])];
 }
 
 const gameRunning = () => {
   if (process.platform !== 'win32') return false;
-  try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { timeout: 15000 }).toString()); } catch { return false; }
+  try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true, timeout: 15000 }).toString()); } catch { return false; }
 };
 function waitGameGone(log: (s: string) => void, maxMs = 180000) {
   const t0 = Date.now();
   while (gameRunning()) {
-    if (Date.now() - t0 > maxMs) { log(`${GAME_EXE} still running after 3 min: killed; ${dumpHungGame('apex-run: still running after 3 min')}`); try { execFileSync('taskkill', ['/F', '/T', '/IM', GAME_EXE], { stdio: 'ignore', timeout: 15000 }); } catch { /* checked by the loop */ } sleep(3000); if (gameRunning()) return; }
+    if (Date.now() - t0 > maxMs) { log(`${GAME_EXE} still running after 3 min: killed; ${dumpHungGame('apex-run: still running after 3 min')}`); try { execFileSync('taskkill', ['/F', '/T', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* checked by the loop */ } sleep(3000); if (gameRunning()) return; }
     sleep(5000);
   }
 }
-const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(c.pid)], { stdio: 'ignore', timeout: 15000 }); } catch { c.kill(); } };
+// mutant: ["killTree does nothing", "try { if (!treeKill(c.pid)) c.kill(); } catch { c.kill(); }", "try { } catch { c.kill(); }"]
+const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { if (!treeKill(c.pid)) c.kill(); } catch { c.kill(); } };
 
 function restoreCmd() {
   if (!existsSync(MARKER)) { console.log('nothing to restore (no probe-out/apex/restore-pending.json)'); return 0; }
@@ -139,18 +145,31 @@ async function main(v: Record<string, any>) {
   if (isBisect(arms)) { console.error(BISECT_WARN); if (!v['ok-bisect']) process.exit(2); }
   const apex = resolve(v['apex-repo']), runPs1 = join(apex, 'tools', 'ingame_runner', 'run.ps1'), apexPending = join(apex, 'outputs', 'ingame', 'restore-pending.json');
   if (!existsSync(runPs1)) fail(`no ${runPs1}`);
+  if (!v['dry-run']) { const g = diskGate(); console.log(g.line); if (!g.ok) fail('refused: not enough free disk space (cleanup.ts gate, docs/283)'); const b = backupGate(false, 'apex-run'); console.log(b.line); if (!b.ok) fail('refused: user-folder backup failed (backup-docs.ts)'); }
   const db = loadDb(), src = v.release ? releasePair(db, [...new Set([HERE, ROOT])]) : v.ts3native ? { asi: resolve(v.ts3native), ini: resolve(v.ini), name: 'given' } : null;
   for (const f of src ? [src.asi, src.ini] : []) if (!existsSync(f)) fail(`missing ${f}`);
   const plan = armsPlan(arms, loads), tag = v.tag ?? `${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}`;
   const out = join(APEX_OUT, tag), before = join(out, 'bin-before'), summary = join(out, 'summary.txt'), jsonl = join(out, 'runs.jsonl');
-  const rargs = runnerArgs({ bin: BIN, job: v.job, apexAsi: v['apex-asi'] && resolve(v['apex-asi']), variant: v.variant, ab: v.ab, profiler: v.profiler });
+  const rargs = runnerArgs({ bin: BIN, job: v.job, apexAsi: v['apex-asi'] && resolve(v['apex-asi']), variant: v.variant, ab: v.ab, profiler: v.profiler, keepSaves: v['keep-saves'] });
   console.log(`apex ${tag}: ${loads} load(s) ${plan.join(' ')}; our pair for 'with': ${src ? `${src.name} ${src.asi}` : 'the pair Bin has now'}; runner: run.ps1 ${rargs.join(' ')}`);
   if (v['dry-run']) return 0;
+  // the main checkout's build/crash-triage hold and job marker (hold.ts), as queue.ts: a run from a worktree used to ignore them
+  await waitHold(s => console.log(`${new Date().toISOString().slice(0, 19)}Z ${s}`));
   if (existsSync(MARKER)) fail(`an earlier apex run did not restore Bin (${MARKER}): node tools/harness/apex-run.ts --restore`);
   if (existsSync(apexPending)) fail(`Apex restore pending (${apexPending}): close TS3W.exe, then run.ps1 -Restore <its run dir>`);
   if (gameRunning()) fail(`${GAME_EXE} is running: close it first`);
+  { const st = strayAsi(BIN); if (st.length) fail(`Bin holds ${st.join(', ')}: not a Bin-state module (a killed queue's extraAsi?): run a queue start or turbo-compat restore, or remove it (your own module that stays in Bin: name it in TS3_STATE_ASI or tools/harness/local-state-asi.json, extra-asi.ts)`); }
   if (existsSync(summary)) fail(`${out} already has a run: pass another --tag`);
+  // the test agent is per checkout (ignored outputs/): a fresh Apex worktree has none and run.ps1 throws "No test agent" in 2 s
+  // (chain-1117g 11-17: all 9 GI steps on gi-merge-r4 / gi-s2-06 "runner exit 1, 0 min"); built from this checkout's agent source
+  const agentPkg = join(apex, 'outputs', 'ingame', 'agent', 'ApexTestAgent.package');
+  if (!existsSync(agentPkg)) {
+    console.log(`no ${agentPkg}: building it (node tools/ingame_runner/build_agent.mjs)`);
+    try { execFileSync('node', [join('tools', 'ingame_runner', 'build_agent.mjs'), '-GameBin', BIN], { windowsHide: true, cwd: apex, stdio: 'inherit', timeout: 600000 }); } catch (e) { fail(`test agent build failed in ${apex}: ${(e as Error).message.split('\n')[0]}`); }
+    if (!existsSync(agentPkg)) fail(`test agent build wrote no ${agentPkg}`);
+  }
 
+  markJob(`apex-${tag}`); // hold.ts wait-job-end / track.ts build-window wait for this; cleared in finish()
   mkdirSync(before, { recursive: true });
   const say = (s: string) => { const l = `${new Date().toISOString().slice(0, 19)}Z ${s}`; console.log(l); appendFileSync(summary, l + '\n'); };
   const files: Record<string, string | null> = {};
@@ -170,11 +189,12 @@ async function main(v: Record<string, any>) {
     if (lights) clearInterval(lights);
     waitGameGone(say);
     const ok = restoreBin(MARKER, say, db);
-    if (lights) try { execFileSync(AFX, ['setall=0,0,0'], { stdio: 'ignore', timeout: 15000 }); } catch { /* no lights tool */ }
+    clearJob();
+    if (lights) try { execFileSync(AFX, ['setall=0,0,0'], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* no lights tool */ }
     say(`done${stopWhy ? ` (stopped: ${stopWhy})` : ''}; ${crashes} crash(es); summary ${summary}`);
     return ok;
   };
-  process.on('exit', () => { if (!restored) finish(); });
+  process.on('exit', () => { if (!restored) finish(); killTracked(); });   // not guardExit(): the signal handlers below give the runner 90 s to put Bin back
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => {
     if (stopReq) { killTree(child); return; }
     stopReq = stopWhy = sig;
@@ -183,6 +203,7 @@ async function main(v: Record<string, any>) {
     if (!child) process.exit(130);
   });
 
+  let runnerFail = 0;
   try {
     for (let i = 0; i < plan.length && !stopReq; i++) {
       const arm = plan[i], n = i + 1, base = join(out, `load-${n}-${arm}`);
@@ -194,7 +215,7 @@ async function main(v: Record<string, any>) {
       say(`load ${n}/${plan.length} ${arm}: ${pairName(BIN, db).line}`);
       const ws = createWriteStream(base + '.log');
       let last = Date.now();
-      child = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', runPs1, ...rargs], { cwd: apex, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = track(spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', runPs1, ...rargs], { cwd: apex, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }));
       for (const s of [child.stdout!, child.stderr!]) s.on('data', d => { last = Date.now(); ws.write(d); });
       const stall = setInterval(() => { if (Date.now() - last > STALL_MS) { say(`load ${n}: no runner output for 15 min: killed`); stopWhy = `stall in load ${n}`; killTree(child); } }, 30000);
       const exit = await new Promise<number | null>(r => { child!.on('exit', c => r(c)); child!.on('error', e => { say(`runner did not start: ${e.message}`); r(null); }); });
@@ -212,18 +233,19 @@ async function main(v: Record<string, any>) {
       if (c.crashed) {
         crashes++;
         let tri = '';
-        try { tri = execFileSync(process.execPath, [join(HERE, 'tools', 'harness', 'crash-ledger.ts'), 'triage'], { encoding: 'utf8', timeout: 60000 }); } catch (e) { tri = `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
+        try { tri = execFileSync(process.execPath, [join(HERE, 'tools', 'harness', 'crash-ledger.ts'), 'triage'], { windowsHide: true, encoding: 'utf8', timeout: 60000 }); } catch (e) { tri = `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
         appendFileSync(summary, `  triage: ${(xcpt && triageBlock(tri, xcpt)) || (xcpt ? 'report not in triage output' : 'no xcpt report written')}\n`.replace(/\n(?!$)/g, '\n    '));
         appendFileSync(summary, fx.length ? `  ts3native.log forensic lines (${fx.length}${fx.length > 40 ? ', first 40' : ''}):\n${fx.slice(0, 40).map(l => `    ${l}`).join('\n')}\n` : `  ts3native.log: no DRAW BAD / HEAP / crash forensics: DUMP lines${haveLog ? '' : ' (no log this load)'}\n`);
       }
+      if (exit !== 0) runnerFail++;  // runner exit 1 with no crash ('No test agent') used to return rc 0 = chain PASS
       if (pending) { stopWhy = `Apex restore pending after load ${n} (run.ps1 -Restore)`; break; }
       if (c.crashed && v['stop-on-crash']) { stopWhy = `crash at load ${n} (--stop-on-crash)`; break; }
     }
   } finally { delete runInfo.current; saveInfo(); if (!finish()) process.exitCode = 3; }
-  return process.exitCode ?? (crashes || stopWhy ? 1 : 0);
+  return process.exitCode ?? (crashes || stopWhy || runnerFail ? 1 : 0);
 }
 
-function selfCheck() {
+async function selfCheck() {
   const d = mkdtempSync(join(tmpdir(), 'apex-run-'));
   try {
     assert.deepEqual(armsPlan(['with', 'alone'], 5), ['with', 'alone', 'with', 'alone', 'with']);
@@ -268,16 +290,25 @@ function selfCheck() {
     writeFileSync(mk, JSON.stringify({ tag: 't', pid: 1, at: '', bin, before, files: { 'ts3native.asi': sha(join(before, 'ts3native.asi')), 'ts3native.ini': null } } satisfies Marker));
     assert.equal(restoreBin(mk, s => lines.push(s), db, () => {}), true);
     assert.ok(!existsSync(join(bin, 'ts3native.ini')) && lines.some(l => l.startsWith('WARN')), lines.join(' | '));
+    // killTree ends a live child (proctree)
+    // wait for the exit event: on Linux a killed child stays a zombie (kill(pid, 0) still finds it) until the event loop reaps it
+    const kc = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' });
+    let to: NodeJS.Timeout | undefined;
+    const ended = new Promise<boolean>(r => { kc.once('exit', () => { clearTimeout(to); r(true); }); to = setTimeout(() => r(false), 5000); });
+    killTree(kc);
+    const gone = await ended;
+    if (!gone) kc.kill('SIGKILL');
+    assert.ok(gone, 'killTree ends the child');
     console.log('apex-run self-check ok');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: {
-    'apex-repo': { type: 'string' }, job: { type: 'string' }, 'apex-asi': { type: 'string' }, variant: { type: 'string' }, ab: { type: 'boolean' }, profiler: { type: 'string' },
+    'apex-repo': { type: 'string' }, job: { type: 'string' }, 'apex-asi': { type: 'string' }, variant: { type: 'string' }, ab: { type: 'boolean' }, profiler: { type: 'string' }, 'keep-saves': { type: 'boolean' },
     release: { type: 'boolean' }, ts3native: { type: 'string' }, ini: { type: 'string' }, 'no-ts3native': { type: 'boolean' }, loads: { type: 'string' }, arms: { type: 'string' },
     'stop-on-crash': { type: 'boolean' }, 'ok-bisect': { type: 'boolean' }, tag: { type: 'string' }, 'dry-run': { type: 'boolean' }, restore: { type: 'boolean' }, 'self-check': { type: 'boolean' } } });
-  if (values['self-check']) selfCheck();
+  if (values['self-check']) await selfCheck();
   else if (values.restore) process.exit(restoreCmd());
   else process.exit(await main(values));
 }

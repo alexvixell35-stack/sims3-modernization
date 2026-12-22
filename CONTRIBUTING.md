@@ -12,7 +12,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - .NET Framework `csc.exe` (ships with Windows) for `tools/setup/build-fixes.ts` and `tools/harness/build-agent.ts`.
 - Visual Studio 2022 C++ build tools for `native/ts3native/build.cmd` (edit the `vcvars32.bat` path if your edition is not Professional).
 - Optional: Ghidra (`tools/ghidra/run-headless.sh`), x32dbg, REA.
-- A backup of `Documents\Electronic Arts\The Sims 3\` and of `Game\Bin` before you install anything. `tools/setup/install-fixes.ts` backs up what it overwrites and `uninstall` restores it.
+- Before you install anything, back up `Game\Bin`, plus these from `Documents\Electronic Arts\The Sims 3\`: `Saves`, the top-level `.ini`/`.xml` files and `Mods`. A full copy of that folder is only worth it before testing a change to saving. `node tools/harness/backup-docs.ts` makes that scoped copy (`--full` for the whole folder); the test queue runs it for you at its start. `tools/setup/install-fixes.ts` backs up what it overwrites and `uninstall` restores it.
 
 ## Workflow
 
@@ -31,7 +31,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
    ```
 
    Common gitmojis: ✨ feature · 🐛 fix · ♻️ refactor · ⚡️ performance · ✅ tests · 📝 docs · 🔧 config · 🔥 remove · 🥅 error handling · 🔊 logs. No tool-specific trailers (no `Co-Authored-By` lines for agents). Mention AI help in the PR body if you like.
-5. **Before opening a PR**, run `node tools/pr-preflight.ts` on the branch (or `--pr <n>` on an open one): doc numbers, docs/51 §, counter slots and versions, ts3native version strings and files that clash with `origin/main`, plus the checks (`docs/registry.md` "Checking a branch before the PR"). Rebase and renumber until it says `needs review: none`. Contributors take new numbers only from their ranges (`docs/registry.md` "Contributor ranges": docs 500-899, docs/51 §900-1499, counter slots 2000-3999, ts3native counters v900+): `node tools/registry.ts reserve --contributor <doc|ledger|fixes|native> ...` hands out the next free one.
+5. **Before opening a PR**, run `node tools/pr-preflight.ts` on the branch (or `--pr <n>` on an open one): doc numbers, docs/51 §, counter slots and versions, ts3native version strings and files that clash with `origin/main`, plus the checks (`docs/registry.md` "Checking a branch before the PR"). Rebase and renumber until it says `needs review: none`. Contributors take new numbers only from their ranges (`docs/registry.md` "Contributor ranges": docs 500-899 (Dalexlol / alexvixell35-stack: docs 900-999 then 2000-2999, add `--author alexvixell35-stack`), docs/51 §900-1499, counter slots 2000-3999, ts3native counters v900+): `node tools/registry.ts reserve --contributor <doc|ledger|fixes|native> ...` hands out the next free one.
 6. **Open a PR** with the template filled in, title = commit summary. Draft PRs are fine for early feedback. Results go in the PR and, for anything measured, in a results file (below).
 
 ## What a good PR contains
@@ -45,7 +45,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - **The same save.** Use a save from the community recipe (docs/23 "Community baseline saves") or name exactly how you made yours (`new-save.ts` / `age-save.ts` arguments).
 - **Crash triage.** Any crash during your runs: `node tools/harness/crash-ledger.ts triage`, and paste the line for that crash plus the `xcpt` summary (exception code, address, module) and any NRaas ErrorTrap `ScriptError` summary. Say whether the crash maps to your change set. A crash you cannot explain blocks default-on.
 - **Claims labelled** `[verified]` (seen in the disassembly, decompile or a measurement, with the address or run tag), `[community]` (someone else reports it, with a link) or `[inferred]` (your reasoning, not checked yet). Agents tend to state inferences as facts; reviewers will ask.
-- **A repro** for every bug fix: a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
+- **A repro and a counter** for every bug fix: the repro shows the bug with the switch off and gone with it on, and a counter (or another number in the log) shows the fix did its work. Put both results in the PR. A repro is a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
 - **Docs and plan.** The relevant `docs/NN-*.md` section updated, and `PLAN.md` "Resume here" updated in the same PR.
 - **New behaviour off by default** (`[Section] Enabled=0`, a `[Tunable]` default false) with a runtime switch for A/B, until results from at least two machines show it helps and does not crash.
 
@@ -97,14 +97,14 @@ Keep the hardware line even if you think it does not matter: results from differ
 
 ## Code review expectations
 
-- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off, counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
+- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off (outside contributors; our own clouding switches default ON), counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
 - Native patches: name the patch site and the bytes you expect there; refuse to patch (log and skip) when they differ. Keep the selftest passing (`build.cmd` runs it with `/W4 /WX`).
 - C# patches: one `[Tunable]` and one switch per fix, so `ag.mjs patches '{"<switch>":false}'` turns it off at runtime.
 - Harness tools: a `--self-check` (or `--dry-run`) mode for the logic that does not need the game.
 
 ### Tool scripts: compile and self-check before you commit
 
-Run `node tools/selftest-all.ts` before committing any change under `tools/` or `mods/**/*.ts|js` (no npm, ~20 s). It compile-checks every script (TypeScript parsed by Node's type stripping, nothing executed) and runs every script's self-check, 4 at a time; exit 1 on a compile error, a failing check, or a new script that has neither a self-check nor an entry with a reason in its `NO_SELF_CHECK` list. CI runs `node tools/selftest-all.ts --ci`, which skips the `LOCAL_ONLY` checks (Windows csc, game copy); `--only 'tools/harness/*.ts'` narrows a run, `--list` shows how each script is checked. A new script gets a self-check (a few asserts with fixtures, no game); one that drives the live game or needs local game files goes on `NO_SELF_CHECK` with the reason.
+Run `node tools/selftest-all.ts` (incremental: only the checks your diff against `master`/`main` reaches; `--full` needs `TS3_SELFTEST_FULL=1`, CI runs everything) before committing any change under `tools/` or `mods/**/*.ts|js` (no npm, ~20 s). It compile-checks every script (TypeScript parsed by Node's type stripping, nothing executed) and runs every script's self-check, 4 at a time; exit 1 on a compile error, a failing check, or a new script that has neither a self-check nor an entry with a reason in its `NO_SELF_CHECK` list. CI runs `node tools/selftest-all.ts --ci`, which skips the `LOCAL_ONLY` checks (Windows csc, game copy); `--only 'tools/harness/*.ts'` narrows a run, `--list` shows how each script is checked. A new script gets a self-check (a few asserts with fixtures, no game); one that drives the live game or needs local game files goes on `NO_SELF_CHECK` with the reason.
 
 Player reports: `node tools/player-log-digest.ts <ts3native.log | doctor zip>` gives one screen per log (exe class, versions and builds, machine, add-ons, mods with known overlaps, session events, exceptions, issues; docs/188 §8). Read it before asking the player for more.
 
@@ -133,6 +133,7 @@ The EA app edition (TS3.exe 1.69.47, PE timestamp `6707155C`, SizeOfImage `0xEB5
 
 Several agents (or people) can work at once if they do not share mutable state:
 
+- **Project hooks** (`.claude/settings.json`, shared by every agent and contributor): `.claude/hooks/log-read-guard.ts` refuses reading more than 50 lines of raw game logs by hand (rule in AGENTS.md; check with `node .claude/hooks/log-read-guard.ts --self-check`; opt out with an empty `.claude/log-guard-off`).
 - **One git worktree per agent** (`git worktree add ../ts3-42 -b feature/42-topic`, or your agent's worktree isolation). Never let two agents edit one checkout.
 - **Only one agent drives the game.** Game tests are serial: one probe server on 127.0.0.1:47891, one installed `Game\Bin`, one Mods folder. Other agents research, write code and docs meanwhile.
 - **Do not edit `mods/` or `tools/setup/` in the checkout that runs the game while `cycle.ts --restart` or an installer step can run**: the restart rebuilds and installs the mods from that source, so a half-edited file ends up in the game and the run measures the wrong build. `native/` is rebuilt only by `install-fixes.ts install --only native-patches`, and the installed `.asi` is locked while the game runs.
