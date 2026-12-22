@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-1065",
+      "kind": "doc",
+      "from": 1065,
+      "to": 1065,
+      "by": "save-transit-1222",
+      "what": "steadygignull (fix/steadygignull)",
+      "at": "2026-12-22T02:16:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-28872",
+      "kind": "fixes",
+      "from": 28872,
+      "to": 28879,
+      "by": "save-transit-1222",
+      "what": "steadygignull (fix/steadygignull, docs/1065): 28872 would (switch off: a steady-gig proprietor lookup with an unresolvable gig, left to EA), 28873 fixed (answered without the unresolvable gigs), 28874 errors; 28875-28879 spare; written by hand under the registry lock",
+      "at": "2026-12-22T02:16:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
