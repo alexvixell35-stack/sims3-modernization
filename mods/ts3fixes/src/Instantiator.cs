@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNectarMixTrip = true;  // ON by default (EA bug fix); nectarmixtrip (docs/7502): the nectar mixes a Sim has made survive a trip, also when nobody has drunk the nectar yet
+        [Tunable] public static bool kNectarPredict = true;  // ON by default (EA bug fix); nectarpredict (docs/7502): the Mix Master's prediction uses the nectar maker's own formula
+        [Tunable] public static bool kNectarMixBadge = true;  // ON by default (EA bug fix); nectarmixbadge (docs/7502): the Mix Master challenge has its own new badge
+        [Tunable] public static bool kNectarCellar = true;  // ON by default (better logic); nectarcellar (docs/7502): the lifetime wish for a valuable nectar cellar is also looked at once a day
+        [Tunable] public static bool kNectarMenuFast = true;  // ON by default (exact speedup); nectarmenufast (docs/7502): the place grapes for menu goes through the inventory once per recipe
+        [Tunable] public static bool kUniBoardTabs = true;  // ON by default (EA bug fix); uniboardtabs (docs/7502): offers looked at on one tab of the university job board do not empty the other tabs
+        [Tunable] public static bool kVisaRandom = true;  // ON by default (EA bug fix); visarandom (docs/7502): a visa reward for a random country rolls the country each time
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

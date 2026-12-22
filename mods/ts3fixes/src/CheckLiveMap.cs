@@ -568,8 +568,13 @@ namespace Ts3Fixes
                 case "naturalcooklearnhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "nearestlotlazy": return EpLive(typeof(NearestLotHook), 0);
                 case "nearvenue": return EpLive(typeof(NvLotHook), 1);
+                case "nectarcellar": return EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0));
                 case "nectarmealstack": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "nectarmealstackhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
+                case "nectarmenufast": return EpJoin(EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0)), EpLive(typeof(NqMenuHook), 0));
+                case "nectarmixbadge": return EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0));
+                case "nectarmixtrip": return EpJoin(EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0)), EpLive(typeof(NqTripHook), 0, "sNqMixes", sNqMixes, null));
+                case "nectarpredict": return EpJoin(EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0)), EpLive(typeof(NqTellHook), 0));
                 case "nemesisnoromance": return EpLive(typeof(BInHook), 1, "sInCreate", sInCreate, 2);
                 case "nemesispartner": return EpLive(typeof(DfNemesisHook), 1);
                 case "newbornparentltr": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -955,6 +960,7 @@ namespace Ts3Fixes
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
+                case "uniboardtabs": return EpJoin(EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0)), EpLive(typeof(NqBoardHook), 0));
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);
                 case "unigradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));
@@ -1027,6 +1033,7 @@ namespace Ts3Fixes
                 case "virtualhome": return EpLive(typeof(VirtualHomeHook), 1);
                 case "virtualhomeshare": return EpLive(typeof(BVhHook), 1, "sVhShare", sVhShare, typeof(float), "sVhShare", sVhShare, "static");
                 case "virtualmoveindup": return EpLive(typeof(BVmHook), 1);
+                case "visarandom": return EpJoin(EpJoin(EpLive(typeof(NqBadgeHook), 0), EpLive(typeof(NqBadgeSetHook), 0)), EpLive(typeof(NqVisaHook), 0));
                 case "visitcar": return EpLive(typeof(VisitCarHook), 1);
                 case "visitgreetalarm": return EpJoin(EpLive(typeof(VgaInitHook), 1, "sVgaWait", sVgaWait, null), EpLive(typeof(VgaWaitHook), 1));
                 case "visitlisteners": return EpLive(typeof(B12VlHook), 1, "sVlMap", sVlMap, null);

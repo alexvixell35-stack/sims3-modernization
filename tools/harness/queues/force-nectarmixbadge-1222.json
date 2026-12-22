@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro nectarmixbadge-force (2026-12-22): nectarmixbadge off then on (runtime switch, default on): clears the badge of Mix Master; off = BROKEN (would 64086), on = FIXED (fixed 64087). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-nectarmixbadge",
+      "note": "[est 8 min] nectarmixbadge off then on (runtime switch, default on): clears the badge of Mix Master; off = BROKEN (would 64086), on = FIXED (fixed 64087).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nectarmixbadge-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNectarMixBadge(, |$)": 1,
+        "^ts3fixes: nectarmixbadge result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nectarmixbadge result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nectarmixbadge result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNectarMixBadge(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNectarMixBadge, kZzz",
+            "ts3fixes: settings on: kNectarMixBadge"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNectarMixBadgeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nectarmixbadge result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmixbadge result (switch off): would 64086=0, fixed 64087=0, errors 64088=0",
+            "ts3fixes: nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0",
+            "nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0"
+          ]
+        },
+        "^ts3fixes: nectarmixbadge result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmixbadge result (switch on): would 64086=1, fixed 64087=0, errors 64088=0",
+            "ts3fixes: nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0",
+            "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0"
+          ]
+        },
+        "^ts3fixes: nectarmixbadge result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0",
+            "ts3fixes: nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
