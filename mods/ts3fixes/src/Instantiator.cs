@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kVaultTriviaRank = true;  // ON by default (EA bug fix); vaulttriviarank (docs/6800): the highest score wins the Vault of Antiquity's trivia competition (EA sorts the scores lowest first and takes the position in the list as the place)
+        [Tunable] public static bool kRhCancelPay = true;  // ON by default (EA bug fix); rhcancelpay (docs/6800): a history lesson (Vault of Antiquity) or a Defense Grid action (Stellar Observatory) that was cancelled pays nothing (EA compares the exit reason with a mask of ten reasons, which never matches)
+        [Tunable] public static bool kCaravanTns = true;  // ON by default (EA bug fix); caravantns (docs/6800): the Gypsy Caravan's flavour lines come at EA's own interval (EA arms their alarm with the item event's time), and a donation prompt never runs out of topics
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
