@@ -273953,7 +273953,8 @@
         ],
         "noMatch": [
           "{\"line\":\"carrydrive force (switch on): Ann Lee holding a Newspaper, usable own car CarUsed1 (lent), GetVehicle gave CarUsed1 (own); seen 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29941\":1}",
-          "{\"line\":\"carrydrive force (switch off): Ann Lee holding a Newspaper, usable own car CarUsed1 (lent), GetVehicle gave CarUsed1 (own); seen 0, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29941\":1}"
+          "{\"line\":\"carrydrive force (switch off): Ann Lee holding a Newspaper, usable own car CarUsed1 (lent), GetVehicle gave CarUsed1 (own); seen 0, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29941\":1}",
+          "{\"line\":\"carrydrive force (switch off): Ann Lee holding a Newspaper, usable own car CarUsed1 (lent), GetVehicle gave CarTaxi (hired); seen 0, would 0, fixed 0, errors 0; verdict: UNWIRED\",\"would_29941\":0}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {

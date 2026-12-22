@@ -41,7 +41,23 @@ One switch, no `hh` twin: the rule can only apply to household Sims (EA's NPC br
 NPC side to split off.
 
 No new hook. `VlGetVehicleHook` (VehicleLeaks.cs) is always installed. The celeblimoworld branch edits the same lines
-of that hook; the two merge by keeping both blocks (carrydrive first, then the limo guard around EA's body).
+of that hook; the two merge by keeping both blocks (carrydrive first, then the limo guard around EA's body):
+
+```csharp
+Vehicle v;
+int cyd = CydBefore((Sim)(object)this, lot, allowUFO, out v);
+if (cyd != 2)
+{
+    bool lmw = LmwEnter((Sim)(object)this), lmwDone = false;
+    v = null;
+    try { v = GetOrig(lot, allowUFO); lmwDone = true; }
+    finally { if (lmw) v = LmwLeave(v, lmwDone); }
+    if (cyd == 1) CydWould(v);
+}
+```
+
+A merge that keeps only one side drops carrydrive silently (the counters still exist, the call is gone). The forced
+repro reports that as `verdict: UNWIRED` (seen 29943 did not move while the Sim held the newspaper).
 
 ## 3. Counters
 
@@ -67,6 +83,12 @@ Forced repro `carrydrive-force` (agent step `carrydrive_force`), one call per ar
 - everything is undone after each call.
 
 Harness check: `Ts3Fixes.Fixes.CarryDriveCheck("run" | "result")`.
+
+First run (2026-12-22, Bridgeport, local test merge of all open PR heads): off arm, two loads, EA gave a hired taxi
+with seen, would, fixed and errors all 0; on arm not reached. The hook sits on the right method (`Sim.GetVehicle(Lot,
+bool)`, the call the repro and `GetInVehicleRouteAction` make). The test merge had resolved the expected conflict in
+`VlGetVehicleHook.GetHook` by taking celeblimoworld's side, so its package had no `CydBefore` call at all. Rerun on a
+build that keeps both blocks (above).
 
 Needs one game run before it is called proven: the repro shows the vehicle choice, a watched ride should confirm the
 carried object is hidden in the car and back in hand on arrival, as it is in a taxi today.

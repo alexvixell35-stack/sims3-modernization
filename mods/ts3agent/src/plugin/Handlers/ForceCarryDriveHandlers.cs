@@ -19,6 +19,9 @@ namespace Ts3Agent
     //   newspaper and the lent car destroyed.
     //   Line "carrydrive force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". BROKEN = a hired car came back with a
     //   usable own car there and would (29941) is up; FIXED = an own car came back and fixed (29940) is up.
+    //   UNWIRED = the call ran with the Sim holding the newspaper but seen (29943) did not move: the package's
+    //   VlGetVehicleHook.GetHook has no CydBefore call. The first run (2026-12-22) was this: its test merge took
+    //   celeblimoworld's side of the expected conflict in that method and dropped carrydrive's lines.
     public static partial class Handlers
     {
         const int kCdfFixed = 29940, kCdfWould = 29941, kCdfErr = 29942, kCdfSeen = 29943;
@@ -83,11 +86,11 @@ namespace Ts3Agent
             }
             int fixd = c[kCdfFixed] - fixd0, would = c[kCdfWould] - would0, err = c[kCdfErr] - err0, seen = c[kCdfSeen] - seen0;
             bool? on = ModOn("carrydrive");
-            string verdict = err > 0 ? "NOBUG" : on == true ? (gotOwn && fixd > 0 ? "FIXED" : "NOBUG") : (hired && would > 0 && fixd == 0 ? "BROKEN" : "NOBUG");
+            string verdict = err > 0 ? "NOBUG" : seen == 0 ? "UNWIRED" : on == true ? (gotOwn && fixd > 0 ? "FIXED" : "NOBUG") : (hired && would > 0 && fixd == 0 ? "BROKEN" : "NOBUG");
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "carrydrive force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + " holding a Newspaper, usable own car " + ownName + ", GetVehicle gave " + got + (hired ? " (hired)" : gotOwn ? " (own)" : "")
                 + "; seen " + seen + ", would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            res["would_" + kCdfWould] = would; res["fixed_" + kCdfFixed] = fixd; res["errors_" + kCdfErr] = err;
+            res["seen_" + kCdfSeen] = seen; res["would_" + kCdfWould] = would; res["fixed_" + kCdfFixed] = fixd; res["errors_" + kCdfErr] = err;
             return res;
         }
     }
