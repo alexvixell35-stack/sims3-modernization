@@ -32,6 +32,7 @@ namespace Ts3Agent
     //   {op: "undo"}       the two LTRs back to their old states, the visibility points back.
     public static partial class Handlers
     {
+        delegate void WdfScoreFn(Sim actor);
         static void RegisterForceWishDeadTriggers() { Dispatcher.Register("wishdeadtriggers_force", ForceWishDeadTriggers); }
 
         const BindingFlags kWdfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -173,8 +174,8 @@ namespace Ts3Agent
                 EventListener l = EventTracker.AddListener(EventTypeId.kWinSnowballFight, WdfArenaSeen, me);
                 int[] b = WdfCounters();
                 string call = "DoScoring ran";
-                try { score.Invoke(arena, new object[] { me }); }
-                catch (TargetInvocationException e) { call = "DoScoring threw " + (e.InnerException != null ? e.InnerException.GetType().Name : "?"); }
+                try { ((WdfScoreFn)Delegate.CreateDelegate(typeof(WdfScoreFn), arena, score))(me); }  // bind-ok: EA's concrete DoScoring (hooked by a fix: MethodInfo.Invoke throws TargetException)
+                catch (Exception e) { call = "DoScoring threw " + e.GetType().Name; }
                 finally
                 {
                     EventTracker.RemoveListener(l);
