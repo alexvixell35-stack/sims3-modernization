@@ -160,7 +160,9 @@ namespace Ts3Agent
                     Scrap sc = GlobalFunctions.CreateObjectOutOfWorld("scrapPile", ProductVersion.EP2) as Scrap;
                     if (sc == null) { SsoUndo(); throw new McpException("sculptscraporphan_force: scrapPile (EP2) could not be made (Ambitions not loaded?)"); }
                     sSsoScraps.Add(sc);
-                    if (!s.Inventory.TryToAdd(sc)) { SsoUndo(); throw new McpException("sculptscraporphan_force: " + s.FullName + "'s inventory refused the scrap"); }
+                    // EA's TryToAdd purges what it puts in an NPC's inventory (it answers true but the scrap is destroyed: the 12-21d
+                    // rerun read 0 left, 2 destroyed in the off arm); TryToAddTemporary keeps it, and Contains checks that it stayed
+                    if (!s.Inventory.TryToAddTemporary(sc) || sc.HasBeenDestroyed || !s.Inventory.Contains(sc)) { SsoUndo(); throw new McpException("sculptscraporphan_force: " + s.FullName + "'s inventory did not keep the scrap"); }
                     list.Add(sc);
                 }
                 sSsoSim = s; sSsoInst = ii;
