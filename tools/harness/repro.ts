@@ -27,7 +27,7 @@ import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
 import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
 import { runTiers, TIER_HOLLOW } from './tiers.ts';
-import { clockSteps, retryStep, rereadVerdict } from './setup-retry.ts';
+import { clockSteps, notWritten, retryStep, rereadVerdict, saveRefused } from './setup-retry.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'), 'utf8')) as any[];
@@ -238,7 +238,7 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   // walk_target's own "hollow: ..." (no routable target, not the made lot): the FAIL says hollow, as an until's hollow does
   // mutant: ["walk_target's hollow reads as a plain step failure","const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) ||","const walkHollow = (false) ||"]
   const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
-  if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
+  if (!res.ok && (!s.optional || s.tiers) && (!s.until || saveRefused(s, res))) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
   const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep)
     .then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));  // the `left 0` race: re-read while the fill drains
@@ -290,6 +290,8 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     }
     if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
     if (met && mv) console.log(`${stamp()}   ${mv.line}`);
+    const lost = met && s.cmd === 'save_game' ? notWritten({ ...s, args }, await ag('game_state')) : null;
+    if (lost) await bad(s, stepNo, `${stamp()} FAIL: ${lost}`);
   }
   await mem(`after ${s.cmd}`);
 }

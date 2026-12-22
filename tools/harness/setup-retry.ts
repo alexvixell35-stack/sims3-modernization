@@ -5,6 +5,8 @@
 //                  again (at most 90 s). A step that answers "... yet" / "still ..." is asked again (at most 60 s). Script errors, missing packs and
 //                  missing members are never retried. "retryS": N on a step changes the limit, 0 = off.
 //   rereadVerdict  a read whose verdict is NOBUG while nothing has been counted at all: the case has not happened yet; read again (at most 45 s).
+//   saveRefused    save_game while EA would ask first (a death, a move ...) is asked again (at most 180 s), and never counts as done with its
+//                  until poll alone: save_in_progress is false too when nothing was written. notWritten: EA sets load_file once the file is there.
 // A retry changes when a step runs, never what it must answer.
 import assert from 'node:assert/strict';
 import { mustMatchFail } from './fixes-require.ts';
@@ -17,7 +19,17 @@ const HARD = /Exception\b|not found|not installed|counters missing|older package
 const PEOPLE = /\bno (?:other |second |free |plain )?(?:idle|awake|adult|teen|active (?:Sim|household)|NPC|household (?:Sim|human)|selectable|Sim (?:in|on|at|of|near|with)\b)|\bnobody\b|\bno two (?:plain |idle )?(?:NPC|adult)/i;
 const WAIT = /\byet\b|\bstill\b|\bhas not started\b/i;
 
+export const saveRefused = (s: Step, r: Res): boolean => s.cmd === 'save_game' && !!r && !r.ok && /^save_game: /.test(String(r.error).replace(/^\w*Exception: /, ''));
+
+// after the until of a save_game step with a name: was the file written? (state: the answer of game_state)
+export function notWritten(s: Step, state: Res): string | null {
+  const name = s.cmd === 'save_game' ? s.args?.name : null, now = state?.result?.load_file;
+  if (!name || !state?.ok || typeof now !== 'string' || state.result.save_in_progress) return null;
+  return now.toLowerCase() === `${String(name).toLowerCase().replace(/\.sims3$/, '')}.sims3` ? null : `save_game: ${name} was not written (the last file is "${now}"): EA refused, or its question was answered with Cancel`;
+}
+
 export function retryKind(s: Step, r: Res): 'people' | 'wait' | null {
+  if (saveRefused(s, r) && s.retryS !== 0) return /\byet\b/.test(String(r.error)) ? 'wait' : null;
   if (r?.ok || !/_force$/.test(s.cmd) || s.expectError || s.retryS === 0) return null;
   const e = String(r?.error ?? '').split('\n')[0];
   return HARD.test(e) ? null : PEOPLE.test(e) ? 'people' : WAIT.test(e) && !s.until ? 'wait' : null; // an until poll is its own wait
@@ -27,7 +39,7 @@ export async function retryStep(s: Step, r: Res, d: Deps): Promise<Res> {
   const t0 = d.now();
   let cur = r, kind = retryKind(s, cur), n = 0;
   if (kind) d.log(`  not ready: ${String(cur.error).split('\n')[0].slice(0, 200)}`);
-  while (kind && d.now() - t0 < (s.retryS ?? (kind === 'people' ? 90 : 60)) * 1000) {
+  while (kind && d.now() - t0 < (s.retryS ?? (s.cmd === 'save_game' ? 180 : kind === 'people' ? 90 : 60)) * 1000) {
     if (kind === 'people') {
       const p = await d.ready();
       d.log(`  repro_ready: ${p?.ok ? JSON.stringify(p.result).slice(0, 300) : 'ERROR ' + String(p?.error).slice(0, 120)}`);
@@ -85,5 +97,11 @@ if (import.meta.main) {
   { let h = 7; const c = await clockSteps({ hour: 10 }, async (a: any) => { assert.equal(a.step, 1); if (h !== 10) h++; return { ok: true, result: { hour: h, steps: 1, left: 10 - h } }; }, async () => {}); assert.equal(c.result.hour, 10); assert.equal(c.result.steps, 3);
     assert.equal((await clockSteps({ hour: 10 }, async () => ({ ok: true, result: { hour: 10, steps: 23 } }), async () => { throw new Error('an older agent jumps at once'); })).result.steps, 23);
     assert.ok(!(await clockSteps({ hour: 10 }, async () => ({ ok: true, result: { hour: 3, steps: 1, left: 7 } }), async () => {})).ok); }
+  { const sv: Step = { cmd: 'save_game', args: { name: 'X' }, until: {} }, no = err('save_game: EA would ask before a save (Death in the household), not safe yet');
+    assert.equal(retryKind(sv, no), 'wait'); assert.ok(saveRefused(sv, no)); assert.equal(retryKind(sv, err('a save is already in progress')), null);
+    o = await run([no], sv); assert.ok(!o.r.ok); assert.equal(o.t, 180_000); o = await run([no, { ok: true, result: { saving: 'X' } }], sv); assert.ok(o.r.ok);
+    const at = (load_file: string, save_in_progress = false) => ({ ok: true, result: { load_file, save_in_progress } });
+    assert.equal(notWritten(sv, at('X.sims3')), null); assert.match(String(notWritten(sv, at('X'))), /not written/); assert.equal(notWritten(sv, at('X', true)), null);
+    assert.equal(notWritten({ cmd: 'load_save', args: { name: 'X' } }, at('Y')), null); assert.equal(notWritten({ cmd: 'save_game' }, at('Y')), null); }
   console.log('setup-retry selftest: PASS');
 }
