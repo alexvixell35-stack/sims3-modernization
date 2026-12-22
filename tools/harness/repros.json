@@ -273863,5 +273863,267 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "renopurchaseflush-force",
+    "bug": "EA's LotManager.ExitBuildBuyMode skips DepreciateNewPurchasesAndSendBoughtEvent during an Interior Designer renovation but never clears GameObject.sNewPurchases / sObjectsPickedUpInBuildBuy / sFundsDeltaInBuildBuy, so the next normal exit depreciates the client's objects and sends bought and funds events for them to the player's household (docs/4902)",
+    "fix": "ts3fixes RenoPurchaseFlush.cs: renopurchaseflush (default on), docs/4902",
+    "save": "Baseline-BP-Spring (the active household's home lot)",
+    "note": "Case trace: ExitBuildBuyMode has one flush call (DepreciateNewPurchasesAndSendBoughtEvent, which nulls the lists and zeroes the delta) behind `else if (InteriorDesigner.ActiveRenovation == null)`; the renovation branch has no other clear, EnterBuildBuyMode does not reset them, and only Dispose(bool) removes single objects from the list. The force step seeds in buy mode exactly what a renovation session leaves (one lot object in sNewPurchases, a funds delta) and sets InteriorDesigner's private static sActiveRenovation to a stand-in Renovation (no lot, setter bypassed) so EA's real ExitBuildBuyMode (buy_close) takes the renovation branch; the read removes the stand-in and checks what is left. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 43020 up; on fixed 43021 up; errors 43022 = 0.",
+    "switches": [
+      "renopurchaseflush"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "setup": true,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renopurchaseflush": false
+        },
+        "mustMatch": "\"renopurchaseflush\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing left from an earlier arm"
+      },
+      {
+        "cmd": "buy_open",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "buy_catalog"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "off arm: buy mode on the home lot"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 1,
+        "note": "off arm: what a renovation session leaves, renovation stand-in set"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "off arm: EA's ExitBuildBuyMode takes the renovation branch"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoPurchaseFlushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renopurchaseflush": true
+        },
+        "mustMatch": "\"renopurchaseflush\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing left from an earlier arm"
+      },
+      {
+        "cmd": "buy_open",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "buy_catalog"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "on arm: buy mode on the home lot"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 1,
+        "note": "on arm: what a renovation session leaves, renovation stand-in set"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "on arm: EA's ExitBuildBuyMode takes the renovation branch"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoPurchaseFlushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renopurchaseflush": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renopurchaseflush": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "renopurchaseflush_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stand-in removed, left state dropped"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"renopurchaseflush force (switch off): x; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"renopurchaseflush force (switch on): x; verdict: FIXED\"}",
+          "{\"line\":\"renopurchaseflush force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"renopurchaseflush force (switch on): x; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"renopurchaseflush force (switch off): x; verdict: BROKEN\"}",
+          "{\"line\":\"renopurchaseflush force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\"renopurchaseflush\":false": {
+        "match": [
+          "{\"renopurchaseflush\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renopurchaseflush\":true}"
+        ]
+      },
+      "\"renopurchaseflush\":true": {
+        "match": [
+          "{\"renopurchaseflush\":true}"
+        ],
+        "noMatch": [
+          "{\"renopurchaseflush\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0"
+        ],
+        "noMatch": [
+          "renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0",
+          "renopurchaseflush result (switch off): would 43020=0, fixed 43021=0, objects 43023=0, errors 43022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0"
+        ],
+        "noMatch": [
+          "renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0",
+          "renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=2",
+          "renopurchaseflush result (switch on): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0"
+        ]
+      }
+    }
   }
 ]

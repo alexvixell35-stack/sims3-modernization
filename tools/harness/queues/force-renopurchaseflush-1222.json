@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro renopurchaseflush-force (2026-12-22): renopurchaseflush off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-renopurchaseflush",
+      "note": "[est 8 min] renopurchaseflush off then on (runtime switch, default on): a build/buy exit through EA's renovation branch with a purchase and a funds delta left; off = left for the next session (would 43020), on = dropped (fixed 43021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "renopurchaseflush-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRenoPurchaseFlush(, |$)": 1,
+        "^ts3fixes: renopurchaseflush result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: renopurchaseflush result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: renopurchaseflush result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRenoPurchaseFlush(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRenoPurchaseFlush, kZzz",
+            "ts3fixes: settings on: kRenoPurchaseFlush"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRenoPurchaseFlushX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: renopurchaseflush result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renopurchaseflush result (switch off): would 43020=0, fixed 43021=0, objects 43023=0, errors 43022=0",
+            "ts3fixes: renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0",
+            "renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0"
+          ]
+        },
+        "^ts3fixes: renopurchaseflush result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renopurchaseflush result (switch on): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0",
+            "ts3fixes: renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0",
+            "renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0"
+          ]
+        },
+        "^ts3fixes: renopurchaseflush result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: renopurchaseflush result (switch on): would 43020=1, fixed 43021=1, objects 43023=0, errors 43022=0",
+            "ts3fixes: renopurchaseflush result (switch off): would 43020=1, fixed 43021=0, objects 43023=0, errors 43022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
