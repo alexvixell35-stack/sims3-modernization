@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro rowboatseat-force (2026-12-22): rowboatseat off then on (runtime switch, default on): lets a swimmer climb back into a rowboat whose left seat is free and whose right seat is taken; off = BROKEN (would 70000), on = FIXED (fixed 70001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rowboatseat",
+      "note": "[est 8 min] rowboatseat off then on (runtime switch, default on): lets a swimmer climb back into a rowboat whose left seat is free and whose right seat is taken; off = BROKEN (would 70000), on = FIXED (fixed 70001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "rowboatseat-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRowboatseat(, |$)": 1,
+        "^ts3fixes: rowboatseat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rowboatseat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rowboatseat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRowboatseat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRowboatseat, kZzz",
+            "ts3fixes: settings on: kRowboatseat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRowboatseatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rowboatseat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rowboatseat result (switch off): would 70000=0, fixed 70001=0, errors 70002=0",
+            "ts3fixes: rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0",
+            "rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0"
+          ]
+        },
+        "^ts3fixes: rowboatseat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rowboatseat result (switch on): would 70000=1, fixed 70001=0, errors 70002=0",
+            "ts3fixes: rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0",
+            "rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0"
+          ]
+        },
+        "^ts3fixes: rowboatseat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: rowboatseat result (switch on): would 70000=1, fixed 70001=1, errors 70002=0",
+            "ts3fixes: rowboatseat result (switch off): would 70000=1, fixed 70001=0, errors 70002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

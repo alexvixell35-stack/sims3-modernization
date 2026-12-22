@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterForceBoatFixes(); // ForceBoatFixesHandlers.cs, repros rowboatseat-force, boatgetinflag-force, boatstowfree-force, waterskiqueued-force, waterskistandin-force, hbentryplace-force, hbautopilotload-force (docs/8300)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

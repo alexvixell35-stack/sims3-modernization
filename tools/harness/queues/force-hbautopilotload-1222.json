@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hbautopilotload-force (2026-12-22): hbautopilotload off then on (runtime switch, default on): leaves the boat as a load does that refuses the saved worker, then runs the look after a load; off = BROKEN (would 70018), on = FIXED (fixed 70019). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hbautopilotload",
+      "note": "[est 8 min] hbautopilotload off then on (runtime switch, default on): leaves the boat as a load does that refuses the saved worker, then runs the look after a load; off = BROKEN (would 70018), on = FIXED (fixed 70019).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "hbautopilotload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHbautopilotload(, |$)": 1,
+        "^ts3fixes: hbautopilotload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hbautopilotload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hbautopilotload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHbautopilotload(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHbautopilotload, kZzz",
+            "ts3fixes: settings on: kHbautopilotload"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHbautopilotloadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hbautopilotload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbautopilotload result (switch off): would 70018=0, fixed 70019=0, errors 70020=0",
+            "ts3fixes: hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0",
+            "hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0"
+          ]
+        },
+        "^ts3fixes: hbautopilotload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbautopilotload result (switch on): would 70018=1, fixed 70019=0, errors 70020=0",
+            "ts3fixes: hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0",
+            "hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0"
+          ]
+        },
+        "^ts3fixes: hbautopilotload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hbautopilotload result (switch on): would 70018=1, fixed 70019=1, errors 70020=0",
+            "ts3fixes: hbautopilotload result (switch off): would 70018=1, fixed 70019=0, errors 70020=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

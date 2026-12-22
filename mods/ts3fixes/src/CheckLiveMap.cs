@@ -74,12 +74,14 @@ namespace Ts3Fixes
                 case "boardingmovein": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "boardingmoveinhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "boardingschoolmoney": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
+                case "boatgetinflag": return EpLive(typeof(BtfFlagHook), 0);
                 case "boatgetoutdiag": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatlandstuck": return EpLive(typeof(BoatLandStuckHook), 1);
                 case "boatroamcap": return EpJoin(EpLive(typeof(BrcRunHook), 1), EpLive(typeof(BrcShoreHook), 1));
                 case "boatroutenull": return EpLive(typeof(BoatRouteNullHook), 1);
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
+                case "boatstowfree": return EpLive(typeof(BtfStowHook), 0);
                 case "boattaximemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
@@ -375,6 +377,7 @@ namespace Ts3Fixes
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
                 case "hauntedumbrella": return EpLive(typeof(HauntedUmbrellaHook), 0, "sHuFlag", sHuFlag, typeof(bool));
+                case "hbentryplace": return EpLive(typeof(BtfEntryHook), 0);
                 case "heartbrokenbcast": return EpLive(typeof(HbBcastHook), 1);
                 case "heartbrokentravel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "heartbrokentravelhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
@@ -751,6 +754,7 @@ namespace Ts3Fixes
                 case "routefailflagfix": return EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null);
                 case "routefaillog": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BRsHook), 1), EpLive(typeof(SafeSpotCapHook), 1)), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));
                 case "routesrc": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
+                case "rowboatseat": return EpLive(typeof(BtfSeatHook), 0);
                 case "royaltyorphan": return EpLive(typeof(RoyaltyOrphanHook), 0, "sRoAlarm", sRoAlarm, null);
                 case "rummagebcast": return EpJoin(EpLive(typeof(RmbCleanupHook), 1), EpLive(typeof(RmbCreateHook), 1));
                 case "saaallgroups": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
@@ -1038,6 +1042,8 @@ namespace Ts3Fixes
                 case "wakeprobe": return EpLive(typeof(WpLotHook), 0);
                 case "watchfirefail": return EpJoin(EpJoin(EpLive(typeof(WfRunHook), 0, "sWfList", sWfList, null), EpLive(typeof(WjDrinkHook), 0)), EpLive(typeof(WjMountedHook), 0));
                 case "waterjumpgone": return EpJoin(EpLive(typeof(WjDrinkHook), 0), EpLive(typeof(WjMountedHook), 0));
+                case "waterskiqueued": return EpLive(typeof(BtfSkiHook), 0, "sBtfRope", sBtfRope, null);
+                case "waterskistandin": return EpLive(typeof(BtfHelmHook), 0);
                 case "weathermanagerthrow": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "weatherstonelistener": return EpLive(typeof(WslHook), 1, "sWslListener", sWslListener, null);
                 case "weatherstonerelisten": return EpLive(typeof(WsrHook), 1, "sWslListener", sWslListener, null);
