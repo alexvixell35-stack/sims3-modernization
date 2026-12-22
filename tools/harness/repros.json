@@ -273863,5 +273863,196 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vhomebedtime-force",
+    "bug": "GoToVirtualHomeMeta.Definition.CalculateScore adds the late-night GoHomeWhenItsLate push only when the Sim is a playable ghost, while GoHome gives it to every Sim at bedtime: virtual-home townies never get the push (docs/4302)",
+    "fix": "ts3fixes VhomeBedtime.cs: vhomebedtime (default on, logic improvement), docs/4302",
+    "save": "Baseline-BP-Spring (any world with a virtual-home townie)",
+    "note": "Case trace: the push term is `IsTimeForBed && IsPlayableGhost`; the rest of the score is the GoHomeToFillQuota curve (meta) or the base score (local), neither of which adds a bedtime term [verified, decompiled]. The step sets 02:00, picks a non-ghost virtual-home NPC for whom IsTimeForBed is true and calls EA's own CalculateScore once per arm, counting the hook's counters around that synchronous call. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (would 39421 up, EA's score). on: 'verdict: FIXED' (fixed 39420 up, score higher by the GoHomeWhenItsLate intensity). errors 39422 = 0.",
+    "switches": [
+      "vhomebedtime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomebedtime": false
+        },
+        "mustMatch": "\"vhomebedtime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "off arm: a non-ghost virtual-home NPC at bedtime"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GoToVirtualHomeMeta.Definition.CalculateScore"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeBedtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomebedtime": true
+        },
+        "mustMatch": "\"vhomebedtime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "on arm: a non-ghost virtual-home NPC at bedtime"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GoToVirtualHomeMeta.Definition.CalculateScore"
+      },
+      {
+        "cmd": "vhomebedtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeBedtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomebedtime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomebedtime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"vhomebedtime force (switch off): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vhomebedtime force (switch on): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"vhomebedtime force (switch off): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"vhomebedtime force (switch on): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vhomebedtime force (switch off): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"vhomebedtime force (switch on): Ann Lee (virtual home, bedtime), meta go-home score 3.5; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"vhomebedtime\":false": {
+        "match": [
+          "{\"vhomebedtime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vhomebedtime\":true}"
+        ]
+      },
+      "\"vhomebedtime\":true": {
+        "match": [
+          "{\"vhomebedtime\":true}"
+        ],
+        "noMatch": [
+          "{\"vhomebedtime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vhomebedtime result (switch off): would 39421=1, fixed 39420=0, errors 39422=0"
+        ],
+        "noMatch": [
+          "vhomebedtime result (switch on): would 39421=1, fixed 39420=1, errors 39422=0",
+          "vhomebedtime result (switch off): would 39421=0, fixed 39420=0, errors 39422=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vhomebedtime result (switch on): would 39421=1, fixed 39420=1, errors 39422=0"
+        ],
+        "noMatch": [
+          "vhomebedtime result (switch off): would 39421=1, fixed 39420=0, errors 39422=0",
+          "vhomebedtime result (switch on): would 39421=1, fixed 39420=1, errors 39422=2",
+          "vhomebedtime result (switch on): would 39421=1, fixed 39420=0, errors 39422=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"sim\":\"Ann Lee\"}"
+        ],
+        "noMatch": [
+          "{\"case\":false,\"line\":\"vhomebedtime force: ... NOCASE\"}"
+        ]
+      }
+    }
   }
 ]
