@@ -42,6 +42,15 @@ with an original stub, only when its switch is on at load. No tuning value chang
 | Chests, dive wells, wall holes, sarcophagi, dig sites | Hand over the whole list. Clean. |
 | Reward coins of adventures (`GetTreasureForAdventures`) | No EA reward uses a coin row. `coinpilecredit` covers it anyway. |
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the pile is credited, the extras
+wait in the shown object, there is dried food in the answer. `keystonelock` and `hoardernorelic` change an answer only. Extras that find no
+room when they are handed over count an error too.
+
+Repaired with this (2026-12-22): an extra that a non-Sim inventory refused stayed outside the world for good. It is destroyed now, as EA
+does with a chest's treasure.
+
 ## Works with
 
 - `sandscoins` (docs/587) adds the bonus coins of a chest, `tspawninvdup` (docs/607) works on pedestals after a travel. No method is shared.

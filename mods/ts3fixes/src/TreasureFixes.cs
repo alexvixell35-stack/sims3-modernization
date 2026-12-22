@@ -84,7 +84,18 @@ namespace Ts3Fixes
             }
         }
 
+        // Only for an answer the hook gives itself; a change that can fail counts with WtrTry and WtrDone.
         static void WtrCount(string sw, int slot) { PatchCounters()[ShortcutOn(sw) ? slot + 1 : slot]++; }
+
+        // Counts "would" when the switch is off. True: on, the caller acts and then says with WtrDone if the changed state is there.
+        static bool WtrTry(string sw, int slot)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[slot]++;
+            return false;
+        }
+
+        static void WtrDone(bool there, int slot) { PatchCounters()[there ? slot + 1 : slot + 2]++; }
 
         // ---- keystonelock ----
 
@@ -120,8 +131,7 @@ namespace Ts3Fixes
                     AncientCoinPile p = (AncientCoinPile)(object)this;
                     if (actor != null && actor.Household != null && (int)sWtrCredited.GetValue(p) == 0)  // EA sets it when it credits the pile, at least 10
                     {
-                        WtrCount("coinpilecredit", kWtrCoin);
-                        if (ShortcutOn("coinpilecredit")) p.PlayAcquisitionBehavior(actor);
+                        if (WtrTry("coinpilecredit", kWtrCoin)) { p.PlayAcquisitionBehavior(actor); WtrDone((int)sWtrCredited.GetValue(p) != 0, kWtrCoin); }
                     }
                 }
                 catch (ResetException) { throw; }
@@ -161,11 +171,12 @@ namespace Ts3Fixes
                     for (int i = first == null ? 0 : 1; i < all.Count; i++) if (all[i] != null) rest.Add(all[i]);
                     if (rest.Count > 0)
                     {
-                        WtrCount("pedestalextras", kWtrExtra);
-                        if (ShortcutOn("pedestalextras"))
+                        if (WtrTry("pedestalextras", kWtrExtra))
                         {
                             if (first != null && first.TreasureComponent == null) first.AddComponent<TreasureComponent>(new object[0]);
-                            if (first == null || first.TreasureComponent == null || !first.TreasureComponent.PlaceAdventureTreasure(rest)) WtrDestroy(rest);
+                            bool kept = first != null && first.TreasureComponent != null && first.TreasureComponent.PlaceAdventureTreasure(rest) && first.TreasureComponent.HasAdventureTreasure();
+                            if (!kept) WtrDestroy(rest);
+                            WtrDone(kept, kWtrExtra);  // they wait with the shown object; TakenHook hands them over
                         }
                     }
                 }
@@ -206,7 +217,9 @@ namespace Ts3Fixes
             {
                 Sim s = inventory.Owner as Sim;
                 if (s != null && p.TreasureComponent != null) p.TreasureComponent.GiveTreasuresToSim(rest, s, false);  // EA's way, for chests and wells
-                else foreach (IGameObject o in rest) inventory.TryToAdd(o);
+                else foreach (IGameObject o in rest) if (!inventory.TryToAdd(o)) o.Destroy();  // as EA; else it stays outside the world for good
+                if (s == null || !s.IsNPC)  // an NPC's inventory destroys what it is given
+                    foreach (IGameObject o in rest) if (o.HasBeenDestroyed && !(o is IControlHowSimsAcquireMe)) { PatchCounters()[kWtrExtra + 2]++; break; }  // no room; coins credit themselves and go
             }
             catch (Exception) { PatchCounters()[kWtrExtra + 2]++; }
         }
@@ -237,12 +250,12 @@ namespace Ts3Fixes
             {
                 if (sim == null || !sim.HasTrait(TraitNames.LearnedRelicHunter))
                 {
-                    WtrCount("driedfoodtrait", kWtrFood);
                     try
                     {
-                        if (ShortcutOn("driedfoodtrait"))
+                        if (WtrTry("driedfoodtrait", kWtrFood))
                         {
                             List<IGameObject> l = WtrFood((object)this, multiplier);
+                            WtrDone(l.Count > 0, kWtrFood);
                             locKey = l.Count > 1 ? "DriedFood" : "DriedFoodSingle";
                             return l;
                         }
