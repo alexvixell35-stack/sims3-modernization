@@ -232,6 +232,16 @@ namespace Ts3Fixes
                 jobCreationSpec = spec;
                 return true;
             }
+            // InitSpecHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool InitSpecHook_v036(ref JobCreationSpec jobCreationSpec, JobId jobId, JobStaticData jobStaticData, bool enableValidationOnJob)
+            {
+                if (InitSpecOrig(ref jobCreationSpec, jobId, jobStaticData, enableValidationOnJob)) return true;
+                if (!ShortcutOn("combojob")) return false;
+                JobCreationSpec spec = RhJobAtPiece((Occupation)(object)this, jobId, jobStaticData, enableValidationOnJob);
+                if (spec == null) return false;
+                jobCreationSpec = spec;
+                return true;
+            }
             public bool InitSpecOrig(ref JobCreationSpec jobCreationSpec, JobId jobId, JobStaticData jobStaticData, bool enableValidationOnJob) { return false; } // receives Occupation.InitializeBaseJobCreationSpec's original body
         }
 
