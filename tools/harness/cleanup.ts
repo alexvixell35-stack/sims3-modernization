@@ -19,7 +19,7 @@
 //   files .obj .o .iobj .ipdb .pch .ilk .idb. Outputs (.asi .dll .exe .pdb .package) stay. Never follows links, never enters
 //   a nested repo, game-copy or probe-out.
 // saves: live Saves pruning (pruneSaves below, docs/283 §8): a save goes only when a backup-docs.ts backup holds it unchanged and
-//   it is not baseline/story, not named in a queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, PLAN.md, and not among
+//   it is not baseline/story, not named in a queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, docs/archive/**.md, PLAN.md, and not among
 //   the newest 2 of its family; --harness-only (queue-end sweep, `all`, the gate) limits deletes to TEMP_SAVE names (ApexRunner-*,
 //   Matrix-*, QuitCrash-*, QuitStop-*, Repro-<tag>-HHMM*). Apply refuses while the game or a job runs. Then probe-out dumps (dumps
 //   rule below), *-frames dirs, probe-out/rewind-* dirs: older than --days, not referenced (as above).
@@ -46,6 +46,9 @@ import { parseArgs } from 'node:util';
 import { CDB_MARK, extractStacks, hasStacks } from './dump-stacks.ts';
 import { removeWorktree } from '../worktree-clean.ts';
 import { classify, realProcs, type Proc } from './track.ts';
+import { markRunning, runningIn } from '../selftest-lock.ts';
+import { CONFIG as MERGE_DRIVER } from '../merge-driver.ts';
+import { BASELINE_LIST, baselineGone } from './audit/input-exists.ts';
 import { BASELINE_BACKUP, backup as backupDocs, backupRoots, collect as collectFiles, listBackups, type Entry } from './backup-docs.ts';
 
 const win = process.platform === 'win32';
@@ -172,6 +175,9 @@ function salvage(w: string, main: string, log: (m: string) => void): void {
 function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): string {
   if (w.locked) return `git-locked (${w.locked}): git worktree unlock when the agent is done`;
   if (referenced(refs, w.path)) return 'referenced by a running chain / queue / process';
+  // mutant: ["selftest marker ignored", "if (run) return `selftest running", "if (false) return `selftest running"]
+  // a selftest whose cwd is the worktree is not in any command line: its marker (selftest-lock.ts markRunning) names it
+  const run = runningIn(join(x.main, 'probe-out', 'selftest'), w.path); if (run) return `selftest running in it (${run})`;
   if (!named) {
     const user = userInfo().username, rs = (() => { try { return JSON.parse(read(join(x.main, 'docs', 'data', 'registry-reservations.json'))).reservations ?? []; } catch { return []; } })();
     const r = rs.find((r: any) => r.worktree && low(String(r.worktree).replace('<user>', user)) === low(w.path) && x.now - Date.parse(r.at) < 24 * H);
@@ -269,9 +275,20 @@ function dumpFiles(dir: string, out: string[] = []): string[] {
   for (const e of es) { const f = join(dir, e.name); if (e.isSymbolicLink()) continue; if (e.isDirectory()) dumpFiles(f, out); else if (/\.dmp$/i.test(e.name)) out.push(f); }
   return out;
 }
-function docsText(main: string): string {
+// docs/archive (any depth): finished handoffs and old PLAN.md text moved out of docs/ and docs/handoff (docs/archive/README.md);
+// what they name stays kept, as it did before the move.
+// mutant: ["archive not read", "for (const e of es) { const p = join(d, e.name); if (e.isDirectory() && !e.isSymbolicLink()) walk(p);", "for (const e of es) { const p = join(d, e.name); if (false) walk(p);"]
+export function archiveDocs(main: string): string[] {
+  const out: string[] = [], walk = (d: string) => { let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of es) { const p = join(d, e.name); if (e.isDirectory() && !e.isSymbolicLink()) walk(p); else if (e.isFile() && /\.md$/i.test(e.name)) out.push(p); } };
+  walk(join(main, 'docs', 'archive')); return out;
+}
+// mutant: ["dumps: archive not read", "for (const f of archiveDocs(main)) t += readFileSync(f, 'utf8').toLowerCase();", ""]
+export function docsText(main: string): string {
   let t = ''; const add = (d: string) => { try { for (const f of readdirSync(d)) if (/\.(md|json|jsonl)$/.test(f)) t += readFileSync(join(d, f), 'utf8').toLowerCase(); } catch { /* none */ } };
-  add(join(main, 'docs')); add(join(main, 'docs', 'data')); add(join(main, 'docs', 'data', 'change-ledger')); return t;
+  add(join(main, 'docs')); add(join(main, 'docs', 'data')); add(join(main, 'docs', 'data', 'change-ledger'));
+  for (const f of archiveDocs(main)) t += readFileSync(f, 'utf8').toLowerCase();
+  return t;
 }
 // Worktree guard: a dump is touched only under one of the dump roots, with no junction/symlink from the root down to it
 // (game-copy is a junction in worktrees; a link could point the delete at a real game or another checkout). Returns the root.
@@ -334,6 +351,8 @@ export function saveRefs(main: string, now: number): Set<string> {
   for (const d of [join(main, 'tools', 'harness', 'queues'), join(main, 'probe-out', 'queue')]) for (const f of ls(d)) if (f.endsWith('.json') && now - mtime(join(d, f)) < 14 * 24 * H) texts.push(read(join(d, f)));
   for (const f of ls(join(main, 'tools', 'harness'))) if (f.endsWith('.ts') || f === 'repros.json') texts.push(read(join(main, 'tools', 'harness', f)));
   for (const f of ls(join(main, 'docs'))) if (f.endsWith('.md')) texts.push(read(join(main, 'docs', f)));
+  // mutant: ["saves: archive not read", "for (const f of archiveDocs(main)) texts.push(read(f));", ""]
+  for (const f of archiveDocs(main)) texts.push(read(f));
   const set = new Set<string>();
   for (const t of texts) for (const m of t.matchAll(/[A-Za-z0-9][\w.-]*/g)) set.add(m[0].toLowerCase().replace(/\.+$/, '').replace(/\.sims3(\.backup)?$/, ''));
   return set;
@@ -597,6 +616,15 @@ function selfCheck(): number {
     // backups: newest N of a family stay, baselines and other names are never listed
     { const bd = join(d, 'bk'); for (const [n, ago] of [['a-full', 3], ['b-full', 2], ['c-full', 1], ['spring-baseline', 9]] as const) { mkdirSync(join(bd, n), { recursive: true }); const t = new Date(Date.now() - ago * 24 * H); utimesSync(join(bd, n), t, t); }
       assert.deepEqual(backupDrops(bd, /-full$/, 2).map(p => basename(p)), ['a-full'], 'backups: only the oldest -full goes, newest 2 stay'); }
+    // docs/archive (any depth) counts like docs/: saves and dumps a moved handoff names stay kept
+    { const am = join(d, 'arch'), ad = join(am, 'docs', 'archive', 'handoff'); mkdirSync(ad, { recursive: true });
+      writeFileSync(join(ad, 'lane-1201.md'), 'kept: Repro-Arch-1201-3.sims3 and dumps/TS3W-arch.dmp');
+      mkdirSync(join(am, 'docs', 'archive', 'empty'), { recursive: true }); writeFileSync(join(am, 'docs', 'archive', 'notes.txt'), 'Repro-Txt-1.sims3');
+      assert.deepEqual(archiveDocs(am).map(f => basename(f)), ['lane-1201.md'], 'archiveDocs: .md files at any depth only');
+      assert.ok(saveRefs(am, Date.now()).has('repro-arch-1201-3'), 'saveRefs: a save named in docs/archive/handoff is kept');
+      assert.ok(!saveRefs(am, Date.now()).has('repro-txt-1'), 'saveRefs: only .md files in the archive count');
+      assert.ok(docsText(am).includes('ts3w-arch.dmp'), 'docsText: a dump named in docs/archive is kept');
+      assert.deepEqual(archiveDocs(join(d, 'no-such-repo')), [], 'archiveDocs: no archive folder = nothing'); }
     // dirtyReal: autogen files and CRLF-only noise are not work, a real edit is
     { const r = join(d, 'dr'); mkdirSync(join(r, 'docs'), { recursive: true }); g(r, 'init', '-q'); writeFileSync(join(r, 'docs', 'ai-usage.md'), 'a\n'); writeFileSync(join(r, 'x.cs'), 'l1\nl2\n'); g(r, 'add', '.'); g(r, 'commit', '-qm', 'i');
       writeFileSync(join(r, 'docs', 'ai-usage.md'), 'b\n'); writeFileSync(join(r, 'x.cs'), 'l1\r\nl2\r\n');
@@ -657,6 +685,11 @@ function selfCheck(): number {
     assert.ok(!existsSync(join(main, 'game-copy', 'rb', 'apex-done')), 'separate-repo merged worktree removed with its own git');
     for (const [n, re] of [['rawout', /probe-out not digested: queue\/qq-1126-hitches\.jsonl/], ['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['chaints', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
       assert.ok(existsSync(wt(n)) && lines.some(l => l.includes(wt(n)) && re.test(l)), `kept ${n}`);
+    // a live selftest marker keeps a merged clean worktree (its cwd only); released -> it goes
+    g(main, 'worktree', 'add', '-q', wt('strun'), '-b', 'b/strun'); g(wt('strun'), 'commit', '--allow-empty', '-qm', 'x'); g(main, 'merge', '-q', 'b/strun');
+    const relRun = markRunning(join(main, 'probe-out', 'selftest'), wt('strun'));
+    lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(existsSync(wt('strun')) && lines.some(l => l.includes(wt('strun')) && /selftest running in it \(pid /.test(l)), 'kept strun (live selftest marker)');
+    relRun(); lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(!existsSync(wt('strun')), 'marker released: worktree removed');
     // digested (named in docs) -> goes
     lines.length = 0; mkdirSync(join(main, 'docs'), { recursive: true }); writeFileSync(join(main, 'docs', 'r.md'), 'see qq-1126-hitches.jsonl'); runAll(ctx(), 'worktrees');
     assert.ok(!existsSync(wt('rawout')), 'digested probe-out: worktree removed');
@@ -842,6 +875,11 @@ if (import.meta.main) {
     const x = ctxNow(true, v); let free = freeBytes(x.main);
     if (free < auto * GB) { x.log(`gate: free ${gb(free)} < ${auto} GB: cleanup --apply`); runAll(x, 'all'); free = freeBytes(x.main); }
     if (free < min * GB) { x.log(`REFUSED: free ${gb(free)} < ${min} GB after cleanup: free space by hand (node tools/harness/cleanup.ts shows what is left), then start again`); process.exit(3); }
+    // docs/1015 F3: the keyed-json merge driver lives in .git/config (shared by every worktree); an unset driver falls back to a silent text merge
+    let cur = ''; try { cur = git(x.main, 'config', '--get', 'merge.keyed-json.driver'); } catch { /* unset: exit 1 */ }
+    if (cur !== MERGE_DRIVER) try { git(x.main, 'config', 'merge.keyed-json.driver', MERGE_DRIVER); x.log('gate: set merge.keyed-json.driver (tools/merge-driver.ts)'); } catch (e) { x.log(`gate: merge driver not set: ${(e as Error).message.split('\n')[0]}`); }
+    // docs/1015 gap 10: a Baseline-* save that was here before and is gone; a warning, the queues that need it are refused by test-audit rule 86
+    try { const g = baselineGone(); if (g.length) x.log(`gate: WARN baseline save(s) gone: ${g.join(', ')}: copy back into game-copy/harness-saves, or take the name off ${BASELINE_LIST}`); } catch (e) { x.log(`gate: baseline save list not checked: ${(e as Error).message.split('\n')[0]}`); }
     x.log(`gate ok: free ${gb(free)} (auto cleanup < ${auto} GB, refuse < ${min} GB)`); process.exit(0);
   }
   const x = ctxNow(!!v.apply && !v['dry-run'], v), free = freeBytes(x.main);
