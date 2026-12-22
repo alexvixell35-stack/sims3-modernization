@@ -16,7 +16,7 @@ namespace Ts3Fixes
     //
     // [verified, decompiled FireSource+ReactToFire] TryLoyalDogSaving: a Loyal dog reacting to an indoor fire that is not a
     // burning Sim picks a random Sim from lot.GetObjectsInRoom<Sim>(fire room) with item != Actor && ChildOrAbove, barks at
-    // it (Sim.DogBark) and, with chance kHumanFollowChance (0.9), sets it as PetRunAwayFromFire.SimToBeSaved, which pushes
+    // it (Sim.DogBark) and, with chance kHumanFollowChance (shipped 1.0), sets it as PetRunAwayFromFire.SimToBeSaved, which pushes
     // Terrain.GoHere on that Sim and gives it the SavedByDogFromFire motive. GetObjectsInRoom<Sim> holds pets too and
     // ChildOrAbove passes puppies, kittens and adult pets, so with a cat or another dog in the room the Loyal dog can "save"
     // the pet and never alert the human. The tunable is named kHumanFollowChance and the motive is the human "saved by dog"

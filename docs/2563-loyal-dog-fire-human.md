@@ -11,7 +11,7 @@ restores EA's intended behavior. Source `mods/ts3fixes/src/LoyalDogHuman.cs`, ch
   1. takes `lot.GetObjectsInRoom<Sim>(fire.RoomId)`;
   2. keeps `item != Actor && item.SimDescription.ChildOrAbove`;
   3. picks one at random, pushes `Sim.DogBark` at it;
-  4. with chance `kHumanFollowChance` (0.9) sets it as `Fire.PetRunAwayFromFire.SimToBeSaved`.
+  4. with chance `kHumanFollowChance` (shipped 1.0, so always) sets it as `Fire.PetRunAwayFromFire.SimToBeSaved`.
 - [verified, decompiled `Fire+PetRunAwayFromFire`] `SimToBeSaved` gets a queued `Terrain.GoHere` away from the fire and
   the `SavedByDogFromFire` motive.
 - [verified] `GetObjectsInRoom<Sim>` holds pets (they are `Sim` objects). `ChildOrAbove` passes puppies, kittens and
