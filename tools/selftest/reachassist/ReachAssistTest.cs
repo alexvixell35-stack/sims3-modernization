@@ -80,6 +80,13 @@ static class ReachAssistTest
         Check(ReachAssistCore.Scope(true, true, true, false) == HhSharedCore.kExempt, "household without hh");
         Check(ReachAssistCore.Scope(true, true, false, true) == HhSharedCore.kWould, "hh alone does nothing");
         Check(ReachAssistCore.Scope(true, false, false, false) == HhSharedCore.kWould, "both off: would");
+        // the snap (a teleport): household, selected and unknown-scope Sims are all player=true
+        Check(ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, true, true)), "snap: household, twin on, EA route failed: snaps");
+        Check(!ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, true, false)), "snap: household, twin off, EA route failed: no snap");
+        Check(!ReachAssistCore.SnapRun(false, ReachAssistCore.Scope(true, true, true, true)), "snap: household, twin on, no failed route: no snap");
+        Check(!ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, true, false, true)), "snap: twin alone: no snap");
+        Check(ReachAssistCore.SnapRun(true, ReachAssistCore.Scope(true, false, true, false)), "snap: NPC with the base switch, EA route failed: snaps");
+        Check(!ReachAssistCore.SnapRun(false, ReachAssistCore.Scope(true, false, true, false)), "snap: NPC, no failed route: no snap");
         Check(ReachAssistCore.Scope(false, false, true, true) == HhSharedCore.kExempt, "pets: humans only");
 
         // reachmore (docs/624): rings round a Sim

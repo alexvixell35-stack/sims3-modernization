@@ -1,7 +1,8 @@
 ---
 name: ts3-static-re
-description: Static reverse engineering of TS3W.exe and the Sims 3 script DLLs with REA/Ghidra on game-copy copies - verify addresses and claims, callers/callees, data flow, hook-site safety, docs/51 ledger entries. Use for "is this address right", "who calls X", "is claim Y verified", hook design checks.
+description: Static RE of TS3W.exe and the script DLLs with REA/Ghidra - addresses, callers, data flow, hook-site safety, ledger. Use for "is this address right", "who calls X", hook design checks.
 model: opus
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_execute_file, mcp__rea__*
 mcpServers:
   - rea:
       type: stdio
@@ -24,7 +25,7 @@ Read first: AGENTS.md, docs/04-re-findings.md (verified findings), docs/51 (infe
 
 ## Rules
 - Never commit decompiled code, EA bytes or GPL names; docs carry addresses, short descriptions and references only (`tools/check-docs-code.ts` must pass).
-- Docs changes: own worktree `.claude/worktrees/<branch>`, `docs/<kebab>-<mmdd>` branch; `node tools/selftest-all.ts` 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify; no push.
+- Docs changes: own worktree `.claude/worktrees/<branch>`, `docs/<kebab>-<mmdd>` branch; `node tools/selftest-all.ts` (incremental, no `--full`, no mutants, no `timeout` wrapper) 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify; no push.
 - No game runs.
 
 ## Report (under 200 words)
