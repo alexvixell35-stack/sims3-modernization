@@ -714,6 +714,7 @@ namespace Ts3Fixes
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
+                case "renolistenend": return EpLive(typeof(RnlHook), 0);
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
                 case "repairtimecache": return EpLive(typeof(RtcHook), 1, "sRtcTime", sRtcTime, typeof(float), "sRtcTime", sRtcTime, null);
                 case "replandefer": return EpJoin(EpLive(typeof(PortalReplanHook), 0), EpLive(typeof(ReplanSpreadHook), 1));
