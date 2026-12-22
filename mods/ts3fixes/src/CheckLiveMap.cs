@@ -11,6 +11,8 @@ namespace Ts3Fixes
             switch (sw)
             {
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
+                case "advicewhy": return EpJoin(EpJoin(EpLive(typeof(LfdDiveHook), 0, "sLfdMed", sLfdMed, typeof(float)), EpLive(typeof(LfdMakeHook), 0)), EpLive(typeof(LfdWhyHook), 0));
+                case "agentearned": return EpJoin(EpJoin(EpLive(typeof(LfdAgentHook), 0), EpLive(typeof(LfdDiveHook), 0, "sLfdMed", sLfdMed, typeof(float))), EpLive(typeof(LfdMakeHook), 0));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
                 case "ageupkeepoutfits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AgeUpOutfitHook), 1, "sSbtFailed", sSbtFailed, typeof(bool), "sSbtNew", sSbtNew, null, "sSbtDesc", sSbtDesc, null, "sSbtFailure", sSbtFailure, null), EpLive(typeof(BoatParkGoneHook), 1)), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
@@ -225,6 +227,7 @@ namespace Ts3Fixes
                 case "disposespread": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DestroyMyselfHook), 1), EpLive(typeof(DisposeSaveHook), 1)), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
+                case "diveluck": return EpJoin(EpLive(typeof(LfdDiveHook), 0, "sLfdMed", sLfdMed, typeof(float)), EpLive(typeof(LfdMakeHook), 0));
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);

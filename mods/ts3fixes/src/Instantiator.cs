@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDiveluck = true;  // ON by default (restores EA's tuned bonuses); diveluck (docs/9705): traits and skills change what a Sim finds in the dumpster and in the college of arts
+        [Tunable] public static bool kAgentearned = true;  // ON by default (EA bug fix); agentearned (docs/9705): the wish "earn money as a sports agent" counts the pay of each day once
+        [Tunable] public static bool kAdvicewhy = true;  // ON by default (improvement: a missing reason); advicewhy (docs/9705): medical advice is shown greyed out with the reason when money is short
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

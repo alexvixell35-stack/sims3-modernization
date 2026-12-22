@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro diveluck-force (2026-12-22): diveluck off then on (runtime switch, default on): lets the NPC find one thing; off = BROKEN (would 84140), on = FIXED (fixed 84141). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-diveluck",
+      "note": "[est 8 min] diveluck off then on (runtime switch, default on): lets the NPC find one thing; off = BROKEN (would 84140), on = FIXED (fixed 84141).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "diveluck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDiveluck(, |$)": 1,
+        "^ts3fixes: diveluck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: diveluck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: diveluck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDiveluck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDiveluck, kZzz",
+            "ts3fixes: settings on: kDiveluck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDiveluckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: diveluck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0"
+          ],
+          "noMatch": [
+            "ts3fixes: diveluck result (switch off): would 84140=0, fixed 84141=0, errors 84142=0",
+            "ts3fixes: diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0",
+            "diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0"
+          ]
+        },
+        "^ts3fixes: diveluck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0"
+          ],
+          "noMatch": [
+            "ts3fixes: diveluck result (switch on): would 84140=1, fixed 84141=0, errors 84142=0",
+            "ts3fixes: diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0",
+            "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0"
+          ]
+        },
+        "^ts3fixes: diveluck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=2"
+          ],
+          "noMatch": [
+            "ts3fixes: diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0",
+            "ts3fixes: diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
