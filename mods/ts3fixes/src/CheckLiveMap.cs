@@ -365,6 +365,7 @@ namespace Ts3Fixes
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
+                case "graffitiqueue": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfuCleanHook), 0), EpLive(typeof(SfuEnergyHook), 0)), EpLive(typeof(SfuGnomeHook), 0)), EpLive(typeof(SfuLampHook), 0, "sSfuLampBuff", sSfuLampBuff, null)), EpLive(typeof(SfuNapHook), 0)), EpLive(typeof(SfuPaintHook), 0, "sSfuJar", sSfuJar, null)), EpLive(typeof(SfuShockHook), 0)), EpLive(typeof(SfuStatueHook), 0)), EpLive(typeof(SfuTantrumHook), 0));
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
@@ -545,6 +546,7 @@ namespace Ts3Fixes
                 case "motivebar": return EpLive(typeof(MotiveBarHook), 0);
                 case "motivebuf": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
                 case "motivebufcheck": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
+                case "motivefillswap": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfuCleanHook), 0), EpLive(typeof(SfuEnergyHook), 0)), EpLive(typeof(SfuGnomeHook), 0)), EpLive(typeof(SfuLampHook), 0, "sSfuLampBuff", sSfuLampBuff, null)), EpLive(typeof(SfuNapHook), 0)), EpLive(typeof(SfuPaintHook), 0, "sSfuJar", sSfuJar, null)), EpLive(typeof(SfuShockHook), 0)), EpLive(typeof(SfuStatueHook), 0)), EpLive(typeof(SfuTantrumHook), 0));
                 case "motivemultonce": return EpLive(typeof(BMmHook), 1, "sMmRelax", sMmRelax, typeof(float), "sMmRelax", sMmRelax, "static", "sMmSwim", sMmSwim, typeof(float), "sMmSwim", sMmSwim, "static", "sMmSootheMax", sMmSootheMax, typeof(float), "sMmSootheMax", sMmSootheMax, "static", "sMmSoothe", sMmSoothe, typeof(float), "sMmSoothe", sMmSoothe, "static");
                 case "motivesnohousehold": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(MotivesHook), 1, "sMnhHousehold", sMnhHousehold, null)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "mountfishcost": return EpLive(typeof(B13MfHook), 1, "sMfCost", sMfCost, typeof(int), "sMfCost", sMfCost, null);
@@ -954,6 +956,7 @@ namespace Ts3Fixes
                 case "ufogemweights": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
+                case "unbreakablemore": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfuCleanHook), 0), EpLive(typeof(SfuEnergyHook), 0)), EpLive(typeof(SfuGnomeHook), 0)), EpLive(typeof(SfuLampHook), 0, "sSfuLampBuff", sSfuLampBuff, null)), EpLive(typeof(SfuNapHook), 0)), EpLive(typeof(SfuPaintHook), 0, "sSfuJar", sSfuJar, null)), EpLive(typeof(SfuShockHook), 0)), EpLive(typeof(SfuStatueHook), 0)), EpLive(typeof(SfuTantrumHook), 0));
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);

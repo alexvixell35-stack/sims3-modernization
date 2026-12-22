@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "motivefillswap-force",
+    "bug": "BuffPowerNap.OnRemoval, BuffEnergized, the genie's Clean, the Soulpeace Statue and the purple Mood Lamp fill Hygiene or Energy only (docs/6903)",
+    "fix": "ts3fixes SnFollowups.cs: motivefillswap (default on, EA bug fix), docs/6903",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Mermaids have Hygiene disabled and MermaidDermalHydration instead, aliens Energy and AlienBrainPower (OccultMermaid.CreateMotives, Motives). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58080 up). on: 'verdict: FIXED' (fixed 58081 up). errors 58082 = 0.",
+    "switches": [
+      "motivefillswap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivefillswap": false
+        },
+        "mustMatch": "\"motivefillswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a mermaid for the test"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hydration -20, then the end of a Power Nap"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveFillSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivefillswap": true
+        },
+        "mustMatch": "\"motivefillswap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a mermaid for the test"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hydration -20, then the end of a Power Nap"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveFillSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivefillswap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motivefillswap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motivefillswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motivefillswap force (switch off): hydration full after a Power Nap true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motivefillswap force (switch on): hydration full after a Power Nap true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motivefillswap force (switch off): hydration full after a Power Nap true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motivefillswap force (switch on): hydration full after a Power Nap true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motivefillswap force (switch off): hydration full after a Power Nap true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motivefillswap force (switch on): hydration full after a Power Nap true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motivefillswap\":false": {
+        "match": [
+          "{\"motivefillswap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motivefillswap\":true}"
+        ]
+      },
+      "\"motivefillswap\":true": {
+        "match": [
+          "{\"motivefillswap\":true}"
+        ],
+        "noMatch": [
+          "{\"motivefillswap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motivefillswap result (switch off): would 58080=1, fixed 58081=0, errors 58082=0"
+        ],
+        "noMatch": [
+          "motivefillswap result (switch on): would 58080=1, fixed 58081=1, errors 58082=0",
+          "motivefillswap result (switch off): would 58080=0, fixed 58081=0, errors 58082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motivefillswap result (switch on): would 58080=1, fixed 58081=1, errors 58082=0"
+        ],
+        "noMatch": [
+          "motivefillswap result (switch off): would 58080=1, fixed 58081=0, errors 58082=0",
+          "motivefillswap result (switch on): would 58080=1, fixed 58081=1, errors 58082=2",
+          "motivefillswap result (switch on): would 58080=1, fixed 58081=0, errors 58082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unbreakablemore-force",
+    "bug": "MagicGnomeEvil, Daycare.Tantrum and AlienShockwave break objects without the Unbreakable test (docs/6903)",
+    "fix": "ts3fixes SnFollowups.cs: unbreakablemore (default on, EA bug fix), docs/6903",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: UpdateBreakage (normal wear), ResortManager, the umbrella break and Ice Blast all test it; CanBreak does not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58083 up). on: 'verdict: FIXED' (fixed 58084 up). errors 58085 = 0.",
+    "switches": [
+      "unbreakablemore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablemore": false
+        },
+        "mustMatch": "\"unbreakablemore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one upgradable object of the home lot gets the Unbreakable upgrade"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the evil gnome's FindBreakableObject 400 times"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablemore": true
+        },
+        "mustMatch": "\"unbreakablemore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one upgradable object of the home lot gets the Unbreakable upgrade"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the evil gnome's FindBreakableObject 400 times"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablemore": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablemore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unbreakablemore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unbreakablemore force (switch off): Unbreakable object picked by the evil gnome false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unbreakablemore force (switch on): Unbreakable object picked by the evil gnome false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unbreakablemore force (switch off): Unbreakable object picked by the evil gnome false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unbreakablemore force (switch on): Unbreakable object picked by the evil gnome false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unbreakablemore force (switch off): Unbreakable object picked by the evil gnome false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unbreakablemore force (switch on): Unbreakable object picked by the evil gnome false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unbreakablemore\":false": {
+        "match": [
+          "{\"unbreakablemore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unbreakablemore\":true}"
+        ]
+      },
+      "\"unbreakablemore\":true": {
+        "match": [
+          "{\"unbreakablemore\":true}"
+        ],
+        "noMatch": [
+          "{\"unbreakablemore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unbreakablemore result (switch off): would 58083=1, fixed 58084=0, errors 58085=0"
+        ],
+        "noMatch": [
+          "unbreakablemore result (switch on): would 58083=1, fixed 58084=1, errors 58085=0",
+          "unbreakablemore result (switch off): would 58083=0, fixed 58084=0, errors 58085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unbreakablemore result (switch on): would 58083=1, fixed 58084=1, errors 58085=0"
+        ],
+        "noMatch": [
+          "unbreakablemore result (switch off): would 58083=1, fixed 58084=0, errors 58085=0",
+          "unbreakablemore result (switch on): would 58083=1, fixed 58084=1, errors 58085=2",
+          "unbreakablemore result (switch on): would 58083=1, fixed 58084=0, errors 58085=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "graffitiqueue-force",
+    "bug": "GraffitiSurface.Start.Cleanup and Continue.Cleanup destroy the tip jar and clear the painter whoever is painting (docs/6903)",
+    "fix": "ts3fixes SnFollowups.cs: graffitiqueue (default on, EA bug fix), docs/6903",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queueing is allowed while nobody paints yet, so two Sims can be sent; the one that is refused at the wall gets its Cleanup while the other paints. With no painter the mural counts for nobody and a tip fails. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58086 up). on: 'verdict: FIXED' (fixed 58087 up). errors 58088 = 0.",
+    "switches": [
+      "graffitiqueue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graffitiqueue": false
+        },
+        "mustMatch": "\"graffitiqueue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a public ground mural and two NPCs"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: one paints, the other one's queued Start is cleaned up"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraffitiQueueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graffitiqueue": true
+        },
+        "mustMatch": "\"graffitiqueue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a public ground mural and two NPCs"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: one paints, the other one's queued Start is cleaned up"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraffitiQueueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graffitiqueue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "graffitiqueue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "graffitiqueue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"graffitiqueue force (switch off): second artist cancelled true, painter kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graffitiqueue force (switch on): second artist cancelled true, painter kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"graffitiqueue force (switch off): second artist cancelled true, painter kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"graffitiqueue force (switch on): second artist cancelled true, painter kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graffitiqueue force (switch off): second artist cancelled true, painter kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"graffitiqueue force (switch on): second artist cancelled true, painter kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"graffitiqueue\":false": {
+        "match": [
+          "{\"graffitiqueue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"graffitiqueue\":true}"
+        ]
+      },
+      "\"graffitiqueue\":true": {
+        "match": [
+          "{\"graffitiqueue\":true}"
+        ],
+        "noMatch": [
+          "{\"graffitiqueue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0"
+        ],
+        "noMatch": [
+          "graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0",
+          "graffitiqueue result (switch off): would 58086=0, fixed 58087=0, errors 58088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0"
+        ],
+        "noMatch": [
+          "graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0",
+          "graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=2",
+          "graffitiqueue result (switch on): would 58086=1, fixed 58087=0, errors 58088=0"
+        ]
+      }
+    }
   }
 ]

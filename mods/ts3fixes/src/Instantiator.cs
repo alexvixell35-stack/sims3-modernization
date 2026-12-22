@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMotiveFillSwap = true;  // ON by default (EA bug fix); motivefillswap (docs/6903): a fill of Energy or Hygiene also fills an alien's brain power or a mermaid's hydration
+        [Tunable] public static bool kUnbreakableMore = true;  // ON by default (EA bug fix); unbreakablemore (docs/6903): evil gnomes, tantrums and the alien shockwave leave Unbreakable objects alone
+        [Tunable] public static bool kGraffitiQueue = true;  // ON by default (EA bug fix); graffitiqueue (docs/6903): a cancelled street artist leaves the painter's tip jar and credit alone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
