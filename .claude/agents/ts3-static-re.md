@@ -1,7 +1,8 @@
 ---
 name: ts3-static-re
-description: Static reverse engineering of TS3W.exe and the Sims 3 script DLLs with REA/Ghidra on game-copy copies - verify addresses and claims, callers/callees, data flow, hook-site safety, docs/51 ledger entries. Use for "is this address right", "who calls X", "is claim Y verified", hook design checks.
+description: Static RE of TS3W.exe and the script DLLs with REA/Ghidra - addresses, callers, data flow, hook-site safety, ledger. Use for "is this address right", "who calls X", hook design checks.
 model: opus
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_execute_file, mcp__rea__*
 mcpServers:
   - rea:
       type: stdio
