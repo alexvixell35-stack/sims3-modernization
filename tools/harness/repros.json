@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "parentfight-force",
+    "bug": "the four tests ask in one direction only: a parent cannot start a fight or a bar brawl with a child, a child cannot slap a parent, and the other way round both are allowed (docs/10203)",
+    "fix": "ts3fixes SocialLimits.cs: parentfight (default off), docs/10203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A grown child can start a fight with a parent, and a parent can slap a child. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89090 up). on: 'verdict: FIXED' (fixed 89091 up). errors 89092 = 0.",
+    "switches": [
+      "parentfight"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfight": false
+        },
+        "mustMatch": "\"parentfight\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a parent and a child who are both in town"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether a parent may slap the child"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParentfightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfight": true
+        },
+        "mustMatch": "\"parentfight\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a parent and a child who are both in town"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether a parent may slap the child"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParentfightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfight": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfight": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "parentfight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"parentfight force (switch off): may a parent slap the own child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"parentfight force (switch on): may a parent slap the own child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"parentfight force (switch off): may a parent slap the own child True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"parentfight force (switch on): may a parent slap the own child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"parentfight force (switch off): may a parent slap the own child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"parentfight force (switch on): may a parent slap the own child True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"parentfight\":false": {
+        "match": [
+          "{\"parentfight\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"parentfight\":true}"
+        ]
+      },
+      "\"parentfight\":true": {
+        "match": [
+          "{\"parentfight\":true}"
+        ],
+        "noMatch": [
+          "{\"parentfight\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "parentfight result (switch off): would 89090=1, fixed 89091=0, errors 89092=0"
+        ],
+        "noMatch": [
+          "parentfight result (switch on): would 89090=1, fixed 89091=1, errors 89092=0",
+          "parentfight result (switch off): would 89090=0, fixed 89091=0, errors 89092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "parentfight result (switch on): would 89090=1, fixed 89091=1, errors 89092=0"
+        ],
+        "noMatch": [
+          "parentfight result (switch off): would 89090=1, fixed 89091=0, errors 89092=0",
+          "parentfight result (switch on): would 89090=1, fixed 89091=1, errors 89092=2",
+          "parentfight result (switch on): would 89090=1, fixed 89091=0, errors 89092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cancelnopay-force",
+    "bug": "the step after a social runs as soon as one loop has been played, also when the player has cancelled (docs/10203)",
+    "fix": "ts3fixes SocialLimits.cs: cancelnopay (default off), docs/10203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cancelled tune-up or sale is paid, and a cancelled break-up is final. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89093 up). on: 'verdict: FIXED' (fixed 89094 up). errors 89095 = 0.",
+    "switches": [
+      "cancelnopay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelnopay": false
+        },
+        "mustMatch": "\"cancelnopay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a break-up after a loop"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelnopayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelnopay": true
+        },
+        "mustMatch": "\"cancelnopay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a break-up after a loop"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelnopayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelnopay": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelnopay": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cancelnopay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cancelnopay force (switch off): the player cancels a break-up, the couple is over all the same True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cancelnopay force (switch on): the player cancels a break-up, the couple is over all the same True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cancelnopay force (switch off): the player cancels a break-up, the couple is over all the same True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cancelnopay force (switch on): the player cancels a break-up, the couple is over all the same True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cancelnopay force (switch off): the player cancels a break-up, the couple is over all the same True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cancelnopay force (switch on): the player cancels a break-up, the couple is over all the same True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cancelnopay\":false": {
+        "match": [
+          "{\"cancelnopay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cancelnopay\":true}"
+        ]
+      },
+      "\"cancelnopay\":true": {
+        "match": [
+          "{\"cancelnopay\":true}"
+        ],
+        "noMatch": [
+          "{\"cancelnopay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cancelnopay result (switch off): would 89093=1, fixed 89094=0, errors 89095=0"
+        ],
+        "noMatch": [
+          "cancelnopay result (switch on): would 89093=1, fixed 89094=1, errors 89095=0",
+          "cancelnopay result (switch off): would 89093=0, fixed 89094=0, errors 89095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cancelnopay result (switch on): would 89093=1, fixed 89094=1, errors 89095=0"
+        ],
+        "noMatch": [
+          "cancelnopay result (switch off): would 89093=1, fixed 89094=0, errors 89095=0",
+          "cancelnopay result (switch on): would 89093=1, fixed 89094=1, errors 89095=2",
+          "cancelnopay result (switch on): would 89093=1, fixed 89094=0, errors 89095=0"
+        ]
+      }
+    }
   }
 ]

@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kParentfight = false;  // off by default; parentfight (docs/10203): fights, bar brawls and slaps between parent and child are refused in both directions
+        [Tunable] public static bool kCancelnopay = false;  // off by default; cancelnopay (docs/10203): a sale, a tune-up or a break-up the player cancels does not go through
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
