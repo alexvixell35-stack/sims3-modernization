@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mailgonesender-force",
+    "bug": "a love letter reads both Sims, and a wedding gift both spouses, without a test whether they still exist. The error ends \"Get Mail\" at that item, before it is taken out, so every later try ends at the same item and all mail behind it, bills too, stays (docs/12201)",
+    "fix": "ts3fixes MailStuck.cs: mailgonesender (default on, EA bug fix), docs/12201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim writes a love letter, and the other one is removed from the game before the reply is read. Or one of the couple is gone when the wedding gift is opened. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109030 up). on: 'verdict: FIXED' (fixed 109031 up). errors 109032 = 0.",
+    "switches": [
+      "mailgonesender"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailgonesender": false
+        },
+        "mustMatch": "\"mailgonesender\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a reply to a love letter from a Sim who is gone, and a package behind it, in the mailbox at home"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim takes the mail with EA's own GrabMail, then a wedding gift for a couple of whom one is gone is finished"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailgonesenderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailgonesender": true
+        },
+        "mustMatch": "\"mailgonesender\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a reply to a love letter from a Sim who is gone, and a package behind it, in the mailbox at home"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim takes the mail with EA's own GrabMail, then a wedding gift for a couple of whom one is gone is finished"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailgonesenderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailgonesender": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mailgonesender": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mailgonesender_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mailgonesender force (switch off): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailgonesender force (switch on): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mailgonesender force (switch off): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mailgonesender force (switch on): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailgonesender force (switch off): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mailgonesender force (switch on): a reply from a Sim who is gone lies in front of a package: package still in the mailbox True, script error NullReferenceException; wedding gift for a couple of whom one is gone: script error NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mailgonesender\":false": {
+        "match": [
+          "{\"mailgonesender\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mailgonesender\":true}"
+        ]
+      },
+      "\"mailgonesender\":true": {
+        "match": [
+          "{\"mailgonesender\":true}"
+        ],
+        "noMatch": [
+          "{\"mailgonesender\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mailgonesender result (switch off): would 109030=1, fixed 109031=0, errors 109032=0"
+        ],
+        "noMatch": [
+          "mailgonesender result (switch on): would 109030=1, fixed 109031=1, errors 109032=0",
+          "mailgonesender result (switch off): would 109030=0, fixed 109031=0, errors 109032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mailgonesender result (switch on): would 109030=1, fixed 109031=1, errors 109032=0"
+        ],
+        "noMatch": [
+          "mailgonesender result (switch off): would 109030=1, fixed 109031=0, errors 109032=0",
+          "mailgonesender result (switch on): would 109030=1, fixed 109031=1, errors 109032=2",
+          "mailgonesender result (switch on): would 109030=1, fixed 109031=0, errors 109032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mailleftover-force",
+    "bug": "\"Get Mail\" moves each item into the pocket first and removes the read letters and opened packages in a second loop at the end. When it stops half-way, that loop never runs. Wedding and day care gifts that are still in the mailbox when a trip ends are put into the pocket unopened, where nothing can open them (docs/12201)",
+    "fix": "ts3fixes MailStuck.cs: mailleftover (default on, EA bug fix), docs/12201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any save in which \"Get Mail\" has failed once; coming home from a trip with such a gift still in the mailbox there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109033 up). on: 'verdict: FIXED' (fixed 109034 up). errors 109035 = 0.",
+    "switches": [
+      "mailleftover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailleftover": false
+        },
+        "mustMatch": "\"mailleftover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a love letter and an opened, empty package in the active Sim's pocket"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that follows a load is run"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailleftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailleftover": true
+        },
+        "mustMatch": "\"mailleftover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a love letter and an opened, empty package in the active Sim's pocket"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that follows a load is run"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailleftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailleftover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mailleftover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mailleftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mailleftover force (switch off): after the pass that follows a load: letter still in the pocket True, empty package True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailleftover force (switch on): after the pass that follows a load: letter still in the pocket True, empty package True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mailleftover force (switch off): after the pass that follows a load: letter still in the pocket True, empty package True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mailleftover force (switch on): after the pass that follows a load: letter still in the pocket True, empty package True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailleftover force (switch off): after the pass that follows a load: letter still in the pocket True, empty package True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mailleftover force (switch on): after the pass that follows a load: letter still in the pocket True, empty package True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mailleftover\":false": {
+        "match": [
+          "{\"mailleftover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mailleftover\":true}"
+        ]
+      },
+      "\"mailleftover\":true": {
+        "match": [
+          "{\"mailleftover\":true}"
+        ],
+        "noMatch": [
+          "{\"mailleftover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0"
+        ],
+        "noMatch": [
+          "mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0",
+          "mailleftover result (switch off): would 109033=0, fixed 109034=0, errors 109035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0"
+        ],
+        "noMatch": [
+          "mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0",
+          "mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=2",
+          "mailleftover result (switch on): would 109033=1, fixed 109034=0, errors 109035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "thankyoulist-force",
+    "bug": "the givers are taken off the list one by one while the presents are made, and the rest of that list, normally nobody, is then noted for thank-you notes (docs/12201)",
+    "fix": "ts3fixes MailStuck.cs: thankyoulist (default on, EA bug fix), docs/12201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every opened wedding gift: \"Write Thank You Notes\" at the mailbox never appears, and the relationship gain for it cannot be had. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109036 up). on: 'verdict: FIXED' (fixed 109037 up). errors 109038 = 0.",
+    "switches": [
+      "thankyoulist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyoulist": false
+        },
+        "mustMatch": "\"thankyoulist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a couple and a giver"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a wedding gift from one giver is opened with EA's own method"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankyoulistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyoulist": true
+        },
+        "mustMatch": "\"thankyoulist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a couple and a giver"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a wedding gift from one giver is opened with EA's own method"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankyoulistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyoulist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyoulist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "thankyoulist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"thankyoulist force (switch off): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"thankyoulist force (switch on): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"thankyoulist force (switch off): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"thankyoulist force (switch on): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"thankyoulist force (switch off): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"thankyoulist force (switch on): a wedding gift from one giver is opened: presents 1, Sims to thank 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"thankyoulist\":false": {
+        "match": [
+          "{\"thankyoulist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"thankyoulist\":true}"
+        ]
+      },
+      "\"thankyoulist\":true": {
+        "match": [
+          "{\"thankyoulist\":true}"
+        ],
+        "noMatch": [
+          "{\"thankyoulist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "thankyoulist result (switch off): would 109036=1, fixed 109037=0, errors 109038=0"
+        ],
+        "noMatch": [
+          "thankyoulist result (switch on): would 109036=1, fixed 109037=1, errors 109038=0",
+          "thankyoulist result (switch off): would 109036=0, fixed 109037=0, errors 109038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "thankyoulist result (switch on): would 109036=1, fixed 109037=1, errors 109038=0"
+        ],
+        "noMatch": [
+          "thankyoulist result (switch off): would 109036=1, fixed 109037=0, errors 109038=0",
+          "thankyoulist result (switch on): would 109036=1, fixed 109037=1, errors 109038=2",
+          "thankyoulist result (switch on): would 109036=1, fixed 109037=0, errors 109038=0"
+        ]
+      }
+    }
   }
 ]
