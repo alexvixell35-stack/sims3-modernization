@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of skintandup (2026-12-22, docs/4705): EA's AddGetSkinColorChangeInteraction four times for the active Sim; the last three are duplicates (off: built and dropped, on: answered early). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skintandup",
+      "note": "[est 14 min] skintandup off then on: skin colour change asked while one is queued",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "skintandup-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: skintandup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skintandup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skintandup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: skintandup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skintandup result (switch off): would 41851=3, fixed 41850=0, errors 41852=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skintandup result (switch on): would 41851=3, fixed 41850=0, errors 41852=0",
+            "ts3fixes: skintandup result (switch off): would 41851=0, fixed 41850=0, errors 41852=0"
+          ]
+        },
+        "^ts3fixes: skintandup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skintandup result (switch off): would 41851=3, fixed 41850=3, errors 41852=0",
+            "ts3fixes: skintandup result (switch on): would 41851=0, fixed 41850=0, errors 41852=0"
+          ]
+        },
+        "^ts3fixes: skintandup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skintandup result (switch on): would 41851=3, fixed 41850=3, errors 41852=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
