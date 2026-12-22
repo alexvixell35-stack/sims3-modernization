@@ -24,11 +24,11 @@ namespace Ts3Fixes
     // lowered). HelpTimeTravelerOpportunity1.OnAdded zeroes the count before EA's body (a new run has no cells yet).
     // (TimePortal.ClearStatics is called, by reflection, on return to the main menu; nothing to fix there.)
     //
-    // Counters: [28840] would (switch off), [28841] count raised at world load, [28842] count zeroed at OnAdded,
-    // [28843] errors.
+    // Counters: [47000] would (switch off), [47001] count raised at world load, [47002] count zeroed at OnAdded,
+    // [47003] errors.
     public static partial class Fixes
     {
-        const int kPccWould = 28840, kPccRaised = 28841, kPccZeroed = 28842, kPccErrors = 28843;
+        const int kPccWould = 47000, kPccRaised = 47001, kPccZeroed = 47002, kPccErrors = 47003;
         static readonly FieldInfo sPccCells = typeof(PowerCell).GetField("sPowerCells", kStaticAll);
         static bool sPccHooked;
         static int[] sPccC0;
@@ -121,7 +121,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool on = ShortcutOn("powercellcount");
             string sw = "switch " + (on ? "on" : "off");
-            string counters = "would 28840=" + c[kPccWould] + ", fixed 28841=" + c[kPccRaised] + ", zeroed 28842=" + c[kPccZeroed] + ", errors 28843=" + c[kPccErrors];
+            string counters = "would 47000=" + c[kPccWould] + ", fixed 47001=" + c[kPccRaised] + ", zeroed 47002=" + c[kPccZeroed] + ", errors 47003=" + c[kPccErrors];
             try
             {
                 if (what == "result")
@@ -171,8 +171,8 @@ namespace Ts3Fixes
                     int would = c[kPccWould] - sPccC0[kPccWould], raised = c[kPccRaised] - sPccC0[kPccRaised], err = c[kPccErrors] - sPccC0[kPccErrors];
                     string verdict = have > 0 && count < have ? "BROKEN" : on && have > 0 && count == have && raised > 0 ? "FIXED" : "NOBUG";
                     PccForceEnd();
-                    return "powercellcount force (" + sw + "): count " + count + " with " + have + " cells held; deltas would 28840=" + would + ", fixed 28841=" + raised
-                        + ", errors 28843=" + err + "; verdict: " + verdict;
+                    return "powercellcount force (" + sw + "): count " + count + " with " + have + " cells held; deltas would 47000=" + would + ", fixed 47001=" + raised
+                        + ", errors 47003=" + err + "; verdict: " + verdict;
                 }
             }
             catch (ResetException) { throw; }

@@ -31,10 +31,10 @@ Nothing new is saved. No tuning value is changed.
 
 | Slot | Meaning |
 |------|---------|
-| 28840 | would: switch off |
-| 28841 | count raised at world load |
-| 28842 | count zeroed at OnAdded |
-| 28843 | errors |
+| 47000 | would: switch off |
+| 47001 | count raised at world load |
+| 47002 | count zeroed at OnAdded |
+| 47003 | errors |
 
 The slots were picked by hand above every reservation: `tools/registry.ts` has no free contributor block left, so they
 are not in `registry-reservations.json` and may need renumbering at import.
@@ -45,6 +45,6 @@ Not run in game. Offline: Roslyn build, refs-resolve-check, fix-repro-check, swa
 
 Forced repro `powercellcount-force`, queue `tools/harness/queues/force-powercellcount-1222.json`. `setup` puts two power
 cells into the active Sim's inventory and sets the count to 0; `trigger` runs the load step; `read`: off count 0 with 2
-cells held (BROKEN, would 28840), on count 2 (FIXED, fixed 28841). The cells are destroyed afterwards. Needs Into the
+cells held (BROKEN, would 47000), on count 2 (FIXED, fixed 47001). The cells are destroyed afterwards. Needs Into the
 Future. The OnAdded part has no forced step (it needs the opportunity and its portal); it is covered by the hook count
 in `run`.

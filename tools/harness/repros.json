@@ -273867,10 +273867,10 @@
   {
     "id": "powercellcount-force",
     "bug": "the power cell count of 'Helping the Time Traveler' is a plain static, reset only on return to the main menu: after a game restart it is 0 while the collected cells are in the inventory, and after a cancel and retake in one session it keeps the old pick-ups",
-    "fix": "ts3fixes PowerCellCount.cs (switch powercellcount, default on, docs/2130): the count is raised to the number of power cells held in inventories at world load, and zeroed before EA's OnAdded; counters 28840 would, 28841 fixed, 28843 errors",
+    "fix": "ts3fixes PowerCellCount.cs (switch powercellcount, default on, docs/2130): the count is raised to the number of power cells held in inventories at world load, and zeroed before EA's OnAdded; counters 47000 would, 47001 fixed, 47003 errors",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: CollectPowerCell.Run does sPowerCellsCollected++ and sends kCollectedPowerCells at kNumPowerCellsToFixTimePortal; ProgressText prints the static; only TimePortal.ClearStatics zeroes it. The step creates two power cells with EA's CreateObjectOutOfWorld, adds them to the active Sim's inventory with TryToAdd and sets the count to 0, then runs the load step. The cells are destroyed and the count put back at read. Needs Into the Future. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28840 >= 1. on: fixed 28841 >= 1. off: count 0 with 2 cells held. on: count 2.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 47000 >= 1. on: fixed 47001 >= 1. off: count 0 with 2 cells held. on: count 2.",
     "switches": [
       "powercellcount"
     ],
@@ -274055,39 +274055,39 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: BROKEN"
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 47000=1, fixed 47001=0, errors 47003=0; verdict: BROKEN"
         ],
         "noMatch": [
-          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: FIXED",
-          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: NOBUG"
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 47000=0, fixed 47001=1, errors 47003=0; verdict: FIXED",
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 47000=1, fixed 47001=0, errors 47003=0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: FIXED"
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 47000=0, fixed 47001=1, errors 47003=0; verdict: FIXED"
         ],
         "noMatch": [
-          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: BROKEN",
-          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: NOBUG"
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 47000=1, fixed 47001=0, errors 47003=0; verdict: BROKEN",
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 47000=0, fixed 47001=1, errors 47003=0; verdict: NOBUG"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+          "powercellcount result (switch off): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0"
         ],
         "noMatch": [
-          "powercellcount result (switch off): would 28840=0, fixed 28841=0, zeroed 28842=0, errors 28843=0",
-          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+          "powercellcount result (switch off): would 47000=0, fixed 47001=0, zeroed 47002=0, errors 47003=0",
+          "powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+          "powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=0"
         ],
         "noMatch": [
-          "powercellcount result (switch on): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0",
-          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=2",
-          "powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+          "powercellcount result (switch on): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0",
+          "powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=2",
+          "powercellcount result (switch off): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0"
         ]
       }
     }

@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-powercellcount",
-      "note": "[est 6 min] powercellcount forced repro on Baseline-BP-Spring: off arm the count stays 0 with two cells held (would 28840), on arm it is raised to 2 (fixed 28841), errors 0",
+      "note": "[est 6 min] powercellcount forced repro on Baseline-BP-Spring: off arm the count stays 0 with two cells held (would 47000), on arm it is raised to 2 (fixed 47001), errors 0",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,29 +39,29 @@
         },
         "^ts3fixes: powercellcount result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+            "ts3fixes: powercellcount result (switch off): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0"
           ],
           "noMatch": [
-            "ts3fixes: powercellcount result (switch off): would 28840=0, fixed 28841=0, zeroed 28842=0, errors 28843=0",
-            "ts3fixes: powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+            "ts3fixes: powercellcount result (switch off): would 47000=0, fixed 47001=0, zeroed 47002=0, errors 47003=0",
+            "ts3fixes: powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=0"
           ]
         },
         "^ts3fixes: powercellcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+            "ts3fixes: powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=0"
           ],
           "noMatch": [
-            "ts3fixes: powercellcount result (switch on): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0",
-            "ts3fixes: powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+            "ts3fixes: powercellcount result (switch on): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0",
+            "ts3fixes: powercellcount result (switch off): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0"
           ]
         },
         "^ts3fixes: powercellcount result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=2"
+            "ts3fixes: powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=2"
           ],
           "noMatch": [
-            "ts3fixes: powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0",
-            "ts3fixes: powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+            "ts3fixes: powercellcount result (switch on): would 47000=1, fixed 47001=1, zeroed 47002=0, errors 47003=0",
+            "ts3fixes: powercellcount result (switch off): would 47000=1, fixed 47001=0, zeroed 47002=0, errors 47003=0"
           ]
         },
         "^FAIL\\b": {
