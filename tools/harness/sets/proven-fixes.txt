@@ -76,7 +76,7 @@ reachmemofirehh
 #   doorseatopen frontroomonce frontroomoncehh
 # docs/761 socialjigclip: moved to default ON in the v0.3.5 RC (proven s2637); household variant off (a clip walk through the jig footprint):
 #   linewaitlog
-#   showertogetherhh showerpeehh showersharelog
+#   showertogetherhh showersharelog
 #   viewlenientlog
 #   socialreachlog
 #   unstucklog
@@ -179,7 +179,7 @@ reachmemofirehh
 #   rhskiphhunseen bookskiphhunseen servingsharehhunseen lineswitchpc slidehang slidehanghh
 # Dalexlol PR #743 / #741 (import 2026-11-27), default off, partly tested / no measured gain yet (docs/686 §36; fridgeff is ON, only its household opt-in and log are listed):
 #   facilityplanlog facilityquick facilityquickhh facilitychain facilitychainhh
-#   showerpeeplan showerpeeplanhh showerdirty fridgeffunseen fridgefflog
+#   showerdirty fridgeffunseen fridgefflog
 # Dalexlol PR #711 (import 2026-11-27), default off by choice: household-only timing change (a new action of an idle household or selected Sim starts up to 10-20 ticks sooner), storm A/B only, no forced repro (docs/686 §23):
 #   queuewakelog
 # Dalexlol PR #712 (import 2026-11-27; partnerpull ON since 2026-11-29 with the #785 household exemption, partnerpullhh and the log stay off): partnerpull ends a partner's autonomous action (household included) so a waiting linked half starts; storm A/B only, known side effect (a seated partner pulled at a computer can freeze ~21 sim-min near its spot, 4 of 6 Bridgeport storms), repro pending (docs/686 §21):
@@ -282,8 +282,6 @@ reachmemofirehh
 # randposbasement (#1002) moved to default ON in the v0.3.4 RC (EA bug fix, proven in game s2450), so no longer listed
 # stair stop-and-restart (docs/697, built 2026-12-05 from code, not yet run in game): stairstop off (stairstophh defaults off, acts only with stairstop):
 # stairstop (#963) moved to default ON in the v0.3.4 RC (offline-proven, glue proven in game s2674; stairstophh stays off), so no longer listed
-# docs/629 fireclip firecliphh (post/fireclip-1206), default off, built from code, not yet run in game (forced repro fire-clip / spool s2700-fireclip-force):
-#   firecliphh
 # fireclip (#992) moved to default ON in the v0.3.4 RC (offline-proven; needs reachuse2), so no longer listed
 # celebrity fans (docs/701), default off, built 2026-12-09, NOT RUN in game:
 # celebwaitreact, autographfan, celebimpress (#1020) moved to default ON in the v0.3.4 RC (proven in game s2630/s2660), so no longer listed
@@ -313,7 +311,7 @@ reachmemofirehh
 # (hook check penwait-check, natural repro objfailmemohh-natural; logic self-check tools/selftest/kids):
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
-# moodlet grid UI perf (post/buffgridtick-1212, #1078; post/buffgridreuse-1212, #1079), default ON in v0.3.5, not an EA gameplay fix, so not listed: buffgridtick, buffgridreuse
+# moodlet grid UI perf (post/buffgridtick-1212, #1078; post/buffgridreuse-1212, #1079), ON in v0.3.5, ON again 1219 (bugfix/buffgrid-on-1219, docs/1040), the stuck panel was another-Sim filter + lost rebuild:
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
 #   npcpopcensus
 # npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
@@ -326,4 +324,49 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
+# ---- v0.3.6: default-off switches, reasons from s3-release-notes-0.3.6 (v036-off-prs*.md, v036-final-switches.md, v036-switches-*.md); "no reason recorded" = the notes list the switch OFF without a reason ----
+# PR #1089 (docs/2025), all its switches off: forcedtraitroom removes the conflicting traits plus one visible trait before adding the forced one (saved data); mermaidhydrophobichh: a household Sim that becomes a mermaid would permanently lose Hydrophobic, which the player may have chosen (decision needed, saved data):
+#   forcedtraitroom forcedtraitroomhh mermaidhydrophobichh
+# moveapplyguard: listed OFF in the v0.3.6 final decisions table; no reason recorded:
+#   moveapplyguard
+# rc3 (Rodney 2026-12-19): rhexitsharehh off because the exit slot is taken by SetPosition, a teleport; showstagereleasehh off (no reason recorded beyond the decision; the code kills the marked Sim 1 sim-minute after a cut-short show, a household death EA does not carry out):
+#   rhexitsharehh showstagereleasehh
+# sinkfreehh (docs/686 section 40): off since the 2026-11-28 import; the join path ends a wash true without washing and destroys handed-in dishes, a faked result, so it needs the household exemption:
+#   sinkfreehh
+# PR #1101 / #1103 (all switches off): dislikeschildrenvisit (Dislikes Children zero is overwritten, verified, intent inferred), vampiredangeronenter (danger reaction fires on leaving a vampire, intent unclear), shycountfilter (Feeling Shy counts babies and Sims in other rooms, intent inferred); the hh twins act only with the base switch:
+#   dislikeschildrenvisit dislikeschildrenvisithh vampiredangeronenter vampiredangeronenterhh shycountfilter shycountfilterhh
+# PR #1111 / #1112, never run in game, save risk (writes outfits / favourite food, unborn child, weekly stipend could pay twice):
+#   npcageoccult npcageocculthh tripregnancymerge tripregnancymergehh skillstipendload skillstipendloadhh
+# horsethrowriderhh (PR #1113): off by the PR author, a balance call (untrained horses would throw the player's riders):
+#   horsethrowriderhh
+# giftodds, barfoodflags, funexittest (PRs #1119, #1124, #1122): "off on purpose" in the v0.3.6 notes; no further reason recorded:
+#   giftodds giftoddshh barfoodflags funexittest funexittesthh
+# couchpotatojog (+hh, PR #1102): refuses a Couch Potato with mood below 0 for jogging, player orders too; nothing fails today, takes an option away from the player, never ran; OFF in the final decisions:
+#   couchpotatojog couchpotatojoghh
+# butlerfridge (+hh, PR #1120, docs/2044 section 10): the service household holds the employer's fridge during EA's call; risk if the call yields or a save lands inside; no in-game proof recorded; OFF in the final decisions:
+#   butlerfridge butlerfridgehh
+# PR #1110 (all off): vampcuretrait + hh never ran (permanent occult state); curebite + hh author ships OFF, EA intent unclear; brainfreezechance author ships OFF, a balance call (EA reads 0.5% / 0.1% as 50% / 10%):
+#   vampcuretrait vampcuretraithh curebite curebitehh brainfreezechance
+# PR #1117 / #1123 moves: automovelotpickhh and kickoutofflot (+hh) off on purpose (kickoutofflot: whether EA's MoveActiveSimsToNPCLot places Sims without a walk was not read, teleport open); movefinishhh: with the base switch it teleports household movers more than 15 m from the new lot to its mailbox; moveflagkeep: a stuck second group would keep the global move flag set, never run in game, no in-game proof:
+#   automovelotpickhh kickoutofflot kickoutofflothh movefinishhh moveflagkeep
+# v0.3.6 candidate: switches returned to their contributor, default OFF (docs/data/v036-keep-return-1220.json)
+#   simbotwatergate simbotwatergatehh hydrophobicwaterplay hydrophobicwaterplayhh mermaidhydrophobic firecliphh dyingtripend portalboarding
+#   ltrgainloss ltrgainlosshh kissmakeupliking kissmakeuplikinghh petbffactor petbffactorhh stcdecayoffender stcdecayoffenderhh
+#   contextswitchfun contextswitchfunhh petbonushuman petbonushumanhh consignfeedbackscale consignfeedbackscalehh hecklefailscale hecklefailscalehh
+#   ufogemweights ufogemweightshh horsethoughtballoon horsethoughtballoonhh evilfirelaugh evilfirelaughhh dancetargetexit dancetargetexithh
+#   interviewanims interviewanimshh mournguard mournguardhh heartbrokentravel heartbrokentravelhh saaallgroups saaallgroupshh
+#   akttfix akttfixhh juicedromance juicedromancehh frankentopicbot frankentopicbothh ltwcashcount bsltwguard
+#   bsltwguardhh ltwretest ltwretesthh ltwrecurse ltwcountnull ltwcareerhighest ltwcareerhighesthh resurrectmarryable
+#   resurrectmarryablehh twingenderdraw twingenderdrawhh lifefruitextend lifefruitextendhh supervampelder supervampelderhh petaginground
+#   petagingroundhh lifespantext reportsalarmkeep reportsalarmkeephh xplossbuffs xplossbuffshh overmaxgoal overmaxgoalhh
+#   embezzleclamp embezzleclamphh horsethrowrider horsemountltr horsemountltrhh horsesleepspot horsesleepspothh shoostrayroute
+#   shoostrayroutehh littledoggreet littledoggreethh littledoggrowl littledoggrowlhh litterboxnausea litterboxnauseahh feedtreatskittish
+#   feedtreatskittishhh lazyracing lazyracinghh insideoutsidespam insideoutsidespamhh traitinheritweight traitinheritweighthh traitrandomweight
+#   traitrollconflicts traitrollconflictshh hydrophobicpetpuddle hydrophobicpetpuddlehh vegretchtest vegretchtesthh putawaydestroy putawaydestroyhh
+#   zombieflagswap zombieflagswaphh werewolfvoice werewolfvoicehh mermaidtimer mermaidtimerhh zombiegohomehh inlawmarriedonly
+#   inlawmarriedonlyhh newbornparentltr newbornparentltrhh paparazzizeroweight paparazzizeroweighthh boardingmovein boardingmoveinhh automovelotpick
+#   movefinish socialruleties socialruletieshh socialdesiretarget socialdesiretargethh traitlearnempty traitlearnemptyhh mausoleumghostguard
+#   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
+# v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
+#   blockedusehh reachusehh reachuse2hh
 # docs/2175 invpickhide (built 2026-12-19, not run in game):
