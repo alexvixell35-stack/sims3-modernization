@@ -1432,6 +1432,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReactOverlayHh value="False" />
     <kReactOverlayLog value="False" />
     <kPetIdleRearm value="True" />
+    <kCrystalRearm value="True" />
     <kPetIdleTrace value="False" />
     <kPetIdleVersion value="True" />
     <kPetReactionClips value="False" />

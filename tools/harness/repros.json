@@ -270679,6 +270679,202 @@
     ]
   },
   {
+    "id": "crystalrearm-force",
+    "bug": "EA's CrystalPlant.DoReset clears the lose-charge alarm and nothing starts it again: a charged crystal plant that was reset keeps its charge and charge type for good (docs/2114)",
+    "fix": "ts3fixes CrystalRearm.cs: crystalrearm (default on, restores EA intent), docs/2114",
+    "save": "Baseline-BP-Spring (any world; needs Into the Future for the Crystal Flower plantable)",
+    "note": "Case trace: ModifyEPUs is the only caller of StartReduceChargeAlarm; DoReset runs the base reset (deletes the DeleteOnReset alarm) and Cleanup -> ClearReduceChargeAlarm, OnStartup only adds interactions, so EA has no fallback that arms the alarm again. The force step builds a crystal plant as EA's CrystalPlantSpawner does (GardenSoil, 'Crystal Flower' seed, Plant.CreatePlantFromSeed), calls EA's SetToFullCharge(Love) (alarm armed), then EA's GameObject.SetObjectToReset (synchronous DoReset) and reads the alarm handle and the hook's counters around that one call. No 4-hour wait is needed: the handle being invalid on a charged plant is the bug state. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 27408 up; on fixed reset 27409 up; errors 27411 = 0.",
+    "switches": [
+      "crystalrearm"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalrearm": false
+        },
+        "mustMatch": "\"crystalrearm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a crystal plant built the way EA's spawner does, next to a household Sim"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SetToFullCharge(Love), then EA's SetObjectToReset"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrystalRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: destroy the plant"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalrearm": true
+        },
+        "mustMatch": "\"crystalrearm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a crystal plant built the way EA's spawner does, next to a household Sim"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SetToFullCharge(Love), then EA's SetObjectToReset"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrystalRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed reset \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: destroy the plant"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalrearm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalrearm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "crystalrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the plant if one is left"
+      }
+    ],
+    "regexCases": {
+      "\"crystalrearm\":false": {
+        "match": [
+          "{\"crystalrearm\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"crystalrearm\":true,\"counters\":{}}",
+          "{\"crystalrearmx\":false}"
+        ]
+      },
+      "\"crystalrearm\":true": {
+        "match": [
+          "{\"crystalrearm\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"crystalrearm\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"crystalrearm force (switch off): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset False; left without alarm 1, alarm started again 0, errors 0; verdict: BROKEN\",\"would_27408\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"crystalrearm force (switch on): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset True; left without alarm 0, alarm started again 1, errors 0; verdict: FIXED\",\"would_27408\":0}",
+          "{\"line\":\"crystalrearm force (switch off): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset False; left without alarm 0, alarm started again 0, errors 0; verdict: NOBUG\",\"would_27408\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"crystalrearm force (switch on): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset True; left without alarm 0, alarm started again 1, errors 0; verdict: FIXED\",\"would_27408\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"crystalrearm force (switch off): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset False; left without alarm 1, alarm started again 0, errors 0; verdict: BROKEN\",\"would_27408\":1}",
+          "{\"line\":\"crystalrearm force (switch on): crystal plant charged Love, level after reset 5, lose-charge alarm armed before reset True, after reset False; left without alarm 0, alarm started again 0, errors 0; verdict: NOBUG\",\"would_27408\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "crystalrearm result (switch off): would 27408=1, fixed reset 27409=0, fixed load 27410=0, errors 27411=0"
+        ],
+        "noMatch": [
+          "crystalrearm result (switch off): would 27408=0, fixed reset 27409=0, fixed load 27410=0, errors 27411=0",
+          "crystalrearm result (switch on): would 27408=1, fixed reset 27409=1, fixed load 27410=0, errors 27411=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed reset \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "crystalrearm result (switch on): would 27408=1, fixed reset 27409=1, fixed load 27410=0, errors 27411=0"
+        ],
+        "noMatch": [
+          "crystalrearm result (switch on): would 27408=1, fixed reset 27409=0, fixed load 27410=0, errors 27411=0",
+          "crystalrearm result (switch on): would 27408=1, fixed reset 27409=1, fixed load 27410=0, errors 27411=2",
+          "crystalrearm result (switch off): would 27408=1, fixed reset 27409=1, fixed load 27410=0, errors 27411=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

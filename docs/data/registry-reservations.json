@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2114",
+      "kind": "doc",
+      "from": 2114,
+      "to": 2114,
+      "by": "food-1222",
+      "what": "crystalrearm (fix/crystalrearm)",
+      "at": "2026-12-22T01:47:33.464Z",
+      "worktree": "s3m-crystalrearm"
+    },
+    {
+      "id": "fixes-27400",
+      "kind": "fixes",
+      "from": 27400,
+      "to": 27415,
+      "by": "food-1222",
+      "what": "food-1222 block: storecalltomeal 27400-27403, feastlateguest 27404-27407, crystalrearm 27408-27411, omnifedleak 27412-27415 (each: would / fixed / fixed hh or spare / errors)",
+      "at": "2026-12-22T01:51:52.801Z",
+      "worktree": "s3m-storecalltomeal"
     }
   ]
 }
