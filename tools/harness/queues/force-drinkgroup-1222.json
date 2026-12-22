@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro drinkgroup-force (2026-12-22): drinksit off then on (runtime switch, default on): two Sims in a group, one of them sits; the other tastes his drink beside a professional bar; then alone; then with no other seat; off = BROKEN (would 90003), on = FIXED (fixed 90004). Built from code, not yet run in game.",
+  "note": "Forced repro drinkgroup-force (2026-12-22): drinksit off then on (runtime switch, default on): two Sims in a group, one of them sits; the other tastes his drink beside a professional bar; then alone; then with no other seat; off = BROKEN (would 90003), on = FIXED (fixed 90004). Run r22-d1: off BROKEN (would 3), on FIXED (fixed 3), errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

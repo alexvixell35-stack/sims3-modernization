@@ -231,9 +231,11 @@ namespace Ts3Fixes
         // where people stand together (a party).
         static bool DskFree(Sim s)
         {
-            return s.IsHuman && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !DskMoreToDo(s) && !s.HasExitReason(ExitReason.Default)
-                && s.Service == null && s.SimDescription.AssignedRole == null && !s.SimDescription.IsBonehilda && s.Autonomy != null && !s.Motives.InMotiveDistress
-                && !s.LotCurrent.IsFireOnLot() && !Party.IsInvolvedInAnyTypeOfParty(s, true);
+            string why = !s.IsHuman || s.SimDescription.IsBonehilda ? "no such Sim" : s.Autonomy == null ? "no autonomy" : s.LotCurrent == null || s.LotCurrent.IsWorldLot ? "on no lot" : DskMoreToDo(s) ? "something else to do"
+                : s.HasExitReason(ExitReason.Default) ? "told to stop" : s.Service != null || s.SimDescription.AssignedRole != null ? "on duty" : s.Motives.InMotiveDistress ? "in distress"
+                : s.LotCurrent.IsFireOnLot() ? "a fire" : Party.IsInvolvedInAnyTypeOfParty(s, true) ? "at a party" : null;
+            AppDomain.CurrentDomain.SetData("ts3fixes.drinksit.why", why);  // for the test step
+            return why == null;
         }
 
         // Anything in the queue after the running one, but for his next sip.
