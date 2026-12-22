@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "oppsuppresscards-force",
+    "bug": "With the option SupressOpportunityDialogs on, CareerEventManager.RollForEvent still rolls career opportunity events, whose RunEvent calls AddOpportunityNow(allowSuppression: true) and adds nothing: the day's event is lost (docs/3503)",
+    "fix": "ts3fixes OppSuppressCards.cs: oppsuppresscards (default on), docs/3503",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: RollForEvent keeps every event whose IsAvailable -> IsEligible holds; EventOpportunity.IsEligible asks only HasOpportunity(Career) and IsOpportunityAvailable; RunEvent -> AddOpportunityNow(guid, true, true) returns false at once when the option is 1. The step finds an opportunity event eligible for the active Sim with the option at 0 (a detached career object of that career, owned by the Sim), sets the option to 1, then asks IsEligible and runs EA's AddOpportunityNow(guid, true, true). undo puts the option back.",
+    "expect": "off: 'verdict: BROKEN' (eligible, nothing added, would 34624 up). on: 'verdict: FIXED' (not eligible, out 34625 up). errors 34626 = 0.",
+    "switches": [
+      "oppsuppresscards"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppsuppresscards": false
+        },
+        "mustMatch": "\"oppsuppresscards\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an opportunity event eligible for the active Sim found with the option off, then the option set to 1"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: IsEligible(career) and EA's AddOpportunityNow(guid, true, true)"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppSuppressCardsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the option put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppsuppresscards": true
+        },
+        "mustMatch": "\"oppsuppresscards\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an opportunity event eligible for the active Sim found with the option off, then the option set to 1"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: IsEligible(career) and EA's AddOpportunityNow(guid, true, true)"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppSuppressCardsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*out \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the option put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppSuppressCardsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: option 1 leaves the events out"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppsuppresscards": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppsuppresscards": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppsuppresscards_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the option put back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oppsuppresscards force (switch off): eligible True, added False; would 1, out 0, errors 0; verdict: BROKEN\",\"would_34624\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppsuppresscards force (switch on): eligible False, added False; would 0, out 1, errors 0; verdict: FIXED\",\"would_34624\":0}",
+          "{\"line\":\"oppsuppresscards force (switch off): eligible True, added False; would 1, out 0, errors 0; verdict: NOBUG\",\"would_34624\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oppsuppresscards force (switch on): eligible False, added False; would 0, out 1, errors 0; verdict: FIXED\",\"would_34624\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppsuppresscards force (switch off): eligible True, added False; would 1, out 0, errors 0; verdict: BROKEN\",\"would_34624\":1}",
+          "{\"line\":\"oppsuppresscards force (switch on): eligible False, added False; would 0, out 1, errors 0; verdict: NOBUG\",\"would_34624\":0}"
+        ]
+      },
+      "\"oppsuppresscards\":false": {
+        "match": [
+          "{\"oppsuppresscards\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppsuppresscards\":true,\"counters\":{}}",
+          "{\"oppsuppresscardshh\":false}"
+        ]
+      },
+      "\"oppsuppresscards\":true": {
+        "match": [
+          "{\"oppsuppresscards\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppsuppresscards\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppsuppresscards result (switch off): would 34624=1, out 34625=0, errors 34626=0"
+        ],
+        "noMatch": [
+          "oppsuppresscards result (switch on): would 34624=1, out 34625=1, errors 34626=0",
+          "oppsuppresscards result (switch off): would 34624=0, out 34625=0, errors 34626=0"
+        ]
+      },
+      "\\(switch on\\): .*out \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppsuppresscards result (switch on): would 34624=1, out 34625=1, errors 34626=0"
+        ],
+        "noMatch": [
+          "oppsuppresscards result (switch off): would 34624=1, out 34625=0, errors 34626=0",
+          "oppsuppresscards result (switch on): would 34624=1, out 34625=1, errors 34626=2",
+          "oppsuppresscards result (switch on): would 34624=1, out 34625=0, errors 34626=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "oppsuppresscards check (switch on): rows=True; would 34624=1, out 34625=1, errors 34626=0"
+        ],
+        "noMatch": [
+          "oppsuppresscards check (switch on): rows=False; would 34624=1, out 34625=1, errors 34626=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
