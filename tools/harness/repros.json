@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "windowtask-force",
+    "bug": "the data gives this task the label WindowFIres, with a capital I, and the table of labels has WindowFires; labels that are not found are left out of the panel without a word (docs/9101)",
+    "fix": "ts3fixes FireRescue.cs: windowtask (default on, EA bug fix), docs/9101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every large fire has this task. All listed tasks are ticked, but the doors stay locked and the job goes on, and nothing says what is left to do. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78030 up). on: 'verdict: FIXED' (fixed 78031 up). errors 78032 = 0.",
+    "switches": [
+      "windowtask"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowtask": false
+        },
+        "mustMatch": "\"windowtask\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter and has a large fire with burning windows"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the tasks for the job panel"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowtaskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowtask": true
+        },
+        "mustMatch": "\"windowtask\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter and has a large fire with burning windows"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the tasks for the job panel"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowtaskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowtask": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "windowtask": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "windowtask_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"windowtask force (switch off): the panel leaves out the open task of the burning windows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"windowtask force (switch on): the panel leaves out the open task of the burning windows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"windowtask force (switch off): the panel leaves out the open task of the burning windows True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"windowtask force (switch on): the panel leaves out the open task of the burning windows True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"windowtask force (switch off): the panel leaves out the open task of the burning windows True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"windowtask force (switch on): the panel leaves out the open task of the burning windows True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"windowtask\":false": {
+        "match": [
+          "{\"windowtask\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"windowtask\":true}"
+        ]
+      },
+      "\"windowtask\":true": {
+        "match": [
+          "{\"windowtask\":true}"
+        ],
+        "noMatch": [
+          "{\"windowtask\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "windowtask result (switch off): would 78030=1, fixed 78031=0, errors 78032=0"
+        ],
+        "noMatch": [
+          "windowtask result (switch on): would 78030=1, fixed 78031=1, errors 78032=0",
+          "windowtask result (switch off): would 78030=0, fixed 78031=0, errors 78032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "windowtask result (switch on): would 78030=1, fixed 78031=1, errors 78032=0"
+        ],
+        "noMatch": [
+          "windowtask result (switch off): would 78030=1, fixed 78031=0, errors 78032=0",
+          "windowtask result (switch on): would 78030=1, fixed 78031=1, errors 78032=2",
+          "windowtask result (switch on): would 78030=1, fixed 78031=0, errors 78032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firereach-force",
+    "bug": "the way to a place for a fire is tested only when a better spot was found close by; a place inside furniture or a hedge has no better spot and is taken without a test (docs/9101)",
+    "fix": "ts3fixes FireRescue.cs: firereach (default on, EA bug fix), docs/9101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A fire burns behind or inside something. A fire of an emergency never goes out by itself, so the job cannot be finished. Small fires, large fires and earthquakes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78033 up). on: 'verdict: FIXED' (fixed 78034 up). errors 78035 = 0.",
+    "switches": [
+      "firereach"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereach": false
+        },
+        "mustMatch": "\"firereach\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: asks the game for places for a fire until one is out of reach"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirereachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereach": true
+        },
+        "mustMatch": "\"firereach\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: asks the game for places for a fire until one is out of reach"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirereachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firereach": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firereach": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firereach_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firereach force (switch off): after 40 places the game chose one nobody can walk to True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firereach force (switch on): after 40 places the game chose one nobody can walk to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firereach force (switch off): after 40 places the game chose one nobody can walk to True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firereach force (switch on): after 40 places the game chose one nobody can walk to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firereach force (switch off): after 40 places the game chose one nobody can walk to True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firereach force (switch on): after 40 places the game chose one nobody can walk to True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firereach\":false": {
+        "match": [
+          "{\"firereach\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firereach\":true}"
+        ]
+      },
+      "\"firereach\":true": {
+        "match": [
+          "{\"firereach\":true}"
+        ],
+        "noMatch": [
+          "{\"firereach\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firereach result (switch off): would 78033=1, fixed 78034=0, errors 78035=0"
+        ],
+        "noMatch": [
+          "firereach result (switch on): would 78033=1, fixed 78034=1, errors 78035=0",
+          "firereach result (switch off): would 78033=0, fixed 78034=0, errors 78035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firereach result (switch on): would 78033=1, fixed 78034=1, errors 78035=0"
+        ],
+        "noMatch": [
+          "firereach result (switch off): would 78033=1, fixed 78034=0, errors 78035=0",
+          "firereach result (switch on): would 78033=1, fixed 78034=1, errors 78035=2",
+          "firereach result (switch on): would 78033=1, fixed 78034=0, errors 78035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireuniform-force",
+    "bug": "only the levels 1, 3, 5, 7 and 9 have gear of their own in the data, because the others keep what they have; a Sim who starts at an even level has nothing to keep (docs/9101)",
+    "fix": "ts3fixes FireRescue.cs: fireuniform (default on, EA bug fix), docs/9101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Quit and join again: the new level is half of the old one, so levels 3-4 come back at 2 and levels 7-8 at 4. The Sim fights fires without gear until the next promotion. The same after growing up at an even level. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78036 up). on: 'verdict: FIXED' (fixed 78037 up). errors 78038 = 0.",
+    "switches": [
+      "fireuniform"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireuniform": false
+        },
+        "mustMatch": "\"fireuniform\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter at level 2 without gear"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the gear of this level"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireuniformCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireuniform": true
+        },
+        "mustMatch": "\"fireuniform\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter at level 2 without gear"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the gear of this level"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireuniformCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireuniform": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireuniform": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireuniform_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireuniform force (switch off): hired at level 2, no turnout gear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireuniform force (switch on): hired at level 2, no turnout gear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireuniform force (switch off): hired at level 2, no turnout gear True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireuniform force (switch on): hired at level 2, no turnout gear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireuniform force (switch off): hired at level 2, no turnout gear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireuniform force (switch on): hired at level 2, no turnout gear True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireuniform\":false": {
+        "match": [
+          "{\"fireuniform\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireuniform\":true}"
+        ]
+      },
+      "\"fireuniform\":true": {
+        "match": [
+          "{\"fireuniform\":true}"
+        ],
+        "noMatch": [
+          "{\"fireuniform\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0"
+        ],
+        "noMatch": [
+          "fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0",
+          "fireuniform result (switch off): would 78036=0, fixed 78037=0, errors 78038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0"
+        ],
+        "noMatch": [
+          "fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0",
+          "fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=2",
+          "fireuniform result (switch on): would 78036=1, fixed 78037=0, errors 78038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobstars-force",
+    "bug": "the whole experience of a job is divided by the difference between the highest and the lowest value of the level, instead of the part above the lowest value (docs/9101)",
+    "fix": "ts3fixes FireRescue.cs: jobstars (default on, EA bug fix, display only), docs/9101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every finished job of every active career: 200 of a range of 200 to 250 counts as 4, and everything above 0.8 is five stars. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78042 up). on: 'verdict: FIXED' (fixed 78043 up). errors 78044 = 0.",
+    "switches": [
+      "jobstars"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobstars": false
+        },
+        "mustMatch": "\"jobstars\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: any NPC"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: shows the stars for the lowest experience of a level"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobstarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobstars": true
+        },
+        "mustMatch": "\"jobstars\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: any NPC"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: shows the stars for the lowest experience of a level"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobstarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobstars": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobstars": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobstars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobstars force (switch off): the lowest experience of the level is shown with five stars True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobstars force (switch on): the lowest experience of the level is shown with five stars True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobstars force (switch off): the lowest experience of the level is shown with five stars True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobstars force (switch on): the lowest experience of the level is shown with five stars True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobstars force (switch off): the lowest experience of the level is shown with five stars True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobstars force (switch on): the lowest experience of the level is shown with five stars True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobstars\":false": {
+        "match": [
+          "{\"jobstars\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobstars\":true}"
+        ]
+      },
+      "\"jobstars\":true": {
+        "match": [
+          "{\"jobstars\":true}"
+        ],
+        "noMatch": [
+          "{\"jobstars\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0"
+        ],
+        "noMatch": [
+          "jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0",
+          "jobstars result (switch off): would 78042=0, fixed 78043=0, errors 78044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0"
+        ],
+        "noMatch": [
+          "jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0",
+          "jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=2",
+          "jobstars result (switch on): would 78042=1, fixed 78043=0, errors 78044=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fireuniform-force (2026-12-22): fireuniform off then on (runtime switch, default on): asks for the gear of this level; off = BROKEN (would 78036), on = FIXED (fixed 78037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireuniform",
+      "note": "[est 8 min] fireuniform off then on (runtime switch, default on): asks for the gear of this level; off = BROKEN (would 78036), on = FIXED (fixed 78037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireuniform-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireuniform(, |$)": 1,
+        "^ts3fixes: fireuniform result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireuniform result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireuniform result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireuniform(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireuniform, kZzz",
+            "ts3fixes: settings on: kFireuniform"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireuniformX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireuniform result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireuniform result (switch off): would 78036=0, fixed 78037=0, errors 78038=0",
+            "ts3fixes: fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0",
+            "fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0"
+          ]
+        },
+        "^ts3fixes: fireuniform result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireuniform result (switch on): would 78036=1, fixed 78037=0, errors 78038=0",
+            "ts3fixes: fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0",
+            "fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0"
+          ]
+        },
+        "^ts3fixes: fireuniform result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireuniform result (switch on): would 78036=1, fixed 78037=1, errors 78038=0",
+            "ts3fixes: fireuniform result (switch off): would 78036=1, fixed 78037=0, errors 78038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

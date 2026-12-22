@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jobstars-force (2026-12-22): jobstars off then on (runtime switch, default on): shows the stars for the lowest experience of a level; off = BROKEN (would 78042), on = FIXED (fixed 78043). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jobstars",
+      "note": "[est 8 min] jobstars off then on (runtime switch, default on): shows the stars for the lowest experience of a level; off = BROKEN (would 78042), on = FIXED (fixed 78043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jobstars-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJobstars(, |$)": 1,
+        "^ts3fixes: jobstars result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jobstars result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jobstars result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJobstars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJobstars, kZzz",
+            "ts3fixes: settings on: kJobstars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJobstarsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jobstars result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobstars result (switch off): would 78042=0, fixed 78043=0, errors 78044=0",
+            "ts3fixes: jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0",
+            "jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0"
+          ]
+        },
+        "^ts3fixes: jobstars result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobstars result (switch on): would 78042=1, fixed 78043=0, errors 78044=0",
+            "ts3fixes: jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0",
+            "jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0"
+          ]
+        },
+        "^ts3fixes: jobstars result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jobstars result (switch on): would 78042=1, fixed 78043=1, errors 78044=0",
+            "ts3fixes: jobstars result (switch off): would 78042=1, fixed 78043=0, errors 78044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
