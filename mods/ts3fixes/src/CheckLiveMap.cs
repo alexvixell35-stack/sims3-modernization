@@ -65,6 +65,7 @@ namespace Ts3Fixes
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
+                case "biographykeep": return EpJoin(EpLive(typeof(HtvBookHook), 0, "sHtvSubject", sHtvSubject, null), EpLive(typeof(HtvPictureHook), 0, "sHtvShows", sHtvShows, null));
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));
@@ -665,6 +666,7 @@ namespace Ts3Fixes
                 case "portalbeamgone": return EpJoin(EpJoin(EpLive(typeof(PbCatchHook), 0, "sPbRouting", sPbRouting, null), EpLive(typeof(WjDrinkHook), 0)), EpLive(typeof(WjMountedHook), 0));
                 case "portalboarding": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "portasknohome": return EpLive(typeof(BPtHook), 1);
+                case "portraitkeep": return EpLive(typeof(HtvPictureHook), 0, "sHtvShows", sHtvShows, null);
                 case "portraitpose": return EpLive(typeof(PpHook), 1, "sPpPaintee", sPpPaintee, null, "sPpPainter", sPpPainter, null);
                 case "posturecastguard": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturecastguardhh": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
@@ -739,6 +741,7 @@ namespace Ts3Fixes
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
+                case "ridingjumpkeep": return EpJoin(EpLive(typeof(HtvPictureHook), 0, "sHtvShows", sHtvShows, null), EpLive(typeof(HtvRideHook), 0, "sHtvJump", sHtvJump, null));
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);

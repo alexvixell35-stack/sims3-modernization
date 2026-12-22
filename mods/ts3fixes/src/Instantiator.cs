@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRidingjumpkeep = true;  // ON by default (EA bug fix); ridingjumpkeep (docs/8201): a rider's jumping wins come back from a trip
+        [Tunable] public static bool kBiographykeep = true;  // ON by default (EA bug fix); biographykeep (docs/8201): a biography stays in the luggage when its subject stays at home
+        [Tunable] public static bool kPortraitkeep = true;  // ON by default (EA bug fix); portraitkeep (docs/8201): a portrait still knows whom it shows after a trip
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
