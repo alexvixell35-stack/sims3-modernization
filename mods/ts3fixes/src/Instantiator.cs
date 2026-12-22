@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCareerminutestack = true;  // ON by default (same picture, less work); careerminutestack (docs/11604): the panel of a profession listens to the game minute once, and not at all when it is closed
+        [Tunable] public static bool kCareerarrows = true;  // ON by default (EA bug fix); careerarrows (docs/11604): the arrow that points down is hidden together with the other three
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
