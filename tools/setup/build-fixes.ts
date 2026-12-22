@@ -27,6 +27,11 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kMoonatwork value="True" />
+    <kLunacyatwork value="True" />
+    <kBiteatwork value="True" />
+    <kBotinitusatwork value="True" />
+    <kZombiepickbusy value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

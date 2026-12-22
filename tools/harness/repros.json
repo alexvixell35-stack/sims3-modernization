@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "moonatwork-force",
+    "bug": "at moonrise, or when his mood falls below -40, a werewolf leaves work or class in the middle of the shift: paid to that minute, no look at a promotion (docs/10800)",
+    "fix": "ts3fixes OccultAtWork.cs: moonatwork (default on, EA bug fix), docs/10800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A night job (20:00 on) and a full moon: OnFullMoon asks every 5 minutes, ForceTransformation adds the change with critical priority, the queue ends the shift with HigherPriorityNext. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95000 up). on: 'verdict: FIXED' (fixed 95001 up). errors 95002 = 0.",
+    "switches": [
+      "moonatwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonatwork": false
+        },
+        "mustMatch": "\"moonatwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC becomes a werewolf"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him into a rabbit hole for the moment and asks EA to change him, as the full moon does"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonatwork": true
+        },
+        "mustMatch": "\"moonatwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC becomes a werewolf"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him into a rabbit hole for the moment and asks EA to change him, as the full moon does"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonatwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonatwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moonatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moonatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moonatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moonatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moonatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moonatwork\":false": {
+        "match": [
+          "{\"moonatwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moonatwork\":true}"
+        ]
+      },
+      "\"moonatwork\":true": {
+        "match": [
+          "{\"moonatwork\":true}"
+        ],
+        "noMatch": [
+          "{\"moonatwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0"
+        ],
+        "noMatch": [
+          "moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0",
+          "moonatwork result (switch off): would 95000=0, fixed 95001=0, errors 95002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0"
+        ],
+        "noMatch": [
+          "moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0",
+          "moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=2",
+          "moonatwork result (switch on): would 95000=1, fixed 95001=0, errors 95002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lunacyatwork-force",
+    "bug": "at every full moon an Insane Sim, a Supernatural Fan or a gloomy Sim walks out of his night shift to freak out (docs/10800)",
+    "fix": "ts3fixes OccultAtWork.cs: lunacyatwork (default on, EA bug fix), docs/10800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CreateLunarEvent gives the moodlet to all of them; BuffLunacy.OnAddition adds the freak-out with critical priority. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95003 up). on: 'verdict: FIXED' (fixed 95004 up). errors 95005 = 0.",
+    "switches": [
+      "lunacyatwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacyatwork": false
+        },
+        "mustMatch": "\"lunacyatwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without the moodlet"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him into a rabbit hole for the moment and gives him the moodlet, as the full moon does"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LunacyatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacyatwork": true
+        },
+        "mustMatch": "\"lunacyatwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without the moodlet"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him into a rabbit hole for the moment and gives him the moodlet, as the full moon does"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LunacyatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacyatwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacyatwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lunacyatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lunacyatwork force (switch off): the freak-out is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lunacyatwork force (switch on): the freak-out is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lunacyatwork force (switch off): the freak-out is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lunacyatwork force (switch on): the freak-out is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lunacyatwork force (switch off): the freak-out is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lunacyatwork force (switch on): the freak-out is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lunacyatwork\":false": {
+        "match": [
+          "{\"lunacyatwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacyatwork\":true}"
+        ]
+      },
+      "\"lunacyatwork\":true": {
+        "match": [
+          "{\"lunacyatwork\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacyatwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lunacyatwork result (switch off): would 95003=1, fixed 95004=0, errors 95005=0"
+        ],
+        "noMatch": [
+          "lunacyatwork result (switch on): would 95003=1, fixed 95004=1, errors 95005=0",
+          "lunacyatwork result (switch off): would 95003=0, fixed 95004=0, errors 95005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lunacyatwork result (switch on): would 95003=1, fixed 95004=1, errors 95005=0"
+        ],
+        "noMatch": [
+          "lunacyatwork result (switch off): would 95003=1, fixed 95004=0, errors 95005=0",
+          "lunacyatwork result (switch on): would 95003=1, fixed 95004=1, errors 95005=2",
+          "lunacyatwork result (switch on): would 95003=1, fixed 95004=0, errors 95005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "biteatwork-force",
+    "bug": "a bitten Sim whose time is up at work walks out of the shift to turn into a vampire (docs/10800)",
+    "fix": "ts3fixes OccultAtWork.cs: biteatwork (default on, EA bug fix), docs/10800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The bite runs out 48 hours after it happened, whatever the Sim does; BuffVampireBite.OnRemoval adds the turn with the highest priority. EA has another way for a queue that refuses it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95006 up). on: 'verdict: FIXED' (fixed 95007 up). errors 95008 = 0.",
+    "switches": [
+      "biteatwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biteatwork": false
+        },
+        "mustMatch": "\"biteatwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without an occult"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him into a rabbit hole for the moment and lets a vampire bite run out"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BiteatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biteatwork": true
+        },
+        "mustMatch": "\"biteatwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without an occult"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him into a rabbit hole for the moment and lets a vampire bite run out"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BiteatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biteatwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "biteatwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "biteatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"biteatwork force (switch off): the turn is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"biteatwork force (switch on): the turn is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"biteatwork force (switch off): the turn is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"biteatwork force (switch on): the turn is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"biteatwork force (switch off): the turn is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"biteatwork force (switch on): the turn is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"biteatwork\":false": {
+        "match": [
+          "{\"biteatwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"biteatwork\":true}"
+        ]
+      },
+      "\"biteatwork\":true": {
+        "match": [
+          "{\"biteatwork\":true}"
+        ],
+        "noMatch": [
+          "{\"biteatwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "biteatwork result (switch off): would 95006=1, fixed 95007=0, errors 95008=0"
+        ],
+        "noMatch": [
+          "biteatwork result (switch on): would 95006=1, fixed 95007=1, errors 95008=0",
+          "biteatwork result (switch off): would 95006=0, fixed 95007=0, errors 95008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "biteatwork result (switch on): would 95006=1, fixed 95007=1, errors 95008=0"
+        ],
+        "noMatch": [
+          "biteatwork result (switch off): would 95006=1, fixed 95007=0, errors 95008=0",
+          "biteatwork result (switch on): would 95006=1, fixed 95007=1, errors 95008=2",
+          "biteatwork result (switch on): would 95006=1, fixed 95007=0, errors 95008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botinitusatwork-force",
+    "bug": "a Sim whose Botinitus runs out at work walks out of the shift to turn into a PlantSim (docs/10800)",
+    "fix": "ts3fixes OccultAtWork.cs: botinitusatwork (default on, EA bug fix), docs/10800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffBotinitusMinorous.OnRemoval adds the change with critical priority. Its twin BuffPoisoned asks for the rabbit hole first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95009 up). on: 'verdict: FIXED' (fixed 95010 up). errors 95011 = 0.",
+    "switches": [
+      "botinitusatwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botinitusatwork": false
+        },
+        "mustMatch": "\"botinitusatwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without an occult"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him into a rabbit hole for the moment and lets the illness run out"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotinitusatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botinitusatwork": true
+        },
+        "mustMatch": "\"botinitusatwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without an occult"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him into a rabbit hole for the moment and lets the illness run out"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotinitusatworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botinitusatwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botinitusatwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botinitusatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botinitusatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botinitusatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botinitusatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botinitusatwork force (switch off): the change is in his queue and ends the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botinitusatwork force (switch on): the change is in his queue and ends the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botinitusatwork\":false": {
+        "match": [
+          "{\"botinitusatwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botinitusatwork\":true}"
+        ]
+      },
+      "\"botinitusatwork\":true": {
+        "match": [
+          "{\"botinitusatwork\":true}"
+        ],
+        "noMatch": [
+          "{\"botinitusatwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botinitusatwork result (switch off): would 95009=1, fixed 95010=0, errors 95011=0"
+        ],
+        "noMatch": [
+          "botinitusatwork result (switch on): would 95009=1, fixed 95010=1, errors 95011=0",
+          "botinitusatwork result (switch off): would 95009=0, fixed 95010=0, errors 95011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botinitusatwork result (switch on): would 95009=1, fixed 95010=1, errors 95011=0"
+        ],
+        "noMatch": [
+          "botinitusatwork result (switch off): would 95009=1, fixed 95010=0, errors 95011=0",
+          "botinitusatwork result (switch on): would 95009=1, fixed 95010=1, errors 95011=2",
+          "botinitusatwork result (switch on): would 95009=1, fixed 95010=0, errors 95011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombiepickbusy-force",
+    "bug": "the zombie of the full moon can be your date, a guest at your party or a Sim at work: he vanishes and comes out of the ground next to you (docs/10800)",
+    "fix": "ts3fixes OccultAtWork.cs: zombiepickbusy (default on, logic improvement), docs/10800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PossiblySpawnZombie draws from all homeless townies, 40 percent an hour, and asks IsZombifiable only for age, role and occult. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95012 up). on: 'verdict: FIXED' (fixed 95013 up). errors 95014 = 0.",
+    "switches": [
+      "zombiepickbusy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickbusy": false
+        },
+        "mustMatch": "\"zombiepickbusy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC whom the full moon may pick"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts him into a rabbit hole for the moment and asks EA whether he can be the zombie"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombiepickbusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickbusy": true
+        },
+        "mustMatch": "\"zombiepickbusy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC whom the full moon may pick"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts him into a rabbit hole for the moment and asks EA whether he can be the zombie"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZombiepickbusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickbusy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiepickbusy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zombiepickbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zombiepickbusy force (switch off): EA picks a Sim who is at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiepickbusy force (switch on): EA picks a Sim who is at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"zombiepickbusy force (switch off): EA picks a Sim who is at work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zombiepickbusy force (switch on): EA picks a Sim who is at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zombiepickbusy force (switch off): EA picks a Sim who is at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"zombiepickbusy force (switch on): EA picks a Sim who is at work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"zombiepickbusy\":false": {
+        "match": [
+          "{\"zombiepickbusy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiepickbusy\":true}"
+        ]
+      },
+      "\"zombiepickbusy\":true": {
+        "match": [
+          "{\"zombiepickbusy\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiepickbusy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0"
+        ],
+        "noMatch": [
+          "zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0",
+          "zombiepickbusy result (switch off): would 95012=0, fixed 95013=0, errors 95014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0"
+        ],
+        "noMatch": [
+          "zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0",
+          "zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=2",
+          "zombiepickbusy result (switch on): would 95012=1, fixed 95013=0, errors 95014=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro moonatwork-force (2026-12-22): moonatwork off then on (runtime switch, default on): puts him into a rabbit hole for the moment and asks EA to change him, as the full moon does; off = BROKEN (would 95000), on = FIXED (fixed 95001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-moonatwork",
+      "note": "[est 8 min] moonatwork off then on (runtime switch, default on): puts him into a rabbit hole for the moment and asks EA to change him, as the full moon does; off = BROKEN (would 95000), on = FIXED (fixed 95001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moonatwork-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoonatwork(, |$)": 1,
+        "^ts3fixes: moonatwork result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moonatwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moonatwork result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoonatwork(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoonatwork, kZzz",
+            "ts3fixes: settings on: kMoonatwork"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoonatworkX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: moonatwork result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moonatwork result (switch off): would 95000=0, fixed 95001=0, errors 95002=0",
+            "ts3fixes: moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0",
+            "moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0"
+          ]
+        },
+        "^ts3fixes: moonatwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moonatwork result (switch on): would 95000=1, fixed 95001=0, errors 95002=0",
+            "ts3fixes: moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0",
+            "moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0"
+          ]
+        },
+        "^ts3fixes: moonatwork result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moonatwork result (switch on): would 95000=1, fixed 95001=1, errors 95002=0",
+            "ts3fixes: moonatwork result (switch off): would 95000=1, fixed 95001=0, errors 95002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

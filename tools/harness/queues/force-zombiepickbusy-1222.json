@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro zombiepickbusy-force (2026-12-22): zombiepickbusy off then on (runtime switch, default on): puts him into a rabbit hole for the moment and asks EA whether he can be the zombie; off = BROKEN (would 95012), on = FIXED (fixed 95013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-zombiepickbusy",
+      "note": "[est 8 min] zombiepickbusy off then on (runtime switch, default on): puts him into a rabbit hole for the moment and asks EA whether he can be the zombie; off = BROKEN (would 95012), on = FIXED (fixed 95013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zombiepickbusy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZombiepickbusy(, |$)": 1,
+        "^ts3fixes: zombiepickbusy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: zombiepickbusy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zombiepickbusy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZombiepickbusy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZombiepickbusy, kZzz",
+            "ts3fixes: settings on: kZombiepickbusy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZombiepickbusyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zombiepickbusy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiepickbusy result (switch off): would 95012=0, fixed 95013=0, errors 95014=0",
+            "ts3fixes: zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0",
+            "zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0"
+          ]
+        },
+        "^ts3fixes: zombiepickbusy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiepickbusy result (switch on): would 95012=1, fixed 95013=0, errors 95014=0",
+            "ts3fixes: zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0",
+            "zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0"
+          ]
+        },
+        "^ts3fixes: zombiepickbusy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiepickbusy result (switch on): would 95012=1, fixed 95013=1, errors 95014=0",
+            "ts3fixes: zombiepickbusy result (switch off): would 95012=1, fixed 95013=0, errors 95014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
