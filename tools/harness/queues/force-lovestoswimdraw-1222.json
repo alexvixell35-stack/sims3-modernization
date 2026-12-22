@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro lovestoswimdraw-force (2026-12-22): lovestoswimdraw off then on (runtime switch, default on): EA's AddElement(LovesToSwim) for an NPC; off = no TraitLovesToSwim motive (would 30632), on = EA's motive created with the tuning copied from TraitAngler (fixed 30630). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lovestoswimdraw",
+      "note": "[est 8 min] lovestoswimdraw off then on (runtime switch, default on): EA's AddElement(LovesToSwim) for an NPC; off = no TraitLovesToSwim motive (would 30632), on = EA's motive created with the tuning copied from TraitAngler (fixed 30630).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lovestoswimdraw-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLovesToSwimDraw(, |$)": 1,
+        "^ts3fixes: lovestoswimdraw result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lovestoswimdraw result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lovestoswimdraw result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLovesToSwimDraw(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLovesToSwimDraw, kZzz",
+            "ts3fixes: settings on: kLovesToSwimDraw"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLovesToSwimDrawX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lovestoswimdraw result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimdraw result (switch off): would 30632=0, fixed 30630=0, sims 30631=0, errors 30633=0",
+            "ts3fixes: lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+          ]
+        },
+        "^ts3fixes: lovestoswimdraw result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimdraw result (switch on): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0",
+            "ts3fixes: lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
+          ]
+        },
+        "^ts3fixes: lovestoswimdraw result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=1"
+          ],
+          "noMatch": [
+            "ts3fixes: lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
