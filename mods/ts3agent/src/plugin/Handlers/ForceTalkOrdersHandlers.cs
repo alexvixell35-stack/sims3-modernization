@@ -232,11 +232,17 @@ namespace Ts3Agent
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                     int n = c[87003] + c[87004];
                     InteractionTestResult order = SocialInteractionA.Definition.CanSocializeWith(null, sFtoDog, a, false, ref why, false, false, false);  // an order of the player
+                    bool ordered = order == InteractionTestResult.Pass && c[87003] + c[87004] == n;
+                    float line = (float)typeof(Sim.PetBegForFood).GetField("kHungerLevelUnderWhichPetIsConsideredHungry", kFtoAll).GetValue(null), was = sFtoDog.Motives.GetValue(CommodityKind.Hunger);
+                    sFtoDog.Motives.SetValue(CommodityKind.Hunger, line - 5f);
+                    InteractionTestResult beg = SocialInteractionA.Definition.CanSocializeWith("Pet Beg For Food", sFtoDog, a, true, ref why, false, false, false);  // hungry: must not wait
+                    sFtoDog.Motives.SetValue(CommodityKind.Hunger, was);
+                    bool begs = beg != InteractionTestResult.Social_AD_PairedInGroup;
                     if (own == InteractionTestResult.Pass) sFtoDog.SocialComponent.JoinConversationWith(a);  // what EA does when the dog arrives
                     bool torn = b.Conversation == null;
-                    sFtoBug = torn;
-                    sFtoWhat = "the dog ends the talk of the two people " + torn + ", an order to the dog is still possible " + (order == InteractionTestResult.Pass && c[87003] + c[87004] == n);
-                    r["own"] = own.ToString(); r["order"] = order.ToString();
+                    sFtoBug = torn || !begs;
+                    sFtoWhat = "the dog ends the talk of the two people " + torn + ", an order to the dog is still possible " + ordered + ", a hungry dog may still beg " + begs;
+                    r["own"] = own.ToString(); r["order"] = order.ToString(); r["beg"] = beg.ToString();
                     a.SocialComponent.LeaveConversation();
                     break;
                 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Socializing;
@@ -45,7 +46,7 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("socialorders"))
                 Patch(typeof(SocialInteraction), "CancelNonBSocialInteractionsFromQueue", new Type[] { typeof(Sim) }, typeof(TkoQueueHook), "ClearHook", "ClearOrig");
-            if (ShortcutOn("petjoinstalk"))
+            if (ShortcutOn("petjoinstalk") && TkoHave("petjoinstalk", sTkoHungry, "Sim.PetBegForFood.kHungerLevelUnderWhichPetIsConsideredHungry"))
                 Patch(typeof(SocialInteractionA.Definition), "CanSocializeWith", new Type[] { typeof(string), typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType(), typeof(bool), typeof(bool), typeof(bool) }, typeof(TkoPetHook), "CanHook", "CanOrig");
             if (ShortcutOn("hugkeepsgroup") && TkoHave("hugkeepsgroup", sTkoPaired, "SocialInteraction.mbPairedSocial"))
                 Patch(typeof(SocialInteractionA), "CallProceduralEffectAfterUpdate", Type.EmptyTypes, typeof(TkoHugHook), "EffectHook", "EffectOrig");
@@ -160,11 +161,25 @@ namespace Ts3Fixes
             return pass && byItself && !started && animal && !inTheTalk && others > 0;
         }
 
-        static bool TkoPetWaits(InteractionTestResult r, Sim actor, Sim target, bool byItself, bool started)
+        // A hungry animal may ask for food also in the middle of a talk (nobody would notice an empty bowl otherwise). line = EA's
+        // own value for "is considered hungry" in the test of Beg for Food.
+        internal static bool TkoHungryBeg(string social, float hunger, float line)
+        {
+            return hunger <= line && (social == "Pet Beg For Food" || social == "Beg For Harvestable");
+        }
+
+        static readonly FieldInfo sTkoHungry = typeof(Sim.PetBegForFood).GetField("kHungerLevelUnderWhichPetIsConsideredHungry", kTkoAll);
+
+        static bool TkoBegs(string social, Sim actor)
+        {
+            return social != null && sTkoHungry != null && actor.Motives != null && TkoHungryBeg(social, actor.Motives.GetValue(CommodityKind.Hunger), (float)sTkoHungry.GetValue(null));
+        }
+
+        static bool TkoPetWaits(InteractionTestResult r, string social, Sim actor, Sim target, bool byItself, bool started)
         {
             if (r != InteractionTestResult.Pass || !byItself || started || actor == null || !actor.IsPet || target == null) return false;
             Conversation c = target.Conversation;
-            return c != null && TkoWait(true, true, false, true, c.ContainsSim(actor), c.NumMembers - 1);
+            return c != null && TkoWait(true, true, false, true, c.ContainsSim(actor), c.NumMembers - 1) && !TkoBegs(social, actor);
         }
 
         public class TkoPetHook
@@ -174,7 +189,7 @@ namespace Ts3Fixes
                 InteractionTestResult r = CanOrig(social, actor, target, isAutonomous, ref greyedOutTooltipCallback, bAllowOnToddlers, interactionHasAlreadyStarted, isSyncCheck);
                 try
                 {
-                    if (TkoPetWaits(r, actor, target, isAutonomous, interactionHasAlreadyStarted) && TkoTry("petjoinstalk", kTkoPet))
+                    if (TkoPetWaits(r, social, actor, target, isAutonomous, interactionHasAlreadyStarted) && TkoTry("petjoinstalk", kTkoPet))
                     {
                         PatchCounters()[kTkoPet + 1]++;
                         return InteractionTestResult.Social_AD_PairedInGroup;  // EA's answer when a social would break up a group

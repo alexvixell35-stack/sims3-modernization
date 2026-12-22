@@ -24,7 +24,7 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 
 - Cause: an animal that joins a talk throws everybody out of it except the one it came for (`SocialComponent.JoinConversationWith`), and nothing keeps it from choosing somebody who is talking.
 - When: Two people talk, also by order of the player. The dog comes to be petted: the other one is out of the talk, and when the dog is done, so is the first one. The player has to start again.
-- Fix: an animal's own choice to socialize is refused while the person is talking to somebody else. It asks again later, and other people are open to it meanwhile. EA has the same rule for hugs in groups. An order of the player to the animal still works at once, and an animal that is already on its way is not stopped.
+- Fix: an animal's own choice to socialize is refused while the person is talking to somebody else. It asks again later, and other people are open to it meanwhile. EA has the same rule for hugs in groups. A hungry animal does not wait with "Beg for Food" or "Beg for Harvestable": below EA's own line for "considered hungry" (shipped -35, `kHungerLevelUnderWhichPetIsConsideredHungry`) both stay open, so an empty bowl is not overlooked during a long talk. An order of the player to the animal still works at once, and an animal that is already on its way is not stopped.
 
 ## hugkeepsgroup
 

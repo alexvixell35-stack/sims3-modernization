@@ -274219,20 +274219,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"petjoinstalk\":false": {
