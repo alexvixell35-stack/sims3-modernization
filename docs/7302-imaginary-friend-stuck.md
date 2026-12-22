@@ -1,6 +1,7 @@
 # 7302. Imaginary friends that get stuck or lost (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ImaginaryStuck.cs`, checks in `ImaginaryStuckChecks.cs`. A swap is
+Status: built from code. 2026-12-22 in game: `imfrrealwait`, `imfrdollkeep` and `cleanupbase` shown (off BROKEN, on FIXED);
+`imfrlivefail` and `imfrdollout` only in the off arm, corrected after that run (see there). "fixed" is counted only once the state has changed. Source `mods/ts3fixes/src/ImaginaryStuck.cs`, checks in `ImaginaryStuckChecks.cs`. A swap is
 installed, with an original stub, only when its switch is on at load. No tuning value changes, and no player order is blocked. All code
 claims are [verified, decompiled] unless marked otherwise. More imaginary friend fixes: docs/7303.
 
@@ -45,6 +46,10 @@ It then goes on using the doll. Fix: in exactly that case the doll is posted int
 `TurnLive.Run` returns false when the owner is not there or the friend's outfit cannot be made. The friend stays on the lot with opacity 0,
 and `MakeLive` never tries again while he exists. Fix: he is destroyed, as in EA's cancel branch. The next wake-up or homecoming tries again.
 
+In the first game run the on arm still found him. The step looked in the same moment: the game removes a destroyed object at its next script
+tick (docs/51 V-631-10). The fix itself was not wrong. The step now looks one second later, and "fixed" is counted by a small task once he is
+really gone (still there after 10 ticks = an error).
+
 ## imfrdollout
 
 `OnOwnerBecameUnselectable` (another household is played) and `ForceHouseholdImaginaryFriendsBackToInventory` (moving) take the doll from the
@@ -53,9 +58,13 @@ reminder runs only before the first time alive. So the friend is gone until the 
 
 Fix: a doll that the game itself took from a living friend is marked, in a day counter that EA does not read after the first time. The mark is
 saved with the doll. When the friend is next due and the owner is at home and awake, the doll is put down in the owner's room and the
-friend comes out. A doll that the player pocketed is not marked and stays there. If the player moves a marked doll, the mark goes.
+friend comes out. If the room has no free spot, any spot on the home lot that the owner may enter is used. A doll that the player pocketed is not marked and stays there. If the player moves a marked doll, the mark goes.
 
 The wait itself (one test per tick) is left as it is: EA uses it to react when the player puts the doll down.
+
+In the first game run the doll stayed in the inventory although "fixed" rose: the search for a free spot was limited to the owner's room, found
+none, and the doll was put back, with its mark already removed, so no later try was made. Now the search goes on over the home lot, the mark
+stays until the doll is really down, and only then "fixed" is counted. [inferred] that the room was too full; the search gives no reason.
 
 ## cleanupbase
 

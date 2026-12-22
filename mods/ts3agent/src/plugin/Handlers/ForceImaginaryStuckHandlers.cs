@@ -196,15 +196,15 @@ namespace Ts3Agent
                 System.Reflection.MethodInfo m = IsfFixes().GetMethod("ImsDropUnseen", kIsfAll);
                 if (m == null) throw new McpException("Ts3Fixes.Fixes.ImsDropUnseen not found (an older ts3fixes package)");
                 m.Invoke(null, new object[] { sIsfFriend });
-                sIsfBug = !sIsfFriend.HasBeenDestroyed;
-                sIsfWhat = "unseen friend left on the lot " + sIsfBug;
+                // read in op read: the game removes a destroyed Sim at its next script tick
             }
             else if (part == 3)
             {
                 sIsfDoll.OnOwnerBecameUnselectable();
                 ((IsfMakeLiveFn)Delegate.CreateDelegate(typeof(IsfMakeLiveFn), sIsfDoll, typeof(ImaginaryDoll).GetMethod("MakeLive", kIsfAll, null, new Type[] { typeof(bool) }, null)))(true);  // bind-ok: EA's concrete private method
                 sIsfBug = sIsfDoll.InInventory;
-                sIsfWhat = "doll still in the owner's inventory after the household came back " + sIsfBug;
+                sIsfWhat = "doll still in the owner's inventory after the household came back " + sIsfBug + (sIsfBug ? "" : ", put down " + (sIsfDoll.Position - sIsfOwner.Position).Length().ToString("0.0")
+                    + " m from him" + (sIsfDoll.RoomId == sIsfOwner.RoomId ? " in his room" : ""));
             }
             else
             {
@@ -216,6 +216,11 @@ namespace Ts3Agent
 
         static string IsfRead(int part, out bool bug)
         {
+            if (part == 2)
+            {
+                sIsfBug = !sIsfFriend.HasBeenDestroyed;
+                sIsfWhat = "unseen friend left on the lot " + sIsfBug;
+            }
             bug = sIsfBug;
             return sIsfWhat;
         }

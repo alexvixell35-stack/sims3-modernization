@@ -22,7 +22,8 @@ namespace Ts3Fixes
     //     with the same looks, name and owner. A doll that finds no place is posted to the owner's mailbox instead of destroyed.
     //   imfrlivefail   [62046-62048] when coming alive fails, the unseen friend stays on the lot and the doll never tries again. He leaves.
     //   imfrdollout    [62049-62051] switching households or moving puts the doll of a living friend into the owner's inventory. The friend then
-    //     waits, unseen, until the player finds the doll. The doll is put down again beside the owner. A doll that the player pocketed stays.
+    //     waits, unseen, until the player finds the doll. The doll is put down again beside the owner, or
+    //     elsewhere on his home lot when his room is full. A doll that the player pocketed stays.
     //   cleanupbase    [62052-62054] three interactions here skip the game's own clean-up, so a cut one can leave the doll or mailbox "in use" or
     //     the friend running for good. It runs once after EA's part.
     // 62055-62059 spare. Counters: would / fixed / errors.
@@ -45,12 +46,14 @@ namespace Ts3Fixes
 
         static FieldInfo ImsDoll(string name) { return typeof(ImaginaryDoll).GetField(name, kImsAll); }
 
+        // Is the switch on? Off counts "would". The caller counts "fixed" (ImsDid) only once the state has really changed.
         static bool ImsAct(string sw, int would)
         {
-            bool on = ShortcutOn(sw);
-            PatchCounters()[on ? would + 1 : would]++;
-            return on;
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
         }
+        static void ImsDid(int would) { PatchCounters()[would + 1]++; }
 
         // Pure: 0 wait, 1 the friend's part is lost: cancelled, 2 the event did not come: go on. handed = the owner has given the potion.
         internal static int ImsRealStep(OccultImaginaryFriend.AcceptOfferToTurnReal.Status st, bool queued, bool handed, float minutes)
@@ -132,6 +135,7 @@ namespace Ts3Fixes
                     mSaid = true;
                     if (!ImsAct("imfrrealwait", kImsReal)) return;
                     part.CurrentStatus = step == 1 ? OccultImaginaryFriend.AcceptOfferToTurnReal.Status.Cancelled : OccultImaginaryFriend.AcceptOfferToTurnReal.Status.CanTransform;
+                    ImsDid(kImsReal);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kImsReal + 2]++; }
@@ -205,7 +209,9 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kImsKeep + 2]++; }
                 // No owner or no new doll: EA's "no doll" answer, the friend leaves.
-                return Simulator.GetProxy((ObjectGuid)sImsDollId.GetValue(o)) != null ? RetrieveOrig(ownerWantsToBeLeftAlone) : null;
+                if (Simulator.GetProxy((ObjectGuid)sImsDollId.GetValue(o)) == null) return null;
+                ImsDid(kImsKeep);
+                return RetrieveOrig(ownerWantsToBeLeftAlone);
             }
             public IImaginaryDoll RetrieveOrig(bool ownerWantsToBeLeftAlone) { return null; }
         }
@@ -236,18 +242,24 @@ namespace Ts3Fixes
             {
                 IImaginaryDoll d = (IImaginaryDoll)sImsTurnDoll.GetValue(this);
                 SimDescription owner = SimDescription.Find(d.GetOwnerSimDescriptionId());
-                if (ImsNoPlace(d, owner) && ImsAct("imfrdollkeep", kImsKeep) && ImsPost(d, owner)) return;
+                if (ImsNoPlace(d, owner) && ImsAct("imfrdollkeep", kImsKeep) && ImsPost(d, owner)) { ImsDid(kImsKeep); return; }
                 MoveOrig();
             }
             public void MoveOrig() { }
         }
 
         // ---- imfrlivefail ----
-        // After Turn Live has failed, or from the forced repro. True = he is gone.
+        // After Turn Live has failed, or from the forced repro. True = he is being removed. The game removes a destroyed object at its next
+        // script tick (docs/51 V-631-10), so "fixed" is counted by a task that sees him gone; still there = an error.
         public static bool ImsDropUnseen(Sim friend)
         {
             if (friend == null || friend.HasBeenDestroyed || IsPlayerSim(friend) || !friend.SimDescription.IsImaginaryFriend || !ImsAct("imfrlivefail", kImsFail)) return false;
             friend.Destroy();
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                for (int i = 0; i < 10 && !friend.HasBeenDestroyed; i++) Simulator.Sleep(1u);
+                if (friend.HasBeenDestroyed) ImsDid(kImsFail); else PatchCounters()[kImsFail + 2]++;
+            }));
             return true;
         }
 
@@ -297,6 +309,19 @@ namespace Ts3Fixes
             public static void ForceOrig(Household household) { }
         }
 
+        // A free spot in the owner's room, else anywhere on his home lot where he may go (Turn Live needs the doll on that lot).
+        static bool ImsRoomFor(ImaginaryDoll d, Sim owner, out Vector3 pos, out Vector3 fwd)
+        {
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(owner.Position, FindGoodLocationBooleans.Routable);
+            p.RequiredRoomID = owner.RoomId;
+            if (GlobalFunctions.FindGoodLocation(d, p, out pos, out fwd)) return true;
+            p = new World.FindGoodLocationParams(owner.Position);  // the form EA's Inventory.ForceAdd uses beside a Sim
+            if (!GlobalFunctions.FindGoodLocation(d, p, out pos, out fwd)) return false;
+            LotLocation at = default(LotLocation);
+            ulong lot = World.GetLotLocation(pos, ref at);
+            return lot == owner.LotHome.LotId && owner.IsAllowedInRoom(lot, at.mRoom);
+        }
+
         static void ImsPutDown(ImaginaryDoll d)
         {
             try
@@ -307,19 +332,19 @@ namespace Ts3Fixes
                 bool pocket = d.ItemComp != null && d.ItemComp.InventoryParent != null && d.ItemComp.InventoryParent.Owner == owner;
                 if (!pocket) { sImsDays.SetValue(d, int.MaxValue); return; }  // the player has moved it since
                 if (!ImsPutOut(Convert.ToInt32(sImsState.GetValue(d)) == kImsLive, true, owner.IsAtHome, !owner.IsSleeping, pocket) || d.IsSuspended || d.IsNeglected) return;
-                sImsDays.SetValue(d, int.MaxValue);
-                if (!ImsAct("imfrdollout", kImsOut)) return;
-                World.FindGoodLocationParams p = new World.FindGoodLocationParams(owner.Position, FindGoodLocationBooleans.Routable);
-                p.RequiredRoomID = owner.RoomId;
-                owner.Inventory.RemoveByForce(d);
+                if (!ImsAct("imfrdollout", kImsOut)) { sImsDays.SetValue(d, int.MaxValue); return; }
+                owner.Inventory.RemoveByForce(d);  // the search wants the doll out of the inventory
                 Vector3 pos, fwd;
-                if (GlobalFunctions.FindGoodLocation(d, p, out pos, out fwd))
+                if (!ImsRoomFor(d, owner, out pos, out fwd))
                 {
-                    d.SetPosition(pos);
-                    d.SetForward(fwd);
-                    d.AddToWorld();
+                    owner.Inventory.ForceAdd(d);  // the mark stays: the next try to come alive looks again
+                    return;
                 }
-                else owner.Inventory.ForceAdd(d);
+                d.SetPosition(pos);
+                d.SetForward(fwd);
+                d.AddToWorld();
+                sImsDays.SetValue(d, int.MaxValue);
+                ImsDid(kImsOut);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kImsOut + 2]++; }
@@ -340,7 +365,7 @@ namespace Ts3Fixes
         static void ImsBaseCleanup(object i, Type own)
         {
             if (!ImsAct("cleanupbase", kImsBase)) return;
-            try { ((ImsVoidFn)Bind(typeof(ImsVoidFn), i, own.BaseType.GetMethod("Cleanup", Type.EmptyTypes)))(); }
+            try { ((ImsVoidFn)Bind(typeof(ImsVoidFn), i, own.BaseType.GetMethod("Cleanup", Type.EmptyTypes)))(); ImsDid(kImsBase); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kImsBase + 2]++; }
         }
