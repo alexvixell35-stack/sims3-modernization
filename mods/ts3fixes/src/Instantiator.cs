@@ -1691,6 +1691,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWait = true;           // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); boxstallwait (docs/987 §5): a Sim waiting by a box stall for its horse's Enter / Exit stops after kBoxStallWaitMinutes, and a horse gone mid-wait ends it (no NullReferenceException) (NPCs; the horse-gone guard for everyone)
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
+        [Tunable] public static bool kStoryAddSim = true;  // ON by default; storyaddsim (docs/5000): EA's story progression Add Sim / Have Baby action takes part only for NPC households that CAN take a human (EA's test was inverted, so the action was never valid); stands down on a non-EA core
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";
