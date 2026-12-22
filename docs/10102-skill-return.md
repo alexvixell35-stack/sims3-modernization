@@ -12,6 +12,7 @@ otherwise.
 | fish | fish at the same spot, with the bait used last |
 | read | the same book, from the pocket or its shelf |
 | practise writing, chess, a speech, martial arts, archery; play or learn an instrument; study from a textbook, computer or phone; homework; workout | the same order on the same thing |
+| tricks, songs and acrobatics for tips, trick shots at the pool table for tips, snake charming for tips | the same order at the same place, as long as the Sim has not left the lot |
 
 EA's own way back (`ConsiderReenqueing`) puts the same action back at once. That suits a short interruption, but not a need: the order would come back while the Sim is still hungry and be refused, and a book in the pocket fails its own test. So the order is given again later, through EA's own menu entries, tests and priorities. EA's way stays for the case it is used for.
 
@@ -25,7 +26,7 @@ EA's own way back (`ConsiderReenqueing`) puts the same action back at once. That
 ## skillreturn
 
 - Cause: at a low need EA ends almost every skill order (tuning flag stressExit) and forgets it. EA wrote a way back (`InteractionQueue.PrioritizeInteraction`, `ConsiderReenqueing`, the tuning flag `interruptible` on 245 orders), but only one jealous reaction uses it.
-- When: A Sim paints, writes, gardens, fishes, studies or works out for the player. At hunger -62, bladder -80, energy -81 or fun -51 the work ends; the Sim eats and then does something else. The player gives the same order again, several times a day for each Sim.
+- When: A Sim paints, writes, gardens, fishes, studies or works out for the player. At hunger -62, bladder -80, energy -81 or fun -51 the work ends; the Sim eats and then does something else. For singers, acrobats and magicians of level 1 to 3 "perform for tips" is the main work, and it ends in the same way. The player gives the same order again, several times a day for each Sim.
 - Fix: when such an order ends for a low need, the mood or an interruption, it is noted. After each later action of the Sim, when the queue is empty and no need is in EA's red range, the order is given again. It is an order of the player as before. The note is dropped when the player cancels the work or gives another order, when the Sim leaves the lot, and when the work is finished (canvas done, book read or outgrown, no plant left). A click on a need moodlet is not another order: it runs in its turn as today and the work goes on afterwards. An order that already waits behind the work counts as another order. While somebody else is at the easel or computer the Sim asks again after the next action. Nothing starts during a fire or a birth.
 
 ## baitremember
