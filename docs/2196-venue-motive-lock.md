@@ -1,8 +1,8 @@
 # 2196. Bar / club NPC motive lock stays on for a Sim who becomes playable there (venuemotivelock, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `venuemotivelock` (tuning `kVenueMotiveLock`), default ON because it
-restores EA's intended behavior; improvement switch `venuemotivelockown` (tuning `kVenueMotiveLockOwn`), default OFF
-because it goes beyond what EA's code does. Source `mods/ts3fixes/src/VenueMotiveLock.cs`, check
+restores EA's intended behavior; improvement switch `venuemotivelockown` (tuning `kVenueMotiveLockOwn`), default ON
+because it is a clear improvement (it goes beyond what EA's code does). Source `mods/ts3fixes/src/VenueMotiveLock.cs`, check
 `Fixes.VenueMotiveLockCheck run|result` (`VenueMotiveLockChecks.cs`). Counters 29608-29615.
 
 ## What EA's code does
@@ -44,7 +44,7 @@ kind held by another owner is also ended; `venuemotivelockown` narrows that.
   leave path would give; it is EA's intended state, not a new save path.
 - With the runtime switch off after load the hooks only count the case ("would") and change nothing.
 
-## Improvement (venuemotivelockown, OFF)
+## Improvement (venuemotivelockown, ON)
 
 The decay flag is a bool, so EA's own restore on leaving a lock venue also ends a freeze that another owner holds (a role
 Sim's, a service Sim's). With `venuemotivelockown` on (and `venuemotivelock` on), the hook remembers per Sim (by

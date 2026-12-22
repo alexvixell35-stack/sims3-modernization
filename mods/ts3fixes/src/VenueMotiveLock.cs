@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // venuemotivelock (tuning kVenueMotiveLock, ON by default, restores EA intent; docs/2196).
-    // venuemotivelockown (tuning kVenueMotiveLockOwn, OFF by default, improvement; docs/2196).
+    // venuemotivelockown (tuning kVenueMotiveLockOwn, ON by default, a clear improvement; docs/2196).
     //
     // [verified, decompiled Sim.FreezeVenueSpecificMotivesForNpcs, Sim.OnBecameSelectable, MetaAutonomyManager] When an NPC
     // enters a lot whose venue tuning has the special NPC motive lock (bars, lounges, dance clubs, coffee shop, ...), EA sets

@@ -743,7 +743,7 @@ namespace Ts3Fixes
             ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
-            ApplyVenueMotiveLock();    // VenueMotiveLock.cs (docs/2196): venuemotivelock, on; swaps Sim.FreezeVenueSpecificMotivesForNpcs and Sim.OnBecameSelectable only when on at load (venuemotivelockown, off, rides on the same hooks)
+            ApplyVenueMotiveLock();    // VenueMotiveLock.cs (docs/2196): venuemotivelock, on; swaps Sim.FreezeVenueSpecificMotivesForNpcs and Sim.OnBecameSelectable only when on at load (venuemotivelockown, on, rides on the same hooks)
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
@@ -3345,7 +3345,7 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "venuemotivelock": return Instantiator.kVenueMotiveLock;  // VenueMotiveLock.cs (docs/2196): bar / club NPC motive lock undone for a Sim who becomes playable there, ON (restores EA intent)
-                case "venuemotivelockown": return Instantiator.kVenueMotiveLockOwn;  // off (VenueMotiveLock.cs, docs/2196): the lock restores only the kinds it froze itself
+                case "venuemotivelockown": return Instantiator.kVenueMotiveLockOwn;  // ON, a clear improvement (VenueMotiveLock.cs, docs/2196): the lock restores only the kinds it froze itself
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
