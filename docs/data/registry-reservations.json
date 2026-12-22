@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3805",
+      "kind": "doc",
+      "from": 3805,
+      "to": 3805,
+      "by": "household-1222",
+      "what": "hhalarmactive: repo man and social worker alarms re-check the active household",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-36450",
+      "kind": "fixes",
+      "from": 36450,
+      "to": 36459,
+      "by": "household-1222",
+      "what": "hhalarmactive 36450 would (a service alarm fired for a household no longer active or without a home, switch off), 36451 repo man not sent, 36452 errors, 36453 social worker check skipped; 36454-36459 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

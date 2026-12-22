@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hhalarmactive-force (2026-12-22): hhalarmactive off then on (runtime switch, default on): EA's TriggerRepoman on an NPC household; off = repo man requested (would 36450), on = not (fixed 36451), errors 0; request cleared after. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hhalarmactive",
+      "note": "[est 5 min] hhalarmactive off then on (runtime switch, default on): EA's TriggerRepoman on an NPC household; off = repo man requested (would 36450), on = not (fixed 36451), errors 0; request cleared after.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hhalarmactive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHhAlarmActive(, |$)": 1,
+        "^ts3fixes: hhalarmactive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hhalarmactive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hhalarmactive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHhAlarmActive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHhAlarmActive, kZzz",
+            "ts3fixes: settings on: kHhAlarmActive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHhAlarmActiveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hhalarmactive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhalarmactive result (switch off): would 36450=0, fixed 36451=0, errors 36452=0, social skipped 36453=0",
+            "ts3fixes: hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0",
+            "hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+          ]
+        },
+        "^ts3fixes: hhalarmactive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhalarmactive result (switch on): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0",
+            "ts3fixes: hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0",
+            "hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0"
+          ]
+        },
+        "^ts3fixes: hhalarmactive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=1, social skipped 36453=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhalarmactive result (switch on): would 36450=1, fixed 36451=1, errors 36452=0, social skipped 36453=0",
+            "ts3fixes: hhalarmactive result (switch off): would 36450=1, fixed 36451=0, errors 36452=0, social skipped 36453=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
