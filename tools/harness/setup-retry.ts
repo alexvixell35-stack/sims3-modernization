@@ -15,7 +15,7 @@ type Deps = { redo: () => Promise<Res>; ready: () => Promise<Res>; sleep: (ms: n
 
 const HARD = /Exception\b|not found|not installed|counters missing|older package|unknown command|run op|run it again/i;
 const PEOPLE = /\bno (?:other |second |free |plain )?(?:idle|awake|adult|teen|active (?:Sim|household)|NPC|household (?:Sim|human)|selectable|Sim (?:in|on|at|of|near|with)\b)|\bnobody\b|\bno two (?:plain |idle )?(?:NPC|adult)/i;
-const WAIT = /\byet\b|\bstill\b/i;
+const WAIT = /\byet\b|\bstill\b|\bhas not started\b/i;
 
 export function retryKind(s: Step, r: Res): 'people' | 'wait' | null {
   if (r?.ok || !/_force$/.test(s.cmd) || s.expectError || s.retryS === 0) return null;
@@ -63,7 +63,7 @@ if (import.meta.main) {
   const st = (o: object = {}): Step => ({ cmd: 'x_force', args: { op: 'setup' }, ...o });
   for (const e of ['no idle adult NPC on a lot', 'no active Sim', 'x_force: no awake teen or adult of the player household inside at home', 'no adult NPC with a home for the test', 'nobody stands in a room',
     'no household Sim with an inventory', 'no Sim on a lot', 'no two plain NPCs']) assert.equal(retryKind(st(), err(e)), 'people', e);
-  for (const e of ['the bot has not shut down yet, trigger again', 'boardwatch_force: the watcher is still walking']) assert.equal(retryKind(st(), err(e)), 'wait', e);
+  for (const e of ['the bot has not shut down yet, trigger again', 'boardwatch_force: the watcher is still walking', 'arenatipowner_force: the ride has not started (rider )']) assert.equal(retryKind(st(), err(e)), 'wait', e);
   for (const e of ['NullReferenceException: A null value', 'no SimBot (Ambitions is not installed)', 'no free easel in the world', 'x: Autonomy.mFoo not found', 'the NPC is alone, run it again', 'run op setup first', 'no room for the test object',
     'NullReferenceException: x\n#0 no idle adult NPC']) assert.equal(retryKind(st(), err(e)), null, e);
   assert.equal(retryKind({ cmd: 'buy_object' }, err('no active Sim')), null); assert.equal(retryKind(st({ expectError: 'no active Sim' }), err('no active Sim')), null);
