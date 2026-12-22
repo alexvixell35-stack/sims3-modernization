@@ -253,7 +253,7 @@ namespace Ts3Fixes
 
         // The grace: the Sim stands kSrGraceMs, then the route is planned again as the game planned it. True = it
         // succeeded (r holds that plan, the caller walks it). A cancelled or reset Sim keeps the failed plan.
-        static bool SrGrace(Sim sim, Route r, BuCase k)
+        static bool SrGrace(Sim sim, Route r, long kt)
         {
             int t0 = System.Environment.TickCount;
             for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < kSrGraceMs; i++)
@@ -261,6 +261,8 @@ namespace Ts3Fixes
                 Simulator.Sleep(10);
                 if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;
             }
+            BuCase k = SaveHold.Get<BuCase>(kt);  // null after a load: the game's failed plan stays
+            if (k == null) return false;
             RoutePlanResult pr = r.Plan();
             if (!pr.Succeeded()) { r.PlanResult = k.Saved; return false; }
             PatchCounters()[kSrGraceWalked]++;
