@@ -209,6 +209,7 @@ namespace Ts3Fixes
                 case "deadrefguards": return EpJoin(EpLive(typeof(AgingValidHook), 1, "sAgingDesc", sAgingDesc, null), EpLive(typeof(RelGetHook), 1));
                 case "deadrefperlot": return EpJoin(EpLive(typeof(DrPlDestroyHook), 0), EpLive(typeof(DrPlLotHook), 1));
                 case "deadrefslimuse": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DrBirdRelHook), 1), EpLive(typeof(DrCarRelHook), 1)), EpLive(typeof(DrCookAddHook), 1)), EpLive(typeof(DrOwnerImportHook), 1)), EpLive(typeof(DrRefAddHook), 1)), EpLive(typeof(DrRelDecayHook), 1, "sRelDesc", sRelDesc, null)), EpLive(typeof(DrRouteRefAddHook), 1)), EpLive(typeof(DrServeUseAddHook), 1)), EpLive(typeof(DrStealHook), 1)), EpLive(typeof(DrUseAddHook), 1));
+                case "decayboarding": return EpLive(typeof(DbsHook), 1, "sDbsGenie", sDbsGenie, null);
                 case "decayfreezerestore": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decayfreezerestorehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));

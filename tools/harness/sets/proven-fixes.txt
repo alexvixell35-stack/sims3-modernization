@@ -21,6 +21,8 @@ reachmemofirehh
 
 # 2026-12-16, moved to default ON with the household twins (docs/handoff/household-on-1215.md, Rodney 12-15/12-16; so no longer listed): autographfanhh basementgreethh bathtwinhh beeperendhh blockedusehh boxstallwaithh celebimpresshh celebwaitreacthh doorstophh elevholdhh elevparkedhh fertilitybuffhh fglnadjroomhh fglnsaneanyhh fglropfloorhh fglsocialmidhh flagwaithh fridgelinehh fryertargethh horsejumploophh inusesweephh ladderfootshoohh ladderkeephh laddersharehh lanewaitspothh linestalehh lineswitchhh mopclaimhh napseathh npcshowautonomyhh penwaithh portalaskhh reachmorehh reachprophh reachuse2hh reachusehh rhexitsharehh rhsharehh sendhomenullhh servingsharehh sharelaneshh showstagereleasehh sibstalehh sinkfreehh siteatchairhh socialjigcliphh socialreachhh spiralkeephh spiralsharehh stairadjhh stairchainhh stairflowhh stairobjpasshh stairstophh standwaitfixhh standwaitnodesthh standwaitsocialhh tendcliphh tileguardhh tvdisclistenhh unstuckhh viewlenienthh weatherstonestuckhh.
 
+# decayboarding (docs/3005), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
 # ---- excluded (default off, not in the set), by reason
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh

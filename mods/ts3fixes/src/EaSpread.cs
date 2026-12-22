@@ -580,7 +580,7 @@ namespace Ts3Fixes
             Relationship r;
             if (!EaSpreadCore.OwnsPair(key.SimDescriptionId, other.SimDescriptionId)
                 || !Relationship.sAllRelationships.TryGetValue(key, out pairs) || !pairs.TryGetValue(other, out r)) return false;
-            try { DecayPair(r, other, sDecayFriends, at); }
+            try { DecayPair(r, key, other, sDecayFriends, at); }
             catch (Exception) { sDecayDay[2]++; }
             return true;
         }
@@ -589,6 +589,12 @@ namespace Ts3Fixes
         static bool DecayExcluded(Relationship r, SimDescription other)
         {
             return (bool)sGenieRel.GetValue(r) || other.TraitManager.HasElement(TraitNames.LongDistanceFriend) || other.IsEnrolledInBoardingSchool();
+        }
+
+        // ...plus decayboarding (DecayBoarding.cs, docs/3005): the owner (lower id) at boarding school, as for the partner.
+        static bool DecayExcludedOwner(Relationship r, SimDescription key, SimDescription other)
+        {
+            return DecayExcluded(r, other) || (DbsCase(key, other, false) && DbsSkip(true, ShortcutOn("decayboarding")));
         }
 
         // ...and after the romance visibility step: a state younger than the hold time, friends of a super-friendly Sim.
@@ -615,17 +621,17 @@ namespace Ts3Fixes
                 if (kv.Key.TraitManager.HasElement(TraitNames.LongDistanceFriend)) continue;
                 bool decayFriends = !SuperFriendly(kv.Key);
                 foreach (KeyValuePair<SimDescription, Relationship> p in kv.Value)
-                    if (EaSpreadCore.OwnsPair(kv.Key.SimDescriptionId, p.Key.SimDescriptionId) && !DecayExcluded(p.Value, p.Key)
+                    if (EaSpreadCore.OwnsPair(kv.Key.SimDescriptionId, p.Key.SimDescriptionId) && !DecayExcludedOwner(p.Value, kv.Key, p.Key)
                         && !DecayHeld(p.Value, p.Key, decayFriends, at) && DropDue(p.Value, at)) n++;
             }
             return n;
         }
 
-        static void DecayPair(Relationship r, SimDescription other, bool decayFriends, DateAndTime at)
+        static void DecayPair(Relationship r, SimDescription key, SimDescription other, bool decayFriends, DateAndTime at)
         {
             if (r.SimDescriptionA.Household == r.SimDescriptionB.Household || r.SimDescriptionA.Genealogy.IsBloodRelated(r.SimDescriptionB.Genealogy))
                 Relationship.LearnInfoAboutEachOther(r);
-            if (DecayExcluded(r, other)) return;
+            if (DecayExcluded(r, other) || DbsStepSkips(key, other, false)) return;  // decayboarding: the owner's side too (docs/3005)
             object romance = sRomance.GetValue(r);
             if (romance != null) sDecayVisibility.Invoke(romance, null);
             if (DecayHeld(r, other, decayFriends, at)) return;

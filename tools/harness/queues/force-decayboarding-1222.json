@@ -1,0 +1,106 @@
+{
+  "note": "Forced repro decayboarding-force (2026-12-22): decayboarding off then on, on both decay paths (easpreaddecay off = EA's DecayAll, on = our sliced copy): a pair owned by a Sim put at boarding school decays with the switch off (would 31640) and keeps its liking with it on (fixed 31641). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-decayboarding",
+      "note": "[est 10 min] decayboarding off then on, on both decay paths (easpreaddecay off = EA's DecayAll, on = our sliced copy): a pair owned by a Sim put at boarding school decays with the switch off (would 31640) and keeps its liking with it on (fixed 31641).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "decayboarding-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDecayBoarding(, |$)": 1,
+        "^ts3fixes: decayboarding result \\(switch off, easpreaddecay off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: decayboarding result \\(switch on, easpreaddecay off\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: decayboarding result \\(switch off, easpreaddecay on\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: decayboarding result \\(switch on, easpreaddecay on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: decayboarding result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDecayBoarding(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDecayBoarding, kZzz",
+            "ts3fixes: settings on: kDecayBoarding"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDecayBoardingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: decayboarding result \\(switch off, easpreaddecay off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ],
+          "noMatch": [
+            "ts3fixes: decayboarding result (switch off, easpreaddecay off): would 31640=0, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ]
+        },
+        "^ts3fixes: decayboarding result \\(switch on, easpreaddecay off\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ],
+          "noMatch": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=0, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ]
+        },
+        "^ts3fixes: decayboarding result \\(switch off, easpreaddecay on\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ],
+          "noMatch": [
+            "ts3fixes: decayboarding result (switch off, easpreaddecay on): would 31640=0, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch off, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ]
+        },
+        "^ts3fixes: decayboarding result \\(switch on, easpreaddecay on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ],
+          "noMatch": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=0, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch off, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1",
+            "decayboarding result (switch on, easpreaddecay on): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ]
+        },
+        "^ts3fixes: decayboarding result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=2, ea runs 31643=1"
+          ],
+          "noMatch": [
+            "ts3fixes: decayboarding result (switch on, easpreaddecay off): would 31640=1, fixed 31641=1, errors 31642=0, ea runs 31643=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
