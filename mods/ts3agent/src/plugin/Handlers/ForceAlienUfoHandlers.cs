@@ -21,6 +21,7 @@ namespace Ts3Agent
 
         static readonly FieldInfo sFauDna = typeof(SimDescription).GetField("mAlienDNAPercentage", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly MethodInfo sFauGrant = typeof(Sim).GetMethod("GrantUFOsToAliens", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        delegate void FauVoidFn();
         static Sim sFauSim;
         static float sFauOld;
         static int sFauHeld;
@@ -50,7 +51,7 @@ namespace Ts3Agent
                 sFauOld = (float)sFauDna.GetValue(sFauSim.SimDescription);
                 sFauDna.SetValue(sFauSim.SimDescription, 1f);
                 if (!sFauSim.SimDescription.IsAlien) { FauUndo(); throw new McpException("alienufo_force setup: the NPC did not read as an alien"); }
-                sFauGrant.Invoke(sFauSim, null);
+                ((FauVoidFn)Delegate.CreateDelegate(typeof(FauVoidFn), sFauSim, sFauGrant))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 if (sFauSim.Inventory.AmountIn<CarUFO>() != 1) { FauUndo(); throw new McpException("alienufo_force setup: EA's first grant did not leave one UFO in the inventory"); }
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 if (c == null || c.Length <= 29545) { FauUndo(); throw new McpException("alienufo_force setup: ts3fixes counters missing or too short"); }
@@ -63,7 +64,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 if (sFauSim == null) throw new McpException("alienufo_force trigger: no setup");
-                sFauGrant.Invoke(sFauSim, null);
+                ((FauVoidFn)Delegate.CreateDelegate(typeof(FauVoidFn), sFauSim, sFauGrant))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 sFauHeld = sFauSim.Inventory.AmountIn<CarUFO>();
                 sFauRan = true;
                 r["ufos"] = sFauHeld;
