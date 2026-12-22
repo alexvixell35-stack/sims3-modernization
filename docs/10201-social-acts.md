@@ -75,7 +75,7 @@ otherwise.
 ## Looked at and left alone
 
 - "Invite In" with a university mascot who is not on his first visit might throw; not traced to a real case.
-- The other places that make a helper object keep it in a field and remove it in their clean-up.
+- About 30 other activities place a helper object like this one. They were listed, not all read.
 - The pickers of the phone and of parties have their own rules and were not part of this.
 
 ## Repros
