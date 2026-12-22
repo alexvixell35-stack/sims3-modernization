@@ -273863,5 +273863,303 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "evremoveskip-force",
+    "bug": "EventTracker.ProcessEvent queues a removal from the list it is walking until the walk ends and does not look at the queue, so a listener removed by an earlier listener's callback is still called for that event (docs/3100)",
+    "fix": "ts3fixes EvRemove.cs: evremoveskip (default on), docs/3100",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: three global DelegateListeners A, B, C on kTextureCompositorUsed (an id with no sender, listener, wish primitive or data row), added in that order so they share one list; A's callback calls EventTracker.RemoveListener(B). ProcessEvent has pushed the list on mActiveList, so RemoveListener(List, EventListener) queues the pair in mRemoveList and the walk goes on to index 1 (B) and 2 (C). No fallback: the walk reads only the list. The step takes all three listeners out again.",
+    "expect": "off: 'verdict: BROKEN' (B called once after its removal, would 32200 +1). on: 'verdict: FIXED' (B not called, C called once, tombed 32201 +1, skipped 32202 +1, B not registered). errors 32203 = 0.",
+    "switches": [
+      "evremoveskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evremoveskip": false
+        },
+        "mustMatch": "\"evremoveskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evremove_force",
+        "args": {
+          "op": "skip"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: three listeners on an unused event id, the first removes the second, one send"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvRemoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "evremoveskip result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evremoveskip": true
+        },
+        "mustMatch": "\"evremoveskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "evremove_force",
+        "args": {
+          "op": "skip"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: three listeners on an unused event id, the first removes the second, one send"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvRemoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "evremoveskip result \\(switch on\\): .*tombed \\d+=[1-9]\\d*, skipped \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evremoveskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evremoveskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"evremoveskip\":false": {
+        "match": [
+          "{\"evremoveskip\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evremoveskip\":true,\"counters\":{}}",
+          "{\"evremoveskiphh\":false}"
+        ]
+      },
+      "\"evremoveskip\":true": {
+        "match": [
+          "{\"evremoveskip\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evremoveskip\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"evremoveskip force (switch off): removed listener called 1, later listener called 1, removed still registered False; would 1, tombed 0, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evremoveskip force (switch on): removed listener called 0, later listener called 1, removed still registered False; would 0, tombed 1, skipped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"evremoveskip force (switch off): removed listener called 1, later listener called 1, removed still registered False; would 1, tombed 0, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"evremoveskip force (switch on): removed listener called 0, later listener called 1, removed still registered False; would 0, tombed 1, skipped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evremoveskip force (switch off): removed listener called 1, later listener called 1, removed still registered False; would 1, tombed 0, skipped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"evremoveskip force (switch on): removed listener called 0, later listener called 1, removed still registered False; would 0, tombed 1, skipped 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "evremoveskip result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "evremoveskip result (switch off): would 32200=1, tombed 32201=0, skipped 32202=0, errors 32203=0, loop 32204=0"
+        ],
+        "noMatch": [
+          "evremoveskip result (switch on): would 32200=1, tombed 32201=1, skipped 32202=1, errors 32203=0, loop 32204=3",
+          "evremoveskip result (switch off): would 32200=0, tombed 32201=0, skipped 32202=0, errors 32203=0, loop 32204=0"
+        ]
+      },
+      "evremoveskip result \\(switch on\\): .*tombed \\d+=[1-9]\\d*, skipped \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "evremoveskip result (switch on): would 32200=1, tombed 32201=1, skipped 32202=1, errors 32203=0, loop 32204=3"
+        ],
+        "noMatch": [
+          "evremoveskip result (switch off): would 32200=1, tombed 32201=0, skipped 32202=0, errors 32203=0, loop 32204=0",
+          "evremoveskip result (switch on): would 32200=1, tombed 32201=1, skipped 32202=1, errors 32203=2, loop 32204=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "evthrowkeep-force",
+    "bug": "EventTracker.ProcessEvent removes any listener whose callback throws, for the rest of the session and with no log line (docs/3100)",
+    "fix": "ts3fixes EvRemove.cs: evthrowkeep (default off, risk), docs/3100",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: one global DelegateListener on kTextureCompositorUsed whose callback always throws; three sends. ProcessEvent's catch calls RemoveListener(List, EventListener) for it: the listener has no CompletionEvent and the call does not come through the public RemoveListener, which is how the hook knows the catch. The hooks are in because evremoveskip is on at load (the queue requires its settings line); evthrowkeep itself is read at run time. The step takes the listener out again.",
+    "expect": "off: 'verdict: BROKEN' (registered after sends 0,0,0; would 32208 +1). on: 'verdict: FIXED' (1,1,0: kept twice, removed at the third throw; kept 32209 +2, dropped 32210 +1). errors 0.",
+    "switches": [
+      "evthrowkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evthrowkeep": false
+        },
+        "mustMatch": "\"evthrowkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evremove_force",
+        "args": {
+          "op": "keep"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one listener that always throws on an unused event id, three sends"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvRemoveCheck",
+          "args": [
+            "keepresult"
+          ]
+        },
+        "mustMatch": "evthrowkeep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evthrowkeep": true
+        },
+        "mustMatch": "\"evthrowkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "evremove_force",
+        "args": {
+          "op": "keep"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one listener that always throws on an unused event id, three sends"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvRemoveCheck",
+          "args": [
+            "keepresult"
+          ]
+        },
+        "mustMatch": "evthrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, dropped \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evthrowkeep": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evthrowkeep": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"evthrowkeep\":false": {
+        "match": [
+          "{\"evthrowkeep\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evthrowkeep\":true,\"counters\":{}}",
+          "{\"evthrowkeephh\":false}"
+        ]
+      },
+      "\"evthrowkeep\":true": {
+        "match": [
+          "{\"evthrowkeep\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evthrowkeep\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"evthrowkeep force (switch off): registered after sends 0,0,0; would 1, kept 0, dropped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evthrowkeep force (switch on): registered after sends 1,1,0; would 0, kept 2, dropped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"evthrowkeep force (switch off): registered after sends 0,0,0; would 1, kept 0, dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"evthrowkeep force (switch on): registered after sends 1,1,0; would 0, kept 2, dropped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evthrowkeep force (switch off): registered after sends 0,0,0; would 1, kept 0, dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"evthrowkeep force (switch on): registered after sends 1,1,0; would 0, kept 2, dropped 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "evthrowkeep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "evthrowkeep result (switch off): would 32208=1, kept 32209=0, dropped 32210=0, errors 32211=0"
+        ],
+        "noMatch": [
+          "evthrowkeep result (switch on): would 32208=1, kept 32209=2, dropped 32210=1, errors 32211=0",
+          "evthrowkeep result (switch off): would 32208=0, kept 32209=0, dropped 32210=0, errors 32211=0"
+        ]
+      },
+      "evthrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, dropped \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "evthrowkeep result (switch on): would 32208=1, kept 32209=2, dropped 32210=1, errors 32211=0"
+        ],
+        "noMatch": [
+          "evthrowkeep result (switch off): would 32208=1, kept 32209=0, dropped 32210=0, errors 32211=0",
+          "evthrowkeep result (switch on): would 32208=1, kept 32209=2, dropped 32210=1, errors 32211=1"
+        ]
+      }
+    }
   }
 ]
