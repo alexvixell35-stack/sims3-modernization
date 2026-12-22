@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "doorlocknoopen-force",
+    "bug": "doorlockowner sets a door to Anybody when the Sim it was locked for leaves, when nobody is left, or when a list becomes empty; the player never allowed the others in and EA keeps it closed (docs/6003)",
+    "fix": "ts3fixes AccessLists.cs: doorlocknoopen (default on), docs/6003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: DlDecide returns Anybody for a SelectedActor lock whose owner is not a resident; EA's CommonDoor.IsAllowedThrough refuses everyone else. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49660 up). on: 'verdict: FIXED' (fixed 49661 up). errors 49662 = 0.",
+    "switches": [
+      "doorlocknoopen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorlocknoopen": false
+        },
+        "mustMatch": "\"doorlocknoopen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a door at an NPC home set to Lock for this Sim"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: that Sim leaves the household (EA's Household.Remove) and is added back"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorLockNoOpenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorlocknoopen": true
+        },
+        "mustMatch": "\"doorlocknoopen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a door at an NPC home set to Lock for this Sim"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: that Sim leaves the household (EA's Household.Remove) and is added back"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorLockNoOpenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorlocknoopen": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doorlocknoopen": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "doorlocknoopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"doorlocknoopen force (switch off): door locked for Ann Lee, who left: open to everyone; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorlocknoopen force (switch on): door locked for Ann Lee, who left: still SelectedActor; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"doorlocknoopen force (switch off): door locked for Ann Lee, who left: open to everyone; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"doorlocknoopen force (switch on): door locked for Ann Lee, who left: still SelectedActor; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doorlocknoopen force (switch off): door locked for Ann Lee, who left: open to everyone; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"doorlocknoopen force (switch on): door locked for Ann Lee, who left: still SelectedActor; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"doorlocknoopen\":false": {
+        "match": [
+          "{\"doorlocknoopen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doorlocknoopen\":true}"
+        ]
+      },
+      "\"doorlocknoopen\":true": {
+        "match": [
+          "{\"doorlocknoopen\":true}"
+        ],
+        "noMatch": [
+          "{\"doorlocknoopen\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "doorlocknoopen result (switch off): would 49660=1, fixed 49661=0, errors 49662=0"
+        ],
+        "noMatch": [
+          "doorlocknoopen result (switch on): would 49660=1, fixed 49661=1, errors 49662=0",
+          "doorlocknoopen result (switch off): would 49660=0, fixed 49661=0, errors 49662=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "doorlocknoopen result (switch on): would 49660=1, fixed 49661=1, errors 49662=0"
+        ],
+        "noMatch": [
+          "doorlocknoopen result (switch off): would 49660=1, fixed 49661=0, errors 49662=0",
+          "doorlocknoopen result (switch on): would 49660=1, fixed 49661=1, errors 49662=2",
+          "doorlocknoopen result (switch on): would 49660=1, fixed 49661=0, errors 49662=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vipropedup-force",
+    "bug": "VelvetRopes.AddVIPToRope adds an id with no Contains test, so repeated grants and rentals list a Sim twice under Show VIPs (docs/6003)",
+    "fix": "ts3fixes AccessLists.cs: vipropedup (default on), docs/6003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddVIP(allRopes) also adds to ropes that already list the Sim; RentScheduler adds every attendee again per rental. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49663 up). on: 'verdict: FIXED' (fixed 49664 up). errors 49665 = 0.",
+    "switches": [
+      "vipropedup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipropedup": false
+        },
+        "mustMatch": "\"vipropedup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a velvet rope in the world"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: AddVIPToRope twice with one id"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VipRopeDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipropedup": true
+        },
+        "mustMatch": "\"vipropedup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a velvet rope in the world"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: AddVIPToRope twice with one id"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VipRopeDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipropedup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vipropedup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vipropedup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vipropedup force (switch off): rope lists the Sim 2 time(s) after two grants; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vipropedup force (switch on): rope lists the Sim 1 time(s) after two grants; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vipropedup force (switch off): rope lists the Sim 2 time(s) after two grants; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vipropedup force (switch on): rope lists the Sim 1 time(s) after two grants; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vipropedup force (switch off): rope lists the Sim 2 time(s) after two grants; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vipropedup force (switch on): rope lists the Sim 1 time(s) after two grants; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vipropedup\":false": {
+        "match": [
+          "{\"vipropedup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vipropedup\":true}"
+        ]
+      },
+      "\"vipropedup\":true": {
+        "match": [
+          "{\"vipropedup\":true}"
+        ],
+        "noMatch": [
+          "{\"vipropedup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vipropedup result (switch off): would 49663=1, fixed 49664=0, errors 49665=0"
+        ],
+        "noMatch": [
+          "vipropedup result (switch on): would 49663=1, fixed 49664=1, errors 49665=0",
+          "vipropedup result (switch off): would 49663=0, fixed 49664=0, errors 49665=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vipropedup result (switch on): would 49663=1, fixed 49664=1, errors 49665=0"
+        ],
+        "noMatch": [
+          "vipropedup result (switch off): would 49663=1, fixed 49664=0, errors 49665=0",
+          "vipropedup result (switch on): would 49663=1, fixed 49664=1, errors 49665=2",
+          "vipropedup result (switch on): would 49663=1, fixed 49664=0, errors 49665=0"
+        ]
+      }
+    }
   }
 ]

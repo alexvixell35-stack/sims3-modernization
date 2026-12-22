@@ -43,7 +43,7 @@ namespace Ts3Fixes
         static readonly MethodInfo sDlCallback = typeof(CommonDoor).GetMethod("SetHouseholdCallback", kInstAll, null, Type.EmptyTypes, null);
         static string sDlMissing = "";
 
-        internal const int kDlKeep = 0, kDlAnybody = 1, kDlRepoint = 2, kDlPrune = 3;
+        internal const int kDlKeep = 0, kDlAnybody = 1, kDlRepoint = 2, kDlPrune = 3, kDlNobody = 4;
 
         static void ApplyDoorLockOwner()
         {
@@ -69,8 +69,9 @@ namespace Ts3Fixes
             }
         }
 
-        // One lot's doors against its current household. Returns the number of locks changed (or that would change: apply false).
-        static int DlLot(Lot lot, bool apply)
+        // One lot's doors against its current household. newFamily: a household just moved in (no lock on the lot is its own);
+        // else doorlocknoopen (AccessLists.cs, docs/6003) keeps closed what would open. Returns the number of locks changed (or that would change: apply false).
+        static int DlLot(Lot lot, bool apply, bool newFamily)
         {
             if (lot == null || lot.IsWorldLot) return 0;
             Household h = lot.Household;
@@ -94,11 +95,13 @@ namespace Ts3Fixes
                 int gone = 0;
                 if (t == CommonDoor.tLock.OwnerList && list != null) foreach (ulong id in list) if (!res.ContainsKey(id)) gone++;
                 int what = DlDecide(t, owner != null && res.ContainsKey(owner.SimDescriptionId), res.Count > 0, list == null ? 0 : list.Count, gone);
+                if (apply) what = DlnFilter(t, what, owner != null, newFamily);
                 if (what == kDlKeep) continue;
                 n++;
                 if (!apply) continue;
                 int oneWay = (int)sDlOneWay.GetValue(door);
                 if (what == kDlAnybody) door.SetLockTypeAndOwner(CommonDoor.tLock.Anybody, null, oneWay);
+                else if (what == kDlNobody) door.SetLockTypeAndOwner(CommonDoor.tLock.Nobody, null, oneWay);
                 else if (what == kDlRepoint) door.SetLockTypeAndOwner(CommonDoor.tLock.SelectedHousehold, first, oneWay);
                 else
                 {
@@ -126,8 +129,10 @@ namespace Ts3Fixes
         // Review 2026-11-15: for an instantiated Sim, EA's CommonDoor.HouseholdSimChanged removes the id during
         // Household.Remove, so the after-check saw no gone owner; a list that this removal emptied opens (Anybody), the case
         // the comment above promises. A list the player emptied is never in `held`.
+        static bool sDlLeaving;  // DlAfter runs for a Sim who left, not for a move-in (RemoveHook calls DlEmptied right before it; the hook bodies stay as released)
         static void DlEmptied(List<CommonDoor> held)
         {
+            sDlLeaving = true;
             if (held == null) return;
             try
             {
@@ -137,6 +142,7 @@ namespace Ts3Fixes
                     List<ulong> list = sDlOwnerList.GetValue(door) as List<ulong>;
                     if (door.LockType != CommonDoor.tLock.OwnerList || list == null || list.Count > 0) continue;
                     if (!on) { PatchCounters()[2835]++; continue; }
+                    if (DlnFilter(CommonDoor.tLock.OwnerList, kDlAnybody, true, false) != kDlAnybody) continue;  // the empty list stays: admits nobody
                     door.SetLockTypeAndOwner(CommonDoor.tLock.Anybody, null, (int)sDlOneWay.GetValue(door));
                     PatchCounters()[2834]++;
                 }
@@ -146,11 +152,13 @@ namespace Ts3Fixes
 
         static void DlAfter(Lot lot)
         {
+            bool newFamily = !sDlLeaving;
+            sDlLeaving = false;
             try
             {
                 if (lot == null) return;
-                if (!ShortcutOn("doorlockowner")) { PatchCounters()[2835] += DlLot(lot, false); return; }
-                PatchCounters()[2834] += DlLot(lot, true);
+                if (!ShortcutOn("doorlockowner")) { PatchCounters()[2835] += DlLot(lot, false, newFamily); return; }
+                PatchCounters()[2834] += DlLot(lot, true, newFamily);
             }
             catch (Exception) { PatchCounters()[2838]++; }
         }
@@ -167,7 +175,7 @@ namespace Ts3Fixes
                     if (lot.Household != null)
                         foreach (CommonDoor door in lot.GetObjects<CommonDoor>())
                             if (door.LockType == CommonDoor.tLock.OwnerList) { sDlCallback.Invoke(door, null); c[2837]++; }  // EA's -= then +=: never doubled
-                    c[2836] += DlLot(lot, true);
+                    c[2836] += DlLot(lot, true, false);
                 }
                 catch (Exception) { c[2838]++; }
             }

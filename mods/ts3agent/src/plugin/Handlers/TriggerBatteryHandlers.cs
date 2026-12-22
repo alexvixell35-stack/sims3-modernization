@@ -342,7 +342,7 @@ namespace Ts3Agent
             row["household"] = best.Name;
             row["owner"] = owner.FullName;
             row["lock_before"] = bestDoor.LockType.ToString();  // import 2026-11-28: the test ends with Anybody, so it shows what it replaced
-            bestDoor.SetLockTypeAndOwner(CommonDoor.tLock.SelectedActor, owner);
+            bestDoor.SetLockTypeAndOwner(CommonDoor.tLock.SelectedHousehold, owner);  // re-pointed to who stays; a one-Sim lock stays closed since doorlocknoopen (docs/6003)
             try
             {
                 best.RemoveSimKeepHousehold(owner);   // Household.Remove(sd, false): the hooked method

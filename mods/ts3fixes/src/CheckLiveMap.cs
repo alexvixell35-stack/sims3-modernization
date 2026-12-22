@@ -1024,6 +1024,7 @@ namespace Ts3Fixes
                 case "viewerridehooks": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
                 case "viewerridehookshadow": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
                 case "viproomrefresh": return EpLive(typeof(VipRefreshHook), 1);
+                case "vipropedup": return EpLive(typeof(VrdHook), 1, "sVrdIds", sVrdIds, null);
                 case "virtualhome": return EpLive(typeof(VirtualHomeHook), 1);
                 case "virtualhomeshare": return EpLive(typeof(BVhHook), 1, "sVhShare", sVhShare, typeof(float), "sVhShare", sVhShare, "static");
                 case "virtualmoveindup": return EpLive(typeof(BVmHook), 1);
