@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFanwaits = true;  // ON by default (EA bug fix); fanwaits (docs/10900): a fan who wants an autograph or a photo with the star waits until the orders of the player are done
+        [Tunable] public static bool kFanagain = true;  // ON by default (EA bug fix); fanagain (docs/10900): a fan who could not react to a star can do it another time
+        [Tunable] public static bool kRopesgroup = true;  // ON by default (EA bug fix); ropesgroup (docs/10900): a friend who is stopped at the velvet ropes stays with the player's Sim
         [Tunable] public static bool kRopesresume = true;  // ON by default (EA drops the order, logic); ropesresume (docs/9000): a Sim who was stopped at the velvet ropes does what he was told as soon as he is inside
         [Tunable] public static bool kOrdersfirst = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); ordersfirst (docs/9000): a reaction or an urgent action goes in front of the orders in the queue, it does not throw them out
         [Tunable] public static bool kProtestorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); protestorders (docs/9000): a protest that starts, is broken up or ends keeps the orders the player gave

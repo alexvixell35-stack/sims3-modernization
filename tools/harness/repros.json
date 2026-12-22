@@ -276966,5 +276966,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "fanwaits-force",
+    "bug": "a fan asks for an autograph with the priority High, and the star's side of the talk takes that over: what the player ordered him to do ends (docs/10900)",
+    "fix": "ts3fixes FansAndRopes.cs: fanwaits (default on, EA bug fix), docs/10900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From celebrity level 4 on, in a full club several times a night: the star dances or orders a drink, a fan comes, and he stops. The other way round, a Sim of the household who passes a star of the town drops his order and runs for an autograph. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96000 up). on: 'verdict: FIXED' (fixed 96001 up). errors 96002 = 0.",
+    "switches": [
+      "fanwaits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanwaits": false
+        },
+        "mustMatch": "\"fanwaits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a star with an order and a fan beside him"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the fan ask for an autograph as he does when he comes near"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FanwaitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanwaits": true
+        },
+        "mustMatch": "\"fanwaits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a star with an order and a fan beside him"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the fan ask for an autograph as he does when he comes near"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FanwaitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanwaits": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fanwaits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fanwaits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fanwaits\":false": {
+        "match": [
+          "{\"fanwaits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fanwaits\":true}"
+        ]
+      },
+      "\"fanwaits\":true": {
+        "match": [
+          "{\"fanwaits\":true}"
+        ],
+        "noMatch": [
+          "{\"fanwaits\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fanwaits result (switch off): would 96000=1, fixed 96001=0, errors 96002=0"
+        ],
+        "noMatch": [
+          "fanwaits result (switch on): would 96000=1, fixed 96001=1, errors 96002=0",
+          "fanwaits result (switch off): would 96000=0, fixed 96001=0, errors 96002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fanwaits result (switch on): would 96000=1, fixed 96001=1, errors 96002=0"
+        ],
+        "noMatch": [
+          "fanwaits result (switch off): would 96000=1, fixed 96001=0, errors 96002=0",
+          "fanwaits result (switch on): would 96000=1, fixed 96001=1, errors 96002=2",
+          "fanwaits result (switch on): would 96000=1, fixed 96001=0, errors 96002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fanagain-force",
+    "bug": "a Sim who notices a star is put on a list and stays there when his photo or his wave was not possible; on the list he never reacts again (docs/10900)",
+    "fix": "ts3fixes FansAndRopes.cs: fanagain (default on, EA bug fix), docs/10900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA does not even try the photo with the star when the fan has two things in his queue. The list is saved, so in an old save more and more people do not notice the star any more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96003 up). on: 'verdict: FIXED' (fixed 96004 up). errors 96005 = 0.",
+    "switches": [
+      "fanagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanagain": false
+        },
+        "mustMatch": "\"fanagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a star and a Sim who is on his list of waiting fans"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sim come near once more"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FanagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanagain": true
+        },
+        "mustMatch": "\"fanagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a star and a Sim who is on his list of waiting fans"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sim come near once more"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FanagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fanagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fanagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fanagain force (switch off): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fanagain force (switch on): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fanagain force (switch off): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fanagain force (switch on): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fanagain force (switch off): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fanagain force (switch on): a Sim on the list from an earlier time comes near again, he is stuck on it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fanagain\":false": {
+        "match": [
+          "{\"fanagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fanagain\":true}"
+        ]
+      },
+      "\"fanagain\":true": {
+        "match": [
+          "{\"fanagain\":true}"
+        ],
+        "noMatch": [
+          "{\"fanagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fanagain result (switch off): would 96003=1, fixed 96004=0, errors 96005=0"
+        ],
+        "noMatch": [
+          "fanagain result (switch on): would 96003=1, fixed 96004=1, errors 96005=0",
+          "fanagain result (switch off): would 96003=0, fixed 96004=0, errors 96005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fanagain result (switch on): would 96003=1, fixed 96004=1, errors 96005=0"
+        ],
+        "noMatch": [
+          "fanagain result (switch off): would 96003=1, fixed 96004=0, errors 96005=0",
+          "fanagain result (switch on): would 96003=1, fixed 96004=1, errors 96005=2",
+          "fanagain result (switch on): would 96003=1, fixed 96004=0, errors 96005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ropesgroup-force",
+    "bug": "the velvet ropes send every NPC home at once who may not enter, also when he is out with a Sim of the player (docs/10900)",
+    "fix": "ts3fixes FansAndRopes.cs: ropesgroup (default on, EA bug fix), docs/10900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player goes to a club above his level with two friends. The friends are on their way home while he still talks to the bouncer; a bribe would have let in all three. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 96006 up). on: 'verdict: FIXED' (fixed 96007 up). errors 96008 = 0.",
+    "switches": [
+      "ropesgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesgroup": false
+        },
+        "mustMatch": "\"ropesgroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs in a group"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the bouncer say no to the friend"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesgroup": true
+        },
+        "mustMatch": "\"ropesgroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs in a group"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the bouncer say no to the friend"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesgroup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesgroup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ropesgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ropesgroup force (switch off): the friend of the player is refused at the ropes and goes home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesgroup force (switch on): the friend of the player is refused at the ropes and goes home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ropesgroup force (switch off): the friend of the player is refused at the ropes and goes home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ropesgroup force (switch on): the friend of the player is refused at the ropes and goes home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesgroup force (switch off): the friend of the player is refused at the ropes and goes home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ropesgroup force (switch on): the friend of the player is refused at the ropes and goes home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ropesgroup\":false": {
+        "match": [
+          "{\"ropesgroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesgroup\":true}"
+        ]
+      },
+      "\"ropesgroup\":true": {
+        "match": [
+          "{\"ropesgroup\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesgroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ropesgroup result (switch off): would 96006=1, fixed 96007=0, errors 96008=0"
+        ],
+        "noMatch": [
+          "ropesgroup result (switch on): would 96006=1, fixed 96007=1, errors 96008=0",
+          "ropesgroup result (switch off): would 96006=0, fixed 96007=0, errors 96008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ropesgroup result (switch on): would 96006=1, fixed 96007=1, errors 96008=0"
+        ],
+        "noMatch": [
+          "ropesgroup result (switch off): would 96006=1, fixed 96007=0, errors 96008=0",
+          "ropesgroup result (switch on): would 96006=1, fixed 96007=1, errors 96008=2",
+          "ropesgroup result (switch on): would 96006=1, fixed 96007=0, errors 96008=0"
+        ]
+      }
+    }
   }
 ]

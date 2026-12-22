@@ -285,6 +285,8 @@ namespace Ts3Fixes
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
                 case "familyinvghost": return EpLive(typeof(FigHook), 1);
+                case "fanagain": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FanExitHook), 0), EpLive(typeof(FanHomeHook), 0)), EpLive(typeof(FanNearHook), 0)), EpLive(typeof(FanNoHook), 0)), EpLive(typeof(FanPushHook), 0));
+                case "fanwaits": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FanExitHook), 0), EpLive(typeof(FanHomeHook), 0)), EpLive(typeof(FanNoHook), 0)), EpLive(typeof(FanPushHook), 0));
                 case "farhold": return EpLive(typeof(FhAlarmHook), 0);
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);
                 case "farobj": return EpLive(typeof(FoLotHook), 0);
@@ -755,6 +757,7 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "ropesgroup": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FanExitHook), 0), EpLive(typeof(FanHomeHook), 0)), EpLive(typeof(FanNoHook), 0)), EpLive(typeof(FanPushHook), 0));
                 case "ropesresume": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OrdBndBot), 0), EpLive(typeof(OrdBndGig), 0)), EpLive(typeof(OrdBndJam), 0)), EpLive(typeof(OrdCaptureHook), 0)), EpLive(typeof(OrdGstAlone), 0)), EpLive(typeof(OrdGstGroup), 0)), EpLive(typeof(OrdGstPet), 0)), EpLive(typeof(OrdGstRoom), 0)), EpLive(typeof(OrdHandsetHook), 0)), EpLive(typeof(OrdMisBlast), 0)), EpLive(typeof(OrdMisBolt), 0)), EpLive(typeof(OrdMisDazed), 0)), EpLive(typeof(OrdMisFight), 0)), EpLive(typeof(OrdMisPortal), 0)), EpLive(typeof(OrdMisPower), 0)), EpLive(typeof(OrdMisScience), 0)), EpLive(typeof(OrdMisShort), 0)), EpLive(typeof(OrdMisSick), 0)), EpLive(typeof(OrdMisWolf), 0)), EpLive(typeof(OrdPetFeed), 0)), EpLive(typeof(OrdPetShoo), 0)), EpLive(typeof(OrdProClean), 0)), EpLive(typeof(OrdProDispose), 0)), EpLive(typeof(OrdProPolice), 0)), EpLive(typeof(OrdProPulse), 0)), EpLive(typeof(OrdProStart), 0)), EpLive(typeof(OrdProWin), 0)), EpLive(typeof(OrdRope1Hook), 0)), EpLive(typeof(OrdRope2Hook), 0)), EpLive(typeof(OrdRopeInHook), 0)), EpLive(typeof(OrdShwStart), 0)), EpLive(typeof(OrdThfDryer), 0)), EpLive(typeof(OrdThfWasher), 0)), EpLive(typeof(OrdVenBar), 0)), EpLive(typeof(OrdVenClose), 0)), EpLive(typeof(OrdVenRopes), 0));
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
