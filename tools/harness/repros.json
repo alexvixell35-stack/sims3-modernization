@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ringsretry-force",
+    "bug": "the ring exchange from the menu has the same callback for success and failure, and the automatic one has none for failure (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: ringsretry (default on, EA bug fix), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cancelled or failed exchange ends in rice, cake and proud parents for a couple that is still engaged; a failed automatic one is never tried again and the wedding is called off an hour later. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82000 up). on: 'verdict: FIXED' (fixed 82001 up). errors 82002 = 0.",
+    "switches": [
+      "ringsretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringsretry": false
+        },
+        "mustMatch": "\"ringsretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as the couple"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the ring exchange of an unmarried couple fail"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingsretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringsretry": true
+        },
+        "mustMatch": "\"ringsretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as the couple"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the ring exchange of an unmarried couple fail"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingsretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringsretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ringsretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ringsretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ringsretry force (switch off): the ring exchange failed, the couple is married False, guests celebrate True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ringsretry force (switch on): the ring exchange failed, the couple is married False, guests celebrate True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ringsretry force (switch off): the ring exchange failed, the couple is married False, guests celebrate True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ringsretry force (switch on): the ring exchange failed, the couple is married False, guests celebrate True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ringsretry force (switch off): the ring exchange failed, the couple is married False, guests celebrate True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ringsretry force (switch on): the ring exchange failed, the couple is married False, guests celebrate True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ringsretry\":false": {
+        "match": [
+          "{\"ringsretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ringsretry\":true}"
+        ]
+      },
+      "\"ringsretry\":true": {
+        "match": [
+          "{\"ringsretry\":true}"
+        ],
+        "noMatch": [
+          "{\"ringsretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ringsretry result (switch off): would 82000=1, fixed 82001=0, errors 82002=0"
+        ],
+        "noMatch": [
+          "ringsretry result (switch on): would 82000=1, fixed 82001=1, errors 82002=0",
+          "ringsretry result (switch off): would 82000=0, fixed 82001=0, errors 82002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ringsretry result (switch on): would 82000=1, fixed 82001=1, errors 82002=0"
+        ],
+        "noMatch": [
+          "ringsretry result (switch off): would 82000=1, fixed 82001=0, errors 82002=0",
+          "ringsretry result (switch on): would 82000=1, fixed 82001=1, errors 82002=2",
+          "ringsretry result (switch on): would 82000=1, fixed 82001=0, errors 82002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddinggather-force",
+    "bug": "the couple is left to its own free will while the guests gather, and a guest counts as there when his room is the same: outdoors every Sim in the yard has the same one, indoors one who never comes keeps the others waiting (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: weddinggather (default on, EA holds the couple in the arch and ring steps the same way; player orders still win), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The couple walks off to eat or to chat; in the garden the rings are exchanged after a minute wherever the guests are. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82003 up). on: 'verdict: FIXED' (fixed 82004 up). errors 82005 = 0.",
+    "switches": [
+      "weddinggather"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggather": false
+        },
+        "mustMatch": "\"weddinggather\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as the couple and one guest"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks whether everybody is there while a guest is still on his way"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddinggatherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggather": true
+        },
+        "mustMatch": "\"weddinggather\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as the couple and one guest"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks whether everybody is there while a guest is still on his way"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddinggatherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggather": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggather": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "weddinggather_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"weddinggather force (switch off): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddinggather force (switch on): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"weddinggather force (switch off): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"weddinggather force (switch on): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddinggather force (switch off): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"weddinggather force (switch on): a guest is still on his way, the ceremony waits for him False, the couple waits together False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"weddinggather\":false": {
+        "match": [
+          "{\"weddinggather\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"weddinggather\":true}"
+        ]
+      },
+      "\"weddinggather\":true": {
+        "match": [
+          "{\"weddinggather\":true}"
+        ],
+        "noMatch": [
+          "{\"weddinggather\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddinggather result (switch off): would 82003=1, fixed 82004=0, errors 82005=0"
+        ],
+        "noMatch": [
+          "weddinggather result (switch on): would 82003=1, fixed 82004=1, errors 82005=0",
+          "weddinggather result (switch off): would 82003=0, fixed 82004=0, errors 82005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddinggather result (switch on): would 82003=1, fixed 82004=1, errors 82005=0"
+        ],
+        "noMatch": [
+          "weddinggather result (switch off): would 82003=1, fixed 82004=0, errors 82005=0",
+          "weddinggather result (switch on): would 82003=1, fixed 82004=1, errors 82005=2",
+          "weddinggather result (switch on): would 82003=1, fixed 82004=0, errors 82005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "marryrefused-force",
+    "bug": "OnMarried returns without a word when the two live apart and the household cannot move now (a fire, a burglar, a birthday, a move in progress), or when they are too many for one house (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: marryrefused (default on, EA bug fix), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The kiss and the rings play and the couple is still engaged. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82006 up). on: 'verdict: FIXED' (fixed 82007 up). errors 82008 = 0.",
+    "switches": [
+      "marryrefused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marryrefused": false
+        },
+        "mustMatch": "\"marryrefused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marries a couple while the household cannot move"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarryrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marryrefused": true
+        },
+        "mustMatch": "\"marryrefused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marries a couple while the household cannot move"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarryrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marryrefused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marryrefused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "marryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"marryrefused force (switch off): the household cannot move, the marriage is refused, the player is told why False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"marryrefused force (switch on): the household cannot move, the marriage is refused, the player is told why False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"marryrefused force (switch off): the household cannot move, the marriage is refused, the player is told why False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"marryrefused force (switch on): the household cannot move, the marriage is refused, the player is told why False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"marryrefused force (switch off): the household cannot move, the marriage is refused, the player is told why False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"marryrefused force (switch on): the household cannot move, the marriage is refused, the player is told why False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"marryrefused\":false": {
+        "match": [
+          "{\"marryrefused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"marryrefused\":true}"
+        ]
+      },
+      "\"marryrefused\":true": {
+        "match": [
+          "{\"marryrefused\":true}"
+        ],
+        "noMatch": [
+          "{\"marryrefused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "marryrefused result (switch off): would 82006=1, fixed 82007=0, errors 82008=0"
+        ],
+        "noMatch": [
+          "marryrefused result (switch on): would 82006=1, fixed 82007=1, errors 82008=0",
+          "marryrefused result (switch off): would 82006=0, fixed 82007=0, errors 82008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "marryrefused result (switch on): would 82006=1, fixed 82007=1, errors 82008=0"
+        ],
+        "noMatch": [
+          "marryrefused result (switch off): would 82006=1, fixed 82007=0, errors 82008=0",
+          "marryrefused result (switch on): would 82006=1, fixed 82007=1, errors 82008=2",
+          "marryrefused result (switch on): would 82006=1, fixed 82007=0, errors 82008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ceremonyload-force",
+    "bug": "both listeners of the ceremony are not saved, and PostLoad only renews one that is still there (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: ceremonyload (default on, EA bug fix), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a load in the middle of a wedding the death of the bride or groom does not end it, and a sold arch is still held. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82009 up). on: 'verdict: FIXED' (fixed 82010 up). errors 82011 = 0.",
+    "switches": [
+      "ceremonyload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonyload": false
+        },
+        "mustMatch": "\"ceremonyload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as the couple"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: loads a ceremony that was under way"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CeremonyloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonyload": true
+        },
+        "mustMatch": "\"ceremonyload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as the couple"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: loads a ceremony that was under way"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CeremonyloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonyload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonyload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ceremonyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ceremonyload force (switch off): after a load the ceremony notices a death False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ceremonyload force (switch on): after a load the ceremony notices a death False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ceremonyload force (switch off): after a load the ceremony notices a death False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ceremonyload force (switch on): after a load the ceremony notices a death False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ceremonyload force (switch off): after a load the ceremony notices a death False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ceremonyload force (switch on): after a load the ceremony notices a death False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ceremonyload\":false": {
+        "match": [
+          "{\"ceremonyload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ceremonyload\":true}"
+        ]
+      },
+      "\"ceremonyload\":true": {
+        "match": [
+          "{\"ceremonyload\":true}"
+        ],
+        "noMatch": [
+          "{\"ceremonyload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ceremonyload result (switch off): would 82009=1, fixed 82010=0, errors 82011=0"
+        ],
+        "noMatch": [
+          "ceremonyload result (switch on): would 82009=1, fixed 82010=1, errors 82011=0",
+          "ceremonyload result (switch off): would 82009=0, fixed 82010=0, errors 82011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ceremonyload result (switch on): would 82009=1, fixed 82010=1, errors 82011=0"
+        ],
+        "noMatch": [
+          "ceremonyload result (switch off): would 82009=1, fixed 82010=0, errors 82011=0",
+          "ceremonyload result (switch on): would 82009=1, fixed 82010=1, errors 82011=2",
+          "ceremonyload result (switch on): would 82009=1, fixed 82010=0, errors 82011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddingguestpartner-force",
+    "bug": "the menu offers a wedding when anybody in the house is engaged, but only the partner of the host himself is put on the guest list (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: weddingguestpartner (default on, EA adds the partner of the host the same way; with several engaged couples nothing changes), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A parent plans the wedding of a daughter, and the groom is not invited. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82012 up). on: 'verdict: FIXED' (fixed 82013 up). errors 82014 = 0.",
+    "switches": [
+      "weddingguestpartner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguestpartner": false
+        },
+        "mustMatch": "\"weddingguestpartner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who does not live alone and one from another house"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a parent plan the wedding of a child"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingguestpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguestpartner": true
+        },
+        "mustMatch": "\"weddingguestpartner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who does not live alone and one from another house"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a parent plan the wedding of a child"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingguestpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguestpartner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguestpartner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "weddingguestpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"weddingguestpartner force (switch off): a parent hosts the wedding, the partner from outside is invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingguestpartner force (switch on): a parent hosts the wedding, the partner from outside is invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"weddingguestpartner force (switch off): a parent hosts the wedding, the partner from outside is invited False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"weddingguestpartner force (switch on): a parent hosts the wedding, the partner from outside is invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingguestpartner force (switch off): a parent hosts the wedding, the partner from outside is invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"weddingguestpartner force (switch on): a parent hosts the wedding, the partner from outside is invited False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"weddingguestpartner\":false": {
+        "match": [
+          "{\"weddingguestpartner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"weddingguestpartner\":true}"
+        ]
+      },
+      "\"weddingguestpartner\":true": {
+        "match": [
+          "{\"weddingguestpartner\":true}"
+        ],
+        "noMatch": [
+          "{\"weddingguestpartner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddingguestpartner result (switch off): would 82012=1, fixed 82013=0, errors 82014=0"
+        ],
+        "noMatch": [
+          "weddingguestpartner result (switch on): would 82012=1, fixed 82013=1, errors 82014=0",
+          "weddingguestpartner result (switch off): would 82012=0, fixed 82013=0, errors 82014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddingguestpartner result (switch on): would 82012=1, fixed 82013=1, errors 82014=0"
+        ],
+        "noMatch": [
+          "weddingguestpartner result (switch off): would 82012=1, fixed 82013=0, errors 82014=0",
+          "weddingguestpartner result (switch on): would 82012=1, fixed 82013=1, errors 82014=2",
+          "weddingguestpartner result (switch on): would 82012=1, fixed 82013=0, errors 82014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddingcakepick-force",
+    "bug": "the cake step takes the first cake on the lot, whatever its state, and cutting refuses a cake that is served (docs/9500)",
+    "fix": "ts3fixes WeddingRules.cs: weddingcakepick (default on, EA bug fix), docs/9500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With an old cake left on the lot the ceremony ends without a cake although a fresh one stands there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82015 up). on: 'verdict: FIXED' (fixed 82016 up). errors 82017 = 0.",
+    "switches": [
+      "weddingcakepick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakepick": false
+        },
+        "mustMatch": "\"weddingcakepick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs and two wedding cakes, one of them cut"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: comes to the cake step of a wedding"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingcakepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakepick": true
+        },
+        "mustMatch": "\"weddingcakepick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs and two wedding cakes, one of them cut"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: comes to the cake step of a wedding"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingcakepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakepick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakepick": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "weddingcakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"weddingcakepick force (switch off): of two cakes the couple goes to the one that is eaten already True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingcakepick force (switch on): of two cakes the couple goes to the one that is eaten already True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"weddingcakepick force (switch off): of two cakes the couple goes to the one that is eaten already True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"weddingcakepick force (switch on): of two cakes the couple goes to the one that is eaten already True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingcakepick force (switch off): of two cakes the couple goes to the one that is eaten already True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"weddingcakepick force (switch on): of two cakes the couple goes to the one that is eaten already True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"weddingcakepick\":false": {
+        "match": [
+          "{\"weddingcakepick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"weddingcakepick\":true}"
+        ]
+      },
+      "\"weddingcakepick\":true": {
+        "match": [
+          "{\"weddingcakepick\":true}"
+        ],
+        "noMatch": [
+          "{\"weddingcakepick\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddingcakepick result (switch off): would 82015=1, fixed 82016=0, errors 82017=0"
+        ],
+        "noMatch": [
+          "weddingcakepick result (switch on): would 82015=1, fixed 82016=1, errors 82017=0",
+          "weddingcakepick result (switch off): would 82015=0, fixed 82016=0, errors 82017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddingcakepick result (switch on): would 82015=1, fixed 82016=1, errors 82017=0"
+        ],
+        "noMatch": [
+          "weddingcakepick result (switch off): would 82015=1, fixed 82016=0, errors 82017=0",
+          "weddingcakepick result (switch on): would 82015=1, fixed 82016=1, errors 82017=2",
+          "weddingcakepick result (switch on): would 82015=1, fixed 82016=0, errors 82017=0"
+        ]
+      }
+    }
   }
 ]
