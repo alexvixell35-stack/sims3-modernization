@@ -42,8 +42,8 @@ namespace Ts3Fixes
         public static bool SeenNpc(int why) { return why >= kActiveLot && why <= kBirth; }
         // the UserDiag op that tells native a route's scope: 11 unseen, 13 seen NPC, 10 household or unknown
         public static int KdScopeOp(int why) { return why == kSeen ? 11 : SeenNpc(why) ? 13 : 10; }
-        // a kHeld Sim held only by the vehicle it sits in (not riding, carried-by or carrying, no household or selectable occupant)
-        // is unseen to native's KindDeadlines; UfPlanBody still keeps its why at kHeld
+        // a kHeld Sim held only by the vehicle it sits in (not riding, carried-by or carrying) is unseen to native's KindDeadlines;
+        // UfPlanBody still keeps its why at kHeld. UfVehicleNpcOnly passes householdAboard false since docs/1024 §1 (deadlines apply to all Sims)
         public static bool KdHeldUnseen(bool inVehicle, bool ridingOrCarrying, bool householdAboard) { return inVehicle && !ridingOrCarrying && !householdAboard; }
 
         // docs/197 §7 goalhhexempt: why an unseen NPC's route works for the household. A check that did not finish exempts (ok false).
