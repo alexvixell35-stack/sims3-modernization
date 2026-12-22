@@ -1,0 +1,70 @@
+{
+  "note": "Forced repro of celeblimoworld (2026-12-22, docs/2740): after a real trip to France, EA's Sim.GetVehicle for the active Sim at limo level; switch off (a limo comes back), then on at runtime (the world's taxi scooter). Counters logged by CelebLimoWorldCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-celeblimoworld",
+      "note": "[est 14 min] celeblimoworld off then on: household Sim of limo level asks for a vehicle in France",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "celeblimoworld-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: celeblimoworld result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: celeblimoworld result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: celeblimoworld result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: celeblimoworld result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celeblimoworld result (switch off): would 29901=0, fixed 29900=0, seen 29903=1, errors 29902=0",
+            "ts3fixes: celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0",
+            "celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
+          ]
+        },
+        "^ts3fixes: celeblimoworld result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celeblimoworld result (switch on): would 29901=1, fixed 29900=0, seen 29903=2, errors 29902=0",
+            "ts3fixes: celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0",
+            "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
+          ]
+        },
+        "^ts3fixes: celeblimoworld result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=2"
+          ],
+          "noMatch": [
+            "ts3fixes: celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0",
+            "ts3fixes: celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

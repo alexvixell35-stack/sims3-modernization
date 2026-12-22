@@ -151,6 +151,7 @@ namespace Ts3Fixes
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
                 case "celebimpress": return EpLive(typeof(CiHook), 2);
+                case "celeblimoworld": return EpLive(typeof(LmwLimoHook), 1);
                 case "celebwaitreact": return EpLive(typeof(CfReactHook), 0);
                 case "celebwaitreacthh": return EpLive(typeof(CfReactHook), 0);
                 case "ceremonylisten": return EpLive(typeof(DfCeremonyHook), 1);

@@ -359,7 +359,12 @@ namespace Ts3Fixes
             public Vehicle GetHook(Lot lot, bool allowUFO)
             {
                 uint t0 = sCtAny ? SrcNowUs() : 0u;  // cartrip(log) spawn timing (CarTrip.cs, docs/693)
-                Vehicle v = GetOrig(lot, allowUFO);
+                // celeblimoworld (CelebLimoWorld.cs, docs/2740): a limo request made from this call in a special-rules world
+                // is held back and the world's taxi built instead
+                bool lmw = LmwEnter((Sim)(object)this), lmwDone = false;
+                Vehicle v = null;
+                try { v = GetOrig(lot, allowUFO); lmwDone = true; }
+                finally { if (lmw) v = LmwLeave(v, lmwDone); }
                 try
                 {
                     if (t0 != 0u && ((Sim)(object)this).IsNPC) CtSpawnTimed(unchecked(SrcNowUs() - t0));
