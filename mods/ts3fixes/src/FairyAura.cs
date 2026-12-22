@@ -181,7 +181,10 @@ namespace Ts3Fixes
                 {
                     bool on = ShortcutOn("wingcolorseed");
                     PatchCounters()[on ? kWcsFixed : kWcsWould]++;
-                    if (on) pregoRandom = WcsShared();
+                    // wingshapeinherit (docs/6402) hands its own dice down to see the mutation roll: change the dice inside them, not the wrapper
+                    WingDice d = pregoRandom as WingDice;
+                    if (on && d != null) d.Dice = WcsShared();
+                    else if (on) pregoRandom = WcsShared();
                 }
                 sWcsInherit = true;
                 try { WingsOrig(newSim, mom, dad, pregoRandom, out wingcolor, out wingshape); }

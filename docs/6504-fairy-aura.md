@@ -59,6 +59,11 @@ is the same.
 - `wingshapeinherit` changes `Genetics.InheritWings` too. Install `wingcolorseed` after it, so this wrapper stays outermost and still
   knows whose `Random` it is.
 
+## With wingshapeinherit (docs/6402, #1649), corrected 2026-12-22
+
+`wingshapeinherit` hands its own dice down to `Genetics.InheritWings` to see the mutation roll. `wingcolorseed` replaced them for descendants and so switched that fix off. It now changes the dice inside the wrapper
+(`WingDice.cs`, the same file on both branches). Colour comes from one rule, shape from the other, in either order.
+
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force`: an aura's broadcaster level, a level-up
