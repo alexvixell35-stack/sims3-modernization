@@ -55,6 +55,11 @@ and are ignored.
 EA applies the part once per colour. Doing it once for all would be cheaper, but it runs only when an outfit is made, and the result of
 one combined pass cannot be compared without a game run. Not changed.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: EA's method says it made the tail
+and the outfit is listed, or the dropped outfit is no longer listed. `mermaidcolorcap` shortens an argument, so there is nothing to read back.
+
 ## Forced repros
 
 | Repro | What it does | Off | On |

@@ -36,6 +36,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As SoAct, for a change that can fail: counts only "would". SoDone counts fixed, or errors when the changed state read back is not there.
+        static bool SoTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void SoDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         // Pure: special outfits can be made again now. A pregnant look has its own outfit list, and a special outfit made then lands in the
         // wrong one; an outfit that is worn now stays.
         internal static bool SoFree(bool maternity, bool wearsSpecial) { return !maternity && !wearsSpecial; }
@@ -61,8 +71,8 @@ namespace Ts3Fixes
         {
             try
             {
-                if (d == null || !d.IsMatureMermaid || d.HasSpecialOutfit(kSoTailName) || d.IsUsingMaternityOutfits || !SoAct("mermaidagedowntail", kSoTail)) return;
-                if (!OccultMermaid.CreateTailOutfit(d)) PatchCounters()[kSoTail + 2]++;
+                if (d == null || !d.IsMatureMermaid || d.HasSpecialOutfit(kSoTailName) || d.IsUsingMaternityOutfits || !SoTry("mermaidagedowntail", kSoTail)) return;
+                SoDone(OccultMermaid.CreateTailOutfit(d) && d.HasSpecialOutfit(kSoTailName), kSoTail);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSoTail + 2]++; }
@@ -105,13 +115,13 @@ namespace Ts3Fixes
             try
             {
                 foreach (uint k in SoKeys())
-                    if (d.HasSpecialOutfit(k) && SoAct("diveoutfitfresh", kSoDive)) d.RemoveSpecialOutfit(k);
+                    if (d.HasSpecialOutfit(k) && SoTry("diveoutfitfresh", kSoDive)) { d.RemoveSpecialOutfit(k); SoDone(!d.HasSpecialOutfit(k), kSoDive); }
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSoDive + 2]++; }
             try
             {
-                if (d.IsMatureMermaid && d.HasSpecialOutfit(kSoTailName) && SoAct("mermaidtailfresh", kSoFresh)) OccultMermaid.CreateTailOutfit(d);
+                if (d.IsMatureMermaid && d.HasSpecialOutfit(kSoTailName) && SoTry("mermaidtailfresh", kSoFresh)) SoDone(OccultMermaid.CreateTailOutfit(d) && d.HasSpecialOutfit(kSoTailName), kSoFresh);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSoFresh + 2]++; }
