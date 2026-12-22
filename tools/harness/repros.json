@@ -273863,5 +273863,152 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bookcaseclose-check",
+    "bug": "Sliding bookcase door: the close step is a 2-minute DeleteOnReset alarm owned by the Sim walking through; a reset or despawn of that Sim inside the 2 minutes leaves the bookcase open (smc set) and every later Sim gets a route failure there (docs/2142)",
+    "fix": "ts3fixes BookcaseClose.cs: bookcaseclose (default off, routing-adjacent), docs/2142",
+    "save": "any world (pure check; a world with a sliding bookcase, e.g. a World Adventures tomb, fills the live census)",
+    "note": "Pure check, not a forced repro: the hooked method (SlidingBookcase+SlidingBookcasePortalComponent.OnPortalStart) yields in the bookcase's state machine while it opens the door, so it cannot be called from the agent, and the bug needs a Sim reset inside the 2-minute open window of a bookcase built into a wall. The check proves the decision rows, that EA's members (smc, mCurrentlyRoutingSim, CloseBookcase) resolve, and counts stuck-open bookcases live. In play: off arm counter would 28633, on arm fixed 28632 (and kept 28634 on refusals).",
+    "expect": "rows=True in both arms; errors 28635 = 0.",
+    "switches": [
+      "bookcaseclose"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bookcaseclose": false
+        },
+        "mustMatch": "\"bookcaseclose\":false",
+        "waitS": 1,
+        "note": "off first (the package is built with kBookcaseClose on, so the hook is installed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookcaseCloseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): rows=True",
+        "waitS": 1,
+        "note": "off: decision rows, EA members found, live census of open bookcases with no close step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookcaseCloseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "^bookcaseclose result \\(switch off\\): .*errors \\d+=0$",
+        "note": "off counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookcaseclose": true
+        },
+        "mustMatch": "\"bookcaseclose\":true",
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookcaseCloseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): rows=True",
+        "waitS": 1,
+        "note": "on: the same rows"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookcaseCloseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "^bookcaseclose result \\(switch on\\): .*errors \\d+=0$",
+        "note": "on counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookcaseclose": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bookcaseclose": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\): rows=True": {
+        "match": [
+          "bookcaseclose check (switch off): rows=True; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: BROKEN; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0"
+        ],
+        "noMatch": [
+          "bookcaseclose check (switch on): rows=True; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: FIXED; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0",
+          "bookcaseclose check (switch off): rows=False; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: BROKEN; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0"
+        ]
+      },
+      "\\(switch on\\): rows=True": {
+        "match": [
+          "bookcaseclose check (switch on): rows=True; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: FIXED; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0"
+        ],
+        "noMatch": [
+          "bookcaseclose check (switch off): rows=True; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: BROKEN; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0",
+          "bookcaseclose check (switch on): rows=False; live: 0 sliding bookcases, 0 open, 0 open with no close step pending; verdict: FIXED; would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0"
+        ]
+      },
+      "^bookcaseclose result \\(switch off\\): .*errors \\d+=0$": {
+        "match": [
+          "bookcaseclose result (switch off): would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0"
+        ],
+        "noMatch": [
+          "bookcaseclose result (switch on): would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0",
+          "bookcaseclose result (switch off): would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=2"
+        ]
+      },
+      "^bookcaseclose result \\(switch on\\): .*errors \\d+=0$": {
+        "match": [
+          "bookcaseclose result (switch on): would 28633=0, fixed 28632=1, kept 28634=0, errors 28635=0"
+        ],
+        "noMatch": [
+          "bookcaseclose result (switch off): would 28633=0, fixed 28632=0, kept 28634=0, errors 28635=0",
+          "bookcaseclose result (switch on): would 28633=0, fixed 28632=1, kept 28634=0, errors 28635=1"
+        ]
+      },
+      "\"bookcaseclose\":false": {
+        "match": [
+          "{\"bookcaseclose\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bookcaseclose\":true}"
+        ]
+      },
+      "\"bookcaseclose\":true": {
+        "match": [
+          "{\"bookcaseclose\":true}"
+        ],
+        "noMatch": [
+          "{\"bookcaseclose\":false}"
+        ]
+      }
+    }
   }
 ]
