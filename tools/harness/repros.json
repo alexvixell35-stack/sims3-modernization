@@ -273887,7 +273887,7 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 7
+          "hour": 5
         },
         "waitS": 2,
         "note": "off arm: 7:00, before EA's 8:00 cut"
@@ -273945,7 +273945,7 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 7
+          "hour": 5
         },
         "waitS": 2,
         "note": "on arm: 7:00, before EA's 8:00 cut"
