@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHoverboardlotmode = true;  // ON by default (EA bug fix; the choice of the player stays); hoverboardlotmode (docs/8400): a ride on a hoverboard keeps the use mode of the board, so an NPC still takes hover cars and taxis
+        [Tunable] public static bool kJetpacksocialran = true;  // ON by default (EA bug fix; three cancelled orders no longer complete the opportunity); jetpacksocialran (docs/8400): a jetpack social that never took off counts no flight, completes no goal and stops no skill gain
+        [Tunable] public static bool kSkillgainqueued = true;  // ON by default (EA bug fix, same shape as jetpacksocialran); skillgainqueued (docs/8400): cancelling a waiting "Spar" or "Take Stairs to Top" stops no skill gain that is running
+        [Tunable] public static bool kJetpackspotmemo = true;  // ON by default (performance and EA bug fix; an answer is kept for ten sim-minutes at most); jetpackspotmemo (docs/8400): the jetpack menu remembers its search for room per flyer and other Sim
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hoverboardlotmode-force (2026-12-22): hoverboardlotmode off then on (runtime switch, default on): lets the NPC ride it once and put it back; off = BROKEN (would 71000), on = FIXED (fixed 71001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hoverboardlotmode",
+      "note": "[est 8 min] hoverboardlotmode off then on (runtime switch, default on): lets the NPC ride it once and put it back; off = BROKEN (would 71000), on = FIXED (fixed 71001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hoverboardlotmode-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHoverboardlotmode(, |$)": 1,
+        "^ts3fixes: hoverboardlotmode result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hoverboardlotmode result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hoverboardlotmode result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHoverboardlotmode(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHoverboardlotmode, kZzz",
+            "ts3fixes: settings on: kHoverboardlotmode"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHoverboardlotmodeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hoverboardlotmode result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hoverboardlotmode result (switch off): would 71000=0, fixed 71001=0, errors 71002=0",
+            "ts3fixes: hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0",
+            "hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0"
+          ]
+        },
+        "^ts3fixes: hoverboardlotmode result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hoverboardlotmode result (switch on): would 71000=1, fixed 71001=0, errors 71002=0",
+            "ts3fixes: hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0",
+            "hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0"
+          ]
+        },
+        "^ts3fixes: hoverboardlotmode result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0",
+            "ts3fixes: hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

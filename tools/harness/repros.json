@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hoverboardlotmode-force",
+    "bug": "RidingHoverboardPosture sets \"use always\" when a ride begins and when it ends; a board of an NPC comes with \"use on the lot\" only, and \"always\" turns the planning of car trips off for every route (SimRoutingComponent) (docs/8400)",
+    "fix": "ts3fixes FutureVehicles.cs: hoverboardlotmode (default on, EA bug fix; the choice of the player stays), docs/8400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA gives 30 % of the residents of Oasis Landing a board in lot mode. After the first outdoor walk of 5 m or more it is in the mode of the player's order \"Start Using Hoverboard\", for good and saved: they cross the whole town on it and never take a hover car or taxi. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71000 up). on: 'verdict: FIXED' (fixed 71001 up). errors 71002 = 0.",
+    "switches": [
+      "hoverboardlotmode"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverboardlotmode": false
+        },
+        "mustMatch": "\"hoverboardlotmode\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with a hoverboard in the mode EA gives to NPCs"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC ride it once and put it back"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoverboardlotmodeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverboardlotmode": true
+        },
+        "mustMatch": "\"hoverboardlotmode\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with a hoverboard in the mode EA gives to NPCs"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC ride it once and put it back"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoverboardlotmodeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverboardlotmode": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverboardlotmode": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hoverboardlotmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hoverboardlotmode force (switch off): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoverboardlotmode force (switch on): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hoverboardlotmode force (switch off): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hoverboardlotmode force (switch on): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoverboardlotmode force (switch off): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hoverboardlotmode force (switch on): after one ride: board back in the inventory True, still in lot mode True, every route without cars True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hoverboardlotmode\":false": {
+        "match": [
+          "{\"hoverboardlotmode\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hoverboardlotmode\":true}"
+        ]
+      },
+      "\"hoverboardlotmode\":true": {
+        "match": [
+          "{\"hoverboardlotmode\":true}"
+        ],
+        "noMatch": [
+          "{\"hoverboardlotmode\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0"
+        ],
+        "noMatch": [
+          "hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0",
+          "hoverboardlotmode result (switch off): would 71000=0, fixed 71001=0, errors 71002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=0"
+        ],
+        "noMatch": [
+          "hoverboardlotmode result (switch off): would 71000=1, fixed 71001=0, errors 71002=0",
+          "hoverboardlotmode result (switch on): would 71000=1, fixed 71001=1, errors 71002=2",
+          "hoverboardlotmode result (switch on): would 71000=1, fixed 71001=0, errors 71002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jetpacksocialran-force",
+    "bug": "the Cleanup of the six jetpack socials never asks whether the social took place, and \"Fly Around With\" counts its flight twice (docs/8400)",
+    "fix": "ts3fixes FutureVehicles.cs: jetpacksocialran (default on, EA bug fix; three cancelled orders no longer complete the opportunity), docs/8400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel a jetpack social in the queue, or let the walk to it fail: the flight goes into the skill journal, \"Show Off Flying Skills\" sends the event of the opportunity \"tricks for 3 Sims\", and both Sims stop learning Advanced Technology from what they are really doing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71003 up). on: 'verdict: FIXED' (fixed 71004 up). errors 71005 = 0.",
+    "switches": [
+      "jetpacksocialran"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpacksocialran": false
+        },
+        "mustMatch": "\"jetpacksocialran\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a waiting \"Show Off Flying Skills\" while the Sim gains Advanced Technology skill"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JetpacksocialranCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpacksocialran": true
+        },
+        "mustMatch": "\"jetpacksocialran\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a waiting \"Show Off Flying Skills\" while the Sim gains Advanced Technology skill"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JetpacksocialranCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpacksocialran": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpacksocialran": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jetpacksocialran_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jetpacksocialran force (switch off): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jetpacksocialran force (switch on): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jetpacksocialran force (switch off): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jetpacksocialran force (switch on): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jetpacksocialran force (switch off): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jetpacksocialran force (switch on): after cancelling a waiting trick: flights counted 1, the running skill gain goes on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jetpacksocialran\":false": {
+        "match": [
+          "{\"jetpacksocialran\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jetpacksocialran\":true}"
+        ]
+      },
+      "\"jetpacksocialran\":true": {
+        "match": [
+          "{\"jetpacksocialran\":true}"
+        ],
+        "noMatch": [
+          "{\"jetpacksocialran\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jetpacksocialran result (switch off): would 71003=1, fixed 71004=0, errors 71005=0"
+        ],
+        "noMatch": [
+          "jetpacksocialran result (switch on): would 71003=1, fixed 71004=1, errors 71005=0",
+          "jetpacksocialran result (switch off): would 71003=0, fixed 71004=0, errors 71005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jetpacksocialran result (switch on): would 71003=1, fixed 71004=1, errors 71005=0"
+        ],
+        "noMatch": [
+          "jetpacksocialran result (switch off): would 71003=1, fixed 71004=0, errors 71005=0",
+          "jetpacksocialran result (switch on): would 71003=1, fixed 71004=1, errors 71005=2",
+          "jetpacksocialran result (switch on): would 71003=1, fixed 71004=0, errors 71005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillgainqueued-force",
+    "bug": "the Cleanup of MartialArts.Spar and of the Eiffel Tower stairs stops the skill gain without asking whether the order ever began (docs/8400)",
+    "fix": "ts3fixes FutureVehicles.cs: skillgainqueued (default on, EA bug fix, same shape as jetpacksocialran), docs/8400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player queues \"Spar\" with a Sim who is working out and takes it back: that Sim, and the one who had the order, learn nothing more until their next workout. Spar also gives both one \"look around\" too many and takes the watch entry off a running match; the stairs reset the progress of the figure. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71006 up). on: 'verdict: FIXED' (fixed 71007 up). errors 71008 = 0.",
+    "switches": [
+      "skillgainqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainqueued": false
+        },
+        "mustMatch": "\"skillgainqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a waiting \"Spar\" while the other Sim works out"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillgainqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainqueued": true
+        },
+        "mustMatch": "\"skillgainqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a waiting \"Spar\" while the other Sim works out"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillgainqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillgainqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillgainqueued force (switch off): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillgainqueued force (switch on): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillgainqueued force (switch off): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillgainqueued force (switch on): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillgainqueued force (switch off): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillgainqueued force (switch on): after cancelling a waiting Spar: the workout of the other Sim still teaches False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillgainqueued\":false": {
+        "match": [
+          "{\"skillgainqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillgainqueued\":true}"
+        ]
+      },
+      "\"skillgainqueued\":true": {
+        "match": [
+          "{\"skillgainqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"skillgainqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0"
+        ],
+        "noMatch": [
+          "skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0",
+          "skillgainqueued result (switch off): would 71006=0, fixed 71007=0, errors 71008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0"
+        ],
+        "noMatch": [
+          "skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0",
+          "skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=2",
+          "skillgainqueued result (switch on): would 71006=1, fixed 71007=0, errors 71008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jetpackspotmemo-force",
+    "bug": "Jetpack.CheckSpaceForFlyAroundJig keeps one answer for the whole town, keyed by the place of the flyer alone, while the search goes around the other Sim (docs/8400)",
+    "fix": "ts3fixes FutureVehicles.cs: jetpackspotmemo (default on, performance and EA bug fix; an answer is kept for ten sim-minutes at most), docs/8400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Six socials and \"Fly Around\" ask for each Sim in the menu; each ask makes an object, searches the ground and destroys it. Two flyers undo each other's memory. And a flyer who stands still gets the answer for one Sim shown for every other Sim, near or far. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71009 up). on: 'verdict: FIXED' (fixed 71010 up). errors 71011 = 0.",
+    "switches": [
+      "jetpackspotmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpackspotmemo": false
+        },
+        "mustMatch": "\"jetpackspotmemo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for room to fly for two Sims in turn, as two open menus or autonomy tests do"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JetpackspotmemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpackspotmemo": true
+        },
+        "mustMatch": "\"jetpackspotmemo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for room to fly for two Sims in turn, as two open menus or autonomy tests do"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JetpackspotmemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpackspotmemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jetpackspotmemo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jetpackspotmemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jetpackspotmemo force (switch off): the second menu of the same Sim on the same spot searches the ground again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jetpackspotmemo force (switch on): the second menu of the same Sim on the same spot searches the ground again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jetpackspotmemo force (switch off): the second menu of the same Sim on the same spot searches the ground again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jetpackspotmemo force (switch on): the second menu of the same Sim on the same spot searches the ground again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jetpackspotmemo force (switch off): the second menu of the same Sim on the same spot searches the ground again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jetpackspotmemo force (switch on): the second menu of the same Sim on the same spot searches the ground again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jetpackspotmemo\":false": {
+        "match": [
+          "{\"jetpackspotmemo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jetpackspotmemo\":true}"
+        ]
+      },
+      "\"jetpackspotmemo\":true": {
+        "match": [
+          "{\"jetpackspotmemo\":true}"
+        ],
+        "noMatch": [
+          "{\"jetpackspotmemo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jetpackspotmemo result (switch off): would 71009=1, fixed 71010=0, errors 71011=0"
+        ],
+        "noMatch": [
+          "jetpackspotmemo result (switch on): would 71009=1, fixed 71010=1, errors 71011=0",
+          "jetpackspotmemo result (switch off): would 71009=0, fixed 71010=0, errors 71011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jetpackspotmemo result (switch on): would 71009=1, fixed 71010=1, errors 71011=0"
+        ],
+        "noMatch": [
+          "jetpackspotmemo result (switch off): would 71009=1, fixed 71010=0, errors 71011=0",
+          "jetpackspotmemo result (switch on): would 71009=1, fixed 71010=1, errors 71011=2",
+          "jetpackspotmemo result (switch on): would 71009=1, fixed 71010=0, errors 71011=0"
+        ]
+      }
+    }
   }
 ]

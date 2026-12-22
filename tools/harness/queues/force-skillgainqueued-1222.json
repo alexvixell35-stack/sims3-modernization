@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillgainqueued-force (2026-12-22): skillgainqueued off then on (runtime switch, default on): cancels a waiting \"Spar\" while the other Sim works out; off = BROKEN (would 71006), on = FIXED (fixed 71007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillgainqueued",
+      "note": "[est 8 min] skillgainqueued off then on (runtime switch, default on): cancels a waiting \"Spar\" while the other Sim works out; off = BROKEN (would 71006), on = FIXED (fixed 71007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillgainqueued-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillgainqueued(, |$)": 1,
+        "^ts3fixes: skillgainqueued result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skillgainqueued result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillgainqueued result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillgainqueued(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillgainqueued, kZzz",
+            "ts3fixes: settings on: kSkillgainqueued"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillgainqueuedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillgainqueued result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillgainqueued result (switch off): would 71006=0, fixed 71007=0, errors 71008=0",
+            "ts3fixes: skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0",
+            "skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0"
+          ]
+        },
+        "^ts3fixes: skillgainqueued result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillgainqueued result (switch on): would 71006=1, fixed 71007=0, errors 71008=0",
+            "ts3fixes: skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0",
+            "skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0"
+          ]
+        },
+        "^ts3fixes: skillgainqueued result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skillgainqueued result (switch on): would 71006=1, fixed 71007=1, errors 71008=0",
+            "ts3fixes: skillgainqueued result (switch off): would 71006=1, fixed 71007=0, errors 71008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
