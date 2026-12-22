@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-11703",
+      "kind": "doc",
+      "from": 11703,
+      "to": 11703,
+      "by": "unread3-build-1222",
+      "what": "fridgegrill, watchskatersnull, skateexit, hologhost, beeperagain, towerslot, laptopback, vgnomegone, gnomescan",
+      "at": "2026-12-22T21:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-104180",
+      "kind": "fixes",
+      "from": 104180,
+      "to": 104239,
+      "by": "unread3-build-1222",
+      "what": "fridgegrill 104180-104182, watchskatersnull 104183-104185, skateexit 104186-104188, hologhost 104189-104191, beeperagain 104192-104194, towerslot 104195-104197, laptopback 104198-104200, vgnomegone 104201-104203, gnomescan 104204-104206, the rest spare",
+      "at": "2026-12-22T21:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

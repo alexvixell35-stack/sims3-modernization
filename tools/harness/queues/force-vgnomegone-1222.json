@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro vgnomegone-force (2026-12-22): vgnomegone off then on (runtime switch, default off, turned on at load for the job): takes it apart; off = BROKEN (would 104201), on = FIXED (fixed 104202). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vgnomegone",
+      "note": "[est 8 min] vgnomegone off then on (runtime switch, default off, turned on at load for the job): takes it apart; off = BROKEN (would 104201), on = FIXED (fixed 104202).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vgnomegone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVgnomegone(, |$)": 1,
+        "^ts3fixes: vgnomegone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vgnomegone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vgnomegone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVgnomegone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVgnomegone, kZzz",
+            "ts3fixes: settings on: kVgnomegone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVgnomegoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vgnomegone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vgnomegone result (switch off): would 104201=0, fixed 104202=0, errors 104203=0",
+            "ts3fixes: vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0",
+            "vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0"
+          ]
+        },
+        "^ts3fixes: vgnomegone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vgnomegone result (switch on): would 104201=1, fixed 104202=0, errors 104203=0",
+            "ts3fixes: vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0",
+            "vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0"
+          ]
+        },
+        "^ts3fixes: vgnomegone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0",
+            "ts3fixes: vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.vgnomegone",
+      "pinReason": "vgnomegone is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kVgnomegone"
+    }
+  ]
+}

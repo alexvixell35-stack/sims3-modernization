@@ -273863,5 +273863,1841 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fridgegrill-force",
+    "bug": "the meal chooses its appliance before it stores its size, and the grill asks for the size \"group\" (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: fridgegrill (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Hamburgers, hot dogs, tofu dogs, veggie burgers, fish and chips, salmon, steak and cheesesteak always go to the stove, however fine the grill is. With only a grill it works, by the last way out. A meal ordered at the grill itself is not concerned. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104180 up). on: 'verdict: FIXED' (fixed 104181 up). errors 104182 = 0.",
+    "switches": [
+      "fridgegrill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgegrill": false
+        },
+        "mustMatch": "\"fridgegrill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC, a stove and a grill on his lot"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts 40 group meals from the fridge"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgegrillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgegrill": true
+        },
+        "mustMatch": "\"fridgegrill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC, a stove and a grill on his lot"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts 40 group meals from the fridge"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgegrillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgegrill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgegrill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fridgegrill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fridgegrill force (switch off): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fridgegrill force (switch on): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fridgegrill force (switch off): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fridgegrill force (switch on): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fridgegrill force (switch off): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fridgegrill force (switch on): 40 group meals of Hamburger from the fridge on a lot with stove and grill: on the grill 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fridgegrill\":false": {
+        "match": [
+          "{\"fridgegrill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fridgegrill\":true}"
+        ]
+      },
+      "\"fridgegrill\":true": {
+        "match": [
+          "{\"fridgegrill\":true}"
+        ],
+        "noMatch": [
+          "{\"fridgegrill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fridgegrill result (switch off): would 104180=1, fixed 104181=0, errors 104182=0"
+        ],
+        "noMatch": [
+          "fridgegrill result (switch on): would 104180=1, fixed 104181=1, errors 104182=0",
+          "fridgegrill result (switch off): would 104180=0, fixed 104181=0, errors 104182=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fridgegrill result (switch on): would 104180=1, fixed 104181=1, errors 104182=0"
+        ],
+        "noMatch": [
+          "fridgegrill result (switch off): would 104180=1, fixed 104181=0, errors 104182=0",
+          "fridgegrill result (switch on): would 104180=1, fixed 104181=1, errors 104182=2",
+          "fridgegrill result (switch on): would 104180=1, fixed 104181=0, errors 104182=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "watchskatersnull-force",
+    "bug": "the picture for the balloon is taken from the skater he looks at, and there is none while all of them are still arriving or changing their shoes. For animals in the same class EA asks first (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: watchskatersnull (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A crowd at the rink: the first skater arrives, the watchers get an error and are reset. A balloon comes every 5 minutes; in one of four it shows a skater (shipped 0.25). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104183 up). on: 'verdict: FIXED' (fixed 104184 up). errors 104185 = 0.",
+    "switches": [
+      "watchskatersnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "watchskatersnull": false
+        },
+        "mustMatch": "\"watchskatersnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and an empty rink"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him watch until a balloon is due"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WatchskatersnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "watchskatersnull": true
+        },
+        "mustMatch": "\"watchskatersnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and an empty rink"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him watch until a balloon is due"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WatchskatersnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "watchskatersnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "watchskatersnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "watchskatersnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"watchskatersnull force (switch off): somebody watches a rink where nobody skates yet, error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"watchskatersnull force (switch on): somebody watches a rink where nobody skates yet, error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"watchskatersnull force (switch off): somebody watches a rink where nobody skates yet, error NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"watchskatersnull force (switch on): somebody watches a rink where nobody skates yet, error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"watchskatersnull force (switch off): somebody watches a rink where nobody skates yet, error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"watchskatersnull force (switch on): somebody watches a rink where nobody skates yet, error NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"watchskatersnull\":false": {
+        "match": [
+          "{\"watchskatersnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"watchskatersnull\":true}"
+        ]
+      },
+      "\"watchskatersnull\":true": {
+        "match": [
+          "{\"watchskatersnull\":true}"
+        ],
+        "noMatch": [
+          "{\"watchskatersnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "watchskatersnull result (switch off): would 104183=1, fixed 104184=0, errors 104185=0"
+        ],
+        "noMatch": [
+          "watchskatersnull result (switch on): would 104183=1, fixed 104184=1, errors 104185=0",
+          "watchskatersnull result (switch off): would 104183=0, fixed 104184=0, errors 104185=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "watchskatersnull result (switch on): would 104183=1, fixed 104184=1, errors 104185=0"
+        ],
+        "noMatch": [
+          "watchskatersnull result (switch off): would 104183=1, fixed 104184=0, errors 104185=0",
+          "watchskatersnull result (switch on): would 104183=1, fixed 104184=1, errors 104185=2",
+          "watchskatersnull result (switch on): would 104183=1, fixed 104184=0, errors 104185=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skateexit-force",
+    "bug": "when the way round the ice cannot be planned the skater leaves at once, and the exit is -1 because nobody has chosen one yet (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: skateexit (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A chair or a snowman on the ice: error and reset, with the skates still on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104186 up). on: 'verdict: FIXED' (fixed 104187 up). errors 104188 = 0.",
+    "switches": [
+      "skateexit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skateexit": false
+        },
+        "mustMatch": "\"skateexit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a rink"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: lets him leave without an exit"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateexitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skateexit": true
+        },
+        "mustMatch": "\"skateexit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a rink"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: lets him leave without an exit"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateexitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skateexit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skateexit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skateexit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skateexit force (switch off): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skateexit force (switch on): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skateexit force (switch off): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skateexit force (switch on): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skateexit force (switch off): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skateexit force (switch on): a skater without an exit leaves the rink, error IndexOutOfRangeException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skateexit\":false": {
+        "match": [
+          "{\"skateexit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skateexit\":true}"
+        ]
+      },
+      "\"skateexit\":true": {
+        "match": [
+          "{\"skateexit\":true}"
+        ],
+        "noMatch": [
+          "{\"skateexit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skateexit result (switch off): would 104186=1, fixed 104187=0, errors 104188=0"
+        ],
+        "noMatch": [
+          "skateexit result (switch on): would 104186=1, fixed 104187=1, errors 104188=0",
+          "skateexit result (switch off): would 104186=0, fixed 104187=0, errors 104188=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skateexit result (switch on): would 104186=1, fixed 104187=1, errors 104188=0"
+        ],
+        "noMatch": [
+          "skateexit result (switch off): would 104186=1, fixed 104187=0, errors 104188=0",
+          "skateexit result (switch on): would 104186=1, fixed 104187=1, errors 104188=2",
+          "skateexit result (switch on): would 104186=1, fixed 104187=0, errors 104188=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hologhost-force",
+    "bug": "the guest is made invisible first and shown at the end of the projection. When no spot is found or the walk fails or is cancelled, only the helper object is cleaned up (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: hologhost (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player cancels \"Project Hologram\" during the walk: a friend from another world stands on the lot for the whole visit, unseen, and can be found only by his name. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104189 up). on: 'verdict: FIXED' (fixed 104190 up). errors 104191 = 0.",
+    "switches": [
+      "hologhost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologhost": false
+        },
+        "mustMatch": "\"hologhost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one of them in the role of the guest"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the projection before it was shown"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologhost": true
+        },
+        "mustMatch": "\"hologhost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one of them in the role of the guest"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the projection before it was shown"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologhost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hologhost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hologhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hologhost force (switch off): the projection has failed, the unseen guest goes home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologhost force (switch on): the projection has failed, the unseen guest goes home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hologhost force (switch off): the projection has failed, the unseen guest goes home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hologhost force (switch on): the projection has failed, the unseen guest goes home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologhost force (switch off): the projection has failed, the unseen guest goes home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hologhost force (switch on): the projection has failed, the unseen guest goes home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hologhost\":false": {
+        "match": [
+          "{\"hologhost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hologhost\":true}"
+        ]
+      },
+      "\"hologhost\":true": {
+        "match": [
+          "{\"hologhost\":true}"
+        ],
+        "noMatch": [
+          "{\"hologhost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hologhost result (switch off): would 104189=1, fixed 104190=0, errors 104191=0"
+        ],
+        "noMatch": [
+          "hologhost result (switch on): would 104189=1, fixed 104190=1, errors 104191=0",
+          "hologhost result (switch off): would 104189=0, fixed 104190=0, errors 104191=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hologhost result (switch on): would 104189=1, fixed 104190=1, errors 104191=0"
+        ],
+        "noMatch": [
+          "hologhost result (switch off): would 104189=1, fixed 104190=0, errors 104191=0",
+          "hologhost result (switch on): would 104189=1, fixed 104190=1, errors 104191=2",
+          "hologhost result (switch on): would 104189=1, fixed 104190=0, errors 104191=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "beeperagain-force",
+    "bug": "the next call is drawn while the doctor still counts as \"in an emergency\", so \"hours until work\" is 0 and every call is refused (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: beeperagain (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped 0.1: \"This is the chance the beeper goes off a second time after the first, and each time after that\". It never happens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104192 up). on: 'verdict: FIXED' (fixed 104193 up). errors 104194 = 0.",
+    "switches": [
+      "beeperagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beeperagain": false
+        },
+        "mustMatch": "\"beeperagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a doctor of the town"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends an emergency"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BeeperagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beeperagain": true
+        },
+        "mustMatch": "\"beeperagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a doctor of the town"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends an emergency"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BeeperagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beeperagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "beeperagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "beeperagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"beeperagain force (switch off): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"beeperagain force (switch on): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"beeperagain force (switch off): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"beeperagain force (switch on): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"beeperagain force (switch off): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"beeperagain force (switch on): an emergency is over: EA reckons with 0 hours until work, now it is 9; the flags were cleared before the next call was drawn False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"beeperagain\":false": {
+        "match": [
+          "{\"beeperagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"beeperagain\":true}"
+        ]
+      },
+      "\"beeperagain\":true": {
+        "match": [
+          "{\"beeperagain\":true}"
+        ],
+        "noMatch": [
+          "{\"beeperagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "beeperagain result (switch off): would 104192=1, fixed 104193=0, errors 104194=0"
+        ],
+        "noMatch": [
+          "beeperagain result (switch on): would 104192=1, fixed 104193=1, errors 104194=0",
+          "beeperagain result (switch off): would 104192=0, fixed 104193=0, errors 104194=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "beeperagain result (switch on): would 104192=1, fixed 104193=1, errors 104194=0"
+        ],
+        "noMatch": [
+          "beeperagain result (switch off): would 104192=1, fixed 104193=0, errors 104194=0",
+          "beeperagain result (switch on): would 104192=1, fixed 104193=1, errors 104194=2",
+          "beeperagain result (switch on): would 104192=1, fixed 104193=0, errors 104194=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "towerslot-force",
+    "bug": "\"Play On\" frees the place in its clean-up, \"Hang Out\" only at the end of its normal way (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: towerslot (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is reset or called away up there: one of the four places is gone, for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104195 up). on: 'verdict: FIXED' (fixed 104196 up). errors 104197 = 0.",
+    "switches": [
+      "towerslot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerslot": false
+        },
+        "mustMatch": "\"towerslot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who holds a place on a tower"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: breaks off \"Hang Out\""
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerslot": true
+        },
+        "mustMatch": "\"towerslot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who holds a place on a tower"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: breaks off \"Hang Out\""
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerslot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "towerslot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towerslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"towerslot force (switch off): the action on the tower is over, a place is still taken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towerslot force (switch on): the action on the tower is over, a place is still taken True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"towerslot force (switch off): the action on the tower is over, a place is still taken True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"towerslot force (switch on): the action on the tower is over, a place is still taken True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towerslot force (switch off): the action on the tower is over, a place is still taken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"towerslot force (switch on): the action on the tower is over, a place is still taken True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"towerslot\":false": {
+        "match": [
+          "{\"towerslot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"towerslot\":true}"
+        ]
+      },
+      "\"towerslot\":true": {
+        "match": [
+          "{\"towerslot\":true}"
+        ],
+        "noMatch": [
+          "{\"towerslot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "towerslot result (switch off): would 104195=1, fixed 104196=0, errors 104197=0"
+        ],
+        "noMatch": [
+          "towerslot result (switch on): would 104195=1, fixed 104196=1, errors 104197=0",
+          "towerslot result (switch off): would 104195=0, fixed 104196=0, errors 104197=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "towerslot result (switch on): would 104195=1, fixed 104196=1, errors 104197=0"
+        ],
+        "noMatch": [
+          "towerslot result (switch off): would 104195=1, fixed 104196=0, errors 104197=0",
+          "towerslot result (switch on): would 104195=1, fixed 104196=1, errors 104197=2",
+          "towerslot result (switch on): would 104195=1, fixed 104196=0, errors 104197=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laptopback-force",
+    "bug": "the laptop is taken out of the inventory and put back at the end of the normal way only (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: laptopback (default on, EA bug fix), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim is reset on a lawn of the campus: the laptop floats there, and the Sim has none. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104198 up). on: 'verdict: FIXED' (fixed 104199 up). errors 104200 = 0.",
+    "switches": [
+      "laptopback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopback": false
+        },
+        "mustMatch": "\"laptopback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a laptop in the world"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks off \"Use Laptop\""
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaptopbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopback": true
+        },
+        "mustMatch": "\"laptopback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a laptop in the world"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks off \"Use Laptop\""
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaptopbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laptopback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laptopback force (switch off): using the laptop was broken off, the Sim has it back False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopback force (switch on): using the laptop was broken off, the Sim has it back False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"laptopback force (switch off): using the laptop was broken off, the Sim has it back False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laptopback force (switch on): using the laptop was broken off, the Sim has it back False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopback force (switch off): using the laptop was broken off, the Sim has it back False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"laptopback force (switch on): using the laptop was broken off, the Sim has it back False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"laptopback\":false": {
+        "match": [
+          "{\"laptopback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopback\":true}"
+        ]
+      },
+      "\"laptopback\":true": {
+        "match": [
+          "{\"laptopback\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0"
+        ],
+        "noMatch": [
+          "laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0",
+          "laptopback result (switch off): would 104198=0, fixed 104199=0, errors 104200=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0"
+        ],
+        "noMatch": [
+          "laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0",
+          "laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=2",
+          "laptopback result (switch on): would 104198=1, fixed 104199=0, errors 104200=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vgnomegone-force",
+    "bug": "the parts are made and the gnome is taken out of the inventory, but not destroyed (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: vgnomegone (default off), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Each gnome of Into the Future that is taken apart goes on living outside the world, with its alarms. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104201 up). on: 'verdict: FIXED' (fixed 104202 up). errors 104203 = 0.",
+    "switches": [
+      "vgnomegone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vgnomegone": false
+        },
+        "mustMatch": "\"vgnomegone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a gnome"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes it apart"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VgnomegoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vgnomegone": true
+        },
+        "mustMatch": "\"vgnomegone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a gnome"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes it apart"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VgnomegoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vgnomegone": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vgnomegone": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vgnomegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vgnomegone force (switch off): a gnome was taken apart, it still exists True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vgnomegone force (switch on): a gnome was taken apart, it still exists True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vgnomegone force (switch off): a gnome was taken apart, it still exists True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vgnomegone force (switch on): a gnome was taken apart, it still exists True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vgnomegone force (switch off): a gnome was taken apart, it still exists True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vgnomegone force (switch on): a gnome was taken apart, it still exists True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vgnomegone\":false": {
+        "match": [
+          "{\"vgnomegone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vgnomegone\":true}"
+        ]
+      },
+      "\"vgnomegone\":true": {
+        "match": [
+          "{\"vgnomegone\":true}"
+        ],
+        "noMatch": [
+          "{\"vgnomegone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0"
+        ],
+        "noMatch": [
+          "vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0",
+          "vgnomegone result (switch off): would 104201=0, fixed 104202=0, errors 104203=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=0"
+        ],
+        "noMatch": [
+          "vgnomegone result (switch off): would 104201=1, fixed 104202=0, errors 104203=0",
+          "vgnomegone result (switch on): would 104201=1, fixed 104202=1, errors 104203=2",
+          "vgnomegone result (switch on): would 104201=1, fixed 104202=0, errors 104203=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gnomescan-force",
+    "bug": "for every object that is weighed the engine is asked again for all gnomes of the lot (docs/11703)",
+    "fix": "ts3fixes SmallMixed.cs: gnomescan (default on, performance, same result), docs/11703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At night (shipped 21 to 4) each gnome moves about once. On a lot with N objects one move asks N times, all in one step of the game. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104204 up). on: 'verdict: FIXED' (fixed 104205 up). errors 104206 = 0.",
+    "switches": [
+      "gnomescan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomescan": false
+        },
+        "mustMatch": "\"gnomescan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and five gnomes on his lot"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets one gnome choose its favourite ten times"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomescanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomescan": true
+        },
+        "mustMatch": "\"gnomescan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and five gnomes on his lot"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets one gnome choose its favourite ten times"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomescanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomescan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomescan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gnomescan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gnomescan force (switch off): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomescan force (switch on): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gnomescan force (switch off): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gnomescan force (switch on): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomescan force (switch off): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gnomescan force (switch on): 10 choices of a favourite on a lot with 5 gnomes: objects weighed 900, questions for all gnomes 900, ms 40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gnomescan\":false": {
+        "match": [
+          "{\"gnomescan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gnomescan\":true}"
+        ]
+      },
+      "\"gnomescan\":true": {
+        "match": [
+          "{\"gnomescan\":true}"
+        ],
+        "noMatch": [
+          "{\"gnomescan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gnomescan result (switch off): would 104204=1, fixed 104205=0, errors 104206=0"
+        ],
+        "noMatch": [
+          "gnomescan result (switch on): would 104204=1, fixed 104205=1, errors 104206=0",
+          "gnomescan result (switch off): would 104204=0, fixed 104205=0, errors 104206=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gnomescan result (switch on): would 104204=1, fixed 104205=1, errors 104206=0"
+        ],
+        "noMatch": [
+          "gnomescan result (switch off): would 104204=1, fixed 104205=0, errors 104206=0",
+          "gnomescan result (switch on): would 104204=1, fixed 104205=1, errors 104206=2",
+          "gnomescan result (switch on): would 104204=1, fixed 104205=0, errors 104206=0"
+        ]
+      }
+    }
   }
 ]

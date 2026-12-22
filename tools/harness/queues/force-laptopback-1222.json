@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro laptopback-force (2026-12-22): laptopback off then on (runtime switch, default on): breaks off \"Use Laptop\"; off = BROKEN (would 104198), on = FIXED (fixed 104199). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-laptopback",
+      "note": "[est 8 min] laptopback off then on (runtime switch, default on): breaks off \"Use Laptop\"; off = BROKEN (would 104198), on = FIXED (fixed 104199).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "laptopback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLaptopback(, |$)": 1,
+        "^ts3fixes: laptopback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: laptopback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: laptopback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLaptopback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLaptopback, kZzz",
+            "ts3fixes: settings on: kLaptopback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLaptopbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: laptopback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopback result (switch off): would 104198=0, fixed 104199=0, errors 104200=0",
+            "ts3fixes: laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0",
+            "laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0"
+          ]
+        },
+        "^ts3fixes: laptopback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopback result (switch on): would 104198=1, fixed 104199=0, errors 104200=0",
+            "ts3fixes: laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0",
+            "laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0"
+          ]
+        },
+        "^ts3fixes: laptopback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: laptopback result (switch on): would 104198=1, fixed 104199=1, errors 104200=0",
+            "ts3fixes: laptopback result (switch off): would 104198=1, fixed 104199=0, errors 104200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

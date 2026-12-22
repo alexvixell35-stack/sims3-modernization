@@ -10,6 +10,15 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFridgegrill = true;  // ON by default (EA bug fix); fridgegrill (docs/11703): a group meal from the fridge may choose the grill
+        [Tunable] public static bool kWatchskatersnull = true;  // ON by default (EA bug fix); watchskatersnull (docs/11703): watching a rink where nobody skates yet no longer ends in an error
+        [Tunable] public static bool kSkateexit = true;  // ON by default (EA bug fix); skateexit (docs/11703): a skater whose way round cannot be planned takes the nearest exit
+        [Tunable] public static bool kHologhost = true;  // ON by default (EA bug fix); hologhost (docs/11703): a hologram guest whose projection failed goes home instead of staying invisible
+        [Tunable] public static bool kBeeperagain = true;  // ON by default (EA bug fix); beeperagain (docs/11703): the pager of a doctor can go off a second time
+        [Tunable] public static bool kTowerslot = true;  // ON by default (EA bug fix); towerslot (docs/11703): a place on the look-out tower is free again after "Hang Out" was broken off
+        [Tunable] public static bool kLaptopback = true;  // ON by default (EA bug fix); laptopback (docs/11703): the laptop goes back to the Sim when using it was broken off
+        [Tunable] public static bool kVgnomegone = false;  // off by default; vgnomegone (docs/11703): a gnome that was taken apart is gone
+        [Tunable] public static bool kGnomescan = true;  // ON by default (performance, same result); gnomescan (docs/11703): a magic gnome looks once per move for the favourite things of the others
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

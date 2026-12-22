@@ -27,6 +27,15 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kFridgegrill value="True" />
+    <kWatchskatersnull value="True" />
+    <kSkateexit value="True" />
+    <kHologhost value="True" />
+    <kBeeperagain value="True" />
+    <kTowerslot value="True" />
+    <kLaptopback value="True" />
+    <kVgnomegone value="False" />
+    <kGnomescan value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
