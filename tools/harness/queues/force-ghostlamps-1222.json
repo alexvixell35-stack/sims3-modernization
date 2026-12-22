@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostlamps-force (2026-12-22): ghostlamps off then on (runtime switch, default on): lights the lot for a ghost job and ends the lighting; off = BROKEN (would 75009), on = FIXED (fixed 75010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostlamps",
+      "note": "[est 8 min] ghostlamps off then on (runtime switch, default on): lights the lot for a ghost job and ends the lighting; off = BROKEN (would 75009), on = FIXED (fixed 75010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostlamps-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostlamps(, |$)": 1,
+        "^ts3fixes: ghostlamps result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostlamps result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostlamps result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostlamps(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostlamps, kZzz",
+            "ts3fixes: settings on: kGhostlamps"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostlampsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostlamps result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlamps result (switch off): would 75009=0, fixed 75010=0, errors 75011=0",
+            "ts3fixes: ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0",
+            "ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0"
+          ]
+        },
+        "^ts3fixes: ghostlamps result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlamps result (switch on): would 75009=1, fixed 75010=0, errors 75011=0",
+            "ts3fixes: ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0",
+            "ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0"
+          ]
+        },
+        "^ts3fixes: ghostlamps result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlamps result (switch on): would 75009=1, fixed 75010=1, errors 75011=0",
+            "ts3fixes: ghostlamps result (switch off): would 75009=1, fixed 75010=0, errors 75011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kGhostjoblot = true;  // ON by default (EA bug fix: jobs that cannot be finished); ghostjoblot (docs/8800): work at a job lot counts for the job of that lot, also when another job is the current one
+        [Tunable] public static bool kSpiritspeed = true;  // ON by default (EA bug fix); spiritspeed (docs/8800): capturing spirits takes EA's tuned time every time, instead of less with every capture
+        [Tunable] public static bool kGhoststory = true;  // ON by default (EA bug fix); ghoststory (docs/8800): investigations in rabbit holes show the messages EA wrote for them
+        [Tunable] public static bool kGhostlamps = true;  // ON by default (EA bug fix); ghostlamps (docs/8800): lamps get their own colour and brightness back after a ghost hunter job
+        [Tunable] public static bool kGhostgone = true;  // ON by default (EA bug fix); ghostgone (docs/8800): ghosts of a job that ran out leave no relationships behind
+        [Tunable] public static bool kGhostreactlist = true;  // ON by default (small saving, same results); ghostreactlist (docs/8800): the list of Sims who saw an angry ghost drops entries that are too old to matter
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

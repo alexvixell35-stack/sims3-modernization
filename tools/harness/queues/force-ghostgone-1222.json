@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostgone-force (2026-12-22): ghostgone off then on (runtime switch, default on): ends the job as when the time is up; off = BROKEN (would 75012), on = FIXED (fixed 75013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostgone",
+      "note": "[est 8 min] ghostgone off then on (runtime switch, default on): ends the job as when the time is up; off = BROKEN (would 75012), on = FIXED (fixed 75013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostgone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostgone(, |$)": 1,
+        "^ts3fixes: ghostgone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostgone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostgone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostgone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostgone, kZzz",
+            "ts3fixes: settings on: kGhostgone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostgoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostgone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostgone result (switch off): would 75012=0, fixed 75013=0, errors 75014=0",
+            "ts3fixes: ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0",
+            "ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0"
+          ]
+        },
+        "^ts3fixes: ghostgone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostgone result (switch on): would 75012=1, fixed 75013=0, errors 75014=0",
+            "ts3fixes: ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0",
+            "ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0"
+          ]
+        },
+        "^ts3fixes: ghostgone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostgone result (switch on): would 75012=1, fixed 75013=1, errors 75014=0",
+            "ts3fixes: ghostgone result (switch off): would 75012=1, fixed 75013=0, errors 75014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

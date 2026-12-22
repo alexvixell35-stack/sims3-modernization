@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostreactlist-force (2026-12-22): ghostreactlist off then on (runtime switch, default on): lets a Sim see an angry ghost while an old entry is in the list; off = BROKEN (would 75015), on = FIXED (fixed 75016). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostreactlist",
+      "note": "[est 8 min] ghostreactlist off then on (runtime switch, default on): lets a Sim see an angry ghost while an old entry is in the list; off = BROKEN (would 75015), on = FIXED (fixed 75016).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostreactlist-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostreactlist(, |$)": 1,
+        "^ts3fixes: ghostreactlist result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostreactlist result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostreactlist result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostreactlist(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostreactlist, kZzz",
+            "ts3fixes: settings on: kGhostreactlist"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostreactlistX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostreactlist result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostreactlist result (switch off): would 75015=0, fixed 75016=0, errors 75017=0",
+            "ts3fixes: ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0",
+            "ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0"
+          ]
+        },
+        "^ts3fixes: ghostreactlist result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostreactlist result (switch on): would 75015=1, fixed 75016=0, errors 75017=0",
+            "ts3fixes: ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0",
+            "ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0"
+          ]
+        },
+        "^ts3fixes: ghostreactlist result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostreactlist result (switch on): would 75015=1, fixed 75016=1, errors 75017=0",
+            "ts3fixes: ghostreactlist result (switch off): would 75015=1, fixed 75016=0, errors 75017=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
