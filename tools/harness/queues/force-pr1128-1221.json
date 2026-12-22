@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-straycap",
-      "note": "[est 7 min] straycap off then on (runtime switch, default on): EA's GetStrayForLot with the stray cap at 0 for the call; off = EA picks a stray (would 23520), on = no stray (fixed 23521).",
+      "note": "[est 7 min] straycap off then on (runtime switch, default on): EA's GetStrayForLot with the stray cap at 0 for the call (a stray cat made for the call when the pools are empty); off = EA picks a stray (would 23520), on = no stray (fixed 23521).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

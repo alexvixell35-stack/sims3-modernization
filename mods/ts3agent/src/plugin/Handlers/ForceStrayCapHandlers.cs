@@ -13,7 +13,9 @@ namespace Ts3Agent
     //   {op: "trigger"} sets StrayPets.kMaxStraysInWorld to 0 for this one call (put back after), then calls EA's private
     //                   GetStrayForLot (hooked by straycap's ScGateHook.StrayHook) through a delegate (Invoke on a swapped
     //                   method throws TargetException) for a lot with no household, where EA returns a random free stray.
-    //                   Nothing is spawned: the picked description is not sent to the lot.
+    //                   Nothing is spawned: the picked description is not sent to the lot. When the pools hold no free
+    //                   stray (a fresh world: EA's pool alarm adds one pet per firing, later), one stray cat is made with
+    //                   EA's StrayCatCreator and added to its pool for the call, then taken out of the pool and disposed.
     //   {op: "read"}    "straycap force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the call's counter deltas.
     //                   BROKEN = EA picked a stray with the cap at 0 and would went up; FIXED = no stray (null) and fixed up.
     public static partial class Handlers
@@ -36,6 +38,15 @@ namespace Ts3Agent
             return c;
         }
 
+        // the stray cat made for one call: out of its pool and disposed (EA's PetPool.RemovePet takes it out of the pet household)
+        static void ScfDropMade(SimDescription made)
+        {
+            if (made == null) return;
+            PetPoolManager.RemovePet(PetPoolType.StrayCat, made);
+            if (made.Household != null) made.Household.Remove(made);
+            made.Dispose(true, false, true);
+        }
+
         static object ForceStrayCap(Args a)
         {
             RequireLive();
@@ -46,8 +57,6 @@ namespace Ts3Agent
                 if (max == null) throw new McpException("straycap_force: StrayPets.kMaxStraysInWorld not found");
                 if (PetPoolManager.GetPetPoolConfig(PetPoolType.StrayCat) == null || PetPoolManager.GetPetPoolConfig(PetPoolType.StrayDog) == null)
                     throw new McpException("straycap_force: no stray pet pool config (Pets not installed?)");
-                List<SimDescription> free = StrayPets.GetStrayPets(true);
-                if (free == null || free.Count == 0) throw new McpException("straycap_force: no stray in the pools that is not out (Pets pools empty), EA has nothing to pick");
                 Lot lot = null;
                 foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
                     if (l != null && !l.IsWorldLot && !l.IsResidentialLot && l.Household == null) { lot = l; break; }
@@ -56,21 +65,38 @@ namespace Ts3Agent
                     new Type[] { typeof(Lot), typeof(float).MakeByRefType() }, null);
                 if (m == null) throw new McpException("straycap_force: StrayPets.GetStrayForLot not found");
                 ScfStrayFn pick = (ScfStrayFn)Delegate.CreateDelegate(typeof(ScfStrayFn), m);  // bind-ok: static method, no target
+                List<SimDescription> free = StrayPets.GetStrayPets(true);
+                SimDescription made = null;
+                if (free == null || free.Count == 0)
+                {
+                    made = new StrayCatCreator().CreatePet();
+                    if (made == null) throw new McpException("straycap_force: the stray pools are empty and EA's StrayCatCreator made no cat (Pets not installed?)");
+                    if (!PetPoolManager.AddPet(PetPoolType.StrayCat, made))
+                    {
+                        made.Dispose(true, false, true);
+                        throw new McpException("straycap_force: the stray pools are empty and EA's pool refused a new stray cat (no pet household, or the StrayCat pool is full)");
+                    }
+                    free = StrayPets.GetStrayPets(true);
+                    if (free == null || free.Count == 0) { ScfDropMade(made); throw new McpException("straycap_force: a stray cat was added to its pool but GetStrayPets does not list it"); }
+                }
                 int old = (int)max.GetValue(null);
                 SimDescription got;
+                string gotName = null;
                 float visit;
                 try
                 {
                     max.SetValue(null, 0);
                     sScfBase = (int[])ScfCounters().Clone();
                     got = pick(lot, out visit);
+                    if (got != null) gotName = got.FullName + (got == made ? " (the made cat)" : "");
                     sScfAfter = (int[])ScfCounters().Clone();
                 }
-                finally { max.SetValue(null, old); }
+                finally { max.SetValue(null, old); ScfDropMade(made); }
                 sScfPicked = got != null;
                 sScfDone = true;
-                sScfFacts = "GetStrayForLot on " + lot.Name + " with kMaxStraysInWorld 0 (was " + old + "), " + free.Count + " free strays: "
-                    + (got != null ? "picked " + got.FullName : "no stray");
+                sScfFacts = "GetStrayForLot on " + lot.Name + " with kMaxStraysInWorld 0 (was " + old + "), " + free.Count + " free strays"
+                    + (made != null ? " (one stray cat made for the call, pools were empty)" : "") + ": "
+                    + (got != null ? "picked " + gotName : "no stray");
                 Dictionary<string, object> r = Util.Obj();
                 r["picked"] = sScfPicked; r["lot"] = lot.Name; r["free"] = free.Count; r["max_was"] = old;
                 return r;
