@@ -374,6 +374,7 @@ namespace Ts3Fixes
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
+                case "haswandfast": return EpLive(typeof(HwfHook), 0);
                 case "hauntedumbrella": return EpLive(typeof(HauntedUmbrellaHook), 0, "sHuFlag", sHuFlag, typeof(bool));
                 case "heartbrokenbcast": return EpLive(typeof(HbBcastHook), 1);
                 case "heartbrokentravel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
