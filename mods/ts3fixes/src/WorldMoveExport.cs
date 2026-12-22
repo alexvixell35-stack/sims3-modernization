@@ -6,7 +6,7 @@ using Sims3.Gameplay.Core;
 
 namespace Ts3Fixes
 {
-    // worldmoveexport (tuning kWorldMoveExport, ON by default, crash guard; docs/1063). Narrow: EA's move is not
+    // worldmoveexport (tuning kWorldMoveExport, ON by default, crash guard; docs/2755). Narrow: EA's move is not
     // restructured, cancelled or reordered. This is the maintainer's world-move path: needs the maintainer's review.
     //
     // [verified, decompiled GameStates] "Move to a new town" runs GameStates.MoveToWorld: inside one
@@ -102,7 +102,7 @@ namespace Ts3Fixes
             public static void MoveOrig() { } // receives GameStates.MoveToWorld
         }
 
-        // WorldMoveExportCheck (harness, docs/1063). A world move cannot be forced by the harness, so there is no force op.
+        // WorldMoveExportCheck (harness, docs/2755). A world move cannot be forced by the harness, so there is no force op.
         //   run     rule rows + the move data handle; one line with a verdict
         //   result  one line "worldmoveexport result (switch on|off): would 28856=, fixed 28857=, errors 28858=, ..." (also to
         //           ts3native.log)

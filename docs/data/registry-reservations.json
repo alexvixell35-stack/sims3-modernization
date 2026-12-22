@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1063",
+      "id": "doc-2755",
       "kind": "doc",
-      "from": 1063,
-      "to": 1063,
+      "from": 2755,
+      "to": 2755,
       "by": "save-transit-1222",
       "what": "worldmoveexport (fix/worldmoveexport)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28856,
       "to": 28863,
       "by": "save-transit-1222",
-      "what": "worldmoveexport (fix/worldmoveexport, docs/1063): 28856 would (switch off: a world move left with no exported household), 28857 fixed (EA's export run again after its skipped one), 28858 errors, 28859 second export failed too (left to EA), 28860 world moves seen; 28861-28863 spare; written by hand under the registry lock",
+      "what": "worldmoveexport (fix/worldmoveexport, docs/2755): 28856 would (switch off: a world move left with no exported household), 28857 fixed (EA's export run again after its skipped one), 28858 errors, 28859 second export failed too (left to EA), 28860 world moves seen; 28861-28863 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

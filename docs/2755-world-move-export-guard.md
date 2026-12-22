@@ -1,4 +1,4 @@
-# 1063. Move to a new town: the household export is made even when EA's catch-all skipped it (worldmoveexport, 2026-12-22)
+# 2755. Move to a new town: the household export is made even when EA's catch-all skipped it (worldmoveexport, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `worldmoveexport` (tuning `kWorldMoveExport`), default ON (crash guard). Source: `mods/ts3fixes/src/WorldMoveExport.cs`. Counters 28856-28863.
 
@@ -41,7 +41,7 @@ Not run in game yet. No forced repro: it needs a real world move with a step tha
 
 ## Siblings checked
 
-`GameStates.ImportTravellingHousehold` (trip home) has the same catch-all shape with a worse outcome: docs/1056 (`tripimportguard`).
+`GameStates.ImportTravellingHousehold` (trip home) has the same catch-all shape with a worse outcome: docs/2748 (`tripimportguard`).
 
 ## Overlap
 
