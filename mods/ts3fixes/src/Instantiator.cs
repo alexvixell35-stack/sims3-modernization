@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSchoolmovekeep = true;  // ON by default (EA bug fix); schoolmovekeep (docs/9702): a new school building keeps the grades, the honour roll days and the after-school activities of its pupils
+        [Tunable] public static bool kHomeworkbed = true;  // ON by default (improvement: EA's own homework, once an evening, by free will only); homeworkbed (docs/9702): a child or teen who goes to bed by free will does the homework first
+        [Tunable] public static bool kHomeworkwithcount = true;  // ON by default (EA bug fix); homeworkwithcount (docs/9702): homework done with others or with help counts like homework done alone
+        [Tunable] public static bool kSchoolstaylate = true;  // ON by default (EA bug fix); schoolstaylate (docs/9702): townie pupils stay for the club only on days when a child of the household does
+        [Tunable] public static bool kSchoolclubdone = true;  // ON by default (EA bug fix); schoolclubdone (docs/9702): an after-school activity that ended with its recital is no longer called missing
+        [Tunable] public static bool kSchoolresetday = true;  // ON by default (EA bug fix); schoolresetday (docs/9702): a reset on the way to school does not count as a school day
+        [Tunable] public static bool kDetentionhome = true;  // ON by default (EA bug fix); detentionhome (docs/9702): a pupil goes home after detention
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
