@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tipsjig-force (2026-12-22): tipsjig off then on (runtime switch, default on): cuts off the walk to the place of a performance for tips; off = BROKEN (would 73108), on = FIXED (fixed 73109). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tipsjig",
+      "note": "[est 8 min] tipsjig off then on (runtime switch, default on): cuts off the walk to the place of a performance for tips; off = BROKEN (would 73108), on = FIXED (fixed 73109).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tipsjig-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTipsjig(, |$)": 1,
+        "^ts3fixes: tipsjig result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tipsjig result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tipsjig result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTipsjig(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTipsjig, kZzz",
+            "ts3fixes: settings on: kTipsjig"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTipsjigX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tipsjig result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tipsjig result (switch off): would 73108=0, fixed 73109=0, errors 73110=0",
+            "ts3fixes: tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0",
+            "tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0"
+          ]
+        },
+        "^ts3fixes: tipsjig result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tipsjig result (switch on): would 73108=1, fixed 73109=0, errors 73110=0",
+            "ts3fixes: tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0",
+            "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0"
+          ]
+        },
+        "^ts3fixes: tipsjig result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0",
+            "ts3fixes: tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
