@@ -14,13 +14,15 @@ A GitHub **pre-release** (never `latest`) built from master once a day, tag `v<n
 - `blocked`: household mismatch, crash or open FAIL; its `off` values are forced, even when master has it on (DoorMemoX on 2026-11-17).
 - `unverified`: built only, NOT RUN, timing only or parked; master's default stays.
 
+Contributor-reported runs (2026-12-16, Rodney: "We just mark them with counters ourselves from pr comments we found so we don't turn it off again"): the `dalexlol-<pr>-*` entries carry Dalexlol's own in-game results, transcribed from his PR comments and not re-run by us, with each switch's run, numbers, status counter and source comment in `docs/data/results/2026-12-16-dalexlol-contributor-evidence.md` (not a queue result file). `-offon` = his off/on outcome check (or repro) PASSED, status `verified`; `-on` = ON with an arm check, soak counter or N/A only, status `unverified`, so the experimental build keeps master's ON; `-off` = off as before. None of them changes a default; standing rule (Rodney): "Do not turn off features when they are already on."
+
 Agents update an entry in the same commit as the result page when a correctness job passes or fails. `[Experimental] HouseholdToo` can never be set by the list (the script refuses anything but 0). Every ini key and tunable must already exist (a typo fails the build). `knownIssues` goes into the release notes.
 
 ## Where and when it runs
 
 GitHub Actions cannot build `ts3fixes.package` (EA assemblies are never in git or CI), so it runs on the maintainer's Windows machine: scheduled task "TS3 Experimental Release" (`tools/release/register-experimental-task.ps1`), daily 12:30 PHT (after the 12:00 tools update) and then hourly for 10 h. A run:
 
-1. skips while `track.ts status` shows a job, chain, queue, hold or the game (builds must not load the machine during game runs); the next hourly repeat tries again;
+1. while `track.ts status` shows a job, chain, queue, hold or the game, it builds anyway (Rodney 2026-11-23) unless a timing job runs: a live `probe-out/queue/job-running` marker in any checkout (`git worktree list`) whose job is a profile job with its noise check on (queue.ts `isTimingJob`; `-rerun` / `-kc` / `-smoke` ids map to the base job), or a live marker whose job is in no queue file of that checkout. Then it skips and the next hourly repeat tries again (a build would trip the job's noise stop);
 2. skips when the newest experimental release was built from the same master commit and switch list (marker comment in its notes), or today's tag exists;
 3. builds in its own detached worktree `probe-out/experimental/wt` (never the main checkout's `build/` or `Bin/`): gates `node tools/selftest-all.ts`, `native/ts3native/build.cmd` (asi + `selftest.exe`), then `tools/setup/build-fixes.ts` against `game-copy/assemblies`;
 4. applies the switch list, vets the files (`tools/mts-zip.ts`), scans asi / ini / package / notes for personal names, home paths and emails (publish-public scrub list);

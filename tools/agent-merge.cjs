@@ -131,8 +131,31 @@ function selfCheck(){
     g('init','-q','-b','master');fs.writeFileSync(path.join(d,'a'),'a');g('add','-A');g('commit','-qm','a');g('checkout','-qb','side');fs.writeFileSync(path.join(d,'b'),'b');g('add','-A');g('commit','-qm','b');g('checkout','-q','master');
     const r=require('child_process').spawnSync(process.execPath,[__filename,'finish','side'],{cwd:d,encoding:'utf8'});
     ok(r.status===1&&/side is not merged into HEAD/.test(r.stderr),'finish refuses a branch not merged into HEAD');fs.rmSync(d,{recursive:true,force:true});
+    // F4: with a dev remote, an unpushed branch is refused; pushed (or no dev remote) is not
+    { const d2=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-push-'));const h=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid',...a],{cwd:d2,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+      try{h('init','-q','-b','master');fs.writeFileSync(path.join(d2,'a'),'a');h('add','-A');h('commit','-qm','a');h('branch','side');
+        ok(unpushed('side',d2)==='','no dev remote: no push check');
+        const bare=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-dev-'));execFileSync('git',['init','-q','--bare',bare]);h('remote','add','dev',bare);
+        ok(/side is not pushed to dev \(not on dev/.test(unpushed('side',d2)),'unpushed branch refused');
+        h('push','-q','dev','side');h('fetch','-q','dev');ok(unpushed('side',d2)==='','pushed branch passes');
+        fs.writeFileSync(path.join(d2,'b'),'b');h('add','-A');h('commit','-qm','b');h('branch','-f','side','HEAD');
+        ok(/side is not pushed to dev \(dev has /.test(unpushed('side',d2)),'local commits past the dev tip refused');
+        fs.rmSync(bare,{recursive:true,force:true});
+      }finally{fs.rmSync(d2,{recursive:true,force:true})} }
     const re=/^Merge (?:remote-tracking )?branch '([^']+)'/;ok(("Merge branch 'bugfix/mandatory-cleanup-1117' into merge/master-1117c".match(re)||[])[1]==='bugfix/mandatory-cleanup-1117'&&!re.test("Merge commit 'abc123'"),'MERGE_MSG branch regex: real match + non-match'); }
   if(bad)process.exit(1);
+}
+// docs/1015 F4: a branch whose tip is not on the dev remote (ls-remote with the token when set; else the fetched ref) is not finished:
+// one disk must not hold the only copy of a day of folds. No dev remote (a contributor clone): no check. Returns the refusal or ''.
+// mutant: ["finish ignores unpushed", "if(tip!==local)return", "if(false)return"]
+function unpushed(b,cwd){
+  const g=(...a)=>execFileSync('git',a,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000}).trim();
+  if(!g('remote').split(/\s+/).includes('dev'))return '';
+  const local=g('rev-parse',b);let tip='',how='fetched ref';
+  try{if(process.env.PERSONAL_GITHUB_TOKEN){tip=g('-c','credential.helper=','-c','credential.helper=!f(){ echo username=x-access-token; echo "password=$PERSONAL_GITHUB_TOKEN"; }; f','ls-remote','dev','refs/heads/'+b).split(/\s/)[0];how='ls-remote'}else throw 0}
+  catch{how='fetched ref, may be stale';try{tip=g('rev-parse','--verify','-q','refs/remotes/dev/'+b)}catch{tip=''}}
+  if(tip!==local)return `finish: ${b} is not pushed to dev (${tip?'dev has '+tip.slice(0,10):'not on dev'}, local ${local.slice(0,10)}; ${how}): push it with the token helper first`;
+  return '';
 }
 // finish: merged + committed, then the branch's worktree goes (cleanup.ts: clean, pushed/merged, not used by a chain, junction-safe)
 function finish(b,cwd=process.cwd()){
@@ -140,9 +163,14 @@ function finish(b,cwd=process.cwd()){
   if(!b){console.error('usage: node tools/agent-merge.cjs finish <branch>');return 2}
   if(fs.existsSync(path.join(g('rev-parse','--absolute-git-dir'),'MERGE_HEAD'))){console.error('finish: a merge is in progress: commit it first');return 1}
   try{execFileSync('git',['merge-base','--is-ancestor',b,'HEAD'],{cwd,stdio:'ignore',timeout:300000})}catch{console.error(`finish: ${b} is not merged into HEAD (${g('rev-parse','--abbrev-ref','HEAD')})`);return 1}
+  const up=unpushed(b,cwd);if(up){console.error(up);return 1}
   const r=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'worktrees','--apply','--branch',b,'--target',g('rev-parse','HEAD')],{cwd,stdio:'inherit',timeout:1800000});
   if(r.status!==0){console.error(`finish: worktree cleanup for ${b} failed (exit ${r.status ?? r.signal}): see the keep/REFUSED line above; fix it, then rerun finish`);return 1}
-  console.log(`finish: ${b} merged, worktree cleaned`);return 0
+  // the lane's own game-copy build copies (superseded by the merge rebuild; hashes stay in builds.json); a keep line is not a failure
+  const l=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'lane','--apply','--branch',b],{cwd,stdio:'inherit',timeout:600000});
+  // backup-docs.ts rotation (docs/283 §7): scoped newest 2, full newest 1, baselines kept; lists what it deletes
+  const k=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'backups','--apply'],{cwd,stdio:'inherit',timeout:1800000});
+  console.log(`finish: ${b} merged, worktree cleaned${l.status===0?'':`; lane build cleanup exit ${l.status ?? l.signal} (see above)`}${k.status===0?'':`; backups rotation exit ${k.status ?? k.signal}`}`);return 0
 }
 if(process.argv[2]==='finish')process.exit(finish(process.argv[3]));
 else process.argv.includes('--self-check')?selfCheck():main();

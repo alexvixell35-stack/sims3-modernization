@@ -1,0 +1,99 @@
+{
+ "note": "Dalexlol PR #669 (hotpaths) correctness, import/dalexlol-669-1129 (NOT RUN, not started): all five switches ON; clean = ON and merge (Rodney 2026-11-29). Two jobs on Baseline-IP, ~55 min with loads, no smoke needed (under 1 h). Build ts3fixes.package.i669r-1129 + ts3agent.package.i669r-1129 over the native pair sweep5-1128 (0.36.308-sweep5, master pair of the dalexlol-on-correct queue); rebased on master 652e41df9. AGENT: install game-copy/ts3agent.package.i669r-1129 to build/ (or TS3_AGENT_PACKAGE).",
+ "agentPackage": "game-copy/ts3agent.package.i669r-1129",
+ "rewind": "auto",
+ "stopQueueOnFail": true,
+ "regexCases": {
+  "^ts3native 0.36.308-sweep5 ": {
+   "match": [
+    "ts3native 0.36.308-sweep5 2026-11-28 22:40:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.307-m1128 2026-11-28 14:11:04",
+    "ts3native 0.36.307-m1126c 2026-11-26 16:30:00"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "ip-hotpaths-correct",
+   "note": "[est 35 min] CORRECTNESS, Isla Paradiso (Baseline-IP), all five Dalexlol #669 switches ON for the whole load (minirelset, nearestlotlazy, stucktaskflag, watchdogbusydefer, safespotnospot). World reason: IP is the populated town with the most NPCs, taxis, school runs and routing storms; it is where the PR's evidence came from (s149-s189: GetNearestLot 330-560 ms frames under CarNpcManager.InitCarForLotRoute, SafeSpot repeats s152 -> s153, stuck check and watchdog A1 in the route storms), and the hourly DeadSim passes need many Sims. Five repro windows in one load: the four *-check repros (off first, then on; read the 'verdict: FIXED' lines and 'lists / answers that differ 0' in each window's repro output) and ip-school-run-safespot-nospot-loop (4 off/on arms). Then a 15 min natural window is job 2. Pass: no crash, no hang, 0 script errors, switches read back ('fixes on: ... (verified)'), minirelset_ours >= 1 and minirelset_errors 0, nearestlotlazy answers that differ 0, safespotnospot_recorded > 0 in the on arms with the skip counter > 0 for later Sims of the same lot, stucktaskflag and watchdogbusydefer checks FIXED with controls. Household untouched: minirelset / nearestlotlazy are exact; stucktaskflag is a bug fix in our wrapper; watchdogbusydefer only changes timing of a check that already excludes household Sims; safespotnospot is gated by HouseholdExempt (household, selected and unknown scope keep EA's three tries).",
+   "asi": "game-copy/ts3native.asi.sweep5-1128",
+   "iniBase": "game-copy/ts3native.ini.sweep5-1128",
+   "fixesPackage": "game-copy/ts3fixes.package.i669r-1129",
+   "pinReason": "import/dalexlol-669-1129 (Dalexlol PR #669 hotpaths) ts3fixes + ts3agent over the master native pair sweep5-1128 (0.36.308-sweep5, no native change in this import); AGENT: game-copy/ts3agent.package.i669r-1129 (TS3_AGENT_PACKAGE), an older agent lacks the minirelset_* / stucktaskflag_* / watchdogbusydefer_* / safespotnospot_* names",
+   "save": "Baseline-IP",
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "stopQueueOnFail": true,
+   "logRequire": {
+    "^ts3native 0.36.308-sweep5 ": 1
+   },
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 60,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "noSamplers": true,
+     "minutes": 2,
+     "fixesOn": "minirelset,nearestlotlazy,stucktaskflag,watchdogbusydefer,safespotnospot",
+     "fixesReport": "minirelset_,stucktaskflag_,watchdogbusydefer_,safespotnospot_",
+     "repros": [
+      {
+       "id": "minirelset-check",
+       "minutes": 2,
+       "fixesRequire": "minirelset_errors<1"
+      },
+      {
+       "id": "nearestlotlazy-check",
+       "minutes": 3
+      },
+      {
+       "id": "stucktaskflag-check",
+       "minutes": 2
+      },
+      {
+       "id": "watchdogbusydefer-check",
+       "minutes": 2
+      },
+      {
+       "id": "ip-school-run-safespot-nospot-loop",
+       "minutes": 12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-hotpaths-natural",
+   "note": "[est 20 min] [natural play, no cheats] Isla Paradiso, the same five switches ON, 15 min natural play: the hourly passes, stuck check and watchdog run on their own. Pass: no crash, no hang, 0 script errors, minirelset_ours >= 1 and minirelset_errors 0, safespotnospot / stucktaskflag / watchdogbusydefer counters read back (0 is fine, they only fire in storms), no 'nearestlot: DIFFERENT' line.",
+   "asi": "game-copy/ts3native.asi.sweep5-1128",
+   "iniBase": "game-copy/ts3native.ini.sweep5-1128",
+   "fixesPackage": "game-copy/ts3fixes.package.i669r-1129",
+   "pinReason": "import/dalexlol-669-1129 (Dalexlol PR #669 hotpaths) ts3fixes + ts3agent over the master native pair sweep5-1128 (0.36.308-sweep5, no native change in this import); AGENT: game-copy/ts3agent.package.i669r-1129 (TS3_AGENT_PACKAGE), an older agent lacks the minirelset_* / stucktaskflag_* / watchdogbusydefer_* / safespotnospot_* names",
+   "save": "Baseline-IP",
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "stopQueueOnFail": true,
+   "logRequire": {
+    "^ts3native 0.36.308-sweep5 ": 1
+   },
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 35,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "noSamplers": true,
+     "minutes": 15,
+     "fixesOn": "minirelset,nearestlotlazy,stucktaskflag,watchdogbusydefer,safespotnospot",
+     "fixesReport": "minirelset_,stucktaskflag_,watchdogbusydefer_,safespotnospot_",
+     "fixesRequire": "minirelset_ours>=1,minirelset_errors<1"
+    }
+   }
+  }
+ ]
+}

@@ -427,7 +427,7 @@ static volatile LONG g_gbBad;
 // a logged key matched a GEOM in the player's packages, docs/67 §28.4]. Printed as type:group:instance, as package tools show it.
 static void GeomKey(char (&out)[40], const u8* geom) {
     const DWORD* f = (const DWORD*)(geom + 8);
-    sprintf_s(out, "%08lX:%08lX:%08lX%08lX", f[2], f[3], f[1], f[0]);
+    SFmt(out, "%08lX:%08lX:%08lX%08lX", f[2], f[3], f[1], f[0]);
 }
 
 static DWORD __fastcall GbGetBone(u8* geom, void*, DWORD i) {
@@ -507,7 +507,7 @@ static DWORD __fastcall LlGroup(u8* lot, void* edx, u8* obj) {
     if (InterlockedIncrement(&g_llHits) <= 16) {
         // the script frames name who re-parents the object; the native caller only says "attach by slot name"
         char st[440];
-        if (FbStackText(st, sizeof(st), 10) <= 0) strcpy_s(st, "(no script frames)");
+        if (FbStackText(st, sizeof(st), 10) <= 0) SCpy(st, "(no script frames)");
         Log("ea fix: LotLevelPastEnd: lot %p id %08lX%08lX has %ld level Group(s) from level %ld, object %p id %08lX%08lX (lot %p) "
             "asks for level %ld (index %ld, caller 0x%08X): answered the top Group 0x%08lX instead of the word past the table; "
             "script stack: %s",
@@ -615,7 +615,7 @@ static void __stdcall MdHit(int rem) {
     InterlockedIncrement(rem ? &ts3native_counters.mdRemMinus1 : &ts3native_counters.mdDivOverflow);
     if (InterlockedIncrement(&g_mdLogged) > 8) return;
     char st[440];
-    if (FbStackText(st, sizeof(st), 8) <= 0) strcpy_s(st, "unreadable");
+    if (FbStackText(st, sizeof(st), 8) <= 0) SCpy(st, "unreadable");
     Log("ea fix: MintDivGuard: %s: %s; script stack: %s", rem ? "rem.i4 INT_MIN % -1" : "div.i4 INT_MIN / -1",
         rem ? "result 0" : "OverflowException", st);
 }
@@ -823,12 +823,17 @@ static SlSetFn g_slSet = (SlSetFn)(uintptr_t)SL_SET;  // selftest swaps the thre
 static SlDtorFn g_slDtor = (SlDtorFn)(uintptr_t)SL_DTOR;
 static SlGetFn g_slGet = (SlGetFn)(uintptr_t)SL_GET;
 // Own export block (counters layout unchanged, docs/registry.md): switches, lists recorded, masters cleared, table full,
-// tripwire hits.
-struct SlaveLinkCounters { volatile LONG unlinkOn, tripOn, sets, unlinks, overflow, tripHits; };
-extern "C" __declspec(dllexport) SlaveLinkCounters ts3native_slavelink = {0, 0, 0, 0, 0, 0};
+// tripwire hits; docs/321 H4 (appended): pairs the table holds now (capacity), most pairs held at once, times it grew.
+struct SlaveLinkCounters { volatile LONG unlinkOn, tripOn, sets, unlinks, overflow, tripHits, cap, hw, grows; };
+extern "C" __declspec(dllexport) SlaveLinkCounters ts3native_slavelink = {0, 0, 0, 0, 0, 0, 64, 0, 0};
 struct SlPair { u8* master; u8* slave; DWORD mPartVt, mLo, mHi, mVt, sLo, sHi, sVt; };
-enum { SL_CAP = 64 };
-static SlPair g_slPairs[SL_CAP];
+// docs/321 H4: 64 pairs to start (in the image), doubled on the heap when every pair is live (a 4x world: more boats, strollers,
+// led horses at once), up to g_slCapMax (65,536 pairs = 2.3 MB). Only past that a list goes unrecorded (overflow) and loses the
+// guard. Every access holds g_slBusy, so a grow (copy, then free the old block) never races a reader.
+enum { SL_CAP0 = 64 };
+static SlPair g_slPairs0[SL_CAP0];
+static SlPair* g_slPairs = g_slPairs0;
+static int g_slCap = SL_CAP0, g_slCapMax = 65536;  // selftest lowers the ceiling
 static volatile LONG g_slBusy;
 
 static void SlOwner(const u8* part, DWORD* lo, DWORD* hi, DWORD* vt) {  // owner = agent+4 = part-4; id at owner+8
@@ -852,8 +857,21 @@ static int SlIndexIn(const u8* master, const u8* slave, DWORD partVt) {  // slav
 static void SlLock() { while (InterlockedCompareExchange(&g_slBusy, 1, 0)) YieldProcessor(); }
 static void SlUnlock() { InterlockedExchange(&g_slBusy, 0); }
 static void SlForget(const u8* master) {
-    for (int i = 0; i < SL_CAP; i++)
+    for (int i = 0; i < g_slCap; i++)
         if (g_slPairs[i].master == master) g_slPairs[i].master = NULL;
+}
+static int SlGrow() {  // g_slBusy held; the first new pair's index, or -1 at the ceiling / out of memory
+    if (g_slCap >= g_slCapMax) return -1;
+    const int cap = g_slCap * 2 > g_slCapMax ? g_slCapMax : g_slCap * 2;
+    SlPair* p = (SlPair*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(SlPair) * cap);
+    if (!p) return -1;
+    memcpy(p, g_slPairs, sizeof(SlPair) * g_slCap);
+    if (g_slPairs != g_slPairs0) HeapFree(GetProcessHeap(), 0, g_slPairs);
+    const int first = g_slCap;
+    g_slPairs = p, g_slCap = cap;
+    ts3native_slavelink.cap = cap, ts3native_slavelink.grows++;
+    Log("ea fix: SlaveUnlink: %d live master/slave pairs, table grown to %d (docs/321 H4)", first, cap);
+    return first;
 }
 
 static void __fastcall SlSetHook(u8* part, void*, u8** arr, DWORD n, DWORD flag) {
@@ -868,15 +886,20 @@ static void __fastcall SlSetHook(u8* part, void*, u8** arr, DWORD n, DWORD flag)
         for (DWORD i = 0; i < n; i++) {
             if (!arr[i]) continue;
             int f = -1;
-            for (int j = 0; j < SL_CAP && f < 0; j++)
+            for (int j = 0; j < g_slCap && f < 0; j++)
                 if (!g_slPairs[j].master) f = j;
-            for (int j = 0; j < SL_CAP && f < 0; j++)  // full: reuse a pair its master no longer lists
+            for (int j = 0; j < g_slCap && f < 0; j++)  // full: reuse a pair its master no longer lists
                 if (SlIndexIn(g_slPairs[j].master, g_slPairs[j].slave, g_slPairs[j].mPartVt) < 0) f = j;
-            if (f < 0) { ts3native_slavelink.overflow++; continue; }
+            if (f < 0) f = SlGrow();  // docs/321 H4: every pair live: grow instead of dropping the list
+            if (f < 0) { ts3native_slavelink.overflow++; CapFull(CAP_SLAVE); continue; }
             SlPair& p = g_slPairs[f];
             p.master = part, p.slave = arr[i], p.mPartVt = partVt, p.mLo = mLo, p.mHi = mHi, p.mVt = mVt;
             SlOwner(arr[i], &p.sLo, &p.sHi, &p.sVt);
         }
+        LONG used = 0;
+        for (int j = 0; j < g_slCap; j++) used += g_slPairs[j].master != NULL;
+        if (used > ts3native_slavelink.hw) ts3native_slavelink.hw = used;
+        CapSee(CAP_SLAVE, used, g_slCap);
     }
     SlUnlock();
 }
@@ -884,7 +907,7 @@ static void __fastcall SlSetHook(u8* part, void*, u8** arr, DWORD n, DWORD flag)
 static void __fastcall SlDtorHook(u8* part, void*) {
     SlLock();
     SlForget(part);  // a master going away: its slaves hold no pointer back
-    for (int i = 0; i < SL_CAP; i++) {
+    for (int i = 0; i < g_slCap; i++) {
         SlPair p = g_slPairs[i];
         if (!p.master || p.slave != part) continue;
         g_slPairs[i].master = NULL;
@@ -902,7 +925,7 @@ static void __fastcall SlDtorHook(u8* part, void*) {
         const LONG k = InterlockedIncrement(&ts3native_slavelink.unlinks);
         if (k <= 16 || (k & (k - 1)) == 0) {
             char st[600];
-            if (FbStackText(st, sizeof(st), 12) <= 0) strcpy_s(st, "none");
+            if (FbStackText(st, sizeof(st), 12) <= 0) SCpy(st, "none");
             Log("ea fix: SlaveUnlink #%ld: entity %p (owner %08lX%08lX vt %08lX) destroyed while slave %d of %ld of master %p "
                 "(owner %08lX%08lX vt %08lX): taken off the master's slave list; script stack: %s",
                 k, part, p.sHi, p.sLo, p.sVt, at, n, p.master, p.mHi, p.mLo, p.mVt, st);
@@ -931,9 +954,6 @@ static u8* __fastcall SlTripGet(u8* part, void*, int i) {
 
 static bool ApplySlaveLink(const wchar_t* ini) {
     bool keep = false;
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP ea fix SlaveUnlink / DeadSlaveTrip: no EA 1.69 address, docs/232 §8"); return false; }
-#endif
     if (GetPrivateProfileIntW(L"EaCrashFixes", L"SlaveUnlink", 1, ini)) {
         if (FpCallOk(SL_SET_SITE, SL_SET) && FpCallOk(SL_DTOR_SITE, SL_DTOR) && FpRedirect(SL_SET_SITE, (const void*)&SlSetHook) &&
             FpRedirect(SL_DTOR_SITE, (const void*)&SlDtorHook)) {
@@ -954,6 +974,184 @@ static bool ApplySlaveLink(const wchar_t* ini) {
     return keep;
 }
 
+// [EaCrashFixes] VbFreeDelayMs (docs/67 §44, default 0 = off; Steam 1.67 and EA 1.69): EA use after free of a vertex buffer wrapper.
+// 0xA85DF0 releases the wrapper at +0x70 of its owner (0xEC17A0, last ref: deleting dtor 0x61A410 / 0x61A340, then free
+// 0x4E3F70) while a queued draw item still runs the draw callback 0xA84D00 with the old pointer (VbGuard caught it 23-894 ms
+// after the release, same thread). Freed memory reused = Device_SetStreamSource 0x60F020 hands garbage to the device (the
+// bridge crashes at d3d9.dll+0x3A91D / +0x2789B). Fix: the two deleting dtors run without their free; the wrapper (base
+// vtable, D3D VB +0x14 = 0, the game's own released state) is freed VbFreeDelayMs later, so a late draw binds a NULL stream,
+// as the not yet reused memory already did in the caught cases. Its refcount is pinned high so a late Release cannot free it twice.
+// [EaCrashFixes] VbOwnerDelay (docs/67 §44.1, default 1, needs VbFreeDelayMs > 0): the draw item holds the OWNER without a
+// reference too, and 0xA85DF0(owner, 1) frees the owner at once (2026-11-22 tester crash: owner reused, +0x70 = a string).
+// 0xA85DF0 runs with flags & ~1 and the owner joins the same queue (no pin: +4 is no refcount in this class); +0x70 is set to
+// 0 (EA clears it only when it released the wrapper, byte +0 == 0), so a late 0xA84D00 binds a NULL stream (0x60F020's NULL
+// branch). Only caller: 0xA891CA (rel32 scan of .text, no vtable or pointer reference).
+// Aliases (I-604-5, verified): 0xA8963F allocates a 0x80 owner, 0xA89696 copies an existing owner into it with 0xA89030 (raw copy,
+// +0x70 included, no AddRef) and sets byte +0 = 1. Its dtor never releases +0x70, so when the owning owner (byte +0 == 0) is
+// deleted the alias keeps drawing the released wrapper (§44's VB BAD hits), and once VbFreeDelayMs has passed it reads freed
+// memory. VbOwnerDelay tracks aliases (call 0xA89696) and clears +0x70 of every live alias of a wrapper its owner releases:
+// the late alias draw binds NULL, what vanilla binds while the freed wrapper is not reused (+0x14 = 0).
+struct VbDelayCounters { volatile LONG ownerOn, wrappers, owners, ownerZeroed, freed, forced, queued, hw, flushes, aliasOn, aliases, aliasHw,
+                         aliasCleared, aliasFull; };
+// Own export block (counters layout unchanged, docs/registry.md): switch read-back, wrappers / owners queued, owners whose +0x70
+// we cleared, blocks freed, freed early (ring full), queued now, most queued at once, world load / quit flushes.
+extern "C" __declspec(dllexport) VbDelayCounters ts3native_vbdelay = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static DWORD g_vqMs;
+// EA 1.69.47: the owner dtor, the game free and the alias copy are mapped (docs/51 V-604-1, Lenovo session); the VB wrapper
+// dtors are mapped since feature/ea169-parity-a (0x61B500 / 0x61B5D0, docs/51 §588), so EA gets the wrapper delay, owner delay and alias clear.
+static const DWORD kVqFree = TS3A(0x004E3F70), kVoDtor = TS3A(0x00A85DF0);  // retail 1.67: row 0 (SKIP below)
+#ifndef TS3A_RETAIL  // retail 1.67: the two dtor rows are not mapped yet (docs/314 §5), wrapper part SKIPs below
+// EA 1.69.47: 0x61B500 / 0x61B5D0, same bytes (docs/51 §588, docs/232 §8.1)
+static const DWORD kVqDelA = TS3A(0x0061A340), kVqDelB = TS3A(0x0061A410);
+#endif
+static const DWORD kAlSite = TS3A(0x00A89696), kAlCopy = TS3A(0x00A89030);  // EA 1.69 mapped (V-604-1); retail rows 0 = untracked
+static const u8 kVqPro[] = {0x56, 0x8B, 0xF1, 0x57, 0x8D, 0x7E, 0x08};  // push esi ; mov esi,ecx ; push edi ; lea edi,[esi+8]
+static const u8 kVoPro[] = {0x56, 0x8B, 0xF1, 0x8B, 0x4E, 0x70};        // push esi ; mov esi,ecx ; mov ecx,[esi+70h]
+typedef void*(__fastcall* VqDelFn)(u8* self, void* edx, DWORD flags);
+static VqDelFn g_vqOrig[2], g_voOrig;
+static void(__cdecl* g_vqFree)(void*) = (void(__cdecl*)(void*))(uintptr_t)kVqFree;  // selftest swaps it
+static const DWORD kVqCap = 8192;
+static u8* g_vqPtr[kVqCap];
+static DWORD g_vqTick[kVqCap], g_vqHead, g_vqN;
+static SRWLOCK g_vqLock = SRWLOCK_INIT;
+// frees up to max blocks whose delay is over, outside the lock
+static DWORD VqDrain(DWORD now, DWORD max) {
+    DWORD total = 0;
+    for (;;) {
+        u8* due[64];
+        DWORD n = 0;
+        AcquireSRWLockExclusive(&g_vqLock);
+        while (g_vqN && n < 64 && total + n < max && now - g_vqTick[g_vqHead] >= g_vqMs)
+            due[n++] = g_vqPtr[g_vqHead], g_vqHead = (g_vqHead + 1) % kVqCap, g_vqN--;
+        ts3native_vbdelay.queued = (LONG)g_vqN;
+        ReleaseSRWLockExclusive(&g_vqLock);
+        for (DWORD i = 0; i < n; i++) g_vqFree(due[i]);
+        total += n;
+        if (n < 64 || total >= max) break;
+    }
+    if (total) InterlockedExchangeAdd(&ts3native_vbdelay.freed, (LONG)total);
+    return total;
+}
+static void VqPush(u8* self, bool pin) {
+    if (pin) *(volatile LONG*)(self + 4) = 0x40000000;  // refcount (0xEC17A0 left 1): a late Release never reaches 0
+    const DWORD now = GetTickCount();
+    VqDrain(now, 16);
+    u8* early = NULL;
+    AcquireSRWLockExclusive(&g_vqLock);
+    if (g_vqN == kVqCap) early = g_vqPtr[g_vqHead], g_vqHead = (g_vqHead + 1) % kVqCap, g_vqN--;
+    const DWORD t = (g_vqHead + g_vqN) % kVqCap;
+    g_vqPtr[t] = self, g_vqTick[t] = now, g_vqN++;
+    ts3native_vbdelay.queued = (LONG)g_vqN;
+    if ((LONG)g_vqN > ts3native_vbdelay.hw) ts3native_vbdelay.hw = (LONG)g_vqN;
+    ReleaseSRWLockExclusive(&g_vqLock);
+    if (early) {
+        if (InterlockedIncrement(&ts3native_vbdelay.forced) == 1) Log("ea fix: VbFreeDelay: queue full (%lu), freeing early", kVqCap);
+        g_vqFree(early), InterlockedIncrement(&ts3native_vbdelay.freed);
+    }
+}
+#ifndef TS3A_RETAIL
+static void* __fastcall VqDelA(u8* self, void* edx, DWORD flags) {
+    void* r = g_vqOrig[0](self, edx, flags & ~1u);
+    if (flags & 1) VqPush(self, true), InterlockedIncrement(&ts3native_vbdelay.wrappers);
+    return r;
+}
+static void* __fastcall VqDelB(u8* self, void* edx, DWORD flags) {
+    void* r = g_vqOrig[1](self, edx, flags & ~1u);
+    if (flags & 1) VqPush(self, true), InterlockedIncrement(&ts3native_vbdelay.wrappers);
+    return r;
+}
+#endif
+static const DWORD kAlCap = 65536;  // live aliases; full = new ones untracked (logged once, wrapper delay still covers 2 s)
+static u8** g_alPtr;               // dense: [alias, wrapper] pairs, swap-remove
+static DWORD g_alN;
+static SRWLOCK g_alLock = SRWLOCK_INIT;
+typedef u8*(__fastcall* AlCopyFn)(u8* self, void* edx, const u8* src);
+static AlCopyFn g_alCopy = (AlCopyFn)(uintptr_t)kAlCopy;  // selftest swaps it
+static u8* __fastcall AlCopyHook(u8* self, void* edx, const u8* src) {
+    u8* r = g_alCopy(self, edx, src);
+    u8* w = *(u8**)(self + 0x70);
+    if (!w || !g_alPtr) return r;
+    AcquireSRWLockExclusive(&g_alLock);
+    if (g_alN < kAlCap) {
+        g_alPtr[2 * g_alN] = self, g_alPtr[2 * g_alN + 1] = w, g_alN++;
+        ts3native_vbdelay.aliases = (LONG)g_alN;
+        if ((LONG)g_alN > ts3native_vbdelay.aliasHw) ts3native_vbdelay.aliasHw = (LONG)g_alN;
+    } else if (InterlockedIncrement(&ts3native_vbdelay.aliasFull) == 1) Log("ea fix: VbOwnerDelay: alias table full (%lu), new aliases untracked", kAlCap);
+    ReleaseSRWLockExclusive(&g_alLock);
+    return r;
+}
+// an alias is deleted: drop it; an owner releases wrapper w: clear +0x70 of its live aliases and drop them
+static void AlOnDelete(u8* self, bool owned, u8* w) {
+    if (!g_alPtr) return;
+    LONG cleared = 0;
+    AcquireSRWLockExclusive(&g_alLock);
+    for (DWORD i = 0; i < g_alN;) {
+        const bool me = g_alPtr[2 * i] == self, share = owned && w && g_alPtr[2 * i + 1] == w;
+        if (!me && !share) { i++; continue; }
+        if (share && !me && *(u8**)(g_alPtr[2 * i] + 0x70) == w) *(u8* volatile*)(g_alPtr[2 * i] + 0x70) = NULL, cleared++;
+        g_alN--, g_alPtr[2 * i] = g_alPtr[2 * g_alN], g_alPtr[2 * i + 1] = g_alPtr[2 * g_alN + 1];
+    }
+    ts3native_vbdelay.aliases = (LONG)g_alN;
+    ReleaseSRWLockExclusive(&g_alLock);
+    if (cleared && InterlockedExchangeAdd(&ts3native_vbdelay.aliasCleared, cleared) == 0)
+        Log("ea fix: VbOwnerDelay: first alias +0x70 cleared (%ld aliases of wrapper 0x%08lX, owner 0x%08lX)", cleared, (DWORD)(uintptr_t)w, (DWORD)(uintptr_t)self);
+}
+static void* __fastcall VoDtor(u8* self, void* edx, DWORD flags) {
+    const bool owned = self[0] == 0;
+    u8* const w0 = *(u8**)(self + 0x70);
+    void* r = g_voOrig(self, edx, flags & ~1u);
+    AlOnDelete(self, owned, w0);
+    if (flags & 1) {
+        const DWORD w = *(volatile DWORD*)(self + 0x70);
+        if (w) *(volatile DWORD*)(self + 0x70) = 0, InterlockedIncrement(&ts3native_vbdelay.ownerZeroed);  // byte +0 != 0: EA kept it
+        VqPush(self, false);
+        if (InterlockedIncrement(&ts3native_vbdelay.owners) == 1)
+            Log("ea fix: VbFreeDelay: first draw owner 0x%08lX delayed (%lu ms; +0x70 was 0x%08lX, now 0)", (DWORD)(uintptr_t)self, g_vqMs, w);
+    }
+    return r;
+}
+// world load / quit (userdiag.cpp, sim thread): every block whose delay is over is freed (the ring otherwise drains only on new deletes)
+static void VqFlush(const char* why) {
+    if (!g_vqMs) return;
+    const DWORD n = VqDrain(GetTickCount(), kVqCap);
+    const LONG f = InterlockedIncrement(&ts3native_vbdelay.flushes);
+    const VbDelayCounters& k = ts3native_vbdelay;
+    if (f <= 50)
+        Log("ea fix: VbFreeDelay flush at %s: %lu freed, %ld still queued; totals: %ld wrappers, %ld owners (%ld +0x70 cleared), %ld freed, "
+            "high water %ld, early %ld", why, n, k.queued, k.wrappers, k.owners, k.ownerZeroed, k.freed, k.hw, k.forced);
+}
+static bool ApplyVbFreeDelay(const wchar_t* ini) {
+    g_vqMs = GetPrivateProfileIntW(L"EaCrashFixes", L"VbFreeDelayMs", 0, ini);
+    if (!g_vqMs) return false;
+    if (g_vqMs > 10000) g_vqMs = 10000;
+#ifndef TS3A_RETAIL
+    g_vqOrig[0] = (VqDelFn)InstallDetour("ea fix VbFreeDelay VB wrapper dtor 0x61A340", kVqDelA, kVqPro, sizeof(kVqPro), (void*)VqDelA, &g_vqOrig[0]);
+    g_vqOrig[1] = (VqDelFn)InstallDetour("ea fix VbFreeDelay VB wrapper dtor 0x61A410", kVqDelB, kVqPro, sizeof(kVqPro), (void*)VqDelB, &g_vqOrig[1]);
+    const bool ok = g_vqOrig[0] && g_vqOrig[1];
+    Log("%s ea fix: VbFreeDelay (docs/67 §44): VB wrappers freed %lu ms after their destructor (late draw 0xA84D00 binds NULL, "
+        "not reused memory)", ok ? "OK  " : "PARTIAL", g_vqMs);
+#else
+    const bool ok = false;
+    Log("SKIP ea fix: VbFreeDelay (docs/67 §44): VB wrapper dtors not mapped on " TS3A_HOST_NAME ": wrapper part not installed (VbOwnerDelay below still uses the %lu ms ring)", g_vqMs);
+#endif
+    bool own = false;
+    if (!kVoDtor) Log("SKIP ea fix: VbOwnerDelay (docs/67 §44.1): owner dtor not mapped on this exe build");
+    else if (GetPrivateProfileIntW(L"EaCrashFixes", L"VbOwnerDelay", 1, ini)) {
+        g_voOrig = (VqDelFn)InstallDetour("ea fix VbOwnerDelay draw owner dtor 0xA85DF0", kVoDtor, kVoPro, sizeof(kVoPro), (void*)VoDtor, &g_voOrig);
+        own = g_voOrig != NULL;
+        ts3native_vbdelay.ownerOn = own ? 1 : 0;
+        if (own && kAlSite) {
+            g_alPtr = (u8**)VirtualAlloc(NULL, kAlCap * 2 * sizeof(u8*), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+            const CallSite al = {kAlSite, kAlCopy, (void*)AlCopyHook};
+            ts3native_vbdelay.aliasOn = g_alPtr && PatchCalls("ea fix VbOwnerDelay alias copy 0xA89696 -> 0xA89030", &al, 1) ? 1 : 0;
+            if (!ts3native_vbdelay.aliasOn) Log("ea fix: VbOwnerDelay: aliases not tracked (call site differs or no memory): wrapper delay only for them");
+        } else if (own) Log("ea fix: VbOwnerDelay: aliases not tracked (alias copy site not mapped on this exe build)");
+        Log("%s ea fix: VbOwnerDelay (docs/67 §44.1): draw owners of 0xA85DF0 freed %lu ms after their destructor, +0x70 cleared "
+            "(late draw 0xA84D00 binds NULL, not a reused owner)", own ? "OK  " : "SKIP", g_vqMs);
+    } else Log("ea fix: VbOwnerDelay (docs/67 §44.1) off (VbOwnerDelay=0)");
+    return ok || own;
+}
+
 static bool ApplyEaCrashFixes(const wchar_t* ini) {
     bool keep = ApplyConformActor(ini);
     ApplyThumbPose(ini);
@@ -963,6 +1161,7 @@ static bool ApplyEaCrashFixes(const wchar_t* ini) {
     keep = ApplyGeomNoMaterial(ini) || keep;
     keep = ApplyMintDivGuard(ini) || keep;
     keep = ApplySlaveLink(ini) || keep;
+    keep = ApplyVbFreeDelay(ini) || keep;
 #ifdef TS3N_EA_PORT
     keep = ApplySimNoTexture(ini) || keep;
     keep = ApplySimNoTextureAtlas(ini) || keep;

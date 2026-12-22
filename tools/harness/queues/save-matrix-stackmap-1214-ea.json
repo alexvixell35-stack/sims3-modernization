@@ -1,0 +1,152 @@
+{
+  "note": "save-matrix-stackmap-1214-ea (2026-12-14, written, NOT RUN): the full save matrix with savestackmap turned on (docs/1016 §12). Needed before the switch is turned on by default, because it changes the stacks a save gets for every sleeping Sim. Run AFTER save-stack-dump-1214-ea has shown off=0. save-matrix.ts --script-on turns the switch on before the first case and reads it back there and at the end. The same cases with the switch off: save-matrix-v035-saves-1214.",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.save-stack-map3-1214-ea169",
+  "gateBranch": "feature/save-stack-map-b-1214",
+  "edition": "ea",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.350-v035rc1 ": {
+      "match": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00",
+        "ts3native 0.36.338-rc1210 2026-12-11 14:00:00",
+        "ts3native 0.36.309-m1203 2026-12-11 14:00:00",
+        "ts3native 0.36.350-v035rc10 2026-12-12 21:20:00"
+      ]
+    },
+    "^release: 0\\.36\\.350-v035rc1 EA$": {
+      "match": [
+        "release: 0.36.350-v035rc1 EA"
+      ],
+      "noMatch": [
+        "release: 0.36.338-rc1211b EA",
+        "release: 0.36.338-rc1210 EA",
+        "release: 0.36.309-m1203 EA",
+        "release: 0.36.350-v035rc1 retail"
+      ]
+    },
+    "savestackmap: written=[1-9]\\d*, mapped=[1-9]\\d*, .*refused=0\\b": {
+      "match": [
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, refused=0",
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, nested=1, refused=0"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackmap: written=812, mapped=0, no hook frame=812, left as today=0, refused=0",
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, refused=1",
+        "ts3fixes: savestackdump: #1 fits, ret=48 args=40"
+      ]
+    },
+    "savestackmap: .*(wrong position|position not checkable|error|refused)=[1-9]": {
+      "match": [
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, wrong position=2, refused=0",
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, error=1, refused=0",
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, position not checkable=1, refused=0",
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, refused=3"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, refused=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-savematrix-stackmap-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-BP-Spring (docs/TESTING.md), savestackmap on. Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.save-stack-map-b-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": [
+          "--script-on",
+          "savestackmap"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1,
+        "savestackmap: written=[1-9]\\d*, mapped=[1-9]\\d*, .*refused=0\\b": 1
+      },
+      "pinReason": "v035-saves2-1214 plus savestackmap: ts3fixes.package.save-stack-map-b-1214-ea169 with asi, ini and agent of earc-v035-1213b (native unchanged)",
+      "logForbid": {
+        "savestackmap: .*(wrong position|position not checkable|error|refused)=[1-9]": 0
+      }
+    },
+    {
+      "id": "sv-savematrix-stackmap-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-SV-Spring (docs/TESTING.md), savestackmap on. Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.save-stack-map-b-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "matrix": [
+          "--script-on",
+          "savestackmap"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1,
+        "savestackmap: written=[1-9]\\d*, mapped=[1-9]\\d*, .*refused=0\\b": 1
+      },
+      "pinReason": "v035-saves2-1214 plus savestackmap: ts3fixes.package.save-stack-map-b-1214-ea169 with asi, ini and agent of earc-v035-1213b (native unchanged)",
+      "logForbid": {
+        "savestackmap: .*(wrong position|position not checkable|error|refused)=[1-9]": 0
+      }
+    },
+    {
+      "id": "ip-savematrix-stackmap-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-IP-Spring (docs/TESTING.md), savestackmap on. Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.save-stack-map-b-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "matrix": [
+          "--script-on",
+          "savestackmap"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1,
+        "savestackmap: written=[1-9]\\d*, mapped=[1-9]\\d*, .*refused=0\\b": 1
+      },
+      "pinReason": "v035-saves2-1214 plus savestackmap: ts3fixes.package.save-stack-map-b-1214-ea169 with asi, ini and agent of earc-v035-1213b (native unchanged)",
+      "logForbid": {
+        "savestackmap: .*(wrong position|position not checkable|error|refused)=[1-9]": 0
+      }
+    }
+  ]
+}

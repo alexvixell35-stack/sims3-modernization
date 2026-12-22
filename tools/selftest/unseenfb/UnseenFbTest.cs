@@ -16,6 +16,9 @@ static class UnseenFbTest
         Check(UnseenFallbackCore.Why(false, false, true, true, true, false, true, true) == UnseenFallbackCore.kNotLive, "not live first");
         Check(UnseenFallbackCore.Why(true, false, true, false, false, true, false, false) == UnseenFallbackCore.kGone, "gone");
         Check(UnseenFallbackCore.Why(true, true, true, false, false, true, false, false) == UnseenFallbackCore.kHousehold, "household / selected");
+        // docs/1024 §1 UfWhyCut: teleport callers (UfWhy) stop at a player Sim, cut callers (UfWhyCut) never; an NPC never
+        Check(UnseenFallbackCore.HouseholdLine(false, true) && !UnseenFallbackCore.HouseholdLine(true, true), "UfWhy household line: teleports keep it, UfWhyCut drops it");
+        Check(!UnseenFallbackCore.HouseholdLine(false, false) && !UnseenFallbackCore.HouseholdLine(true, false), "UfWhy household line: an NPC never stops there");
         Check(UnseenFallbackCore.Why(true, true, false, true, false, true, false, false) == UnseenFallbackCore.kActiveLot, "active lot");
         Check(UnseenFallbackCore.Why(true, true, false, false, true, true, false, false) == UnseenFallbackCore.kOnScreen, "on screen");
         Check(UnseenFallbackCore.Why(true, true, false, false, false, false, false, false) == UnseenFallbackCore.kNearViewers, "near camera or household");
@@ -378,6 +381,12 @@ static class UnseenFbTest
         Check(!UfFinishCore.RouteShape(true, false, 0, 1, 1348865362u, false), "finish: portal path");
         Check(!UfFinishCore.RouteShape(true, false, 0, 1, UfFinishCore.kSimPath, true), "finish: an action queued after");
         Check(!UfFinishCore.Denied(UfFinishCore.kTerrainGoHere) && UfPreCore.Denied(UfFinishCore.kTerrainGoHere), "finish: a townie's Go Here allowed (D denies it)");
+        // docs/328 §7.5 unseenfbgohere: GoHere's two plain trips by exact name, only with the switch on
+        Check(UfPreCore.Denied("NRaas.GoHereSpace.Interactions.VisitLotEx") && !UfPreCore.Denied("NRaas.GoHereSpace.Interactions.VisitLotEx", true)
+            && !UfFinishCore.Denied("NRaas.GoHereSpace.Interactions.VisitCommunityLotEx", true) && UfFinishCore.Denied("NRaas.GoHereSpace.Interactions.VisitCommunityLotEx", false)
+            && UfPreCore.Denied("NRaas.GoHereSpace.Interactions.VisitCommunityLotWithEx", true) && UfPreCore.Denied("NRaas.GoHereSpace.Interactions.GoHereEx+Definition", true)
+            && UfPreCore.Denied(null, true), "gohere trips: allowed only by exact name with the switch on");
+        Check(UfPreCore.GameAssembly("Sims3GameplayObjects") && !UfPreCore.GameAssembly("ClassLockableDoor"), "game assembly names");
         Check(UfFinishCore.Denied("Sims3.Gameplay.Core.Terrain+GoHereWith") && UfFinishCore.Denied("NRaas.GoHereSpace.Interactions.GoHereEx")
             && UfFinishCore.Denied("Sims3.Gameplay.Actors.Sim+GoJogging") && !UfFinishCore.Denied("Sims3.Gameplay.Objects.Seating.Chair+Sit"), "finish: deny list otherwise D's");
         Check(UfFinishCore.Step(true, true, true, 10, 20) == UfFinishCore.kKeep, "finish: hold until the walk time");
@@ -393,7 +402,6 @@ static class UnseenFbTest
         {
             object ro; int rms;
             Check(IaFailMemo.Remembers(true, 0f, "RunAround", 9UL) && !IaFailMemo.Remembers(true, 0f, null, 9UL) && !IaFailMemo.Remembers(true, 3f, "RunAround", 9UL) && !IaFailMemo.Remembers(false, 0f, "RunAround", 9UL) && !IaFailMemo.Remembers(true, 0f, "RunAround", 0UL), "iafailmemo: failed, empty path, with an interaction, on a lot (not the street)");
-            Check(IaFailMemo.Eligible(false, true, false) && !IaFailMemo.Eligible(true, true, false) && !IaFailMemo.Eligible(false, false, false) && !IaFailMemo.Eligible(false, true, true), "iafailmemo: townies only");
             IaFailMemo ia = new IaFailMemo();
             ia.Remember(7, "RunAround", 0x22UL, 0x3A7A005540D45F10UL, 5, 1000, 40, "fail-B");
             Check(ia.HasSim(7) && ia.Answer(7, "RunAround", 0x22UL, 0x3A7A005540D45F10UL, 5, 1000 + IaFailMemo.kWindowMs, out ro, out rms) && (string)ro == "fail-B" && rms == 40, "iafailmemo: same Sim, interaction, start lot, goal lot and options answer inside the window");

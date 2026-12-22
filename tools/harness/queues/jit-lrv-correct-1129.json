@@ -1,0 +1,214 @@
+{
+ "note": "worlds: BP because List`1 / Enumerator.get_Current run in every world and BP smokes reached them; no world-specific content or known world issue, SV/IP cut (Rodney 11-29); a second world only if no lazy ret.vt site compiles on BP. jit-lrv-correct-1129 (PREPARED, NOT RUN; docs/537 §35, ledger §637, research docs/data/monojit-j9-research-1129.md): correctness of [MonoJit] LazyRetVt (default 0) on 0.36.308-lrv1129d, PR #569 rebased onto master. BP ON Mode=2 + Count=1, BP ON Mode=1, a save-quit-reload (one world, Rodney 11-29). Pass = all PASS; ON stays a decision for Rodney after his review. Game jobs run on Apex + bridge (Bin state apex); run with TS3_NO_PUBLISH=1 and holdOnFail.",
+ "agentPackage": "game-copy/ts3agent.package.harness-etdiag-1129",
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "bp-lrv-on-m2",
+   "note": "[est 12 min] [MonoJit] LazyRetVt=1 (docs/537 §35) ON with NewVt=1 + VtOps=1 + CoreModMatch=1 (RE 11-29: the hash gate and the VtOps ldelem.any.vt exit kept every site out; the 11-29 smoke compiled 0 lazy ret.vt sites with master NewVt=0: LazyRetVt alone is inert in game), BP 5 min natural play (yb 11-29: every yield body compiled within the first ~4 min of play), Mode=2 (every 16th call of a compiled method re-run interpreted and compared) + Count=1 (jitcount lines). Pass: no crash, 0 script errors, version + switch read back, the new bodies compiled and entered, MISMATCH 0, faults 0. JIT is an exact speedup: household untouched = MISMATCH 0 + 0 script errors.",
+   "asi": "game-copy/ts3native.asi.lazyretvt-1129d",
+   "iniBase": "game-copy/ts3native.ini.lazyretvt-1129d",
+   "fixesPackage": "game-copy/ts3fixes.package.harness-etdiag-1129",
+   "pinReason": "feature/monojit-lazyretvt-1129 (PR #569 rebased onto master 3fd078bbd): asi 0.36.308-lrv1129d, branch ini, ts3fixes + ts3agent harness-etdiag-1129 (harness-1128 + errortrapspreaddiag)",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "MonoJit.LazyRetVt": 1,
+    "MonoJit.NewVt": 1,
+    "MonoJit.VtOps": 1,
+    "MonoJit.CoreModMatch": 1,
+    "MonoJit.Mode": 2,
+    "MonoJit.Count": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.308-lrv1129d ": 1,
+    "^jit: compiled ": 1,
+    "^jit: refusals by reason \\(first tick\\)": 1,
+    "OK   mono jit \\(docs/527\\): Mode=2, .*Count=1, ": 1,
+    "OK   mono jit .*NewVt=1, ": 1,
+    "^jit: LazyRetVt=1: ret\\.vt returns natively": 1,
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": 1
+   },
+   "logForbid": {
+    "jit verify MISMATCH": 0,
+    "jit: fault": 0,
+    "jit verify: .* off for the session": 0,
+    "^FAIL mono jit": 0
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "noSamplers": true,
+     "minutes": 5
+    }
+   },
+   "timeoutMin": 30
+  },
+  {
+   "id": "bp-lrv-on-m1-reload",
+   "note": "[est 19 min] [MonoJit] LazyRetVt=1 ON in the shipped mode (Mode=1, no verify), one session: save-reload.ts plays 4 min (autopilot), saves, quits to the main menu, loads the save again and plays 2 min, twice (--native-flat needs 2 warm reload marks); JIT counters read at every mark, --native-flat fails a recompile per reload (method table / code / feature bodies grow). Pass: no crash, 0 script errors, no fault, counters flat. Folds the old M1 profile + save-matrix reload jobs (Rodney 11-29). ts3fixes errortrapspreaddiag on after every load (docs/51 §645), etspread_* at every mark: ErrorTrapSpread is slow by design, so a pass still in progress (etspread_inventories rising) is OK; FAIL only on a stall or etspread_failed.",
+   "asi": "game-copy/ts3native.asi.lazyretvt-1129d",
+   "iniBase": "game-copy/ts3native.ini.lazyretvt-1129d",
+   "fixesPackage": "game-copy/ts3fixes.package.harness-etdiag-1129",
+   "pinReason": "feature/monojit-lazyretvt-1129 (PR #569 rebased onto master 3fd078bbd): asi 0.36.308-lrv1129d, branch ini, ts3fixes + ts3agent harness-etdiag-1129 (harness-1128 + errortrapspreaddiag)",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "MonoJit.LazyRetVt": 1,
+    "MonoJit.NewVt": 1,
+    "MonoJit.VtOps": 1,
+    "MonoJit.CoreModMatch": 1,
+    "MonoJit.Mode": 1,
+    "MonoJit.Count": 0,
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.308-lrv1129d ": 1,
+    "^jit: compiled ": 1,
+    "^jit: refusals by reason \\(first tick\\)": 1,
+    "OK   mono jit \\(docs/527\\): Mode=1, ": 1,
+    "OK   mono jit .*NewVt=1, ": 1
+   },
+   "logForbid": {
+    "jit verify MISMATCH": 0,
+    "jit: fault": 0,
+    "jit verify: .* off for the session": 0,
+    "^FAIL mono jit": 0
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "script": [
+     "save-reload.ts",
+     "--world",
+     "BP",
+     "--play",
+     "4",
+     "--after",
+     "2",
+     "--cycles",
+     "2",
+     "--no-direct",
+     "--name",
+     "SaveReload-BP-lrv",
+     "--native",
+     "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+     "--native-flat",
+     "jitCodeKB:1024,jitMethods:256,jitLazyBodies:256",
+     "--fixes-on",
+     "errortrapspreaddiag",
+     "--fixes-report",
+     "etspread"
+    ]
+   },
+   "timeoutMin": 35
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0\\.36\\.308-lrv1129d ": {
+   "match": [
+    "ts3native 0.36.308-lrv1129d 2026-11-29 12:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.308-sweep5 2026-11-29 07:40:09",
+    "ts3native 0.36.308-lrv1129dx 2026-11-29 12:00:00"
+   ]
+  },
+  "OK   mono jit \\(docs/527\\): Mode=2, .*Count=1, ": {
+   "match": [
+    "OK   mono jit (docs/527): Mode=2, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=1, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "OK   mono jit \\(docs/527\\): Mode=1, ": {
+   "match": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=2, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=1, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "jit verify MISMATCH": {
+   "match": [
+    "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "jit: fault": {
+   "match": [
+    "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+   ],
+   "noMatch": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ]
+  },
+  "jit verify: .* off for the session": {
+   "match": [
+    "jit verify: 3 mismatches, off for the session"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "^FAIL mono jit": {
+   "match": [
+    "FAIL mono jit clause lazy: bad table"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "^jit: refusals by reason \\(first tick\\)": {
+   "match": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^jit: compiled ": {
+   "match": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "OK   mono jit .*NewVt=1, ": {
+   "match": [
+    "OK   mono jit (docs/527): Mode=2, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=1, Count=1, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "^jit: LazyRetVt=1: ret\\.vt returns natively": {
+   "match": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35)"
+   ],
+   "noMatch": [
+    "jit: LazyRetVt=0",
+    "jit: lazy ret.vt Sims3.Gameplay.Abstracts.ScriptObject.get_ObjectId (8 bytes)"
+   ]
+  },
+  "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+   "match": [
+    "jit: lazy ret.vt Sims3.Gameplay.Abstracts.ScriptObject.get_ObjectId (8 bytes)"
+   ],
+   "noMatch": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35)"
+   ]
+  }
+ }
+}

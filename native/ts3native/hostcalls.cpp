@@ -109,12 +109,23 @@ static volatile LONG g_hcMismatchLog;
 
 // --- DoorMemoX (worker only) ---
 struct DmxRow { DWORD key[9]; DWORD ans, deleg; LONG gen; LONGLONG t; };
-static DmxRow g_dmx[256];
-static int g_dmxI;
+// docs/321 M11 (lane C): the ring of 256 overwrote rows still inside their life 368 / 30 / 111 times in 10 min on BP / IP / SV.
+// DmxPut now reuses the key's own row, else a dead row (empty or past DoorMemoXMs), else doubles the table (worker only, the
+// old block is kept: a reader on this thread never holds a row across a put); only at g_dmxMax does the ring evict a live row (old blocks are not freed: 240 KB at most in all).
+// Find answers the newest row of a key, and one row per key is the newest, so every answer equals the ring's.
+static DmxRow g_dmx0[256];
+static DmxRow* g_dmx = g_dmx0;
+static int g_dmxI, g_dmxCap = 256;
+static int g_dmxMax = 4096;  // 4096 rows = 240 KB (a test lowers it)
 static LONG g_dmxLast;               // the mode the table was filled under
 static LONGLONG g_dmxTicks;          // DoorMemoXMs in QPC ticks
 static const DWORD* g_dmxDelegate;   // the event 59 delegate slot (0x11D72C4; NULL in tests)
+static volatile LONG g_dmxKeyWait;  // 1 = g_dmxKeyOut holds a mismatch ts3fixes has not read yet (DmxKeyOp)
+static DWORD g_dmxKeyOut[11];       // key[9], live answer, memo answer
 static volatile LONG g_dmxMismatchLog, g_dmxSelf;  // g_dmxSelf: mode-1 hits, every 8th asked anyway (self-check)
+// docs/585 §9: test-only [RouteSnap] DoorMemoXCheckEvery (1-8, default 8): every Nth valid row is asked live and compared;
+// 1 = every valid row (no memo answer at all, the most compares per job for a verify run)
+static LONG g_dmxEvery = 8;
 // mode 3 (DoorGen.cs, op 36): the script-side generation and the armed flag; own export, counters layout unchanged
 // Lots with an extra PortalPathPlan handler (EA: PrivacySituation, plus mods): its answer reads the asking Sim's current or
 // transition interaction (autonomous / priority), which no generation tracks (hhsearch-sv-1116: a household dog's ask flipped
@@ -137,21 +148,53 @@ static void DmxHoldSet(DWORD lot, bool on) {  // sim thread
         if (!g_dmxHold[i] && free < 0) free = i;
     }
     if (!on) return;
-    if (lot && free >= 0) g_dmxHold[free] = lot;
-    else InterlockedExchange(&g_dmxHoldAll, 1);
+    if (lot && free >= 0) {
+        g_dmxHold[free] = lot;
+        LONG held = 0;
+        for (int i = 0; i < 32; i++) held += g_dmxHold[i] != 0;
+        CapSee(CAP_DMXHOLD, held, 32);
+    } else InterlockedExchange(&g_dmxHoldAll, 1), CapFull(CAP_DMXHOLD);
+}
+// sub >= DS_SRC_OP_BASE (docs/674 §9, DoorGen.cs with DoorShare): a bump from source sub - DS_SRC_OP_BASE (DS_SRC_*), lo =
+// DsIdHash of the door or lot it names (0 = neither). DoorMemoX's generation moves on every one; DoorShare's stamps by the
+// source's scope (doorshare.cpp). sub 0 = an older package: lo 1 arms, lo 0 is a plain bump (DoorShare: every row goes).
+// docs/585 §9: sub 3 / 4 = the "unlocked" answer just given (inside the served call, from ts3fixes' hook after
+// LotManager.PortalLockedCallback) depends only on inputs doorgen tracks (3) or not (4); lo = DsNoteHash of the ask. Mode 3
+// keeps a row only when the worker's own live ask got a sub 3 note with its hash (DmxNoted): a single-gender door (its
+// answer follows Lot.IsOpenVenue, i.e. the clock), any other own door rule, special portals, a router that is no Sim, a Sim
+// outside DoorShare's ordinary class, a resort lot and a lot with extra handlers are never kept. No note (an older package):
+// nothing kept, the memo answers nothing.
+static volatile LONG g_dmxNoteHash, g_dmxNoteOk;
+static void DmxNoteClear() { InterlockedExchange(&g_dmxNoteOk, 0), InterlockedExchange(&g_dmxNoteHash, 0); }
+static bool DmxNoted(const DWORD* key) {
+    return g_dmxNoteOk == 1 && (uint32_t)g_dmxNoteHash == DsNoteHashKey((const uint32_t*)key);
 }
 static u8 DmxScriptOp(DWORD lo, DWORD sub) {  // sim thread (UserDiag); sub = DiagSend's hi
-    if (sub == 1 || sub == 2) { DmxHoldSet(lo, sub == 1); return 1; }
+    if (sub == 1 || sub == 2) { DmxHoldSet(lo, sub == 1); return 1; }  // DoorShare: DoorGen.cs sends its lot-handler bump right after
+    if (sub == 3 || sub == 4) {
+        InterlockedExchange(&g_dmxNoteOk, sub == 3 ? 1 : 2);
+        InterlockedExchange(&g_dmxNoteHash, (LONG)lo);
+        return 1;
+    }
+    if (sub >= 5 && sub <= 7) { InterlockedIncrement(&ts3native_doorgen.writers[sub - 5]); return 1; }  // §9 writer hook ran (count only)
+    if (sub >= DS_SRC_OP_BASE) {
+        InterlockedIncrement(&ts3native_doorgen.gen);
+        InterlockedIncrement(&ts3native_doorgen.bumps);
+        DsSrcBump((int)(sub - DS_SRC_OP_BASE), lo);
+        return 1;
+    }
     if (lo == 1) {
         for (int i = 0; i < 32; i++) g_dmxHold[i] = 0;  // a new world: DoorGen.cs sends every held lot right after
         InterlockedExchange(&g_dmxHoldAll, 0);
         InterlockedIncrement(&ts3native_doorgen.gen);
         InterlockedExchange(&ts3native_doorgen.armed, 1);
+        DsSrcBump(DS_SRC_ARM, 0);
         Log("door memo x: ts3fixes doorgen armed (DoorMemoX=3 inputs tracked)");
         return 1;
     }
     InterlockedIncrement(&ts3native_doorgen.gen);
     InterlockedIncrement(&ts3native_doorgen.bumps);
+    DsSrcBump(DS_SRC_UNKNOWN, 0);
     return 1;
 }
 static LONG DmxGen() {
@@ -159,6 +202,11 @@ static LONG DmxGen() {
     static const int kEv[] = {5, 7, 9, 0x0A, 0x0D, 0x0E, 0x0F, 0x10};
     LONG g = 0;
     for (int i = 4; i <= 14; i++) g += k.snIc[i];
+    // docs/585 §8: also DestroyPortalHandle (16), OnExitBuildBuy (22: rooms may have new numbers, DoorShare's own rule),
+    // DoorLockStateChanged (24: RotatingWallDoor calls it without SetLockTypeAndOwner), BuildRoutingData (29), BulldozeLot
+    // (30) and the houseboat lot create / delete (31, 32); all rare, so the hit rate does not move
+    static const int kIc[] = {16, 22, 24, 29, 30, 31, 32};
+    for (int i : kIc) g += k.snIc[i];
     for (int e : kEv) g += k.snWev[e];
     if (k.dmxMode == 3) g += ts3native_doorgen.gen;  // mode 3: the managed inputs (DoorGen.cs) too
     return g;
@@ -168,7 +216,7 @@ static DWORD DmxDeleg() { return g_dmxDelegate ? *(volatile const DWORD*)g_dmxDe
 static volatile LONG g_dmxFound;  // valid rows (the miss split's other side; not logged)
 static const DmxRow* DmxFind(const DWORD* key, LONG gen, DWORD deleg, LONGLONG now, bool* stale) {
     const DmxRow* best = NULL;
-    for (int i = 0; i < 256; i++) {
+    for (int i = 0; i < g_dmxCap; i++) {
         const DmxRow& r = g_dmx[i];
         if (r.t && !memcmp(r.key, key, sizeof(r.key)) && (!best || r.t > best->t)) best = &r;
     }
@@ -179,10 +227,23 @@ static const DmxRow* DmxFind(const DWORD* key, LONG gen, DWORD deleg, LONGLONG n
 }
 static void DmxPut(const DWORD* key, DWORD ans, LONG gen, DWORD deleg, LONGLONG now) {
     if (ans != 2) { InterlockedIncrement(&ts3native_doorgen.notUnlocked); return; }  // only "unlocked": see the header
-    DmxRow& w = g_dmx[g_dmxI];
-    g_dmxI = (g_dmxI + 1) & 255;
-    memcpy(w.key, key, sizeof(w.key));
-    w.ans = ans, w.gen = gen, w.deleg = deleg, w.t = now;
+    DmxRow* w = NULL;
+    int live = 0;
+    for (int i = 0; i < g_dmxCap; i++) {
+        DmxRow& r = g_dmx[g_dmxI = (g_dmxI + 1) % g_dmxCap];  // ring order from the last write: the oldest dead row first
+        const bool alive = r.t && now - r.t <= g_dmxTicks;
+        if (r.t && !memcmp(r.key, key, sizeof(r.key))) { w = &r; break; }
+        if (!alive && !w) w = &r;
+        live += alive;
+    }
+    if (!w && g_dmxCap < g_dmxMax) {
+        DmxRow* g = (DmxRow*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(DmxRow) * g_dmxCap * 2);
+        if (g) memcpy(g, g_dmx, sizeof(DmxRow) * g_dmxCap), w = &g[g_dmxCap], g_dmx = g, g_dmxI = g_dmxCap, g_dmxCap *= 2;
+    }
+    if (!w) w = &g_dmx[g_dmxI = (g_dmxI + 1) % g_dmxCap], CapFull(CAP_DMX);  // at the ceiling: the ring evicts a live row
+    CapSee(CAP_DMXROWS, live + 1, g_dmxMax);
+    memcpy(w->key, key, sizeof(w->key));
+    w->ans = ans, w->gen = gen, w->deleg = deleg, w->t = now;
 }
 static void DmxShadow(const DmxRow* row, DWORD r, const DWORD* key) {  // mode 2: a valid row asked anyway
     Ts3nCounters& k = ts3native_counters;
@@ -197,6 +258,20 @@ static void DmxShadow(const DmxRow* row, DWORD r, const DWORD* key) {  // mode 2
         Log("door memo x shadow: answer %lu, other job's %lu (%ld ms before), key %08lX %08lX %08lX %08lX %08lX %08lX %04lX %04lX %02lX",
             r, row->ans, (LONG)((HcNow() - row->t) * 1000 / g_qpf.QuadPart), key[0], key[1], key[2], key[3], key[4], key[5], key[6],
             key[7], key[8]);
+    if (!g_dmxKeyWait) {  // for ts3fixes to name the lot, Sim and door (op 42); a mismatch while one waits is not kept
+        memcpy(g_dmxKeyOut, key, sizeof(DWORD) * 9);
+        g_dmxKeyOut[9] = r, g_dmxKeyOut[10] = row->ans;
+        InterlockedExchange(&g_dmxKeyWait, 1);
+    }
+}
+// UserDiag op 42 (sim thread, ts3fixes DoorGen.cs): the last door memo x mismatch, read one bit per call (DiagSend returns a
+// bool). sub 0: 1 = one waits; sub 1: bit lo (0-351) of key[9] (lot, Sim, portal owner ids, rooms, initialLocked), the live
+// answer and the memo's; sub 2: read, the next mismatch may take the slot. An older ts3native answers 0 to every op 42 call.
+static u8 DmxKeyOp(DWORD lo, DWORD sub) {
+    if (sub == 0) return (u8)(g_dmxKeyWait != 0);
+    if (sub == 1) return lo < 352 ? (u8)((g_dmxKeyOut[lo >> 5] >> (lo & 31)) & 1) : 0;
+    if (sub == 2) InterlockedExchange(&g_dmxKeyWait, 0);
+    return 1;
 }
 
 static void HcCross(const DWORD* key, DWORD ans, LONGLONG now) {
@@ -217,20 +292,47 @@ static void HcCross(const DWORD* key, DWORD ans, LONGLONG now) {
     w.ans = ans, w.job = t_hcJob, w.t = now;
 }
 
+// docs/183 §8: one answered ask of the running job, for its "routefail job:" text (JobDoor, ts3native.cpp). Worker only.
+static void HcJobDoorNote(const DWORD* key, DWORD ans, bool live) {
+    JobDoor& d = t_jobDoor;
+    d.asks++;
+    if (live) d.live++;
+    if (key[8]) d.nativeLocked++;
+    if (ans == 3) d.discouraged++;
+    if (ans != 1) return;
+    if (!d.locked++) d.first[0] = key[4], d.first[1] = key[5], d.first[2] = key[6], d.first[3] = key[7], d.first[4] = key[8];
+}
+
 // slot = the call's return slot: slot[1..9] = the arguments. 0 = pass through to the next, 1 = return g_hcDoorAns
 static int __cdecl HcDoorEnter(DWORD* slot) {
     Ts3nCounters& k = ts3native_counters;
-    const LONG mode = k.dmMode, split = g_hcOn, xm0 = k.dmxMode;
+    const LONG mode = k.dmMode, split = g_hcOn, xm0 = k.dmxMode, share = ts3native_doorshare.mode, df = k.dfMode;
     // mode 3 before ts3fixes armed it: no cross-job memo at all (asks go out as with DoorMemoX=0)
     LONG xm = xm0 == 3 && !ts3native_doorgen.armed ? (InterlockedIncrement(&ts3native_doorgen.unarmedAsks), 0) : xm0;
-    if (!mode && !split && !xm) return 0;
+    if (!mode && !split && !xm && !share && !df) return 0;
     if (t_snapRun) { if (mode) InterlockedIncrement(&k.dmFb[3]); return 0; }
     if (!t_hcJob || GetCurrentThreadId() != g_workerTid) { if (mode) InterlockedIncrement(&k.dmFb[0]); return 0; }
     if (g_invJob) { if (mode) InterlockedIncrement(&k.dmFb[1]); return 0; }  // a plan the sim sent back inside a managed call
     DWORD key[9];
     P4DoorKey(slot + 1, key);
+    // [DoorFast] (doorfast.cpp, docs/269) first: a prediction it answers needs no memo; one it asks is compared below
+    DfPred dfp = {};
+    if (df && DfEnter(key, &dfp)) {
+        HcJobDoorNote(key, dfp.ans, false);
+        g_hcDoorAns = dfp.ans;
+        return 1;
+    }
+    // docs/674 [RouteSnap] DoorShare: a row shared by a class of routers answers first (its own stamps per portal owner and lot;
+    // nothing is answered or kept until ts3fixes doorgen armed it). A lot DoorGen.cs holds (an extra PortalPathPlan handler)
+    // is left to the live ask, as for DoorMemoX=3.
+    DsAsk ds = {};
+    if (share && !DmxHeld(key[0]) && DsBefore(key, DmxDeleg(), HcNow(), &ds)) {
+        HcJobDoorNote(key, 2, false);
+        g_hcDoorAns = 2;
+        return 1;
+    }
     if (xm != g_dmxLast) {  // a flip (either way): nothing filled under the other mode is used
-        memset(g_dmx, 0, sizeof(g_dmx));
+        memset(g_dmx, 0, sizeof(DmxRow) * g_dmxCap);
         g_dmxLast = xm;
         InterlockedIncrement(&k.dmxClear);
     }
@@ -244,13 +346,11 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
         if (stale) InterlockedIncrement(&k.dmxInval);
         // mode 1 self-check (0.36.63, integration review): every 8th valid row is asked anyway and compared like mode 2; a
         // mismatch turns the memo off for the session (DmxShadow), so an acting session can still see a wrong answer
-        // household rule (CLAUDE.md): only a job known unseen (2, or uf) or a seen NPC's (3) takes a memo answer; household, selected
-        // and unknown scope (0, 1) always get the live host call, exactly as vanilla (its answer is still compared and kept);
-        // docs/271 [Experimental] HouseholdToo=1 lets them take the memo too (same answer, cached; the 1-in-8 re-ask stays)
-        const bool npc = t_hcScope == 2 || t_hcScope == 3 || ((xm == 1 || xm == 3) && !HhExempt(true));
-        if ((xm == 1 || xm == 3) && !npc) InterlockedIncrement(&ts3native_doorgen.exempt);
-        if (xRow && (xm == 1 || xm == 3) && npc && (InterlockedIncrement(&g_dmxSelf) & 7)) {
+        // docs/1024 (2026-12-17): every scope takes a memo answer, household, selected and unknown included (a cached answer is no
+        // teleport, fake or save change); doorgen.exempt stays 0 since then
+        if (xRow && (xm == 1 || xm == 3) && ((DWORD)InterlockedIncrement(&g_dmxSelf) % (DWORD)g_dmxEvery)) {
             InterlockedIncrement(&k.dmxHit);
+            HcJobDoorNote(key, xRow->ans, false);
             g_hcDoorAns = xRow->ans;
             return 1;
         }
@@ -266,15 +366,21 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
     }
     if (hit && mode == 1) {
         InterlockedIncrement(&k.dmHits);
+        HcJobDoorNote(key, hit->ans, false);
         g_hcDoorAns = hit->ans;
         return 1;
     }
+    DsLive(&ds);
+    if (xm == 3) DmxNoteClear();  // the note that counts is the one this ask's own callback sends
     const LONGLONG t0 = HcNow();
     t_hcDoor = 1;
     const DWORD r = ((P4DoorFn)g_hcDoorJmp)(slot[1], slot[2], slot[3], slot[4], slot[5], slot[6], slot[7], slot[8], slot[9]);
     t_hcDoor = 0;
     const LONGLONG now = HcNow();
     const LONG us = HcUs(now - t0);
+    HcJobDoorNote(key, r, true);
+    DsAfter(&ds, key, r, us);
+    DfCompare(key, dfp, r);
     if (split) InterlockedExchangeAdd(&k.hcDoorWaitUs, us);
     if (hit) {
         if (split) {
@@ -303,8 +409,17 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
         if (split) HcCross(key, r, now);
     }
     if (xm) {
+        // docs/585 §10: the sim thread serves the posted ask after its own script work (a task run, a pump site), so a change
+        // made meanwhile (a PrivacySituation handler add with its hold, a lock set) is in the live answer: a row whose
+        // generation, delegate or lot hold moved during the ask is stale, not wrong (DoorShare's DsAfter has the same rule)
+        if (xRow && (DmxGen() != xGen || DmxDeleg() != xDel || (xm == 3 && DmxHeld(key[0])))) {
+            InterlockedIncrement(&ts3native_doorgen.staleAsk);
+            if (r != xRow->ans) InterlockedIncrement(&ts3native_doorgen.staleDiff);  // the old compare failed the self-check here
+            xRow = NULL;
+        }
         if (xRow) DmxShadow(xRow, r, key);
-        DmxPut(key, r, xGen, xDel, now);
+        if (xm != 3 || r != 2 || DmxNoted(key)) DmxPut(key, r, xGen, xDel, now);
+        else InterlockedIncrement(&ts3native_doorgen.unnoted);  // docs/585 §9: an answer doorgen did not vouch for: live, not kept
     }
     g_hcDoorAns = r;
     return 1;
@@ -361,12 +476,16 @@ static bool ApplyHostCalls(const wchar_t* ini) {
     if (memo < 0 || memo > 2) { Log("SKIP door memo: DoorMemo=%ld is not 0, 1 or 2", memo); memo = 0; }
     LONG memoX = (LONG)GetPrivateProfileIntW(L"RouteSnap", L"DoorMemoX", -1, ini);  // present (even 0) = stub in, runtime switch
     if (memoX > 3) { Log("SKIP door memo x: DoorMemoX=%ld is not 0, 1, 2 or 3", memoX); memoX = -1; }
-    if (!split && !memo && memoX < 0) { Log("host-call split and door memo off"); return false; }
+    const bool shareAsked = GetPrivateProfileIntW(L"RouteSnap", L"DoorShare", 0, ini) != 0;  // docs/674 (doorshare.cpp)
+    const LONG dfMode = DfIniMode(ini);  // [DoorFast] (doorfast.cpp, docs/269) shares the stub
+    if (!split && !memo && memoX < 0 && !shareAsked && !dfMode) { Log("host-call split, door memo and door fast off"); return false; }
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     static const char* kHow[4] = {"", "behind P4's stub", "in [ProbeValues]' slot", "on the call's rel32"};
     const LONG how = HcInstallDoor(P4_DOOR_AT, P4_DOOR_TARGET);
     if (how) k.hcReady |= 2, Log("OK   door stub 0x%08lX -> 0x%08lX %s", P4_DOOR_AT, P4_DOOR_TARGET, kHow[how]);
     else Log("SKIP door stub: 0x%08lX is not `call 0x%08lX` and no known owner; door counters and the memo stay off", P4_DOOR_AT, P4_DOOR_TARGET);
+    if (Readable((const void*)(uintptr_t)TS3A(0x011D72C4), 4)) g_dmxDelegate = (const DWORD*)(uintptr_t)TS3A(0x011D72C4);  // docs/104 P1
+    ApplyDoorShare(ini, how != 0, (ts3native_counters.snReady & 6) == 6);
     // 0.36.63 (integration review): the generation (DmxGen) moves only through routesnap's World_FireEvent hook (snReady bit 1)
     // and IC slots (bit 2); without both a row would never be invalidated by a portal or lot change
     if (memoX >= 0 && how && (ts3native_counters.snReady & 6) != 6)
@@ -375,9 +494,10 @@ static bool ApplyHostCalls(const wchar_t* ini) {
     if (memoX >= 0 && how) {
         const LONG ms = Clamp((LONG)GetPrivateProfileIntW(L"RouteSnap", L"DoorMemoXMs", 250, ini), 1, 5000);
         g_dmxTicks = g_qpf.QuadPart * ms / 1000;
-        if (Readable((const void*)(uintptr_t)TS3A(0x011D72C4), 4)) g_dmxDelegate = (const DWORD*)(uintptr_t)TS3A(0x011D72C4);  // docs/104 P1
         k.dmxMode = memoX;
         g_dmxLast = memoX;
+        g_dmxEvery = Clamp((LONG)GetPrivateProfileIntW(L"RouteSnap", L"DoorMemoXCheckEvery", 8, ini), 1, 8);
+        if (g_dmxEvery != 8) Log("door memo x: test: every %ld. valid row asked live and compared (DoorMemoXCheckEvery)", g_dmxEvery);
         Log("OK   door memo x: DoorMemoX=%ld (%s), max age %ld ms, unlocked answers only (switch dmxMode +0x5014, --ab doormemox)",
             memoX, memoX == 1 ? "answers from other jobs" : memoX == 2 ? "shadow: ask and compare" : memoX == 3 ? "answers from other jobs, ts3fixes doorgen inputs in the generation (acts once armed)" : "off until switched", ms);
     }
@@ -385,6 +505,7 @@ static bool ApplyHostCalls(const wchar_t* ini) {
         k.dmMode = memo;
         Log("OK   door memo: DoorMemo=%ld (%s), worker jobs only (switch dmMode +0x408C)", memo, memo == 1 ? "answer repeats from the job's memo" : "shadow: ask and compare");
     }
+    DfStart(ini, dfMode, how != 0);
     if (split) {
         g_hcOn = 1;
         k.hcReady |= 1;
