@@ -41,7 +41,30 @@ namespace Ts3Fixes
             return false;
         }
 
-        static void ZcsDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+        static void ZcsDone(string sw, bool there, int would)
+        {
+            PatchCounters()[there ? would + 1 : would + 2]++;
+            if (!there) ZcsSay(sw + ": error: the changed state is not there");
+        }
+
+        static readonly Dictionary<string, bool> sZcsSaid = new Dictionary<string, bool>();
+
+        // Each kind of error once per game start, with its text, in ts3native.log.
+        static void ZcsSay(string line)
+        {
+            if (sZcsSaid.ContainsKey(line)) return;
+            sZcsSaid[line] = true;
+            DiagLine(line);
+        }
+
+        static void ZcsThrew(string sw, int would, Exception e)
+        {
+            PatchCounters()[would + 2]++;
+            string kind = sw + e.GetType().Name;
+            if (sZcsSaid.ContainsKey(kind)) return;
+            sZcsSaid[kind] = true;
+            DiagLine(sw + ": threw " + e);
+        }
 
         static bool ZcsHave(string sw, object m, string name)
         {
@@ -88,6 +111,10 @@ namespace Ts3Fixes
 
         // ---- resortuniformheir, resortfirstclerk -------------------------------------------------------------------------
 
+        // resortstaffpass (docs/2800) and resortstaffallvalid (docs/2807) swap the same method. This one has to be the outermost, so it is
+        // installed after them (ApplyResortStaffing below both in Fixes.cs): resortstaffpass walks the list itself and does not call
+        // the body it replaced, so a hook inside it would not run. It writes the same names as EA's body, and resortstaffallvalid
+        // skips only a repeat that changes nothing; both are fine inside.
         public class ZcsNamesHook
         {
             public void NamesHook(bool removeOld)
@@ -118,24 +145,24 @@ namespace Ts3Fixes
                         }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsFirst + 2]++; }
+                catch (Exception e) { ZcsThrew("resortfirstclerk", kZcsFirst, e); }
                 NamesOrig(removeOld);
                 try
                 {
                     if (hired != null)
                         foreach (ResortWorker.WorkerInfo i in hired)
-                            if (ShortcutOn("resortfirstclerk")) ZcsDone(i.DesiredSimDescriptionID == i.CurrentSimDescriptionID, kZcsFirst);
+                            if (ShortcutOn("resortfirstclerk")) ZcsDone("resortfirstclerk", i.DesiredSimDescriptionID == i.CurrentSimDescriptionID, kZcsFirst);
                             else if (i.DesiredSimDescriptionID != i.CurrentSimDescriptionID) PatchCounters()[kZcsFirst]++;
                     if (own != null)
                         for (int n = 0; n < own.Count; n++)
                         {
                             if (own[n].DesiredSimDescriptionID == was[n] || !ZcsTry("resortuniformheir", kZcsHeir)) continue;
                             own[n].IsUsingCustomUniform = false;  // as SetWorker does for one hired by hand
-                            ZcsDone(!own[n].IsUsingCustomUniform, kZcsHeir);
+                            ZcsDone("resortuniformheir", !own[n].IsUsingCustomUniform, kZcsHeir);
                         }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsHeir + 2]++; }
+                catch (Exception e) { ZcsThrew("resortuniformheir", kZcsHeir, e); }
             }
             public void NamesOrig(bool removeOld) { }
         }
@@ -157,11 +184,11 @@ namespace Ts3Fixes
                     if (all != null && all.TryGetValue(o.ObjectId, out i) && i.IsUsingCustomUniform && ZcsTry("resortuniformorder", kZcsDress))
                     {
                         i.IsUsingCustomUniform = false;
-                        ZcsDone(!i.IsUsingCustomUniform, kZcsDress);
+                        ZcsDone("resortuniformorder", !i.IsUsingCustomUniform, kZcsDress);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsDress + 2]++; }
+                catch (Exception e) { ZcsThrew("resortuniformorder", kZcsDress, e); }
                 return RunOrig();
             }
             public bool RunOrig() { return false; }
@@ -181,11 +208,11 @@ namespace Ts3Fixes
                     if ((AlarmHandle)sZcsGoof.GetValue(this) != AlarmHandle.kInvalidHandle && ZcsTry("resortcrewleave", kZcsLeave))
                     {
                         ((ZcsVoidFn)Bind(typeof(ZcsVoidFn), this, sZcsStop))();
-                        ZcsDone((AlarmHandle)sZcsGoof.GetValue(this) == AlarmHandle.kInvalidHandle, kZcsLeave);
+                        ZcsDone("resortcrewleave", (AlarmHandle)sZcsGoof.GetValue(this) == AlarmHandle.kInvalidHandle, kZcsLeave);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsLeave + 2]++; }
+                catch (Exception e) { ZcsThrew("resortcrewleave", kZcsLeave, e); }
                 LeaveOrig();
             }
             public void LeaveOrig() { }
@@ -211,7 +238,7 @@ namespace Ts3Fixes
                     sZcsAsk = null;
                     try { Sim s = ZcsOwner(gameObject as GameObject); if (s != null) return s; }
                     catch (ResetException) { throw; }
-                    catch (Exception) { PatchCounters()[kZcsStand + 2]++; }
+                    catch (Exception e) { ZcsThrew("resortstandowner", kZcsStand, e); }
                 }
                 return WhoOrig(gameObject);
             }
@@ -228,11 +255,11 @@ namespace Ts3Fixes
                     if (s != null)
                     {
                         if (s == a) return false;
-                        if (ZcsTry("resortstandowner", kZcsStand)) { ZcsDone(true, kZcsStand); return true; }
+                        if (ZcsTry("resortstandowner", kZcsStand)) { ZcsDone("resortstandowner", true, kZcsStand); return true; }
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsStand + 2]++; }
+                catch (Exception e) { ZcsThrew("resortstandowner", kZcsStand, e); }
                 return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
             }
             public bool TestOrig(Sim a, ResortFoodStand target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
@@ -249,7 +276,7 @@ namespace Ts3Fixes
                     if (ShortcutOn("resortstandowner") && ZcsOwner(o) != null) { sZcsAsk = o; set = true; }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsStand + 2]++; }
+                catch (Exception e) { ZcsThrew("resortstandowner", kZcsStand, e); }
                 try { return RunOrig(); }
                 finally { if (set) sZcsAsk = null; }
             }
@@ -269,7 +296,7 @@ namespace Ts3Fixes
                     return s != null && (s == target || s == a) || a.IsSelectable && ZcsServes(a, this);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsStand + 2]++; }
+                catch (Exception e) { ZcsThrew("resortstandowner", kZcsStand, e); }
                 return false;
             }
             public bool TestOrig(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
@@ -290,7 +317,7 @@ namespace Ts3Fixes
                 bool r = RunOrig();
                 try { ZcsGoOn((InteractionInstance)(object)this); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsStand + 2]++; }
+                catch (Exception e) { ZcsThrew("resortstandowner", kZcsStand, e); }
                 return r;
             }
             public bool RunOrig() { return false; }
@@ -326,11 +353,11 @@ namespace Ts3Fixes
                     if ((ResortFoodStand.FoodDrinkQuality)sZcsMenu.GetValue(this) == 0 && ZcsTry("resortstandfood", kZcsFood))
                     {
                         sZcsMenu.SetValue(this, ResortFoodStand.FoodDrinkQuality.Low);
-                        ZcsDone((ResortFoodStand.FoodDrinkQuality)sZcsMenu.GetValue(this) == ResortFoodStand.FoodDrinkQuality.Low, kZcsFood);
+                        ZcsDone("resortstandfood", (ResortFoodStand.FoodDrinkQuality)sZcsMenu.GetValue(this) == ResortFoodStand.FoodDrinkQuality.Low, kZcsFood);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kZcsFood + 2]++; }
+                catch (Exception e) { ZcsThrew("resortstandfood", kZcsFood, e); }
                 return FoodOrig(foodType, sim);
             }
             public List<ushort> FoodOrig(BaseFoodStand.FoodType foodType, Sim sim) { return null; }

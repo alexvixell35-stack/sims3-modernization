@@ -54,7 +54,7 @@ otherwise.
 ## Overlap
 
 - simler90's core mod replaces none of these methods. It does replace the tests of the uniform and hiring menus and PlanResortUniform.Run (docs/data/mod-method-diff.csv); this branch hooks AssignResortUniform.Run, which it leaves alone.
-- `ResortWorker.ValidateWorkersInternal` is also hooked by `resortstaffpass` (#1428, a map of households for the pass) and `resortstaffall` (#1434, skips repeats): the hooks chain. `resortstaffall` hires through EA's own FindAssignmentForObject, so a first employee is kept there too.
+- `ResortWorker.ValidateWorkersInternal` is also hooked by `resortstaffpass` (#1428, a map of households for the pass) and `resortstaffall` (#1434, skips repeats): the hooks chain. `resortstaffall` hires through EA's own FindAssignmentForObject, so a first employee is kept there too. The order matters: `resortstaffpass` walks the list itself and does not call the body it replaced, so the hook of this branch has to be the outermost. It is: `ApplyResortStaffing` comes after both in Fixes.cs, also in a tree with all three (checked in the merged tree 2026-12-22).
 - `resortsparewait` (#1438) waits one pass for a leaving worker; `resortfirstclerk` removes one reason for such a change.
 - `ResortFoodStand.GetAvailibleFoodGuids` is also hooked for vegetarians (docs/2044): chained, that one filters what this one makes available.
 
@@ -70,3 +70,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Soak of 2026-12-22: `resortuniformheir` counted 2 errors right after the load. The cause is not known; since then each kind of error is
+written to ts3native.log once, with its text.
