@@ -277,7 +277,6 @@ typedef DWORD(__cdecl* FglCheckFn)(u8* rec, DWORD verbose);
 static const DWORD FGL_FOOT_SITE = TS3A(0x00B462B7), FGL_FACING_STEP = TS3A(0x011835D4), FGL_PIVOT_FLAG = TS3A(0x011ED034);
 static FglCheckFn g_fglFootTest;   // selftest: the fake footprint check; NULL = whatever 0xB462B7 calls now
 static float g_fglStepTest;        // selftest: the facing step; 0 = [0x11835D4]
-static bool g_fglMemoHhTest;       // selftest: [FglMemo] answers without [Experimental] HouseholdToo
 
 static float FglStep() {
     if (g_fglStepTest > 0) return g_fglStepTest;
@@ -409,8 +408,8 @@ static void __cdecl FglEnter(int site, DWORD* slot, DWORD* go) {
                     else g_fgl.shadowTest = true;
                 }
                 if (!answer && g_fglm.ready && g_fglm.live && FglMemoHas(g_fglm.m, key, FglBits(ang))) {
-                    // not provably the game's answer (§11.3): the search's Sim is of unknown scope, so it counts as household
-                    if (g_fglm.mode && !g_fglm.shadow && (g_fglMemoHhTest || !HhExempt(true))) { answer = true; g_fglm.hits++; }
+                    // docs/1024 (2026-12-17): a cached answer for every Sim, unknown scope included (was HouseholdToo-only)
+                    if (g_fglm.mode && !g_fglm.shadow) { answer = true; g_fglm.hits++; }
                     else g_fgl.memoTest = true;
                 }
                 if (answer) {
@@ -604,7 +603,7 @@ static void InstallFglProf(const wchar_t* ini) {
         g_fglm.gapMs = Clamp(GetPrivateProfileIntW(L"FglMemo", L"GapMs", 20, ini), 0, 1000);
         g_fglm.maxMs = Clamp(GetPrivateProfileIntW(L"FglMemo", L"MaxMs", 3000, ini), 0, 60000);
         g_fglm.ready = 1;
-        Log("OK   fgl memo: Mode=%ld Shadow=%ld GapMs=%ld MaxMs=%ld (answers only with [Experimental] HouseholdToo=1; else it compares, as Shadow)",
+        Log("OK   fgl memo: Mode=%ld Shadow=%ld GapMs=%ld MaxMs=%ld",
             g_fglm.mode, g_fglm.shadow, g_fglm.gapMs, g_fglm.maxMs);
     } else if (!memo) Log("fgl memo off (Enabled=0)");
 }
