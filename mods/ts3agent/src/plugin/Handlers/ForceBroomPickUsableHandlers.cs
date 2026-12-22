@@ -32,6 +32,7 @@ namespace Ts3Agent
         static readonly string[] kBpfNames = { "would", "fixed", "errors", "none" };
         const BindingFlags kBpfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
+        delegate IOwnableVehicle BpfPickFn(List<IOwnableVehicle> vehicles, bool bAllowBikes, bool bAddPending, bool bIgnoreCanDrive, bool bAllowUFO, bool bAllowBoats);
         static object ForceBroomPickUsable(Args a)
         {
             RequireLive();
@@ -82,7 +83,7 @@ namespace Ts3Agent
                 list.Add((IOwnableVehicle)sBpfVan);
                 try
                 {
-                    object got = pick.Invoke(sBpfSim, new object[] { list, false, false, true, true, false });
+                    object got = ((BpfPickFn)Delegate.CreateDelegate(typeof(BpfPickFn), sBpfSim, pick))(list, false, false, true, true, false);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                     sBpfPick = got == null ? "none (taxi)" : got == (object)sBpfVan ? "the van" : got == (object)sBpfBroom ? "the broom" : got.GetType().Name;
                 }
                 finally { BpfUndo(); }
