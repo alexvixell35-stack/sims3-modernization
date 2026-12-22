@@ -270799,7 +270799,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0, null caught \\d+=[1-9]",
+        "mustMatch": "\\(switches on, on\\): .*refused \\d+=[1-9]\\d*, errors \\d+=0, drawn \\d+=[1-9]\\d*, .*pick errors \\d+=0, null caught \\d+=[1-9]",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270890,7 +270890,7 @@
           "kleptostealnull check (switch on): simulated failed create rethrown; would +1, caught +0; verdict: UNEXPECTED"
         ]
       },
-      "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0, null caught \\d+=[1-9]": {
+      "\\(switches on, on\\): .*refused \\d+=[1-9]\\d*, errors \\d+=0, drawn \\d+=[1-9]\\d*, .*pick errors \\d+=0, null caught \\d+=[1-9]": {
         "match": [
           "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
         ],
