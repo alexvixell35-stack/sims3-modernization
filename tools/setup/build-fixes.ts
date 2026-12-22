@@ -1530,6 +1530,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
     <kBunkMakeBed value="True" />
+    <kSwimHereWide value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kBarCloseOrphan value="True" />
     <kSprinklerBasement value="True" />
