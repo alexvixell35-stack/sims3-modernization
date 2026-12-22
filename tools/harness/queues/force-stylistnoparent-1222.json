@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stylistnoparent-force (2026-12-22): stylistnoparent off then on (runtime switch, default on): looks through the noted jobs, as every new offer does; off = BROKEN (would 79123), on = FIXED (fixed 79124). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stylistnoparent",
+      "note": "[est 8 min] stylistnoparent off then on (runtime switch, default on): looks through the noted jobs, as every new offer does; off = BROKEN (would 79123), on = FIXED (fixed 79124).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stylistnoparent-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStylistnoparent(, |$)": 1,
+        "^ts3fixes: stylistnoparent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stylistnoparent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stylistnoparent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStylistnoparent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStylistnoparent, kZzz",
+            "ts3fixes: settings on: kStylistnoparent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStylistnoparentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stylistnoparent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistnoparent result (switch off): would 79123=0, fixed 79124=0, errors 79125=0",
+            "ts3fixes: stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0",
+            "stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0"
+          ]
+        },
+        "^ts3fixes: stylistnoparent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistnoparent result (switch on): would 79123=1, fixed 79124=0, errors 79125=0",
+            "ts3fixes: stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0",
+            "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0"
+          ]
+        },
+        "^ts3fixes: stylistnoparent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0",
+            "ts3fixes: stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
