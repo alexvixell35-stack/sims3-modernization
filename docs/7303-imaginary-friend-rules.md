@@ -7,7 +7,7 @@ decompiled] unless marked otherwise. Stuck and lost friends: docs/7302.
 | Switch | Tuning | Default | Counters (would / fixed / errors) |
 |---|---|---|---|
 | `imfrmissedage` | `kImfrMissedAge` | on | 62060 / 62061 / 62062 |
-| `imfrorphan` | `kImfrOrphan` | on | 62063 / 62064 / 62065 |
+| `imfrorphan` | `kImfrOrphan` | **off** | 62063 / 62064 / 62065 |
 | `imfrrareplants` | `kImfrRarePlants` | on | 62066 / 62067 / 62068 |
 | `imfrwarproom` | `kImfrWarpRoom` | on | 62069 / 62070 / 62071 |
 
@@ -30,7 +30,7 @@ Fix: when the household is played again and the owner is no toddler any more, th
 
 Siblings: the other listeners for `kSimAgeTransition` end with the household or are global. `SingerCareer` was not read.
 
-## imfrorphan
+## imfrorphan (off)
 
 The living friend's description sits in the NPC household with aging off. `ResetOwnership` forgets it when the owner dies or is deleted, and
 when the doll is given away. Nothing removes the description, so every such friend stays in the save with all outfits, and every loop over
@@ -45,6 +45,9 @@ removed only when all of this holds:
 
 A friend whose owner is alive but away (boarding school) is kept. The look does not run in travel worlds. A Sim who is dying counts as alive. A
 doll whose owner died or was deleted while not played is freed with EA's `ResetOwnership`.
+
+**Off by default:** it deletes Sims from the save for a small gain (fewer saved descriptions). A dead owner can be brought back later and would
+then have lost the friend.
 
 Not covered: a doll given away in an earlier session. Its friend cannot be told from one who is waiting for his doll.
 
@@ -63,4 +66,4 @@ lot. When the owner is out, that is a random room at home. Fix: the doll stays w
 ## Repros
 
 `<switch>-force` (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on
-`verdict: FIXED`, errors 0.
+`verdict: FIXED`, errors 0. `imfrorphan-force` needs a package built with `--on kImfrOrphan`.

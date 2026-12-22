@@ -274071,7 +274071,7 @@
   {
     "id": "imfrorphan-force",
     "bug": "ImaginaryDoll.ResetOwnership clears mLiveStateSimDescId and disposes nothing (docs/7303)",
-    "fix": "ts3fixes ImaginaryRules.cs: imfrorphan (default on, EA bug fix), docs/7303",
+    "fix": "ts3fixes ImaginaryRules.cs: imfrorphan (default off), docs/7303",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: CreateLiveStateForm puts the description into Household.NpcHousehold with aging off; no code in the tree disposes it later. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 62063 up). on: 'verdict: FIXED' (fixed 62064 up). errors 62065 = 0.",
@@ -274195,7 +274195,7 @@
       {
         "cmd": "patches",
         "args": {
-          "imfrorphan": true
+          "imfrorphan": false
         },
         "note": "switch back to the default"
       }
@@ -274204,7 +274204,7 @@
       {
         "cmd": "patches",
         "args": {
-          "imfrorphan": true
+          "imfrorphan": false
         },
         "note": "switch back to the default"
       },

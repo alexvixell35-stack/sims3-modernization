@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kImfrMissedAge value="True" />
-    <kImfrOrphan value="True" />
+    <kImfrOrphan value="False" />
     <kImfrRarePlants value="True" />
     <kImfrWarpRoom value="True" />
     <kInstantiator value="True" />

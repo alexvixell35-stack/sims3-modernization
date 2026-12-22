@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "imfrmissedage": return Instantiator.kImfrMissedAge;  // ImaginaryRules.cs (docs/7303): a doll comes alive also when its toddler grew up while another household was played, ON (EA bug fix)
-                case "imfrorphan": return Instantiator.kImfrOrphan;  // ImaginaryRules.cs (docs/7303): an imaginary friend whose doll has no owner any more does not stay in the save, ON (EA bug fix)
+                case "imfrorphan": return Instantiator.kImfrOrphan;  // ImaginaryRules.cs (docs/7303): an imaginary friend whose doll has no owner any more does not stay in the save, off
                 case "imfrrareplants": return Instantiator.kImfrRarePlants;  // ImaginaryRules.cs (docs/7303): an imaginary friend does not eat life fruit, death flowers or flame fruit by himself unless he starves, ON (EA bug fix)
                 case "imfrwarproom": return Instantiator.kImfrWarpRoom;  // ImaginaryRules.cs (docs/7303): the doll stays at night when its owner is on another lot, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

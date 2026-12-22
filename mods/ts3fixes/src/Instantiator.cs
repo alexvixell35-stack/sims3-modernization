@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kImfrMissedAge = true;  // ON by default (EA bug fix); imfrmissedage (docs/7303): a doll comes alive also when its toddler grew up while another household was played
-        [Tunable] public static bool kImfrOrphan = true;  // ON by default (EA bug fix); imfrorphan (docs/7303): an imaginary friend whose doll has no owner any more does not stay in the save
+        [Tunable] public static bool kImfrOrphan = false;  // off by default (deletes saved Sims); imfrorphan (docs/7303): an imaginary friend whose doll has no owner any more does not stay in the save
         [Tunable] public static bool kImfrRarePlants = true;  // ON by default (EA bug fix); imfrrareplants (docs/7303): an imaginary friend does not eat life fruit, death flowers or flame fruit by himself unless he starves
         [Tunable] public static bool kImfrWarpRoom = true;  // ON by default (EA bug fix); imfrwarproom (docs/7303): the doll stays at night when its owner is on another lot
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk

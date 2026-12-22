@@ -17,12 +17,13 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Imaginary friends: growing up, lost owners, food and the doll's nightly walk (docs/7303). Four switches, all ON by default. No tuning
-    // value changes. [verified, decompiled] each.
+    // Imaginary friends: growing up, lost owners, food and the doll's nightly walk (docs/7303). Four switches, ON by default except
+    // imfrorphan. No tuning value changes. [verified, decompiled] each.
     //   imfrmissedage    [62060-62062] the doll comes alive only in the owner's birthday event, and it listens only while the household is
     //     played. A toddler who grows up in between never gets the friend. The missed step is made up when the household is played again.
     //   imfrorphan       [62063-62065] when the owner dies, is deleted or gives the doll away, the doll forgets the friend, and his description
     //     stays in the save for good. It is removed once nobody owns it. A doll whose owner went while not played is freed too.
+    //     OFF by default: it deletes a saved Sim, and a dead owner who is brought back later would have lost his friend.
     //   imfrrareplants   [62066-62068] an imaginary friend, also one who has become real, eats life fruit, death flowers and flame fruit by
     //     himself. EA keeps these for starving Sims. The same rule now holds for him.
     //   imfrwarproom     [62069-62071] at night the doll moves to the owner's room. When the owner is on another lot, his room number there is

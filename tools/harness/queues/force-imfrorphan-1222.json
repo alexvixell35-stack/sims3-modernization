@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro imfrorphan-force (2026-12-22): imfrorphan off then on (runtime switch, default on): gives the doll away and looks for friends without an owner; off = BROKEN (would 62063), on = FIXED (fixed 62064). Built from code, not yet run in game.",
+  "note": "Forced repro imfrorphan-force (2026-12-22): imfrorphan off then on (runtime switch, default off, turned on at load for the job): gives the doll away and looks for friends without an owner; off = BROKEN (would 62063), on = FIXED (fixed 62064). Package: build-fixes.ts --on kImfrOrphan, copied to the fixesPackage path. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-imfrorphan",
-      "note": "[est 8 min] imfrorphan off then on (runtime switch, default on): gives the doll away and looks for friends without an owner; off = BROKEN (would 62063), on = FIXED (fixed 62064).",
+      "note": "[est 8 min] imfrorphan off then on (runtime switch, default off, turned on at load for the job): gives the doll away and looks for friends without an owner; off = BROKEN (would 62063), on = FIXED (fixed 62064).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,7 +75,8 @@
             "SKIP uaf check: x"
           ]
         }
-      }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.imfrorphan"
     }
   ]
 }
