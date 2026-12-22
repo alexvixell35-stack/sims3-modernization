@@ -110,7 +110,7 @@ namespace Ts3Fixes
 
         static int RaScope(Sim sim, ReachPolicy p)
         {
-            return ReachAssistCore.Scope(sim.IsHuman, false, p.Switch != null && ShortcutOn(p.Switch), p.HhSwitch != null && ShortcutOn(p.HhSwitch));
+            return ReachAssistCore.Scope(sim.IsHuman, IsPlayerSim(sim), p.Switch != null && ShortcutOn(p.Switch), p.HhSwitch != null && ShortcutOn(p.HhSwitch));
         }
 
         static void RaCountTask(int task)
@@ -238,11 +238,13 @@ namespace Ts3Fixes
 
         // The steps of one failed plan (ReachAssistCore order). Plans only; the grace sleeps. failed keeps its plan result
         // and options unless the step re-planned it (kGrace, kRepair, kClip: walk failed itself).
-        static ReachResult RaResolve(ReachResult res, Sim sim, Route failed, InteractionInstance ia, IGameObject target, Vector3 goal, ReachPolicy p)
+        static int RaResolveBegin(ReachResult res, Sim sim, Route failed, InteractionInstance ia, IGameObject target, ref Vector3 goal, ReachPolicy p, out RoutePlanResult saved, out int d)
         {
+            saved = default(RoutePlanResult);
+            d = 0;
             res.Policy = p;
-            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || failed == null || p == null) { res.Why = "no Sim or route"; return res; }
-            RoutePlanResult saved = failed.PlanResult;
+            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || failed == null || p == null) { res.Why = "no Sim or route"; return 0; }
+            saved = failed.PlanResult;
             if (!BuValid(goal) && p.SimRing && target != null) goal = p.Task == ReachAssistCore.kTaskCheer && target.Parent != null ? target.Parent.Position : target.Position;  // the ring's centre, as EA plans it
             if (!BuValid(goal)) goal = failed.GetApproximateOriginalDestination();
             if (!BuValid(goal) && target != null) goal = target.Position;
@@ -251,26 +253,69 @@ namespace Ts3Fixes
                 + BuAt(goal) + " (" + RaTaskName(p.Task) + ", " + saved.mType + ")";
             bool blockerSim = saved.mBlockerType == RouteBlockerType.Sim || (saved.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(saved.mBlockerObjectId)) is Sim);
             if (p.SimRing && blockerSim && ReachAssistCore.PlanKind((int)saved.mType, false)) PatchCounters()[kRaRingSim]++;
-            if (!BuValid(goal) || (target is Sim && !p.SimRing) || !BuSimOk(sim) || !ReachAssistCore.PlanKind((int)saved.mType, blockerSim)) { res.Why = "not a closed spot"; return res; }
+            if (!BuValid(goal) || (target is Sim && !p.SimRing) || !BuSimOk(sim) || !ReachAssistCore.PlanKind((int)saved.mType, blockerSim)) { res.Why = "not a closed spot"; return 0; }
             int[] c = PatchCounters();
             c[kRaCases]++;
             RaCountTask(p.Task);
-            int d = RaScope(sim, p);
-            if (d == HhSharedCore.kWould) { c[kRaWould]++; res.Why = "off"; RaLine(res.Head + ": off, would"); return res; }
-            if (d != HhSharedCore.kGo) { c[kRaExempt]++; res.Why = "out of scope"; return res; }
-            if (RaCooling(sim, goal)) { c[kRaCooling]++; res.Why = "cooling down"; return res; }
+            d = RaScope(sim, p);
+            if (d == HhSharedCore.kWould) { c[kRaWould]++; res.Why = "off"; RaLine(res.Head + ": off, would"); return 0; }
+            if (d != HhSharedCore.kGo) { c[kRaExempt]++; res.Why = "out of scope"; return 0; }
+            if (RaCooling(sim, goal)) { c[kRaCooling]++; res.Why = "cooling down"; return 0; }
             res.Tried = true;
             Lot lot = LotManager.GetLotAtPoint(goal);
-            if (lot == null || lot.IsWorldLot || sim.LotCurrent != lot) return RaKeep(sim, res, "the goal is on the world lot or another lot");
+            if (lot == null || lot.IsWorldLot || sim.LotCurrent != lot) { RaKeep(sim, res, "the goal is on the world lot or another lot"); return 0; }
             res.LotId = lot.LotId;
 
-            // 1. the grace
-            if (p.Grace && RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
-            if (sim.HasBeenDestroyed || sim.HasExitReason()) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "cancelled or gone during the grace"; return res; }  // the game's failure: no repair, clip or snap, no cooldown
+            return p.Grace ? 1 : 2;
+        }
+
+        // Begin, the grace, the rest: this frame holds game types, a struct and tokens only.
+        static void RaResolveHeld(long rt, Sim sim, Route failed, InteractionInstance ia, IGameObject target, Vector3 goal, long pt)
+        {
+            RoutePlanResult saved;
+            int d;
+            int s = RaResolveBegin2(rt, sim, failed, ia, target, ref goal, pt, out saved, out d);
+            if (s == 0) return;
+            if (s == 1 && RaGraceWait(sim, failed, saved)) { RaGraceGo(rt, failed, saved); return; }
+            RaResolveRest(rt, sim, failed, goal, saved, d);
+        }
+
+        static int RaResolveBegin2(long rt, Sim sim, Route failed, InteractionInstance ia, IGameObject target, ref Vector3 goal, long pt, out RoutePlanResult saved, out int d)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            saved = default(RoutePlanResult);
+            d = 0;
+            if (res == null) return 0;
+            return RaResolveBegin(res, sim, failed, ia, target, ref goal, SaveHold.Get<ReachPolicy>(pt), out saved, out d);
+        }
+
+        static void RaGraceGo(long rt, Route failed, RoutePlanResult saved)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res == null) { failed.PlanResult = saved; return; }  // a load in the grace: the game's failed plan
+            RaGo(res, ReachAssistCore.kGrace, failed, PatchCounters());
+        }
+
+        static void RaTryFail(long rt, Route failed, RoutePlanResult saved0, Exception e)
+        {
+            RaError(0, e);
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            try { if (res != null) RaRestore(failed, res); if (failed != null) failed.PlanResult = saved0; } catch (Exception) { }  // the game's answer
+            if (res != null) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "error"; }
+        }
+
+        // Part 2 (after the grace, no sleep): res comes back from SaveHold (null after a load = the game's failed plan).
+        static void RaResolveRest(long rt, Sim sim, Route failed, Vector3 goal, RoutePlanResult saved, int d)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res == null) { if (failed != null) failed.PlanResult = saved; return; }
+            ReachPolicy p = res.Policy;
+            int[] c = PatchCounters();
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "cancelled or gone during the grace"; return; }  // the game's failure: no repair, clip or snap, no cooldown
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
             RaRepairOptions(failed, res);
             RoutePlanResult pr = failed.Plan();
-            if (ReachAssistCore.Step(p, false, pr.Succeeded() && RaPlaceOk(p, pr.mDestination), false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
+            if (ReachAssistCore.Step(p, false, pr.Succeeded() && RaPlaceOk(p, pr.mDestination), false, 0f, false, false, false) == ReachAssistCore.kRepair) { RaGo(res, ReachAssistCore.kRepair, failed, c); return; }
             res.Ops = RaDoors(sim, p) ? RaOpenings(sim, sim.LotCurrent, goal, World.GetRoomId(goal)) : null;
             // 4 before 3 (NearFirst: fire): a normal walk to a place in reach, the doorway first, before walking through objects
             Route near = null;
@@ -279,7 +324,7 @@ namespace Ts3Fixes
                 RaRestore(failed, res);
                 failed.PlanResult = saved;
                 near = RaNear(sim, res, p, goal, failed.ExecutionFromNonSimTaskIsSafe);
-                if (near != null) { res.At = near.PlanResult.mDestination; return RaGo(res, ReachAssistCore.kNear, near, c); }
+                if (near != null) { res.At = near.PlanResult.mDestination; { RaGo(res, ReachAssistCore.kNear, near, c); return; } }
                 RaRepairOptions(failed, res);
             }
             // 3. the clip walk
@@ -292,7 +337,7 @@ namespace Ts3Fixes
                 if (ReachAssistCore.Step(p, false, false, ok, len, ok && BuSimAt(pr.mDestination, sim, sim.LotCurrent), false, false) == ReachAssistCore.kClip)
                 {
                     res.At = pr.mDestination;
-                    return RaGo(res, ReachAssistCore.kClip, failed, c);
+                    { RaGo(res, ReachAssistCore.kClip, failed, c); return; }
                 }
             }
             RaRestore(failed, res);
@@ -302,20 +347,20 @@ namespace Ts3Fixes
             if (near != null)
             {
                 res.At = near.PlanResult.mDestination;
-                return RaGo(res, ReachAssistCore.kNear, near, c);
+                { RaGo(res, ReachAssistCore.kNear, near, c); return; }
             }
             // 5. the faded snap
             Vector3 from = sim.Position;
             LotLocation loc = default(LotLocation);
             World.GetLotLocationAtFloor(goal, ref loc);
             bool locked = loc.mRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, loc.mRoom);
-            bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), locked, BuSimAt(goal, sim, sim.LotCurrent));
+            bool snapOk = ReachAssistCore.SnapRun(!saved.Succeeded(), d) && ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), locked, BuSimAt(goal, sim, sim.LotCurrent));
             if (ReachAssistCore.Step(p, false, false, false, 0f, false, false, snapOk) == ReachAssistCore.kSnap)
             {
                 res.Step = ReachAssistCore.kSnap; res.At = goal; res.Why = "snap " + BuFlat(from, goal).ToString("0.0") + " m";
-                return res;  // counted in Finish, where it is done
+                return;  // counted in Finish, where it is done
             }
-            return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
+            RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
                 + (locked ? ", a locked room" : "") + (res.NearWhy.Length > 0 ? "; " + res.NearWhy : "") + ")");
         }
 
@@ -362,20 +407,57 @@ namespace Ts3Fixes
         // After the walk (or at once for a snap). True = the task goes on: failed (when given) answers "arrived".
         static bool RaFinish(Sim sim, Route failed, ReachResult res, bool walked)
         {
+            Vector3 goal, face;
+            bool setFace, fade;
+            int st = RaFinishPre(sim, failed, res, walked, out goal, out face, out setFace, out fade);
+            if (st != kFinSnap) return st == kFinYes;
+            HhSnap(sim, goal, face, setFace, fade);
+            RaSnapTail(failed, res, goal, fade);
+            return true;
+        }
+
+        // Save stack (review 2026-12-20): the faded snap sleeps, so a live caller (RaEnd) runs Pre, the snap and the tail in
+        // frames that hold the token and game values only; RaFinish above is the same three steps for the frozen copies.
+        const int kFinNo = 0, kFinYes = 1, kFinSnap = 2;  // kFinSnap: the snap to goal is due (nothing moved yet)
+
+        static int RaFinishPre(Sim sim, Route failed, ReachResult res, bool walked, out Vector3 goal, out Vector3 face, out bool setFace, out bool fade)
+        {
+            goal = face = Vector3.Invalid; setFace = fade = false;
             int[] c = PatchCounters();
             RaRestore(failed, res);
-            if (res.Step == ReachAssistCore.kKeep || sim == null || sim.HasBeenDestroyed || sim.HasExitReason()) return false;
+            if (res.Step == ReachAssistCore.kKeep || sim == null || sim.HasBeenDestroyed || sim.HasExitReason()) return kFinNo;
             if (res.Step == ReachAssistCore.kSnap)
             {
                 Vector3 at = sim.Position, to = new Vector3(res.Goal.x - at.x, 0f, res.Goal.z - at.z);
-                bool face = to.x * to.x + to.z * to.z > 0.0001f, fade = HhSnapSeen(sim, res.Goal);
-                HhSnap(sim, res.Goal, face ? to.Normalize() : Vector3.Invalid, face, fade);
-                c[fade ? kRaSnap : kRaSnapUnseen]++;
-                RaAnswer(failed, res.Goal);
-                RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
-                RpArrived(res.Policy != null ? res.Policy.Task : ReachAssistCore.kTaskOther);
-                return true;
+                goal = res.Goal;
+                setFace = to.x * to.x + to.z * to.z > 0.0001f;
+                face = setFace ? to.Normalize() : Vector3.Invalid;
+                fade = HhSnapSeen(sim, goal);
+                return kFinSnap;
             }
+            return RaFinishWalked(sim, failed, res, walked, c) ? kFinYes : kFinNo;
+        }
+
+        static void RaSnapTail(Route failed, ReachResult res, Vector3 goal, bool fade)
+        {
+            PatchCounters()[fade ? kRaSnap : kRaSnapUnseen]++;
+            RaAnswer(failed, goal);
+            RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
+            RpArrived(res.Policy != null ? res.Policy.Task : ReachAssistCore.kTaskOther);
+        }
+
+        // The live caller's end: the record is read from the token before and after the snap; a record lost to a load in
+        // between still answers "arrived" (the Sim stands on the goal).
+        static bool RaSnapTailHeld(Route failed, long h, Vector3 goal, bool fade)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(h);
+            if (res == null) { RaAnswer(failed, goal); return true; }
+            RaSnapTail(failed, res, goal, fade);
+            return true;
+        }
+
+        static bool RaFinishWalked(Sim sim, Route failed, ReachResult res, bool walked, int[] c)
+        {
             if (!walked) { c[kRaStopped]++; return false; }
             if (res.Step == ReachAssistCore.kNear)
             {
@@ -397,19 +479,34 @@ namespace Ts3Fixes
         public static class ReachAssist
         {
             // Plans only, never walks; with policy.Grace it waits the shared grace first (call from the Sim's own task).
+            // Frozen callers (RouteReach2_v035) get the result itself; live code uses TryResolveHeld and a token (docs/873).
             public static ReachResult TryResolve(Sim sim, Route failed, InteractionInstance ia, IGameObject target, Vector3 goal, ReachPolicy policy)
             {
-                RoutePlanResult saved0 = failed != null ? failed.PlanResult : default(RoutePlanResult);
-                ReachResult res = new ReachResult();
-                try { return RaResolve(res, sim, failed, ia, target, goal, policy); }
-                catch (ResetException) { throw; }
-                catch (Exception e)
+                long pt = SaveHold.Put(policy), rt = 0;
+                try
                 {
-                    RaError(0, e);
-                    try { RaRestore(failed, res); if (failed != null) failed.PlanResult = saved0; } catch (Exception) { }  // the game's answer
-                    res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "error";
-                    return res;
+                    rt = TryResolveHeld(sim, failed, ia, target, goal, pt);
+                    return SaveHold.Get<ReachResult>(rt) ?? new ReachResult();
                 }
+                finally { SaveHold.Drop(pt); SaveHold.Drop(rt); }
+            }
+
+            // The same, the sleeping frames keep only tokens: the policy in (pt) and the result out (the caller drops it).
+            // The result is null (Get) after a load: the caller answers as the game would.
+            internal static long TryResolveHeld(Sim sim, Route failed, InteractionInstance ia, IGameObject target, Vector3 goal, long pt)
+            {
+                RoutePlanResult saved0 = failed != null ? failed.PlanResult : default(RoutePlanResult);
+                long rt = SaveHold.Put(new ReachResult());
+                bool ok = false;
+                try
+                {
+                    try { RaResolveHeld(rt, sim, failed, ia, target, goal, pt); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { RaTryFail(rt, failed, saved0, e); }
+                    ok = true;
+                    return rt;
+                }
+                finally { if (!ok) SaveHold.Drop(rt); }
             }
 
             // After the caller walked res.Walk (walked = its answer; true for a snap or a plan handed back unwalked).
@@ -421,6 +518,33 @@ namespace Ts3Fixes
             }
 
             public static bool Finish(Sim sim, Route failed, ReachResult res) { return Finish(sim, failed, res, true); }
+
+            // The live form (RaEnd): the record stays in SaveHold, so no frame that can sleep holds it. -1 = record gone (the game's answer);
+            // else 0 / 1 = the task goes on false / true.
+            public static int FinishHeld(Sim sim, Route failed, long h, bool walked)
+            {
+                Vector3 goal, face;
+                bool setFace, fade;
+                int st = FinishPre(sim, failed, h, walked, out goal, out face, out setFace, out fade);
+                if (st != kFinSnap) return st;
+                try
+                {
+                    HhSnap(sim, goal, face, setFace, fade);
+                    return RaSnapTailHeld(failed, h, goal, fade) ? 1 : 0;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RaError(1, e); return 0; }
+            }
+
+            static int FinishPre(Sim sim, Route failed, long h, bool walked, out Vector3 goal, out Vector3 face, out bool setFace, out bool fade)
+            {
+                goal = face = Vector3.Invalid; setFace = fade = false;
+                ReachResult res = SaveHold.Get<ReachResult>(h);
+                if (res == null) return -1;
+                try { return RaFinishPre(sim, failed, res, walked, out goal, out face, out setFace, out fade); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RaError(1, e); return 0; }
+            }
         }
 
         // ---- reachuse2: the tasks, point routes (RouteReach2 in BlockedUse.cs) and slot routes (BuBegin) ----
