@@ -273897,8 +273897,21 @@
         "args": {
           "op": "push"
         },
-        "waitS": 60,
-        "note": "off arm: EA's Browse the Web app queued on that phone; wait until it runs"
+        "note": "off arm: EA's Browse the Web app queued on that phone; wait until it runs; poll until the hand object is out, at most 150 s",
+        "until": {
+          "cmd": "smartapphand_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "smartapphand_force",
@@ -273949,8 +273962,21 @@
         "args": {
           "op": "push"
         },
-        "waitS": 60,
-        "note": "on arm: EA's Browse the Web app queued on that phone; wait until it runs"
+        "note": "on arm: EA's Browse the Web app queued on that phone; wait until it runs; poll until the hand object is out, at most 150 s",
+        "until": {
+          "cmd": "smartapphand_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "smartapphand_force",

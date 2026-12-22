@@ -39,7 +39,7 @@ One shared guard for all 19 apps (and any later one), with no per-app hook:
 | 35203 | errors |
 
 ## Proof status
-Not run in game yet. Forced repro `smartapphand-force`, queue `tools/harness/queues/force-smartapphand-1222.json`:
+No verdict from the game yet: two loads (2026-12-22) stopped before the reset, because the step looked 60 s after the push and the app holds the hand object only for a short part of its run [inferred from EA's code: two pages]. The step now polls every second. Forced repro `smartapphand-force`, queue `tools/harness/queues/force-smartapphand-1222.json`:
 1. A teen or older Sim with a smartphone (the step gives one if nobody has one); EA's Browse the Web is queued on it.
 2. Once the hand object is out, the Sim is reset (`SetObjectToReset`).
 3. The step asks the phone what `PlaceCall` asks first. Off: hand object held, phone busy, would 35200 up (BROKEN). On: put away, phone free, 35201 up (FIXED). Errors 0.

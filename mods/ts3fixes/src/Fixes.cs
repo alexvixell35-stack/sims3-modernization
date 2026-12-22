@@ -220,7 +220,6 @@ namespace Ts3Fixes
             ApplyFutureLogic();      // docs/572 §9-12 (FutureLogic.cs)
             ApplyPetsLogic();        // docs/572 §13-15 (PetsLogic.cs)
             ApplyPhoneLogic();       // docs/573 §1-6 (PhoneLogic.cs)
-            ApplySmartAppHand();  // SmartAppHand.cs (docs/3600): smartapphand, ON; hooks go in only when on at load
             ApplyUniTravelLogic();   // docs/573 §7-9 (UniTravelLogic.cs)
             ApplyTravelFix1214();    // docs/2052 (TravelFix1214.cs): earlydepcap, vachomerezone, tripbillsmerge, midlifetripmerge, lasttriptime, tripcostreset, dyingtripend, portalboarding
             ApplySmartPhoneGive();   // docs/573 §10-11 (SmartPhoneGive.cs)
@@ -676,6 +675,7 @@ namespace Ts3Fixes
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
+            ApplySmartAppHand();  // SmartAppHand.cs (docs/3600): smartapphand, ON; hooks go in only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
