@@ -457,6 +457,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoatPlaceMaxM value="24" />
     <kRetryScope value="True" />
     <kBoatLandStuck value="True" />
+    <kBoatDriverHandoff value="True" />
     <kOutfitMissing value="True" />
     <kAgeUpDupInst value="False" />
     <kOverwatchResetGone value="False" />

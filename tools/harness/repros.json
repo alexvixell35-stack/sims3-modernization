@@ -273863,5 +273863,289 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "boatdriverhandoff-force",
+    "bug": "When a boat's driver who jumped into the sea leaves the ocean, SwimmingInPool.OnExitPosture forces every passenger into the water (uncancellable Get Out Into Water) and parks the boat; passengers who cannot get out stay in a driverless boat (docs/2644, improvement)",
+    "fix": "ts3fixes BoatDriverHandoff.cs: boatdriverhandoff (default on, water / boats rule 12-22), docs/2644",
+    "save": "Baseline-BP-Spring (any world with sea near the active Sim, two NPCs with a home lot; Island Paradise for the speedboat)",
+    "note": "Case trace: OnExitPosture (ocean branch) checks the Sim's reserved boat, its driver-in-the-water claim and passengers, then pushes GetOutIntoWater on each passenger. The force step builds that state with EA's own interactions (Board Boat twice, Get Out Into Water for the driver) and ends the driver's swim posture on a script task, which runs EA's OnExitPosture.",
+    "expect": "off: 'verdict: BROKEN' (passenger sent into the water, would 29152 up). on: 'verdict: FIXED' (passenger drives, fixed 29150 up). errors 29153 = 0.",
+    "switches": [
+      "boatdriverhandoff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatdriverhandoff": false
+        },
+        "mustMatch": "\"boatdriverhandoff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boatdriverhandoff_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "seated",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "off arm: NPC A boards a fresh speedboat as driver (EA's Board Boat), then NPC B of the same home lot boards as passenger; polls until both sit aboard"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "boatdriverhandoff_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "off arm: EA's Get Out Into Water for driver A, then A leaves the ocean swim posture (EA's OnExitPosture)"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatDriverHandoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "reset the arm's Sims"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "destroy the emptied boat"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatdriverhandoff": true
+        },
+        "mustMatch": "\"boatdriverhandoff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boatdriverhandoff_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "seated",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "on arm: NPC A boards a fresh speedboat as driver (EA's Board Boat), then NPC B of the same home lot boards as passenger; polls until both sit aboard"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "boatdriverhandoff_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "on arm: EA's Get Out Into Water for driver A, then A leaves the ocean swim posture (EA's OnExitPosture)"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatDriverHandoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "reset the arm's Sims"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "destroy the emptied boat"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatdriverhandoff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatdriverhandoff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "reset the Sims"
+      },
+      {
+        "cmd": "boatdriverhandoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the emptied boat"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"boatdriverhandoff force (switch off): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives False, sent into the water True, boat driver none; would 1, fixed 0, none 0, failed 0, errors 0; verdict: BROKEN\",\"would_29152\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatdriverhandoff force (switch on): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives True, sent into the water False, boat driver Bo Lee; would 0, fixed 1, none 0, failed 0, errors 0; verdict: FIXED\",\"would_29152\":0}",
+          "{\"line\":\"boatdriverhandoff force (switch off): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives False, sent into the water True, boat driver none; would 1, fixed 0, none 0, failed 0, errors 0; verdict: NOBUG\",\"would_29152\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"boatdriverhandoff force (switch on): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives True, sent into the water False, boat driver Bo Lee; would 0, fixed 1, none 0, failed 0, errors 0; verdict: FIXED\",\"would_29152\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatdriverhandoff force (switch off): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives False, sent into the water True, boat driver none; would 1, fixed 0, none 0, failed 0, errors 0; verdict: BROKEN\",\"would_29152\":1}",
+          "{\"line\":\"boatdriverhandoff force (switch on): Ann Lee jumped off and left the ocean, passenger Bo Lee: drives True, sent into the water False, boat driver Bo Lee; would 0, fixed 1, none 0, failed 0, errors 0; verdict: NOBUG\",\"would_29152\":0}"
+        ]
+      },
+      "\"boatdriverhandoff\":false": {
+        "match": [
+          "{\"boatdriverhandoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatdriverhandoff\":true}"
+        ]
+      },
+      "\"boatdriverhandoff\":true": {
+        "match": [
+          "{\"boatdriverhandoff\":true}"
+        ],
+        "noMatch": [
+          "{\"boatdriverhandoff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+        ],
+        "noMatch": [
+          "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
+          "boatdriverhandoff result (switch off): would 29152=0, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+        ],
+        "noMatch": [
+          "boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
+          "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=2",
+          "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+        ]
+      }
+    }
   }
 ]
