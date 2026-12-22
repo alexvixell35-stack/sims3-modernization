@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "toweloutdoors-force",
+    "bug": "BeachTowelPosture+AutonomousEnterBeachTowel+Definition.Test passes for a Sim anywhere on a beach venue or resort (indoors, in a pool, on a slope): every placement test of EnterBeachTowel sits inside `if (!parameters.Autonomous)`, and CreateAndRouteToTowel searches SameLot | Outdoors from the Sim's feet, so the towel lands on the first outdoor spot found (doorways, paths, 2.6 - 12.8 m away in harness logs) (docs/2160)",
+    "fix": "ts3fixes TowelOutdoors.cs: toweloutdoors (default ON), docs/2160",
+    "save": "Baseline-IP-Spring (Isla Paradiso: beach venues of the world; the active Sim is teleported onto one)",
+    "note": "Case trace: AutonomousEnterBeachTowel.Definition.Test asks only BeachTowel posture not satisfied, a resort (checked in, or selectable on a controllable lot) or LotCurrent.GetMetaAutonomyType == BeachVenue, and fewer BeachTowel objects on the lot than kNumBeachTowelsToDisallowAutonomy; no position test. Its Run pushes EnterBeachTowel with Hit = LotTerrain at Actor.Position; EnterBeachTowel.Definition.Test runs SharedGoHereTests, hit type, world lot, IsPointOnHill, IsPointRoutable, HasPool and the light-blocking room test only when not autonomous; CreateAndRouteToTowel (autonomous) takes Actor.Position as the start of FindGoodLocationNearby(SameLot | Outdoors, Routable | LocatorMustBeOnGrassDirtOrSand) with no other fallback. The force step scans every beach venue of the world (resorts need a check-in) for a spot EA's player test refuses for a placement reason (GenericFail / Gen_BadTerrainType; a room first) and one it passes, queues EA's Teleport Me Here onto the refused spot (setup gate: trigger fails when the Sim is not on that lot), then in one call sets the Sim down on the refused spot and calls EA's autonomous Definition.Test through a bind-ok delegate, then on the control spot. Off = EA's true kept at the refused spot (would 28697); on = refused (fixed 28696) and the control spot still passes (kept 28699). All Sims (docs/1024: no teleport, fake or save change). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28697 up; on fixed 28696 and kept 28699 up; errors 28698 = 0.",
+    "switches": [
+      "toweloutdoors"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toweloutdoors": false
+        },
+        "mustMatch": "\"toweloutdoors\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "off arm: the active Sim, a beach venue with a spot EA's player towel test refuses and a control spot it passes; Teleport Me Here onto the refused spot"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gate: the Sim is on that lot; EA's autonomous AutonomousEnterBeachTowel test once on the refused spot, once on the control spot"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowelOutdoorsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup did"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toweloutdoors": true
+        },
+        "mustMatch": "\"toweloutdoors\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "on arm: the active Sim, a beach venue with a spot EA's player towel test refuses and a control spot it passes; Teleport Me Here onto the refused spot"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gate: the Sim is on that lot; EA's autonomous AutonomousEnterBeachTowel test once on the refused spot, once on the control spot"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowelOutdoorsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9], kept \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup did"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toweloutdoors": true
+        },
+        "note": "switch back to the default (ON)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toweloutdoors": true
+        },
+        "note": "switch back to the default (ON)"
+      },
+      {
+        "cmd": "toweloutdoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup did"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"toweloutdoors force (switch off): Ann Lee, lot Sandy Beach, refused spot: player test Gen_BadTerrainType (Gen_BadTerrainType (room)), autonomous test returned True; control spot: player test Pass, autonomous test returned True; case seen and EA's true kept 1, fix refused 0, control kept 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"toweloutdoors force (switch on): Ann Lee, lot Sandy Beach, refused spot: player test Gen_BadTerrainType (Gen_BadTerrainType (room)), autonomous test returned False; control spot: player test Pass, autonomous test returned True; case seen and EA's true kept 0, fix refused 1, control kept 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"toweloutdoors force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"toweloutdoors force (switch on): Ann Lee, lot Sandy Beach, refused spot: player test Gen_BadTerrainType (Gen_BadTerrainType (room)), autonomous test returned False; control spot: player test Pass, autonomous test returned True; case seen and EA's true kept 0, fix refused 1, control kept 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"toweloutdoors force (switch off): Ann Lee, lot Sandy Beach, refused spot: player test Gen_BadTerrainType (Gen_BadTerrainType (room)), autonomous test returned True; control spot: player test Pass, autonomous test returned True; case seen and EA's true kept 1, fix refused 0, control kept 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"toweloutdoors force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toweloutdoors result (switch off): would 28697=1, fixed 28696=0, kept 28699=1, errors 28698=0"
+        ],
+        "noMatch": [
+          "toweloutdoors result (switch off): would 28697=0, fixed 28696=0, kept 28699=1, errors 28698=0",
+          "toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9], kept \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+        ],
+        "noMatch": [
+          "toweloutdoors result (switch on): would 28697=1, fixed 28696=0, kept 28699=2, errors 28698=0",
+          "toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=3",
+          "toweloutdoors result (switch off): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+        ]
+      },
+      "\"toweloutdoors\":false": {
+        "match": [
+          "{\"toweloutdoors\":false}"
+        ],
+        "noMatch": [
+          "{\"toweloutdoors\":true}"
+        ]
+      },
+      "\"toweloutdoors\":true": {
+        "match": [
+          "{\"toweloutdoors\":true}"
+        ],
+        "noMatch": [
+          "{\"toweloutdoors\":false}"
+        ]
+      }
+    }
   }
 ]

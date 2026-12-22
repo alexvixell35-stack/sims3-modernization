@@ -1548,6 +1548,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNemesisNoRomance = false;    // nemesisnoromance (docs/582 B9 §7): the Imminent Nemesis spell is not limited to romance-eligible Sims (user decision, option A)
         [Tunable] public static bool kDisplayCaseReset = true;    // displaycasereset (docs/587 EP1 §1): a reset of the gem/metal/potion display case keeps its contents
         [Tunable] public static bool kMermaidSharkNull = true;    // mermaidsharknull (docs/587 EP1 §3): Summon Shark failed placement takes EA's existing-shark fallback instead of a NullReferenceException
+        [Tunable] public static bool kTowelOutdoors = true;    // toweloutdoors (docs/2160): the autonomous beach towel offer also needs EA's player placement test to pass at the Sim's feet (no room, pool, slope)
         [Tunable] public static bool kJetpackFlyHereCleanup = true;    // jetpackflyherecleanup (docs/587 EP1 §4): Fly Here cleanup without an active jetpack skips StopFX (no NRE, jigs destroyed)
         [Tunable] public static bool kNaniteRouteFail = true;    // naniteroutefail (docs/587 EP1 §5): nanite terrarium not destroyed when reverse engineering ends before the pickup
         [Tunable] public static bool kSpringDanceClear = true;    // springdanceclear (docs/587 EP1 §6): spring dance floor tally cleared after the king/queen judging
