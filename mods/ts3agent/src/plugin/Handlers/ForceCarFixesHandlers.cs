@@ -389,7 +389,7 @@ namespace Ts3Agent
                     {
                         while (sFcxBusy && sFcxWay == 0f) Simulator.Sleep(0u);
                         Vector3 last = car.Position;
-                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), jump = 0f, now = was;
+                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), jump = 0f, now = was, longest = 0f;
                         int ticks = 0, seen = 0;
                         try { CameraController.DisableObjectFollow(); CameraController.Untether(); } catch (Exception) { }  // else the view goes back to the selected Sim
                         bool seenLast = false, go = true;
@@ -407,7 +407,9 @@ namespace Ts3Agent
                             Vector3 p = car.Position;
                             float step = (p - last).Length();
                             // seenLast: the player saw it at the place it jumps from
-                            if (ticks > 0 && seenLast && step > (now - was) * car.CarSpeed * 2f + 3f && step > jump) jump = step;
+                            // a jump: much longer than any step before it (the car gets faster only slowly)
+                            if (ticks > 1 && seenLast && step > longest * 2f + 2f) { if (step > jump) jump = step; }
+                            else if (ticks > 0 && step > longest) longest = step;
                             last = p; was = now;
                             seenLast = car.InWorld && World.IsObjectOnScreen(car.ObjectId);
                             if (!car.InWorld || !car.RoutingComponent.IsRouting) continue;
@@ -416,7 +418,7 @@ namespace Ts3Agent
                         }
                         sFcxBug = jump > 0f;
                         float gap = (car.Position - at[0]).Length();
-                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go, in view " + seen + " of " + ticks + " ticks, under way " + (now - t).ToString("0.00") + " sim-minutes, ends " + gap.ToString("0.0") + " m from the curb, the way takes " + sFcxWay.ToString("0.00") + ")";
+                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go, before that at most " + longest.ToString("0.0") + " m, in view " + seen + " of " + ticks + " ticks, under way " + (now - t).ToString("0.00") + " sim-minutes, ends " + gap.ToString("0.0") + " m from the curb, the way takes " + sFcxWay.ToString("0.00") + ")";
                     }));
                     break;
                 }
