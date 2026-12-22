@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "spellwaitcap-force",
+    "bug": "CastSpell.Run waits for its target with no limit, while EA's own start of a linked interaction gives up after kNumMinToWaitOnPreSync (docs/6301)",
+    "fix": "ts3fixes WitchLogic.cs: spellwaitcap (default on, logic improvement), docs/6301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the target's half is queued behind Pass Out (High, not cancellable), so RouteComplete stays false; the loop ends only on an exit reason. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52040 up). on: 'verdict: FIXED' (fixed 52041 up). errors 52042 = 0.",
+    "switches": [
+      "spellwaitcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellwaitcap": false
+        },
+        "mustMatch": "\"spellwaitcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpellWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellwaitcap": true
+        },
+        "mustMatch": "\"spellwaitcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpellWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellwaitcap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spellwaitcap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spellwaitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spellwaitcap\":false": {
+        "match": [
+          "{\"spellwaitcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spellwaitcap\":true}"
+        ]
+      },
+      "\"spellwaitcap\":true": {
+        "match": [
+          "{\"spellwaitcap\":true}"
+        ],
+        "noMatch": [
+          "{\"spellwaitcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spellwaitcap result (switch off): would 52040=1, fixed 52041=0, errors 52042=0"
+        ],
+        "noMatch": [
+          "spellwaitcap result (switch on): would 52040=1, fixed 52041=1, errors 52042=0",
+          "spellwaitcap result (switch off): would 52040=0, fixed 52041=0, errors 52042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spellwaitcap result (switch on): would 52040=1, fixed 52041=1, errors 52042=0"
+        ],
+        "noMatch": [
+          "spellwaitcap result (switch off): would 52040=1, fixed 52041=0, errors 52042=0",
+          "spellwaitcap result (switch on): would 52040=1, fixed 52041=1, errors 52042=2",
+          "spellwaitcap result (switch on): would 52040=1, fixed 52041=0, errors 52042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spelltips-force",
+    "bug": "PracticeSpellCasting.Definition.AddInteractions lists only the entry without tips, though the tips version is complete (docs/6301)",
+    "fix": "ts3fixes WitchLogic.cs: spelltips (default on, EA intent), docs/6301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: no other code creates Definition(forTips: true). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52043 up). on: 'verdict: FIXED' (fixed 52044 up). errors 52045 = 0.",
+    "switches": [
+      "spelltips"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spelltips": false
+        },
+        "mustMatch": "\"spelltips\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's practice entry for its pie menu choices"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpellTipsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spelltips": true
+        },
+        "mustMatch": "\"spelltips\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's practice entry for its pie menu choices"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpellTipsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spelltips": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spelltips": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spelltips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spelltips force (switch off): practice entries 1, for tips 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spelltips force (switch on): practice entries 2, for tips 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spelltips force (switch off): practice entries 2, for tips 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spelltips force (switch on): practice entries 2, for tips 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spelltips force (switch off): practice entries 1, for tips 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spelltips force (switch on): practice entries 1, for tips 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spelltips\":false": {
+        "match": [
+          "{\"spelltips\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spelltips\":true}"
+        ]
+      },
+      "\"spelltips\":true": {
+        "match": [
+          "{\"spelltips\":true}"
+        ],
+        "noMatch": [
+          "{\"spelltips\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spelltips result (switch off): would 52043=1, fixed 52044=0, errors 52045=0"
+        ],
+        "noMatch": [
+          "spelltips result (switch on): would 52043=1, fixed 52044=1, errors 52045=0",
+          "spelltips result (switch off): would 52043=0, fixed 52044=0, errors 52045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spelltips result (switch on): would 52043=1, fixed 52044=1, errors 52045=0"
+        ],
+        "noMatch": [
+          "spelltips result (switch off): would 52043=1, fixed 52044=0, errors 52045=0",
+          "spelltips result (switch on): would 52043=1, fixed 52044=1, errors 52045=2",
+          "spelltips result (switch on): would 52043=1, fixed 52044=0, errors 52045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireblastbake-force",
+    "bug": "CastFireBlast prepares the singed outfit when the target does not catch fire, which is also true for a plain failure, and never ends that outfit change (docs/6301)",
+    "fix": "ts3fixes WitchLogic.cs: fireblastbake (default on, EA bug fix), docs/6301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SwitchOutfitHelper.Start asks for a delayed swap; only ChangeOutfit, Abort or Dispose end it and the failed cast calls none. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52046 up). on: 'verdict: FIXED' (fixed 52047 up). errors 52048 = 0.",
+    "switches": [
+      "fireblastbake"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireblastbake": false
+        },
+        "mustMatch": "\"fireblastbake\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: runs EA's CastFireBlast preparation for a cast that failed without a critical failure"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBlastBakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireblastbake": true
+        },
+        "mustMatch": "\"fireblastbake\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: runs EA's CastFireBlast preparation for a cast that failed without a critical failure"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBlastBakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireblastbake": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireblastbake": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireblastbake_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireblastbake force (switch off): failed Fire Blast, open outfit change on the target True, outfit pending True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireblastbake force (switch on): failed Fire Blast, open outfit change on the target False, outfit pending False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireblastbake force (switch off): failed Fire Blast, open outfit change on the target False, outfit pending False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireblastbake force (switch on): failed Fire Blast, open outfit change on the target False, outfit pending False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireblastbake force (switch off): failed Fire Blast, open outfit change on the target True, outfit pending True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireblastbake force (switch on): failed Fire Blast, open outfit change on the target True, outfit pending True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireblastbake\":false": {
+        "match": [
+          "{\"fireblastbake\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireblastbake\":true}"
+        ]
+      },
+      "\"fireblastbake\":true": {
+        "match": [
+          "{\"fireblastbake\":true}"
+        ],
+        "noMatch": [
+          "{\"fireblastbake\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+        ],
+        "noMatch": [
+          "fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0",
+          "fireblastbake result (switch off): would 52046=0, fixed 52047=0, errors 52048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0"
+        ],
+        "noMatch": [
+          "fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0",
+          "fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=2",
+          "fireblastbake result (switch on): would 52046=1, fixed 52047=0, errors 52048=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

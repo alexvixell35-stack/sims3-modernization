@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fireblastbake-force (2026-12-22): fireblastbake off then on (runtime switch, default on): runs EA's CastFireBlast preparation for a cast that failed without a critical failure; off = BROKEN (would 52046), on = FIXED (fixed 52047). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireblastbake",
+      "note": "[est 8 min] fireblastbake off then on (runtime switch, default on): runs EA's CastFireBlast preparation for a cast that failed without a critical failure; off = BROKEN (would 52046), on = FIXED (fixed 52047).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireblastbake-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireBlastBake(, |$)": 1,
+        "^ts3fixes: fireblastbake result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireblastbake result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireblastbake result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireBlastBake(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireBlastBake, kZzz",
+            "ts3fixes: settings on: kFireBlastBake"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireBlastBakeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireblastbake result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireblastbake result (switch off): would 52046=0, fixed 52047=0, errors 52048=0",
+            "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0",
+            "fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+          ]
+        },
+        "^ts3fixes: fireblastbake result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=0, errors 52048=0",
+            "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0",
+            "fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0"
+          ]
+        },
+        "^ts3fixes: fireblastbake result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0",
+            "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
