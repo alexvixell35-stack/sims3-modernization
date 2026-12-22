@@ -27,6 +27,13 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kResortcloseowner value="True" />
+    <kResortreopen value="True" />
+    <kResortvaluefresh value="True" />
+    <kResortextendprice value="True" />
+    <kResortnocapacity value="True" />
+    <kResortbuffetserved value="True" />
+    <kTowerpetals value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

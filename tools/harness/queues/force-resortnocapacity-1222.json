@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resortnocapacity-force (2026-12-22): resortnocapacity off then on (runtime switch, default on): asks for a check-in while the towers have room for nobody; off = BROKEN (would 85072), on = FIXED (fixed 85073). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortnocapacity",
+      "note": "[est 8 min] resortnocapacity off then on (runtime switch, default on): asks for a check-in while the towers have room for nobody; off = BROKEN (would 85072), on = FIXED (fixed 85073).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortnocapacity-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortnocapacity(, |$)": 1,
+        "^ts3fixes: resortnocapacity result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortnocapacity result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortnocapacity result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortnocapacity(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortnocapacity, kZzz",
+            "ts3fixes: settings on: kResortnocapacity"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortnocapacityX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortnocapacity result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortnocapacity result (switch off): would 85072=0, fixed 85073=0, errors 85074=0",
+            "ts3fixes: resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0",
+            "resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0"
+          ]
+        },
+        "^ts3fixes: resortnocapacity result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortnocapacity result (switch on): would 85072=1, fixed 85073=0, errors 85074=0",
+            "ts3fixes: resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0",
+            "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0"
+          ]
+        },
+        "^ts3fixes: resortnocapacity result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0",
+            "ts3fixes: resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

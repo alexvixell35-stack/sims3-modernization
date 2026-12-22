@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro towerpetals-force (2026-12-22): towerpetals off then on (runtime switch, default on): starts and ends the petals; off = BROKEN (would 85078), on = FIXED (fixed 85079). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-towerpetals",
+      "note": "[est 8 min] towerpetals off then on (runtime switch, default on): starts and ends the petals; off = BROKEN (would 85078), on = FIXED (fixed 85079).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "towerpetals-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTowerpetals(, |$)": 1,
+        "^ts3fixes: towerpetals result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: towerpetals result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: towerpetals result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTowerpetals(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTowerpetals, kZzz",
+            "ts3fixes: settings on: kTowerpetals"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTowerpetalsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: towerpetals result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: towerpetals result (switch off): would 85078=0, fixed 85079=0, errors 85080=0",
+            "ts3fixes: towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0",
+            "towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0"
+          ]
+        },
+        "^ts3fixes: towerpetals result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: towerpetals result (switch on): would 85078=1, fixed 85079=0, errors 85080=0",
+            "ts3fixes: towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0",
+            "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0"
+          ]
+        },
+        "^ts3fixes: towerpetals result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=2"
+          ],
+          "noMatch": [
+            "ts3fixes: towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0",
+            "ts3fixes: towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

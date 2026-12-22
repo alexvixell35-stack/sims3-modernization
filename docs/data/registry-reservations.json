@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-9802",
+      "kind": "doc",
+      "from": 9802,
+      "to": 9802,
+      "by": "resort-build-1222",
+      "what": "resortcloseowner, resortreopen, resortvaluefresh, resortextendprice, resortnocapacity, resortbuffetserved, towerpetals",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-85060",
+      "kind": "fixes",
+      "from": 85060,
+      "to": 85099,
+      "by": "resort-build-1222",
+      "what": "resortcloseowner 85060-85062, resortreopen 85063-85065, resortvaluefresh 85066-85068, resortextendprice 85069-85071, resortnocapacity 85072-85074, resortbuffetserved 85075-85077, towerpetals 85078-85080, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

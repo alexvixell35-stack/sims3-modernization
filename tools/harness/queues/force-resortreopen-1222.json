@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resortreopen-force (2026-12-22): resortreopen off then on (runtime switch, default on): runs the morning update, then leaves build mode with a new tower; off = BROKEN (would 85063), on = FIXED (fixed 85064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortreopen",
+      "note": "[est 8 min] resortreopen off then on (runtime switch, default on): runs the morning update, then leaves build mode with a new tower; off = BROKEN (would 85063), on = FIXED (fixed 85064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortreopen-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortreopen(, |$)": 1,
+        "^ts3fixes: resortreopen result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortreopen result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortreopen result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortreopen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortreopen, kZzz",
+            "ts3fixes: settings on: kResortreopen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortreopenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortreopen result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortreopen result (switch off): would 85063=0, fixed 85064=0, errors 85065=0",
+            "ts3fixes: resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0",
+            "resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0"
+          ]
+        },
+        "^ts3fixes: resortreopen result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortreopen result (switch on): would 85063=1, fixed 85064=0, errors 85065=0",
+            "ts3fixes: resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0",
+            "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0"
+          ]
+        },
+        "^ts3fixes: resortreopen result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0",
+            "ts3fixes: resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kResortcloseowner = true;  // ON by default (the owner may use his closed resort, as EA wrote it elsewhere); resortcloseowner (docs/9802): closing the resort does not send the family that owns it home
+        [Tunable] public static bool kResortreopen = true;  // ON by default (EA bug fix); resortreopen (docs/9802): a resort that closed because its tower was gone opens again with a new tower, and the owner of a resort without a front desk is told
+        [Tunable] public static bool kResortvaluefresh = true;  // ON by default (EA bug fix); resortvaluefresh (docs/9802): a tower upgrade counts in the sale price
+        [Tunable] public static bool kResortextendprice = true;  // ON by default (EA bug fix); resortextendprice (docs/9802): "extend stay" shows and checks the price of everyone who checked in together
+        [Tunable] public static bool kResortnocapacity = true;  // ON by default (EA bug fix); resortnocapacity (docs/9802): no check-in at an open resort without a tower
+        [Tunable] public static bool kResortbuffetserved = true;  // ON by default (EA bug fix); resortbuffetserved (docs/9802): the meal call sends guests only to tables with a menu
+        [Tunable] public static bool kTowerpetals = true;  // ON by default (EA bug fix); towerpetals (docs/9802): the petals of WooHoo in the resort tower, and the broken board of the Store basketball hoop, stop when they are over
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
