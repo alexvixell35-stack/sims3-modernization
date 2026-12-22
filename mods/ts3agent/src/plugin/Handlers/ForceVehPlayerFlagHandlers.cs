@@ -36,15 +36,23 @@ namespace Ts3Agent
             return c;
         }
 
-        static object VpfCall(object o, string m, params object[] args)
+        delegate Slot VpfAddFn(Sim a);
+        delegate void VpfReleaseFn(Sim s, bool immediate);
+
+        // EA's protected Car methods through a delegate bound to the concrete override: ReleaseSim is hooked by vehplayerflag,
+        // and MethodInfo.Invoke on a hooked method throws TargetException (12-22 load)
+        static MethodInfo VpfMethod(object o, string m)
         {
             for (Type t = o.GetType(); t != null; t = t.BaseType)
             {
                 MethodInfo mi = t.GetMethod(m, kVpfAll | BindingFlags.DeclaredOnly);
-                if (mi != null) return mi.Invoke(o, args);
+                if (mi != null && !mi.IsAbstract) return mi;
             }
             throw new McpException("vehplayerflag_force: no method " + m + " on " + o.GetType().Name);
         }
+
+        static void VpfAdd(Vehicle car, Sim s) { ((VpfAddFn)Delegate.CreateDelegate(typeof(VpfAddFn), car, VpfMethod(car, "AddToVehiclePassenger")))(s); } // bind-ok: Car.AddToVehiclePassenger is a concrete override
+        static void VpfRelease(Vehicle car, Sim s, bool immediate) { ((VpfReleaseFn)Delegate.CreateDelegate(typeof(VpfReleaseFn), car, VpfMethod(car, "ReleaseSim")))(s, immediate); } // bind-ok: Car.ReleaseSim is a concrete override
 
         static object ForceVehPlayerFlag(Args a)
         {
@@ -72,17 +80,22 @@ namespace Ts3Agent
             if (sVpfCar == null || sVpfBase == null) throw new McpException("vehplayerflag_force: run op setup first");
             if (op == "trigger")
             {
-                VpfCall(sVpfCar, "AddToVehiclePassenger", sVpfB);
-                VpfCall(sVpfCar, "AddToVehiclePassenger", sVpfA);
+                VpfAdd(sVpfCar, sVpfB);
+                VpfAdd(sVpfCar, sVpfA);
                 Sim prev = PlumbBob.SelectedActor;
                 PlumbBob.SelectActor(null);
                 try
                 {
                     sVpfBase = (int[])VpfCounters().Clone();
-                    VpfCall(sVpfCar, "ReleaseSim", sVpfA, true);
+                    VpfRelease(sVpfCar, sVpfA, true);
                     sVpfAfter = (int[])VpfCounters().Clone();
                 }
-                finally { PlumbBob.SelectActor(prev); }
+                finally
+                {
+                    // A is selected again even when the release threw: a lost selection ends the household for every later repro
+                    if (Array.IndexOf(sVpfCar.Passengers, sVpfA) >= 0) try { sVpfCar.ReleaseSimRef(sVpfA); } catch (Exception) { }
+                    PlumbBob.SelectActor(prev);
+                }
                 sVpfCar.ReleaseSimRef(sVpfB);
                 Dictionary<string, object> t = Util.Obj();
                 t["riders_after"] = sVpfCar.Passengers.Length + (sVpfCar.Driver != null ? 1 : 0);
