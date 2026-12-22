@@ -273863,5 +273863,161 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "workleadclamp-force",
+    "bug": "Occupation.CreateGoToWorkHandle sets the go-to-work push at StartTime - AverageTimeToReachWork with no cap; a trip history of 2 h or more puts the push before EA's show-up-early window (NumHoursEarlyCanShowUpForWork), so WorkInRabbitHole's Test fails at insert, nothing is queued and nothing asks again (docs/2815)",
+    "fix": "ts3fixes WorkLeadClamp.cs: workleadclamp (default on, restores EA intent), docs/2815",
+    "save": "Baseline-BP-Spring (any world with an NPC in a rabbit-hole career)",
+    "note": "Case trace: the push is one InteractionQueue.Add of EA's work interaction; InsertInteraction runs the Test at insert; IsAllowedToWork reads the cached HoursUntilWork (refreshed by the Sim's own update) and needs it <= the window (2 h shipped). The step moves the clock by whole hours to a work day 2-3 h before the Sim's start, refreshes HoursUntilWork (so the cache is exact, no race), sets the trip history to five 3 h entries and calls EA's own CreateGoToWorkHandle. Off: lead 3 h -> 0 h alarm -> push 2-3 h before the start -> Test fails -> no work interaction in the watch window. On: lead 1 h 55 min -> push inside the window -> queued. Each arm uses a different NPC (one shift each). The natural boundary case (history >= 2 h, push at exactly start - 2 h from EA's own alarm) fails the same Test unless the Sim's once-a-minute refresh fell in the one alarm pass; the forced case removes that race.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30250 up; on fixed 30251 up; errors 30252 = 0.",
+    "switches": [
+      "workleadclamp"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workleadclamp": false
+        },
+        "mustMatch": "\"workleadclamp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an unused NPC with a day-shift rabbit-hole career; its trip history saved"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: clock forward to a work day 2-3 h before the start, trip history {3,3,3,3,3}, EA's CreateGoToWorkHandle called"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "workleadclamp_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict after the watch window (on arm's push time + 15 sim-minutes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkLeadClampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: trip history put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workleadclamp": true
+        },
+        "mustMatch": "\"workleadclamp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an unused NPC with a day-shift rabbit-hole career; its trip history saved"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: clock forward to a work day 2-3 h before the start, trip history {3,3,3,3,3}, EA's CreateGoToWorkHandle called"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "workleadclamp_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict after the watch window (on arm's push time + 15 sim-minutes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkLeadClampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "workleadclamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: trip history put back"
+      }
+    ]
   }
 ]

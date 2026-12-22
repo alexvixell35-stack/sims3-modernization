@@ -1269,6 +1269,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSkipWorkStale value="True" />
     <kMedAlarmNull value="True" />
     <kGoToWorkStale value="True" />
+    <kWorkLeadClamp value="True" />
     <kSocialReplanLog value="False" />
     <kBarOrderLog value="False" />
     <kPetPutDownWait value="True" />
