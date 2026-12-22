@@ -273869,7 +273869,7 @@
     "bug": "RidingHoverboardPosture sets \"use always\" when a ride begins and when it ends; a board of an NPC comes with \"use on the lot\" only, and \"always\" turns the planning of car trips off for every route (SimRoutingComponent) (docs/8400)",
     "fix": "ts3fixes FutureVehicles.cs: hoverboardlotmode (default on, EA bug fix; the choice of the player stays), docs/8400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA gives 30 % of the residents of Oasis Landing a board in lot mode. After the first outdoor walk of 5 m or more it is in the mode of the player's order \"Start Using Hoverboard\", for good and saved: they cross the whole town on it and never take a hover car or taxi. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: EA gives 30 % of the residents of Oasis Landing a board in lot mode. After the first outdoor walk of 10 m or more it is in the mode of the player's order \"Start Using Hoverboard\", for good and saved: they cross the whole town on it and never take a hover car or taxi. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 71000 up). on: 'verdict: FIXED' (fixed 71001 up). errors 71002 = 0.",
     "switches": [
       "hoverboardlotmode"

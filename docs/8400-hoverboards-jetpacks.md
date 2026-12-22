@@ -16,7 +16,7 @@ otherwise.
 ## hoverboardlotmode
 
 - Cause: RidingHoverboardPosture sets "use always" when a ride begins and when it ends; a board of an NPC comes with "use on the lot" only, and "always" turns the planning of car trips off for every route (SimRoutingComponent).
-- When: EA gives 30 % of the residents of Oasis Landing a board in lot mode. After the first outdoor walk of 5 m or more it is in the mode of the player's order "Start Using Hoverboard", for good and saved: they cross the whole town on it and never take a hover car or taxi.
+- When: EA gives 30 % of the residents of Oasis Landing a board in lot mode. After the first outdoor walk of 10 m or more it is in the mode of the player's order "Start Using Hoverboard", for good and saved: they cross the whole town on it and never take a hover car or taxi.
 - Fix: the mode is read when the board leaves the inventory and given back when it returns. "Always" stays when the player chose it. A board that EA gave to an NPC is put back into lot mode after its next ride, which also repairs boards in older saves.
 
 ## jetpacksocialran
