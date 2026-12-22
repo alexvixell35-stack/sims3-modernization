@@ -1,5 +1,5 @@
 // hook-target-check: does every hook of ts3fixes have a target in the game's assemblies, and does our code call a hooked
-// method through MethodInfo.Invoke? Read only; local-only (needs game-copy/assemblies).
+// method through MethodInfo.Invoke, and does a rethrow still have its exception? Read only; local-only (needs game-copy/assemblies).
 //
 //   dotnet run --project tools/static/hook-target-check -- [--repo <dir>] [--refs <dir>] [--base <rev>] [--all] [<rev>...]
 //     no <rev>: the working tree. With revs (branches, commits), each is read from git; findings that <base> (default
@@ -15,7 +15,10 @@
 //    (a swap copies the hook's class word, so Mono's target check throws TargetException, docs/312). Call it directly or through Fixes.Bind (ts3agent: Delegate.CreateDelegate with // bind-ok).
 //    A static hooked method has no target check and is not reported (Invoke on one with a ref argument ran in the
 //    reactimmediate proof run, 2026-12-22).
-// 3. Listed with --dynamic, never a failure: DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
+// 3. RETHROW a bare `throw;` that an inner try, foreach, using or lock of the same catch block can reach by ending normally: the game's
+//    Mono clears the pending exception on any `leave` inside the running catch handler (docs/data/mint-opcode-spec.csv, docs/5600), so
+//    ExecutionEngineException comes out instead of EA's exception. Move the inner block to a method of its own.
+// 4. Listed with --dynamic, never a failure: DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
 //    on a method with ref / out arguments (the caller must read them back from the argument array).
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -268,6 +271,57 @@ static class P
 
     static string NameOf(InvocationExpressionSyntax i) => i.Expression switch { IdentifierNameSyntax a => a.Identifier.Text, MemberAccessExpressionSyntax b => b.Name.Identifier.Text, _ => null };
 
+    // ---- check 3 ----
+    static bool HasLeave(SemanticModel m, SyntaxNode n) => n switch
+    {
+        TryStatementSyntax or LockStatementSyntax or UsingStatementSyntax => true,
+        ForEachStatementSyntax f => m.GetTypeInfo(f.Expression).Type is not (IArrayTypeSymbol or { SpecialType: SpecialType.System_String }),  // others dispose their enumerator in a finally
+        _ => false
+    };
+    static bool SameCode(SyntaxNode n) => n is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax);
+
+    // can control come from the normal end of statement s to t, both in catch block c?
+    static bool Reaches(SemanticModel m, StatementSyntax s, SyntaxNode t, BlockSyntax c)
+    {
+        for (SyntaxNode at = s; at != c; at = at.Parent)
+        {
+            if (at.Contains(t)) return at is ForStatementSyntax or ForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax;  // only by a second round
+            if (at is not StatementSyntax st) continue;
+            var last = st;
+            if (at.Parent is BlockSyntax b)
+            {
+                int i = b.Statements.IndexOf(st);
+                if (b.Statements.Skip(i + 1).Any(x => x.Contains(t)))
+                {
+                    int k = b.Statements.ToList().FindIndex(x => x.Contains(t));
+                    return k == i + 1 ? End(m, st, st) : End(m, st, b.Statements[k - 1]);
+                }
+                last = b.Statements.Last();
+            }
+            if (!End(m, st, last)) return false;
+        }
+        return false;
+    }
+    static bool End(SemanticModel m, StatementSyntax a, StatementSyntax z)
+    {
+        var f = m.AnalyzeControlFlow(a, z);
+        return !f.Succeeded || f.EndPointIsReachable || f.ExitPoints.Any(x => x is not ReturnStatementSyntax);
+    }
+
+    static void Rethrows(SemanticModel m, SyntaxTree tree, string path, Result r)
+    {
+        foreach (var t in tree.GetRoot().DescendantNodes().OfType<ThrowStatementSyntax>().Where(t => t.Expression == null))
+        {
+            var cc = t.Ancestors().OfType<CatchClauseSyntax>().First();
+            var inner = cc.Block.DescendantNodes(SameCode).OfType<StatementSyntax>().FirstOrDefault(s => HasLeave(m, s) && s.SpanStart < t.SpanStart && Reaches(m, s, t, cc.Block));
+            if (inner == null) continue;
+            var me = t.Ancestors().OfType<MemberDeclarationSyntax>().First();
+            string where = (me.Parent as TypeDeclarationSyntax)?.Identifier.Text + "." + ((me as MethodDeclarationSyntax)?.Identifier.Text ?? me.Kind().ToString());
+            r.Found.Add(new Finding("RETHROW", path, t.GetLocation().GetLineSpan().StartLinePosition.Line + 1, where + ": throw;",
+                "after the " + inner.Kind().ToString().Replace("Statement", "").ToLowerInvariant() + " in the same catch block it raises ExecutionEngineException"));
+        }
+    }
+
     // files: only these are searched for hooks and calls (null = all)
     static Result Scan(string rev, HashSet<string> files)
     {
@@ -281,6 +335,7 @@ static class P
             foreach (var (path, tree) in src)
             {
                 if (files != null && !files.Contains(path)) continue;
+                Rethrows(ev.Model(tree.GetRoot()), tree, path, r);
                 foreach (var i in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
                 {
                     string n = NameOf(i);
@@ -344,10 +399,10 @@ static class P
                 if (isHooked) r.Found.Add(new Finding("INVOKE", c.File, c.Line, c.Text, Id(c.M) + " is hooked: " + by));
                 else if (refs) r.Found.Add(new Finding("REFARGS", c.File, c.Line, c.Text, Id(c.M) + " has ref / out arguments"));
             }
-            foreach (var f in r.Found.Where(f => !skip.Contains(f.Key) && (dynamic || f.Kind is "HOOK" or "INVOKE")))
+            foreach (var f in r.Found.Where(f => !skip.Contains(f.Key) && (dynamic || f.Kind is "HOOK" or "INVOKE" or "RETHROW")))
             {
                 Console.WriteLine(tag + f.Kind + "\t" + f.File + ":" + f.Line + "\t" + f.Why + "\t" + (f.Text.Length > 220 ? f.Text.Substring(0, 220) : f.Text));
-                if (f.Kind is "HOOK" or "INVOKE") bad++;
+                if (f.Kind is "HOOK" or "INVOKE" or "RETHROW") bad++;
             }
         }
         Console.WriteLine("hook-target-check: " + results.Count + " trees, " + results.Sum(x => x.r.Hooks) + " hooks (" + results.Sum(x => x.r.Dynamic) + " computed at run time), " + results.Sum(x => x.r.Calls.Count) + " reflection calls, " + bad + " findings");
