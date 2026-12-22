@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSellallkeep = true;  // ON by default (EA bug fix); sellallkeep (docs/10501): "Sell All" leaves urns and everything the game does not sell in the family inventory
+        [Tunable] public static bool kSellcountonce = false;  // off by default; sellcountonce (docs/10501): a sale in buy mode counts once, and a purchase that is cancelled is no sale
+        [Tunable] public static bool kSandjigfoot = true;  // ON by default (EA bug fix); sandjigfoot (docs/10501): a sand-play spot no longer blocks the way after a switch between buy and build
+        [Tunable] public static bool kFundslistenonce = true;  // ON by default (same result with less work); fundslistenonce (docs/10501): the catalogue listens to the family funds once, not once more for every switch between buy and build
+        [Tunable] public static bool kShiftstack = true;  // ON by default (wanted improvement); shiftstack (docs/10501): Shift + click (or double click) puts the whole stack on the sell or consign list
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

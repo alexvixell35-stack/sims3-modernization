@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro sellcountonce-force (2026-12-22): sellcountonce off then on (runtime switch, default off, turned on at load for the job): listens for sales; off = BROKEN (would 92033), on = FIXED (fixed 92034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sellcountonce",
+      "note": "[est 8 min] sellcountonce off then on (runtime switch, default off, turned on at load for the job): listens for sales; off = BROKEN (would 92033), on = FIXED (fixed 92034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sellcountonce-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSellcountonce(, |$)": 1,
+        "^ts3fixes: sellcountonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sellcountonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sellcountonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSellcountonce(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSellcountonce, kZzz",
+            "ts3fixes: settings on: kSellcountonce"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSellcountonceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sellcountonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sellcountonce result (switch off): would 92033=0, fixed 92034=0, errors 92035=0",
+            "ts3fixes: sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0",
+            "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0"
+          ]
+        },
+        "^ts3fixes: sellcountonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sellcountonce result (switch on): would 92033=1, fixed 92034=0, errors 92035=0",
+            "ts3fixes: sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0",
+            "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0"
+          ]
+        },
+        "^ts3fixes: sellcountonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=0",
+            "ts3fixes: sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.sellcountonce",
+      "pinReason": "sellcountonce is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kSellcountonce"
+    }
+  ]
+}

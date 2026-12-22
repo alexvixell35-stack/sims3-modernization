@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.UI;
+using Sims3.SimIFace.CAS;
+using Sims3.UI;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/10501 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // sellallkeep saves under a name of its own (SellAllKeep-Repro) and loads that save; the save of the test is not touched.
+    public static partial class Handlers
+    {
+        static void RegisterForceBuildBuyShop()
+        {
+            Dispatcher.Register("sellallkeep_force", delegate (Args a) { return FbsRun(a, 0); });
+            Dispatcher.Register("sellcountonce_force", delegate (Args a) { return FbsRun(a, 1); });
+            Dispatcher.Register("sandjigfoot_force", delegate (Args a) { return FbsRun(a, 2); });
+            Dispatcher.Register("fundslistenonce_force", delegate (Args a) { return FbsRun(a, 3); });
+            Dispatcher.Register("shiftstack_force", delegate (Args a) { return FbsRun(a, 4); });
+        }
+
+        static readonly string[] kFbsSwitch = { "sellallkeep", "sellcountonce", "sandjigfoot", "fundslistenonce", "shiftstack" };
+        static readonly int[] kFbsWould = { 92030, 92033, 92036, 92039, 92042 };
+        const BindingFlags kFbsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFbsBase;
+        static bool sFbsSet;
+        static readonly List<GameObject> sFbsMade = new List<GameObject>();
+        static object FbsGet(object o, Type t, string f) { return t.GetField(f, kFbsAll).GetValue(o); }
+        static Delegate FbsFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFbsAll)); }  // bind-ok: EA's concrete methods
+        delegate void FbsClickFn(WindowBase sender, UIButtonClickEventArgs args);
+        delegate void FbsGridFn(WindowBase sender, UIGridMouseEventArgs args);
+        static bool sFbsBug;
+        static string sFbsWhat;
+        static GameObject sFbsSold;
+        static EventListener sFbsListen;
+        static int sFbsSales;
+
+        static Inventory FbsFamily()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.SharedFamilyInventory == null || h.SharedFamilyInventory.Inventory == null) throw new McpException("no family inventory");
+            return h.SharedFamilyInventory.Inventory;
+        }
+
+        static Ingredient FbsFood()
+        {
+            foreach (IngredientData d in IngredientData.IngredientDataList) if (!d.IsAbstract) { Ingredient i = Ingredient.Create(d); if (i != null) return i; }
+            throw new McpException("no food");
+        }
+
+        static ShoppingController FbsShop()
+        {
+            ShoppingController c = typeof(ShoppingController).GetField("sController", kFbsAll).GetValue(null) as ShoppingController;
+            if (c == null) throw new McpException("the shop window is not open");
+            return c;
+        }
+
+        static ListenerAction FbsSale(Event e)
+        {
+            if (sFbsSold != null && e.TargetObject == sFbsSold) sFbsSales++;
+            return ListenerAction.Keep;
+        }
+
+        // The urn of the test in the family inventory, with its dead Sim still valid; else null.
+        static Urnstone FbsUrn()
+        {
+            foreach (Urnstone u in FbsFamily().FindAll<Urnstone>(false)) if (u.DeadSimsDescription != null && u.DeadSimsDescription.LastName == "Repro" && u.DeadSimsDescription.FirstName == "Sellall") return u;
+            return null;
+        }
+
+        // op do: the steps inside buy, build or shop mode. what = sellall (starts the button's own task; answer its question with
+        // respond_dialog #2), sold (the family inventory after it), handsell (hand tool sale), build / buy (switch the mode),
+        // funds (count the listeners), shift (Shift + double click on the first row of the sell tab).
+        static object FbsDo(string what, Dictionary<string, object> r)
+        {
+            switch (what)
+            {
+                case "sellall":
+                {
+                    BuyController c = typeof(BuyController).GetField("sController", kFbsAll).GetValue(null) as BuyController;
+                    if (c == null) throw new McpException("buy mode is not open");
+                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask((Sims3.UI.Function)FbsFn(typeof(Sims3.UI.Function), c, typeof(BuyController), "SellAllTask")));
+                    break;
+                }
+                case "sold":
+                    r["left"] = FbsFamily().InventoryItems.Count;
+                    r["done"] = UIManager.GetModalWindow() == null;
+                    break;
+                case "handsell":
+                    if (!World.HandToolAttach(sFbsSold.ObjectId, false)) throw new McpException("the hand tool did not take the laptop");
+                    UserToolUtils.ToolInputGeneric(UserToolUtils.ToolInputID.DeleteHandToolObject, 0f, 0f, 0, 0);
+                    r["held"] = World.HandToolGetObjectHeld().ToString();
+                    break;
+                case "build": GameStates.TransitionToBuildMode(Household.ActiveHousehold.LotHome, null); break;
+                case "buy": GameStates.TransitionToBuyMode(Household.ActiveHousehold.LotHome, null); break;
+                case "funds":
+                {
+                    Delegate d = FbsGet(Sim.ActiveActor.Household, typeof(Household), "FamilyFundsChanged") as Delegate;
+                    object m = Sims3.Gameplay.UI.Responder.Instance.BuildBuyModel;
+                    int n = 0;
+                    if (d != null) foreach (Delegate one in d.GetInvocationList()) if (one.Target == m) n++;
+                    r["listeners"] = n;
+                    sFbsBug = n > 1;
+                    sFbsWhat = "the catalogue listens to the funds more than once after buy, build, buy " + sFbsBug + ", listeners " + n;
+                    break;
+                }
+                case "shift":
+                {
+                    Type st = typeof(ShoppingController);
+                    ShoppingController shop = FbsShop();
+                    TableContainer t = (TableContainer)FbsGet(shop, st, "mStoreTable");
+                    UIGridMouseEventArgs a = new UIGridMouseEventArgs();
+                    a.Init(0u, t.InternalGrid, t.InternalGrid, 0, 0, (int)Grid.CursorHitTestResult.CellArea, (float)(int)MouseKeys.kMouseLeft, (float)(int)Modifiers.kModifierMaskShift, 0f, 0f, false, null);
+                    ((FbsGridFn)FbsFn(typeof(FbsGridFn), t, typeof(TableContainer), "OnGridDoubleClick"))(t.InternalGrid, a);
+                    TableRow row = ((TableContainer)FbsGet(shop, st, "mShoppingCartTable")).GetRow(0);
+                    int n = row != null ? ((ShoppingRowController)row.RowController).Quantity : 0;
+                    sFbsBug = n == 1;
+                    sFbsWhat = "Shift and a double click on a stack of three put one on the list " + sFbsBug + ", on the list " + n;
+                    break;
+                }
+                default: throw new McpException("op do: unknown what");
+            }
+            return r;
+        }
+
+        static object FbsRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFbsSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FbsUndo(); sFbsSet = true; FbsSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFbsSet; FbsUndo(); return r; }
+            if (!sFbsSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 92044) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFbsBase = (int[])c.Clone(); FbsTrigger(part, r); return r; }
+            if (op == "do") return FbsDo(a.Str("what"), r);
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFbsBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFbsWould[part];
+            int would = c[ws] - sFbsBase[ws], fixd = c[ws + 1] - sFbsBase[ws + 1], err = c[ws + 2] - sFbsBase[ws + 2];
+            bool bug;
+            string detail = FbsRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FbsSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFbsSwitch[part];
+            switch (sw)
+            {
+                case "sellallkeep":
+                {
+                    Inventory fam = FbsFamily();
+                    SimDescription dead = Genetics.MakeSim(CASAgeGenderFlags.Elder, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                    dead.FirstName = "Sellall"; dead.LastName = "Repro";
+                    dead.SetDeathStyle(SimDescription.DeathType.OldAge, false);
+                    Urnstone urn = Urnstone.CreateGrave(SimDescription.DeathType.OldAge);
+                    if (urn == null) throw new McpException("no urn");
+                    urn.SetDeadSimDescription(dead);
+                    GameObject phone = GlobalFunctions.CreateObjectOutOfWorld("PhoneCell") as GameObject;
+                    if (!fam.TryToAdd(urn) || phone == null || !fam.TryToAdd(phone)) throw new McpException("the family inventory refused the urn or the phone");
+                    fam.TryToAdd(FbsFood());
+                    r["sellable"] = FbsFood().CanBeSold();
+                    break;
+                }
+                case "sellcountonce":
+                {
+                    sFbsSold = GlobalFunctions.CreateObjectOutOfWorld("ComputerLaptop") as GameObject;
+                    if (sFbsSold == null || !GlobalFunctions.PlaceAtGoodLocation(sFbsSold, new World.FindGoodLocationParams(Household.ActiveHousehold.LotHome.EntryPoint()), false)) throw new McpException("no place for the laptop at home");
+                    break;
+                }
+                case "shiftstack":
+                {
+                    Sim me = Sim.ActiveActor;
+                    for (int i = 0; i < 3; i++) { Ingredient f = FbsFood(); sFbsMade.Add(f); }
+                    Dictionary<string, List<StoreItem>> goods = null;
+                    foreach (ShoppingRabbitHole s in Sims3.Gameplay.Queries.GetObjects<ShoppingRabbitHole>()) if (s.ItemDictionary != null && s.ItemDictionary.Count > 0) { goods = s.ItemDictionary; break; }
+                    if (goods == null) throw new McpException("no shop in town");
+                    List<GameObject> mine = new List<GameObject>(sFbsMade);
+                    ShoppingRabbitHole.StartShopping(me, goods, 0f, 0f, 0, null, me.Inventory, null, delegate { }, delegate (Sim who)
+                    {
+                        List<ISellableUIItem> all = new List<ISellableUIItem>();
+                        foreach (GameObject g in mine) all.Add(new SellableUIItem(g, "ts3shift", 5));
+                        return all;
+                    }, true);
+                    break;
+                }
+            }
+        }
+
+        static void FbsTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFbsSwitch[part];
+            switch (sw)
+            {
+                case "sellallkeep":
+                {
+                    sFbsWhat = "not sold yet";
+                    break;
+                }
+                case "sellcountonce":
+                {
+                    sFbsSales = 0;
+                    sFbsListen = EventTracker.AddListener(EventTypeId.kSoldObject, new ProcessEventDelegate(FbsSale), Sim.ActiveActor);
+                    sFbsWhat = "not sold yet";
+                    break;
+                }
+                case "sandjigfoot":
+                {
+                    PlayInSandJig j = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Environment.PlayInSandJig,Sims3GameplayObjects", null) as PlayInSandJig;
+                    if (j == null) throw new McpException("no sand-play spot");
+                    sFbsMade.Add(j);
+                    if (!GlobalFunctions.PlaceAtGoodLocation(j, new World.FindGoodLocationParams(Household.ActiveHousehold.LotHome.EntryPoint()), false)) throw new McpException("no place for the spot at home");
+                    uint shape = ResourceUtils.HashString32("socialArea_ftpShape");
+                    j.DisableFootprint("socialArea_ftpShape");  // nobody builds a castle: Sims may walk through
+                    bool before = j.IsFootprintEnabled(shape);
+                    j.OnEnterBuildBuyMode();  // buy
+                    j.OnEnterBuildBuyMode();  // build: the game sends no exit in between
+                    j.OnExitBuildBuyMode();
+                    sFbsBug = !before && j.IsFootprintEnabled(shape);
+                    sFbsWhat = "the spot blocks the way after buy, build and back " + sFbsBug;
+                    break;
+                }
+                case "fundslistenonce":
+                {
+                    sFbsWhat = "modes not used yet";
+                    break;
+                }
+                case "shiftstack":
+                {
+                    ShoppingController shop = FbsShop();
+                    Type st = typeof(ShoppingController);
+                    ((FbsClickFn)FbsFn(typeof(FbsClickFn), shop, st, "OnShopTypeClick"))((WindowBase)FbsGet(shop, st, "mBySellButton"), new UIButtonClickEventArgs());
+                    sFbsWhat = "the sell tab is filling";
+                    break;
+                }
+            }
+        }
+
+        static string FbsRead(int part, out bool bug)
+        {
+            if (kFbsSwitch[part] == "sellallkeep")
+            {
+                sFbsBug = FbsUrn() == null;
+                sFbsWhat = "after Sell All, save and load the urn and its dead Sim are gone " + sFbsBug;
+            }
+            if (kFbsSwitch[part] == "sellcountonce")
+            {
+                sFbsBug = sFbsSales > 1;
+                sFbsWhat = "one sale was reported to the seller more than once " + sFbsBug + ", reports " + sFbsSales;
+            }
+            bug = sFbsBug;
+            return sFbsWhat;
+        }
+
+        static void FbsUndo()
+        {
+            if (sFbsListen != null) { EventTracker.RemoveListener(sFbsListen); sFbsListen = null; }
+            ShoppingController open = typeof(ShoppingController).GetField("sController", kFbsAll).GetValue(null) as ShoppingController;
+            if (open != null) ((FbsClickFn)FbsFn(typeof(FbsClickFn), open, typeof(ShoppingController), "OnClose"))(open, new UIButtonClickEventArgs());
+            if (Household.ActiveHousehold != null)
+            {
+                Urnstone urn = FbsUrn();
+                if (urn != null) { FbsFamily().RemoveByForce(urn); urn.Destroy(); }
+            }
+            if (sFbsSold != null && !sFbsSold.HasBeenDestroyed) sFbsSold.Destroy();
+            foreach (GameObject g in sFbsMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFbsMade.Clear();
+            sFbsSold = null; sFbsWhat = null; sFbsBug = false; sFbsSales = 0;
+            sFbsSet = false; sFbsBase = null;
+        }
+    }
+}
