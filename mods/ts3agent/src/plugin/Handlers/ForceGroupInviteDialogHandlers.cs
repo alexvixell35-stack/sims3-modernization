@@ -23,6 +23,16 @@ namespace Ts3Agent
     //                   BROKEN = repeat availability dialogs shown (would up); FIXED = left out (fixed up, would 0).
     public static partial class Handlers
     {
+        // a Phone.Call subclass only to name EA's protected CustomAcceptanceTestDelegate in the bound delegate's signature
+        abstract class GdfCall : Phone.Call
+        {
+            protected delegate ConversationBehavior OutcomeFn(string p, float a, float b, float c, float d, float e, CustomAcceptanceTestDelegate t, List<SimDescription> sims, SimDescription direct, out bool proceed);
+            internal static void Run(InteractionInstance call, MethodInfo m, List<SimDescription> sims)
+            {
+                bool go;
+                ((OutcomeFn)Delegate.CreateDelegate(typeof(OutcomeFn), call, m))("InviteOver", -100f, 100f, 100f, 100f, 0f, null, sims, null, out go);  // bind-ok: EA's concrete method
+            }
+        }
         static void RegisterForceGroupInviteDialog() { Dispatcher.Register("groupinvitedialog_force", ForceGroupInviteDialog); }
 
         static InteractionInstance sGdfCall;
@@ -78,7 +88,8 @@ namespace Ts3Agent
                 List<SimDescription> sims = new List<SimDescription>(sGdfSims);
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { m.Invoke(call, new object[] { "InviteOver", -100f, 100f, 100f, 100f, 0f, null, sims, null, false }); }
+                    // bind-ok: EA's concrete DetermineOutcomeForMultipleSims through a bound delegate; Invoke on the hooked method threw TargetException (12-22 load)
+                    try { GdfCall.Run(call, m, sims); }
                     catch (Exception e) { sGdfErr = (e.InnerException ?? e).GetType().Name; }
                     sGdfDone = true;
                 }));
