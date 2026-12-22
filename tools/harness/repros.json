@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "kleptosteal-force",
+    "bug": "SwipeSomethingAutonomous (the Kleptomaniac Lot ad) passes for NPCs whose pushed SwipeSomething always fails its IsSelectable test (lost autonomy passes), and TraitKleptomaniacStealItemFromWork/School pick a product by O(n) List.Remove per try over the whole catalog; docs/3202",
+    "fix": "ts3fixes KleptoSteal.cs: kleptonpcswipe, kleptostealpick (both default on), docs/3202",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Case trace: op npc takes an instantiated non-selectable teen-or-older human (a Kleptomaniac if one exists, otherwise one that takes the trait for the call and loses it again) and asks SwipeSomethingAutonomous.Definition.Test (autonomous, its lot) by reflection, the call autonomy makes for the ad. op steal runs TraitKleptomaniacStealItemFromSchool on the active Sim, timed; any object it adds to the family inventory is removed and destroyed again. Off arm: EA's test runs for the NPC (would) and EA's pick runs (would). On arm: the test is refused (False) and the rewrite draws the pick (drawn).",
+    "expect": "off: both lines 'verdict: BROKEN'. on: both 'verdict: FIXED' (test False, refused 32825 +1; drawn 32827 +1). errors 32826 and 32829 = 0.",
+    "switches": [
+      "kleptonpcswipe",
+      "kleptostealpick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kleptonpcswipe": false,
+          "kleptostealpick": false
+        },
+        "mustMatch": "\"kleptonpcswipe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kleptosteal_force",
+        "args": {
+          "op": "npc"
+        },
+        "note": "off arm: the autonomous swipe test for an NPC Kleptomaniac",
+        "mustMatch": "kleptonpcswipe force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "kleptosteal_force",
+        "args": {
+          "op": "steal"
+        },
+        "note": "off arm: the school steal pick, timed; added objects destroyed again",
+        "mustMatch": "kleptostealpick force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KleptoStealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kleptonpcswipe": true,
+          "kleptostealpick": true
+        },
+        "mustMatch": "\"kleptonpcswipe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kleptosteal_force",
+        "args": {
+          "op": "npc"
+        },
+        "note": "on arm: the autonomous swipe test for an NPC Kleptomaniac",
+        "mustMatch": "kleptonpcswipe force \\(switch on\\).*test False.*verdict: FIXED",
+        "waitS": 1
+      },
+      {
+        "cmd": "kleptosteal_force",
+        "args": {
+          "op": "steal"
+        },
+        "note": "on arm: the school steal pick, timed; added objects destroyed again",
+        "mustMatch": "kleptostealpick force \\(switch on\\).*verdict: FIXED",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KleptoStealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kleptonpcswipe": true,
+          "kleptostealpick": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kleptonpcswipe": true,
+          "kleptostealpick": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"kleptonpcswipe\":false": {
+        "match": [
+          "{\"kleptonpcswipe\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"kleptonpcswipe\":true,\"counters\":{}}"
+        ]
+      },
+      "\"kleptonpcswipe\":true": {
+        "match": [
+          "{\"kleptonpcswipe\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"kleptonpcswipe\":false,\"counters\":{}}"
+        ]
+      },
+      "kleptonpcswipe force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"kleptonpcswipe force (switch off): Sim Ann Lee (trait added), test True; would +1, refused +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kleptonpcswipe force (switch on): Sim Ann Lee (trait added), test False; would +0, refused +1, errors +0; verdict: FIXED\"}"
+        ]
+      },
+      "kleptonpcswipe force \\(switch on\\).*test False.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"kleptonpcswipe force (switch on): Sim Ann Lee (trait added), test False; would +0, refused +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kleptonpcswipe force (switch off): Sim Ann Lee, test True; would +1, refused +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"kleptonpcswipe force (switch on): Sim Ann Lee, test True; would +0, refused +0, errors +1; verdict: NOBUG\"}"
+        ]
+      },
+      "kleptostealpick force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"kleptostealpick force (switch off): us 41000, added 1; drawn +0, would +1, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kleptostealpick force (switch on): us 900, added 1; drawn +1, would +0, errors +0; verdict: FIXED\"}"
+        ]
+      },
+      "kleptostealpick force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"kleptostealpick force (switch on): us 900, added 1; drawn +1, would +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kleptostealpick force (switch off): us 41000, added 1; drawn +0, would +1, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"kleptostealpick force (switch on): us 900, added 0, threw NullReferenceException; drawn +0, would +0, errors +1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]": {
+        "match": [
+          "kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0"
+        ],
+        "noMatch": [
+          "kleptosteal result (switches off, off): npc would 32824=0, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=0, pick errors 32829=0"
+        ]
+      },
+      "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0$": {
+        "match": [
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+        ],
+        "noMatch": [
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=2",
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
