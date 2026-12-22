@@ -273863,5 +273863,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ghostgravecache-force",
+    "bug": "docs/5802: Urnstone.FindGhostsGrave(ulong) walks every urnstone (Queries.GetObjects) per call: the Eat Test of a ghost on Ambrosia, the genie wish list per friend, aging and Sim.Destroy",
+    "fix": "ts3fixes GhostGraveCache.cs: ghostgravecache (default on), docs/5802",
+    "save": "Baseline-BP-Spring (any world; urnstones made by kill_sim)",
+    "note": "Case trace (decompiled): FindGhostsGrave(Sim) and (SimDescription) both end in FindGhostsGrave(ulong), which returns the first urn in GetObjects order whose DeadSimsDescription has the id. Off, every lookup is that scan (would 48441). On, the second lookup of an id is served (48440) after EA's own match test; the check compares every answer with EA's first-match rule (mismatches=0) and blanks one urn's field directly, as GameStates does, to show no stale urn is served. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "OFF: mismatches=0, would 48441 up. ON: mismatches=0, blanked=null restored=same, served 48440 up, errors 0.",
+    "switches": [
+      "ghostgravecache"
+    ],
+    "steps": [
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "Sims to kill (urnstones)"
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 5
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 150,
+        "note": "two EA deaths finish: urnstones"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgravecache": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch False\\)",
+        "note": "switch read-back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "lookup"
+          ]
+        },
+        "mustMatch": "switch off\\): urns=[1-9]\\d* mismatches=0$",
+        "note": "every urn found exactly as EA's scan finds it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "would 48441=[1-9]",
+        "note": "off arm: every lookup is EA's scan (would)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgravecache": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch True\\)",
+        "note": "switch read-back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "lookup"
+          ]
+        },
+        "mustMatch": "switch on\\): urns=[1-9]\\d* mismatches=0$",
+        "note": "every urn found exactly as EA's scan finds it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "invalidate"
+          ]
+        },
+        "mustMatch": "blanked=null restored=same$",
+        "note": "a direct field write (as EA's GameStates) is seen: no stale urn served"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostGraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "served 48440=[1-9].*err 48443=0$",
+        "note": "on arm: lookups served from the map, errors 0 (also to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostgravecache": true
+        },
+        "note": "default back"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ],
+    "regexCases": {
+      "switch False\\)": {
+        "match": [
+          "ghostperf result (switch False): served 48440=0, would 48441=0, cleared 48442=0, err 48443=0"
+        ],
+        "noMatch": [
+          "ghostperf result (switch True): served 48440=0, would 48441=9, cleared 48442=0, err 48443=0"
+        ]
+      },
+      "switch off\\): urns=[1-9]\\d* mismatches=0$": {
+        "match": [
+          "ghostperf lookup (switch off): urns=3 mismatches=0"
+        ],
+        "noMatch": [
+          "ghostperf lookup (switch off): urns=3 mismatches=1",
+          "ghostperf lookup (switch off): urns=0 mismatches=0"
+        ]
+      },
+      "would 48441=[1-9]": {
+        "match": [
+          "ghostperf result (switch False): served 48440=0, would 48441=9, cleared 48442=0, err 48443=0"
+        ],
+        "noMatch": [
+          "ghostperf result (switch False): served 48440=0, would 48441=0, cleared 48442=0, err 48443=0"
+        ]
+      },
+      "switch True\\)": {
+        "match": [
+          "ghostperf result (switch True): served 48440=5, would 48441=9, cleared 48442=1, err 48443=0"
+        ],
+        "noMatch": [
+          "ghostperf result (switch False): served 48440=0, would 48441=0, cleared 48442=0, err 48443=0"
+        ]
+      },
+      "switch on\\): urns=[1-9]\\d* mismatches=0$": {
+        "match": [
+          "ghostperf lookup (switch on): urns=3 mismatches=0"
+        ],
+        "noMatch": [
+          "ghostperf lookup (switch on): urns=3 mismatches=1",
+          "ghostperf lookup (switch on): urns=0 mismatches=0"
+        ]
+      },
+      "blanked=null restored=same$": {
+        "match": [
+          "ghostperf invalidate: blanked=null restored=same"
+        ],
+        "noMatch": [
+          "ghostperf invalidate: blanked=urn restored=same"
+        ]
+      },
+      "served 48440=[1-9].*err 48443=0$": {
+        "match": [
+          "ghostperf result (switch True): served 48440=5, would 48441=9, cleared 48442=1, err 48443=0"
+        ],
+        "noMatch": [
+          "ghostperf result (switch True): served 48440=0, would 48441=9, cleared 48442=0, err 48443=0",
+          "ghostperf result (switch True): served 48440=5, would 48441=9, cleared 48442=1, err 48443=2"
+        ]
+      }
+    }
   }
 ]
