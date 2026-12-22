@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3300",
+      "kind": "doc",
+      "from": 3300,
+      "to": 3300,
+      "by": "life-1222",
+      "what": "fairyauraoverlap: fairy aura exit keeps the effect another aura still gives",
+      "at": "2026-12-22T09:30:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-fairyauraoverlap"
+    },
+    {
+      "id": "fixes-33400",
+      "kind": "fixes",
+      "from": 33400,
+      "to": 33409,
+      "by": "life-1222",
+      "what": "fairyauraoverlap (fix/fairyauraoverlap, docs/3300): 33400 kept / 33401 would / 33402 errors, 33403-33409 spare; written by hand (12-22 range from 33400)",
+      "at": "2026-12-22T09:30:05.000Z",
+      "worktree": "/home/<user>/dev/s3m-fairyauraoverlap"
     }
   ]
 }
