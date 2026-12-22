@@ -26,6 +26,7 @@ namespace Ts3Agent
     //   up by n; FIXED = no new limo and fixed (41800) up by n.
     public static partial class Handlers
     {
+        delegate Car ClfCarFn();
         static void RegisterForceCareerLimo() { Dispatcher.Register("careerlimo_force", ForceCareerLimo); }
 
         static int ClfLimosOut()
@@ -70,7 +71,7 @@ namespace Ts3Agent
         {
             MethodInfo m = typeof(Sim).GetMethod("GetCareerCar", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
             if (m == null) throw new McpException("careerlimo_force: Sim.GetCareerCar not found");
-            return ClfTake(m.Invoke(sim, null) as Vehicle);
+            return ClfTake(((ClfCarFn)Delegate.CreateDelegate(typeof(ClfCarFn), sim, m))());  // bind-ok: EA's concrete Sim.GetCareerCar (hooked by a fix: MethodInfo.Invoke throws TargetException)
         }
 
         // Puts one Sim at the limo level; null when that does not work or (needVehicle) when EA's vehicle answer for it is no
