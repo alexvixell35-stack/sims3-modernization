@@ -33,7 +33,7 @@ namespace Ts3Fixes
     //  Fix as EA meant: when the interaction ends (its Cleanup, which runs on every end and after a reset), the stored alarm,
     //  if still pending, is removed with EA's own call. The sprinkler's leftover changes nothing a player sees, so it acts for
     //  every Sim; the rabbit-hole alarm ends a later interaction, so household and selected Sims need alarmteardown2hh.
-    //  Counters: [7520] stray rabbit-hole alarms removed, [7521] left (switch off or household gate), [7522] errors,
+    //  Counters: [7520] stray rabbit-hole alarms removed, [7521] left (switch off), [7522] errors,
     //  [7523] stray sprinkler alarms removed, [7524] left (switch off), [7525] errors.
     //
     // disposebase3. [verified, decompiled] PinballMachine, PinballMachineDecades and BBallArcade override Dispose and end it
@@ -105,7 +105,7 @@ namespace Ts3Fixes
                 GameObject rh = me.Target as GameObject;
                 if (rh == null) return;
                 Sim a = me.InstanceActor;
-                bool acts = AlarmSib1205Core.Acts(ShortcutOn("alarmteardown2"), ShortcutOn("alarmteardown2hh"), IsPlayerSim(a));
+                bool acts = ShortcutOn("alarmteardown2");
                 for (int i = 0; i < 2; i++)
                 {
                     FieldInfo fi = i == 0 ? f : g;
@@ -132,7 +132,7 @@ namespace Ts3Fixes
                 if (me == null || sAsGypsyExit == null) return;
                 AlarmHandle h = (AlarmHandle)sAsGypsyExit.GetValue(me);
                 if (!AlarmSib1205Core.Stray(h != AlarmHandle.kInvalidHandle, AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes))) return;
-                if (!AlarmSib1205Core.Acts(ShortcutOn("alarmteardown2"), ShortcutOn("alarmteardown2hh"), IsPlayerSim(me.InstanceActor))) { PatchCounters()[7521]++; return; }
+                if (!ShortcutOn("alarmteardown2")) { PatchCounters()[7521]++; return; }
                 AlarmManager.Global.RemoveAlarm(h);
                 sAsGypsyExit.SetValue(me, AlarmHandle.kInvalidHandle);
                 PatchCounters()[7520]++;
@@ -271,12 +271,11 @@ namespace Ts3Fixes
             }
             if (sw == "disposebase3")
                 return B582Line(sw, on, "GameObject.Dispose runs after the override", DbRunBase(on), "switch off keeps EA's skip=" + !DbRunBase(false), !DbRunBase(false), "", counters);
-            bool fixedNow = on && AlarmSib1205Core.Stray(true, 120f) && AlarmSib1205Core.Acts(true, false, false);
-            bool controls = !AlarmSib1205Core.Stray(false, 120f) && !AlarmSib1205Core.Stray(true, 0f) && !AlarmSib1205Core.Acts(false, true, false)
-                && !AlarmSib1205Core.Acts(true, false, true);
+            bool fixedNow = on && AlarmSib1205Core.Stray(true, 120f);
+            bool controls = !AlarmSib1205Core.Stray(false, 120f) && !AlarmSib1205Core.Stray(true, 0f);
             string meta = AsMetaField(typeof(RabbitHole.EnterRabbitHoleWithDate)) != null ? "meta field found" : "meta field MISSING";
             return B582Line(sw, on, "pending stored alarm removed at the interaction's end (" + meta + ")", fixedNow && meta == "meta field found",
-                "fired / invalid / off / household without gate -> EA=" + controls, controls, "", counters);
+                "fired / invalid / off -> EA=" + controls, controls, "", counters);
         }
     }
 }

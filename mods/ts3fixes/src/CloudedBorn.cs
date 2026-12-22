@@ -781,6 +781,7 @@ namespace Ts3Fixes
         static bool sCbSaving;
         static void CbSaveFlush(bool travel)
         {
+            try { WalkHandSave(); } catch (Exception) { }  // docs/1016 §15: savestackmap's walk-style hand-over, before anything is written
             sCbFreezeChecks = false;
             try { CtsTick(); } catch (Exception) { }   // §72: a changed statue holder pages in before the save (the reload takes the load's holders)
             if (sCbChecks.Count == 0 || !CbLive()) return;
@@ -814,14 +815,30 @@ namespace Ts3Fixes
                 List<ulong> sc = ScPageInAll();   // docs/370 §67 save-complete (off: empty, no-op)
                 CbSaveFlush(bIsTravelling);
                 double ms = (CbNowUs() - t0) / 1000.0;
-                SkfSaveStrip();   // docs/2039 activityboostsave: no live activity boost in the file
-                uint r = 0;
-                try { r = SaveGameOrig(info, bIsTravelling); } finally { SkfSaveRestore(); }
+                uint r = SaveGameOrig(info, bIsTravelling);
+                SaveNamesLog("save");
+                ScAfterSave(sc, bIsTravelling, r, ms);
+                return r;
+            }
+
+            // CbSaveHook.SaveGameHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static uint SaveGameHook_v034(LoadSaveFileInfo info, bool bIsTravelling)
+            {
+                long t0 = CbNowUs();
+                List<ulong> sc = ScPageInAll();   // docs/370 §67 save-complete (off: empty, no-op)
+                CbSaveFlush(bIsTravelling);
+                double ms = (CbNowUs() - t0) / 1000.0;
+                uint r = SaveGameOrig(info, bIsTravelling);
                 ScAfterSave(sc, bIsTravelling, r, ms);
                 return r;
             }
             public static uint SaveGameOrig(LoadSaveFileInfo info, bool bIsTravelling) { return 0; } // LoadSaveManager.SaveGame
-            public static uint SaveTravelHook() { long t0 = CbNowUs(); List<ulong> sc = ScPageInAll(); CbSaveFlush(true); double ms = (CbNowUs() - t0) / 1000.0; SkfSaveStrip(); uint r = 0; try { r = SaveTravelOrig(); } finally { SkfSaveRestore(); } ScAfterSave(sc, true, r, ms); return r; }
+            public static uint SaveTravelHook() { long t0 = CbNowUs(); List<ulong> sc = ScPageInAll(); CbSaveFlush(true); double ms = (CbNowUs() - t0) / 1000.0; uint r = SaveTravelOrig(); SaveNamesLog("save"); ScAfterSave(sc, true, r, ms); return r; }
+
+            // CbSaveHook.SaveTravelHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static uint SaveTravelHook_v034() { long t0 = CbNowUs(); List<ulong> sc = ScPageInAll(); CbSaveFlush(true); double ms = (CbNowUs() - t0) / 1000.0; uint r = SaveTravelOrig(); ScAfterSave(sc, true, r, ms); return r; }
             public static uint SaveTravelOrig() { return 0; } // LoadSaveManager.SaveTravel
         }
 
