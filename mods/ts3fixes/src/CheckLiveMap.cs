@@ -156,6 +156,7 @@ namespace Ts3Fixes
                 case "ceremonylisten": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonylistenhh": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
+                case "checkinnobody": return EpLive(typeof(CinHook), 1);
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);

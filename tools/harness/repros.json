@@ -273863,5 +273863,225 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "checkinnobody-force",
+    "bug": "ResortFrontDesk.AskToCheckInOffLot.Run waits kTimeoutDuration (50 sim-min) for a clerk and then returns false with no word: the player's Check In order silently disappears although EA has the reason string ResortFrontDesk:NobodyManning (docs/2808)",
+    "fix": "ts3fixes CheckInNobody.cs: checkinnobody (default on, improvement beyond EA's code, notice only), docs/2808",
+    "save": "Baseline-IP-Spring (Isla Paradiso, a resort with a front desk)",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30180 up; on fixed 30181 up; errors 30182 = 0.",
+    "switches": [
+      "checkinnobody"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 1,
+        "note": "fast speed for the sim-minute waits",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "checkinnobody": false
+        },
+        "mustMatch": "\"checkinnobody\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: an unattended resort front desk; the active Sim is put next to it with EA's Teleport Me Here"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "trigger",
+          "timeout": 3
+        },
+        "waitS": 45,
+        "note": "off arm: TEST ONLY kTimeoutDuration 3 sim-min (restored by undo), then the player's Check In order on the desk; 45 s at fast speed covers the wait"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheckInNobodyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "restore kTimeoutDuration, cancel the order if it still runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "checkinnobody": true
+        },
+        "mustMatch": "\"checkinnobody\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: an unattended resort front desk; the active Sim is put next to it with EA's Teleport Me Here"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "trigger",
+          "timeout": 3
+        },
+        "waitS": 45,
+        "note": "on arm: TEST ONLY kTimeoutDuration 3 sim-min (restored by undo), then the player's Check In order on the desk; 45 s at fast speed covers the wait"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheckInNobodyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "restore kTimeoutDuration, cancel the order if it still runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "checkinnobody": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "checkinnobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "restore kTimeoutDuration"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "checkinnobody": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"checkinnobody force (switch off): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk False; silent timeouts 1, notices 0, errors 0; verdict: BROKEN\",\"would_30180\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"checkinnobody force (switch on): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk False; silent timeouts 0, notices 1, errors 0; verdict: FIXED\",\"would_30180\":0}",
+          "{\"line\":\"checkinnobody force (switch on): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk True; silent timeouts 0, notices 0, errors 0; verdict: NOBUG\",\"would_30180\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"checkinnobody force (switch on): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk False; silent timeouts 0, notices 1, errors 0; verdict: FIXED\",\"would_30180\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"checkinnobody force (switch off): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk False; silent timeouts 1, notices 0, errors 0; verdict: BROKEN\",\"would_30180\":1}",
+          "{\"line\":\"checkinnobody force (switch on): check-in order of Ann Lee at the front desk of Paradise Resort: order still running False, clerk at the desk True; silent timeouts 0, notices 0, errors 0; verdict: NOBUG\",\"would_30180\":0}"
+        ]
+      },
+      "\"checkinnobody\":false": {
+        "match": [
+          "{\"checkinnobody\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"checkinnobody\":true}"
+        ]
+      },
+      "\"checkinnobody\":true": {
+        "match": [
+          "{\"checkinnobody\":true}"
+        ],
+        "noMatch": [
+          "{\"checkinnobody\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "checkinnobody result (switch off): would 30180=1, fixed 30181=0, errors 30182=0"
+        ],
+        "noMatch": [
+          "checkinnobody result (switch on): would 30180=1, fixed 30181=1, errors 30182=0",
+          "checkinnobody result (switch off): would 30180=0, fixed 30181=0, errors 30182=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "checkinnobody result (switch on): would 30180=1, fixed 30181=1, errors 30182=0"
+        ],
+        "noMatch": [
+          "checkinnobody result (switch off): would 30180=1, fixed 30181=0, errors 30182=0",
+          "checkinnobody result (switch on): would 30180=1, fixed 30181=1, errors 30182=2",
+          "checkinnobody result (switch on): would 30180=1, fixed 30181=0, errors 30182=0"
+        ]
+      }
+    }
   }
 ]
