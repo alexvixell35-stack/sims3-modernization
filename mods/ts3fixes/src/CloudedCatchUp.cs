@@ -40,6 +40,7 @@ namespace Ts3Fixes
 
         static FieldInfo sCxTimers, sCxTicks, sCxCb, sCxRepLen, sCxOwner;
         static PropertyInfo sCxRepeating, sCxUnit, sCxYield, sCxCleared;
+        delegate bool CxYieldFn();  // Timer.YieldRequired is hooked (AzTimerHook, GameSpeed78.cs): GetValue on it throws
         static ulong sCxPick;   // harness: the lot the catch-up check compares (catchuppick)
 
         // docs/370 §63 kCloudedSpawnerCatchUp (random-equal, own sub-switch): spawner spawn / prune alarms. Spawn picks and
@@ -125,7 +126,7 @@ namespace Ts3Fixes
                     double period = rep ? (double)SimClock.ConvertToTicks((float)sCxRepLen.GetValue(t), (TimeUnit)sCxUnit.GetValue(t, null)) / tph : 0;
                     CloudedCore.CatchUpAlarm a = new CloudedCore.CatchUpAlarm();
                     a.Key = e.Key; a.Name = name; a.PeriodH = period; a.LeftH = Math.Max(0, (double)(ticks - nowT) / tph);
-                    a.Allowed = name != null && !(bool)sCxYield.GetValue(t, null);   // a yielding alarm needs its own task: not replayed
+                    a.Allowed = name != null && !((CxYieldFn)Bind(typeof(CxYieldFn), t, sCxYield.GetGetMethod(true)))();   // a yielding alarm needs its own task: not replayed
                     if (a.Allowed) cbs[e.Key] = (AlarmTimerCallback)cb;
                     l.Add(a);
                 }
