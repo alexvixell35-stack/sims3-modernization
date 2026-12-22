@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "joinboatlot-force",
+    "bug": "Household.Add gives a joining Sim's reserved vehicle the new home lot as owner lot but not its reserved boat (Sim.OnHomeLotChanged does both), so the boat stays with the old home (docs/6000)",
+    "fix": "ts3fixes VehOwnership.cs: joinboatlot (default on), docs/6000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Household.Add calls SetInventorysLot and SetOwnerLot for GetReservedVehicle only; nothing in Add or SimDescription.OnHouseholdChanged calls Sim.OnHomeLotChanged. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49600 up). on: 'verdict: FIXED' (fixed 49601 up). errors 49602 = 0.",
+    "switches": [
+      "joinboatlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joinboatlot": false
+        },
+        "mustMatch": "\"joinboatlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC of a household of two or more with a home lot, and a speed boat made for the test, owned by another lot and reserved by the Sim"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim leaves the household and is added back (EA's Household.Add)"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JoinBoatLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joinboatlot": true
+        },
+        "mustMatch": "\"joinboatlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC of a household of two or more with a home lot, and a speed boat made for the test, owned by another lot and reserved by the Sim"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim leaves the household and is added back (EA's Household.Add)"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JoinBoatLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "joinboatlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "joinboatlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "joinboatlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"joinboatlot force (switch off): Ann Lee, boat owner lot still the other lot; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"joinboatlot force (switch on): Ann Lee, boat owner lot the new home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"joinboatlot force (switch off): Ann Lee, boat owner lot still the other lot; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"joinboatlot force (switch on): Ann Lee, boat owner lot the new home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"joinboatlot force (switch off): Ann Lee, boat owner lot still the other lot; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"joinboatlot force (switch on): Ann Lee, boat owner lot the new home; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"joinboatlot\":false": {
+        "match": [
+          "{\"joinboatlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"joinboatlot\":true}"
+        ]
+      },
+      "\"joinboatlot\":true": {
+        "match": [
+          "{\"joinboatlot\":true}"
+        ],
+        "noMatch": [
+          "{\"joinboatlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0"
+        ],
+        "noMatch": [
+          "joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0",
+          "joinboatlot result (switch off): would 49600=0, fixed 49601=0, errors 49602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0"
+        ],
+        "noMatch": [
+          "joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0",
+          "joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=2",
+          "joinboatlot result (switch on): would 49600=1, fixed 49601=0, errors 49602=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resvehdead-force",
+    "bug": "Sim.GetReservedVehicle returns a destroyed vehicle (GetReservedBoat drops it), and the vehicles' Dispose clears only the first match in the owner lot's household, so other Sims keep the dead object (docs/6000)",
+    "fix": "ts3fixes VehOwnership.cs: resvehdead (default on), docs/6000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CarLimo has no owner lot, so no Dispose clears the reservation; GetReservedVehicle has no HasBeenDestroyed test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49603 up). on: 'verdict: FIXED' (fixed 49604 up). errors 49605 = 0.",
+    "switches": [
+      "resvehdead"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resvehdead": false
+        },
+        "mustMatch": "\"resvehdead\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with no reserved vehicle reserves a limo made for the test, owned by nobody"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the limo is destroyed"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResVehDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resvehdead": true
+        },
+        "mustMatch": "\"resvehdead\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with no reserved vehicle reserves a limo made for the test, owned by nobody"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the limo is destroyed"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResVehDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resvehdead": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resvehdead": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resvehdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resvehdead force (switch off): Ann Lee, reserved vehicle after the destroy the destroyed car; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resvehdead force (switch on): Ann Lee, reserved vehicle after the destroy none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resvehdead force (switch off): Ann Lee, reserved vehicle after the destroy the destroyed car; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resvehdead force (switch on): Ann Lee, reserved vehicle after the destroy none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resvehdead force (switch off): Ann Lee, reserved vehicle after the destroy the destroyed car; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resvehdead force (switch on): Ann Lee, reserved vehicle after the destroy none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resvehdead\":false": {
+        "match": [
+          "{\"resvehdead\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resvehdead\":true}"
+        ]
+      },
+      "\"resvehdead\":true": {
+        "match": [
+          "{\"resvehdead\":true}"
+        ],
+        "noMatch": [
+          "{\"resvehdead\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0"
+        ],
+        "noMatch": [
+          "resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0",
+          "resvehdead result (switch off): would 49603=0, fixed 49604=0, errors 49605=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0"
+        ],
+        "noMatch": [
+          "resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0",
+          "resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=2",
+          "resvehdead result (switch on): would 49603=1, fixed 49604=0, errors 49605=0"
+        ]
+      }
+    }
   }
 ]
