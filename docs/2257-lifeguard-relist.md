@@ -3,8 +3,8 @@
 Status: built from code, NOT RUN in game. Switch `lifeguardrelist` (tuning `kLifeguardRelist`), default ON (user rule
 2026-12-22: water / boats / swim bugs and improvements ship ON, each behind its own switch). Source
 `mods/ts3fixes/src/LifeguardRelist.cs`, check `Fixes.LifeguardRelistCheck run|result` (`LifeguardRelistChecks.cs`), forced
-repro `lifeguardrelist-force`, queue `tools/harness/queues/force-lifeguardrelist-1222.json`. Counters 28770-28774
-(block 28770-28779).
+repro `lifeguardrelist-force`, queue `tools/harness/queues/force-lifeguardrelist-1222.json`. Counters 29160-29164
+(block 29160-29169).
 
 ## What EA does
 
@@ -50,11 +50,11 @@ runtime, the hooks keep EA's list and count "would".
 
 | slot | meaning |
 |---|---|
-| 28770 | ids dropped at the end of an event (on) |
-| 28771 | times a spent list was pruned (on) |
-| 28772 | would drop (runtime switch off) |
-| 28773 | would prune (runtime switch off) |
-| 28774 | errors |
+| 29160 | ids dropped at the end of an event (on) |
+| 29161 | times a spent list was pruned (on) |
+| 29162 | would drop (runtime switch off) |
+| 29163 | would prune (runtime switch off) |
+| 29164 | errors |
 
 ## Forced repro
 
@@ -62,7 +62,7 @@ A real shift needs a Lifeguard career and a beach, so agent step `lifeguardrelis
 with EA's persistence constructor (no alarm, no tasks, nothing registered with a career), its `JobCreationSpec` naming an
 existing occupation and a lot with Sims that pass `IsValidSim`. It then calls EA's `PanicAttack.Cleanup` on a never-queued
 `PanicAttack` for one listed Sim, and EA's `GetLifeguardEventCandidates` with every valid Sim listed. Off arm: the id stays
-and nobody is found (BROKEN, 28772 / 28773 up). On arm: the id leaves and Sims are found (FIXED, 28770 / 28771 up).
+and nobody is found (BROKEN, 29162 / 29163 up). On arm: the id leaves and Sims are found (FIXED, 29160 / 29161 up).
 Needs Island Paradise (Lifeguard types).
 
 ## Related, not built

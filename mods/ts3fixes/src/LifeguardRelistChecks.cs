@@ -5,16 +5,16 @@ namespace Ts3Fixes
     {
         // LifeguardRelistCheck run: the pure rules. Rows: listed, no rescue wait, no other event -> drop; waiting for a rescue or
         //   another event queued -> keep; EA found nobody with otherwise-valid Sims and a free listed id -> prune; else not.
-        //   result  one line "lifeguardrelist result (switch on|off): would drop 28772=, would prune 28773=, dropped 28770=,
-        //           pruned 28771=, errors 28774=" (also to ts3native.log for the queue's logRequire)
+        //   result  one line "lifeguardrelist result (switch on|off): would drop 29162=, would prune 29163=, dropped 29160=,
+        //           pruned 29161=, errors 29164=" (also to ts3native.log for the queue's logRequire)
         public static object LifeguardRelistCheck(string what)
         {
             int[] c = PatchCounters();
             if (what == "result")
             {
-                string line = "lifeguardrelist result (switch " + (ShortcutOn("lifeguardrelist") ? "on" : "off") + "): would drop 28772=" + c[kLgrWouldDrop]
-                    + ", would prune 28773=" + c[kLgrWouldPrune] + ", dropped 28770=" + c[kLgrDropped] + ", pruned 28771=" + c[kLgrPruned]
-                    + ", errors 28774=" + c[kLgrErrors];
+                string line = "lifeguardrelist result (switch " + (ShortcutOn("lifeguardrelist") ? "on" : "off") + "): would drop 29162=" + c[kLgrWouldDrop]
+                    + ", would prune 29163=" + c[kLgrWouldPrune] + ", dropped 29160=" + c[kLgrDropped] + ", pruned 29161=" + c[kLgrPruned]
+                    + ", errors 29164=" + c[kLgrErrors];
                 DiagLine(line);
                 return line;
             }

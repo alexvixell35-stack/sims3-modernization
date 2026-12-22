@@ -34,11 +34,11 @@ namespace Ts3Fixes
     // methods; with lifeguardsurvey on, CheckLifeguardEvents stops after the job ends, so this list work only runs during a
     // live shift.
     //
-    // Counters: [28770] ids dropped at the end of an event (on), [28771] times the spent list was pruned (on),
-    // [28772] would drop (switch off), [28773] would prune (switch off), [28774] errors. Check: LifeguardRelistChecks.cs.
+    // Counters: [29160] ids dropped at the end of an event (on), [29161] times the spent list was pruned (on),
+    // [29162] would drop (switch off), [29163] would prune (switch off), [29164] errors. Check: LifeguardRelistChecks.cs.
     public static partial class Fixes
     {
-        const int kLgrDropped = 28770, kLgrPruned = 28771, kLgrWouldDrop = 28772, kLgrWouldPrune = 28773, kLgrErrors = 28774;
+        const int kLgrDropped = 29160, kLgrPruned = 29161, kLgrWouldDrop = 29162, kLgrWouldPrune = 29163, kLgrErrors = 29164;
 
         static readonly FieldInfo sLgrPushed = typeof(Lifeguard.BeachSurvey).GetField("mSimsPushed", kInstAll);
         static readonly FieldInfo sLgrHelp = typeof(Lifeguard.BeachSurvey).GetField("mSimsToHelp", kInstAll);

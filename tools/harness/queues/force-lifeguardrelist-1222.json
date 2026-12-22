@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro lifeguardrelist-force (2026-12-22): lifeguardrelist off then on (runtime switch, default on): a detached BeachSurvey drives EA's PanicAttack.Cleanup and GetLifeguardEventCandidates; off = id stays listed and nobody found (would 28772/28773), on = id dropped and list pruned (28770/28771). Built from code, not yet run in game.",
+  "note": "Forced repro lifeguardrelist-force (2026-12-22): lifeguardrelist off then on (runtime switch, default on): a detached BeachSurvey drives EA's PanicAttack.Cleanup and GetLifeguardEventCandidates; off = id stays listed and nobody found (would 29162/29163), on = id dropped and list pruned (29160/29161). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-lifeguardrelist",
-      "note": "[est 8 min] lifeguardrelist off then on (runtime switch, default on): off = would drop 28772 / would prune 28773, on = dropped 28770 / pruned 28771, errors 0.",
+      "note": "[est 8 min] lifeguardrelist off then on (runtime switch, default on): off = would drop 29162 / would prune 29163, on = dropped 29160 / pruned 29161, errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: lifeguardrelist result \\(switch off\\): would drop \\d+=[1-9], would prune \\d+=[1-9]": {
           "match": [
-            "ts3fixes: lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0"
+            "ts3fixes: lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0"
           ],
           "noMatch": [
-            "ts3fixes: lifeguardrelist result (switch off): would drop 28772=0, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0",
-            "ts3fixes: lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=0",
-            "lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0"
+            "ts3fixes: lifeguardrelist result (switch off): would drop 29162=0, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0",
+            "ts3fixes: lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=0",
+            "lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0"
           ]
         },
         "^ts3fixes: lifeguardrelist result \\(switch on\\): .*dropped \\d+=[1-9], pruned \\d+=[1-9]": {
           "match": [
-            "ts3fixes: lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=0"
+            "ts3fixes: lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=0"
           ],
           "noMatch": [
-            "ts3fixes: lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=1, errors 28774=0",
-            "ts3fixes: lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0",
-            "lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=0"
+            "ts3fixes: lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=1, errors 29164=0",
+            "ts3fixes: lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0",
+            "lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=0"
           ]
         },
         "^ts3fixes: lifeguardrelist result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=2"
+            "ts3fixes: lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=2"
           ],
           "noMatch": [
-            "ts3fixes: lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=0",
-            "ts3fixes: lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0"
+            "ts3fixes: lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=0",
+            "ts3fixes: lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0"
           ]
         },
         "^FAIL\\b": {

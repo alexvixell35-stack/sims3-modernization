@@ -27,7 +27,7 @@ namespace Ts3Agent
     {
         static void RegisterForceLifeguardRelist() { Dispatcher.Register("lifeguardrelist_force", ForceLifeguardRelist); }
 
-        const int kLgfDropped = 28770, kLgfPruned = 28771, kLgfWouldDrop = 28772, kLgfWouldPrune = 28773, kLgfErr = 28774;
+        const int kLgfDropped = 29160, kLgfPruned = 29161, kLgfWouldDrop = 29162, kLgfWouldPrune = 29163, kLgfErr = 29164;
         const BindingFlags kLgfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static object sLgfJob;
         static List<Sim> sLgfValid;
@@ -124,7 +124,7 @@ namespace Ts3Agent
             res["line"] = "lifeguardrelist force (switch " + (on == true ? "on" : "off") + "): " + sLgfDesc + "; after PanicAttack.Cleanup still listed "
                 + sLgfListed + ", candidates with every valid Sim listed " + sLgfFound + "; would drop " + wd + ", would prune " + wp
                 + ", dropped " + dr + ", pruned " + pr + ", errors " + err + "; verdict: " + verdict;
-            res["would_drop_28772"] = wd; res["would_prune_28773"] = wp; res["dropped_28770"] = dr; res["pruned_28771"] = pr; res["errors_28774"] = err;
+            res["would_drop_29162"] = wd; res["would_prune_29163"] = wp; res["dropped_29160"] = dr; res["pruned_29161"] = pr; res["errors_29164"] = err;
             return res;
         }
     }

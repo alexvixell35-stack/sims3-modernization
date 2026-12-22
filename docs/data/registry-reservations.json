@@ -14173,12 +14173,12 @@
       "worktree": "<worktree>"
     },
     {
-      "id": "fixes-28770",
+      "id": "fixes-29160",
       "kind": "fixes",
-      "from": 28770,
-      "to": 28779,
+      "from": 29160,
+      "to": 29169,
       "by": "water-boats-1222",
-      "what": "lifeguardrelist (fix/lifeguardrelist): dropped at end, pruned when spent, would drop, would prune, errors, 28775-28779 spare; registry.ts reserve refuses (no contributor block has 5 free slots), entered by hand",
+      "what": "lifeguardrelist (fix/lifeguardrelist): dropped at end, pruned when spent, would drop, would prune, errors, 29165-29169 spare; registry.ts reserve refuses (no contributor block has 5 free slots), entered by hand",
       "at": "2026-12-22T02:30:00.000Z",
       "worktree": "<worktree>"
     }

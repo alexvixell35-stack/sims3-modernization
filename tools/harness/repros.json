@@ -273870,7 +273870,7 @@
     "fix": "ts3fixes LifeguardRelist.cs: lifeguardrelist (default on, water/boats improvement), docs/2257",
     "save": "Baseline-BP-Spring (any world with an instantiated Sim that has an occupation and a lot with an adult or teen NPC; needs Island Paradise for Lifeguard)",
     "note": "Case trace: OnSuccessfullInteractionPush adds the id; only OnFailedToNeedRescue (the failure callback) removes it; PanicAttack.Run and FakeInjury.Run return true when no rescue was needed. A real shift needs a lifeguard career and a beach, so the step builds a detached BeachSurvey with EA's persistence constructor (no alarm, nothing pushed) and drives EA's own PanicAttack.Cleanup and GetLifeguardEventCandidates on it; the hooks under test are the ones the game calls.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would drop 28772 and would prune 28773 up; on dropped 28770 and pruned 28771 up; errors 28774 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would drop 29162 and would prune 29163 up; on dropped 29160 and pruned 29161 up; errors 29164 = 0.",
     "switches": [
       "lifeguardrelist"
     ],
@@ -274004,20 +274004,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: BROKEN\",\"would_drop_28772\":1}"
+          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: BROKEN\",\"would_drop_29162\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: FIXED\",\"would_drop_28772\":0}",
-          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: NOBUG\",\"would_drop_28772\":1}"
+          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: FIXED\",\"would_drop_29162\":0}",
+          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: NOBUG\",\"would_drop_29162\":1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: FIXED\",\"would_drop_28772\":0}"
+          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: FIXED\",\"would_drop_29162\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: BROKEN\",\"would_drop_28772\":1}",
-          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: NOBUG\",\"would_drop_28772\":0}"
+          "{\"line\":\"lifeguardrelist force (switch off): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed True, candidates with every valid Sim listed 0; would drop 1, would prune 1, dropped 0, pruned 0, errors 0; verdict: BROKEN\",\"would_drop_29162\":1}",
+          "{\"line\":\"lifeguardrelist force (switch on): Sunset Beach (3 valid Sims), owner Ann Lee; after PanicAttack.Cleanup still listed False, candidates with every valid Sim listed 3; would drop 0, would prune 0, dropped 1, pruned 1, errors 0; verdict: NOBUG\",\"would_drop_29162\":0}"
         ]
       },
       "\"lifeguardrelist\":false": {
@@ -274038,21 +274038,21 @@
       },
       "\\(switch off\\): would drop \\d+=[1-9], would prune \\d+=[1-9]": {
         "match": [
-          "lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0"
+          "lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0"
         ],
         "noMatch": [
-          "lifeguardrelist result (switch on): would drop 28772=0, would prune 28773=0, dropped 28770=1, pruned 28771=1, errors 28774=0",
-          "lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=0, dropped 28770=0, pruned 28771=0, errors 28774=0"
+          "lifeguardrelist result (switch on): would drop 29162=0, would prune 29163=0, dropped 29160=1, pruned 29161=1, errors 29164=0",
+          "lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=0, dropped 29160=0, pruned 29161=0, errors 29164=0"
         ]
       },
       "\\(switch on\\): .*dropped \\d+=[1-9], pruned \\d+=[1-9], errors \\d+=0\\b": {
         "match": [
-          "lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=0"
+          "lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=0"
         ],
         "noMatch": [
-          "lifeguardrelist result (switch off): would drop 28772=1, would prune 28773=1, dropped 28770=0, pruned 28771=0, errors 28774=0",
-          "lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=1, errors 28774=2",
-          "lifeguardrelist result (switch on): would drop 28772=1, would prune 28773=1, dropped 28770=1, pruned 28771=0, errors 28774=0"
+          "lifeguardrelist result (switch off): would drop 29162=1, would prune 29163=1, dropped 29160=0, pruned 29161=0, errors 29164=0",
+          "lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=1, errors 29164=2",
+          "lifeguardrelist result (switch on): would drop 29162=1, would prune 29163=1, dropped 29160=1, pruned 29161=0, errors 29164=0"
         ]
       }
     }
