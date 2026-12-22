@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro steadygigskip-force (2026-12-22): steadygigskip off then on (runtime switch, default on): starts the day of a steady gig while a SimFest runs at the venue; off = BROKEN (would 73039), on = FIXED (fixed 73040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-steadygigskip",
+      "note": "[est 8 min] steadygigskip off then on (runtime switch, default on): starts the day of a steady gig while a SimFest runs at the venue; off = BROKEN (would 73039), on = FIXED (fixed 73040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "steadygigskip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSteadygigskip(, |$)": 1,
+        "^ts3fixes: steadygigskip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: steadygigskip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: steadygigskip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSteadygigskip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSteadygigskip, kZzz",
+            "ts3fixes: settings on: kSteadygigskip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSteadygigskipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: steadygigskip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygigskip result (switch off): would 73039=0, fixed 73040=0, errors 73041=0",
+            "ts3fixes: steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0",
+            "steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0"
+          ]
+        },
+        "^ts3fixes: steadygigskip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygigskip result (switch on): would 73039=1, fixed 73040=0, errors 73041=0",
+            "ts3fixes: steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0",
+            "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0"
+          ]
+        },
+        "^ts3fixes: steadygigskip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0",
+            "ts3fixes: steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

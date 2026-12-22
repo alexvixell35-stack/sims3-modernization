@@ -27,6 +27,14 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kSteadygigowner value="True" />
+    <kSteadygigvenue value="True" />
+    <kSteadygigday value="True" />
+    <kSteadygigskip value="True" />
+    <kSteadygigtime value="True" />
+    <kGigoldalarm value="True" />
+    <kStagelayoutown value="True" />
+    <kGigtravelkeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
