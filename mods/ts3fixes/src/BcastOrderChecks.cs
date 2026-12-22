@@ -21,6 +21,7 @@ namespace Ts3Fixes
     //   result  "bcastorder result (switch on|off): ours 32880=, skipped 32881=, would 32882=, chained 32883=, errors 32884="
     public static partial class Fixes
     {
+        delegate Dictionary<ObjectGuid, Sim> BoRadiusFn(float radius);
         static void BoNoop(Sim s, ReactionBroadcaster b) { }
 
         public static object BcastOrderCheck(string what)
@@ -51,10 +52,11 @@ namespace Ts3Fixes
                 Dictionary<ObjectGuid, Sim> ea = null, ours = null;
                 StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                 sBoForce = -1; w.Start();
-                for (int i = 0; i < 20; i++) ea = m.Invoke(rb, args) as Dictionary<ObjectGuid, Sim>;
+                BoRadiusFn call = (BoRadiusFn)Delegate.CreateDelegate(typeof(BoRadiusFn), rb, m);  // bind-ok: EA's concrete GetInRadiusSims (hooked: Invoke threw TargetException in the 12-22 load)
+                for (int i = 0; i < 20; i++) ea = call(30f);
                 w.Stop(); long usEa = w.GetElapsedTime(); w.Reset();
                 sBoForce = 1; w.Start();
-                for (int i = 0; i < 20; i++) ours = m.Invoke(rb, args) as Dictionary<ObjectGuid, Sim>;
+                for (int i = 0; i < 20; i++) ours = call(30f);
                 w.Stop(); long usOurs = w.GetElapsedTime(); w.Dispose();
                 sBoForce = 0;
                 bool same = ea != null && ours != null && ea.Count == ours.Count;
