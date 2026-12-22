@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTraitMoodletEnd = true;  // ON by default (EA bug fix); traitmoodletend (docs/6802): a Sim who loses Night Owl or Ambitious also loses that trait's moodlets, which have no timeout (Past Bed Time, It's Too Early, Anxious to Advance); leftovers in a save are removed
+        [Tunable] public static bool kSkepticSkill = true;  // ON by default (EA bug fix); skepticskill (docs/6802): Supernatural Skeptic's learning penalty for Spellcraft and Spellcasting follows the trait (EA counts it only when the skill is learned); clear cases in a save are put right
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
