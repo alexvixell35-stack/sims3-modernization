@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
@@ -23,6 +24,8 @@ namespace Ts3Fixes
         // [866] and as a failed "gohere" attempt. The placement itself is residentspawnslot / residentspawnwalk (docs/582).
         // Fix: a PlanFromPoint inside IsPointInLotSafelyRoutable whose start point is not where the follower stands is
         // logged as "spot probe" and kept out of the Sim's route counts. Logging only; no game state changes.
+        // Line form (docs/783 §1): "routefail probe: for <placed NPC> (router <selected Sim>, its door rights), ...", the NPC from
+        // residentspawnslot's per-task context, so the line is never read as the router's own route failure.
         // Counters: [3580] probe plans tagged (switch on), [3581] probe plans counted as the Sim's route (switch off),
         // [3582] errors, [3583] spare.
         const float kRfpSelfM = 1.5f;  // a check of the Sim's own spot (IsInSafeLocation, AttemptToFindSafeLocation) starts here
@@ -66,8 +69,15 @@ namespace Ts3Fixes
                 if (!RfpTag(on, true)) { c[3581]++; return false; }
                 c[3580]++;
                 if (ShortcutOn("routefaillog") && sim.IsInActiveHousehold)
-                    RflLine(false, sim, "spot probe at " + V(spot) + " (stand-in for a placed NPC, not this Sim's route), PlanFromPoint sync "
-                        + res.mType + " blocker " + res.mBlockerType + ", from " + RfpCaller(), r.GetApproximateOriginalDestination(), t0, r.Handle, null);
+                {
+                    // docs/783 §1: the line names the NPC being placed (residentspawnslot's context), not the router Sim and its
+                    // interaction; a "routefail probe:" line, so log tools never count it as the router's own route failure
+                    SimDescription placed = RsResident();
+                    if (placed != null) c[8507]++;
+                    DiagLine("routefail probe: for " + VhomeFadeWalkCore.ProbeWho(placed != null ? placed.FullName + " 0x" + placed.SimDescriptionId.ToString("X") : null, sim.FullName)
+                        + ", spot " + V(spot) + ", PlanFromPoint sync " + res.mType + " blocker " + res.mBlockerType + ", from " + RfpCaller()
+                        + ", goal " + V(r.GetApproximateOriginalDestination()) + ", " + (unchecked(SrcNowUs() - t0) / 1000) + " ms, route " + r.Handle.ToString("X8"));
+                }
                 return true;
             }
             catch (ResetException) { throw; }

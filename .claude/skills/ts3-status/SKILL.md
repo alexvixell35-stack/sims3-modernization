@@ -18,3 +18,5 @@ node tools/harness/status.ts --apex [<tag>]           # an apex-run.ts run (newe
 Live apex-run.ts runs also show in the default view.
 
 Report the table as is: running job, finished jobs with PASS/FAIL/VOID, ETA ("done ~HH:MM PHT"; harness logs are UTC, PHT = UTC+8), machine-load verdict. Do not read raw logs unless the tool reports something it cannot explain.
+
+Also show `probe-out/queue/CHAIN-DEADLOCK.md` and `IDLE-ALERT.md` when present (idle-watchdog.ts status prints both): a chain deadlock the watchdog broke.
