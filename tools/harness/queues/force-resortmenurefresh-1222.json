@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro resortmenurefresh-force (2026-12-22): resortmenurefresh off then on (runtime switch, default on): EA's ResortFrontDesk.GetProxyInteractions (two check-in menu helpers in a row) called 5 times on an Isla Paradiso resort desk; off = the second RefreshResortData of each menu runs (would 30111), on = it is skipped (saved 30110), same menu entries. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortmenurefresh",
+      "note": "[est 8 min] resortmenurefresh off then on (runtime switch, default on): EA's ResortFrontDesk.GetProxyInteractions (two check-in menu helpers in a row) called 5 times on an Isla Paradiso resort desk; off = the second RefreshResortData of each menu runs (would 30111), on = it is skipped (saved 30110), same menu entries.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortmenurefresh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortMenuRefresh(, |$)": 1,
+        "^ts3fixes: resortmenurefresh result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: resortmenurefresh result \\(switch on\\): .*saved \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortmenurefresh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortMenuRefresh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortMenuRefresh, kZzz",
+            "ts3fixes: settings on: kResortMenuRefresh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortMenuRefreshX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortmenurefresh result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0",
+            "resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0"
+          ]
+        },
+        "^ts3fixes: resortmenurefresh result \\(switch on\\): .*saved \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0",
+            "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0"
+          ]
+        },
+        "^ts3fixes: resortmenurefresh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0",
+            "ts3fixes: resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

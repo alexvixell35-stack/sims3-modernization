@@ -31,6 +31,7 @@ namespace Ts3Agent
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
+            RegisterForceResortMenuRefresh(); // ForceResortMenuRefreshHandlers.cs, repro resortmenurefresh-force (docs/2801)
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
