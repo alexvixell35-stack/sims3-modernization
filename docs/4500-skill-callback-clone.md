@@ -8,25 +8,40 @@ EA's intended behavior. Source `mods/ts3fixes/src/SkillCbClone.cs`; counters 406
 - `Skill.callbackObjects` is a field initializer, so the list lives on the skill prototype in SkillManager's static table.
   `Skill.Clone` (used by `SkillManager.AddElement` and `AddAutomaticSkill`) is `MemberwiseClone`: every Sim's copy of a
   skill shares the prototype's list and starts with a copy of its `SkillLevelUpEvent`.
-- `RegisterForSkillLevelUpEvent` adds the callback to the copy's own event and the owner to the shared list. The owners
-  are all transient: BookSkill (ReadBook), MusicalInstrument, Xylophone, air guitar, PottyChair, TeachToTalk, TeachToWalk
-  and SkillMeter. Each unregisters when its interaction or meter ends.
-- Interactions are not saved. A save made while one is registered keeps the owner in the list. On load,
-  `Skill.OnLoadFixup` (called from `Sim.OnLoad` and `SimDescription.Fixup`) wires every listed owner's
-  `GetSkillCallback()` into the event of the copy it runs on: with a shared list, into **every** copy of that skill. Only
-  `Skill.DoReset` (a Sim reset) ever clears them; the next save writes them out again.
+- `RegisterForSkillLevelUpEvent` adds the callback to the copy's own event and the owner to the shared list. The owners:
+  BookSkill (ReadBook), the instruments, xylophone, air guitar, PottyChair, TeachToTalk, TeachToWalk and SkillMeter. Each
+  unregisters when its action or meter ends.
+- **These registrations are live after a load.** Running actions are saved with their stacks and go on after the load
+  (docs/242, seen in game). No owner registers again; `ISkillCallbackUser.GetSkillCallback` and the loop at the end of
+  `Skill.OnLoadFixup` exist to wire them again (an earlier version of this doc said that no registrant survives a load; that
+  was wrong). `ReadBook.OnLoadFixup` and `PlayInstrument.PersistPostLoad` are written for the same case.
+
+  | Action that goes on | What its listener does |
+  |---|---|
+  | reading a skill book | stops at the book's highest level |
+  | instrument, air guitar, xylophone | the music follows the new level |
+  | potty, talking, walking lesson | ends the lesson when the skill is learned |
+  | skill meter | fills and hides |
+
+- The fault is where the loop wires them: `Skill.OnLoadFixup` (called from `Sim.OnLoad` and `SimDescription.Fixup`) puts every
+  listed owner into the event of the copy it runs on: with a shared list, into **every** copy of that skill.
 - Effect: `BookSkill.SkillLevelUpCallback` calls `mSimReading.AddExitReason(Finished)` once the level reaches the book's
-  max. After such a load, any Sim who levels that skill past the book's cap cancels the current action of the Sim that was
-  reading at save time, or throws when `mSimReading` is null. `Skill.UpdateProgress` raises the event before
-  `SkillLeveledUp()`, so a throw loses the level-up event (wishes, opportunities, challenges), the notice, the certificate
-  and the rest of that method, after `SkillLevel++` already happened.
+  max. After such a load, any Sim who levels that skill past the book's cap cancels the action of the Sim that is
+  reading, or throws when `mSimReading` is null (the read is over; the unregister took the listener off the reader's copy only).
+  `Skill.UpdateProgress` raises the event before `SkillLeveledUp()`, so a throw loses the level-up event (wishes,
+  opportunities, challenges), the notice, the certificate and the rest of that method, after `SkillLevel++` already happened.
 
 ## Fix
 
-- (a) After EA's `Skill.Clone`: the copy gets its own empty list and no inherited event (subclasses call `base.Clone`).
-- (b) Before EA's `Skill.OnLoadFixup`: the loaded skill gets its own empty list and no event, so EA's re-wiring loop has
-  nothing stale to wire. Every loaded skill leaves with its own list, which also repairs saves that already hold a shared
-  list. No registrant survives a load (each belongs to an interaction or a meter that ended), so nothing live is dropped.
+- (a) After EA's `Skill.Clone`: the copy gets its own empty list and no inherited event (subclasses call `base.Clone`). The
+  copy is made for a new owner (`SkillManager.AddElement`), so there is nothing live to lose.
+- (b) Before EA's `Skill.OnLoadFixup`: the loaded skill gets a list of its own with only the owners that belong to **this
+  copy**, and an empty event; EA's loop then wires exactly those. An owner belongs to the copy when:
+  - book: the Sim in `mSimReading` holds this copy (nobody reads it: dropped, its callback would throw);
+  - meter, instruments, air guitar, xylophone, talking and walking lesson: the skill they keep is this copy;
+  - potty lesson: the pupil or the teacher holds this copy;
+  - anything else, such as a class of another mod: kept, as in EA's code.
+- This also splits the shared lists that saves already hold.
 - The hooks go in at app startup (ApplyTuned, before any save loads) when the switch is on. With the runtime switch off
   the hooks pass through to EA and count would-fix.
 - Not done: a per-listener try/catch inside `UpdateProgress` (the lead's optional (c)): with (a)+(b) the stale listener
@@ -39,19 +54,21 @@ EA's intended behavior. Source `mods/ts3fixes/src/SkillCbClone.cs`; counters 406
 |---|---|
 | 40600 | clone fixed: a copy got its own list |
 | 40601 | clone would: runtime switch off, the copy keeps the shared list |
-| 40602 | load fixed: stale registrations dropped (sum of entries) |
-| 40603 | load would: runtime switch off, stale registrations EA re-wires (sum of entries) |
+| 40602 | load fixed: registrations of another Sim's copy dropped (sum of entries) |
+| 40603 | load would: runtime switch off, registrations EA wires into a copy they do not belong to (sum of entries) |
 | 40604 | errors |
 | 40605 | loaded skills given their own list |
+| 40606 | live registrations kept over a load |
 
 Check: `Ts3Fixes.Fixes.SkillCbCloneCheck("run"|"result")`.
 
 ## Repro
 
 `skillcbclone-force` (tools/harness/repros.json), queue `tools/harness/queues/force-skillcbclone-1222.json`, agent step
-`skillcbclone_force`: two copies from EA's `Clone` on a prototype whose class keeps the base `Clone` and `OnLoadFixup`, a
-test owner registered on copy A, EA's `OnLoadFixup` on copy B and copy A, then the owner unregisters. Off: shared list,
-owner wired into copy B (BROKEN, would counters). On: own lists, nothing wired (FIXED, fixed counters). Errors 0.
+`skillcbclone_force`: two copies from EA's `Clone` on a prototype whose class keeps the base `Clone` and `OnLoadFixup`; a
+test owner that listens to copy A registers there, copy B is given the same list (as in every save made without the fix), then
+EA's `OnLoadFixup` runs on both. Off: shared list, owner wired into copy B (BROKEN). On: own lists, not wired into copy B and
+still wired on copy A (FIXED). Errors 0.
 
 ## Overlap
 

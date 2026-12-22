@@ -273995,22 +273995,22 @@
           "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A False; would 0, fixed 3, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}",
           "{\"line\":\"skillcbclone force (switch off): skill Charisma, ...; verdict: NOBUG\"}"
         ]
       },
       "\\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": {
         "match": [
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
         ],
         "noMatch": [
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A False; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
           "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
@@ -274019,12 +274019,12 @@
       },
       "\\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
         ],
         "noMatch": [
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=3",
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=3",
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
         ]
       },
       "\"skillcbclone\":false": {

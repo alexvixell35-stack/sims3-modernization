@@ -13,13 +13,13 @@ namespace Ts3Agent
     //   {op: "setup"}   picks a skill whose class keeps EA's base Clone and OnLoadFixup (no override side effects) and an
     //                   instantiated human Sim as the copies' owner. Two detached copies come from EA's own Clone on the
     //                   prototype (as SkillManager.AddElement makes them); nothing is added to any Sim.
-    //   {op: "trigger"} a test owner registers on copy A (EA's RegisterForSkillLevelUpEvent, as a book read does); then EA's
-    //                   OnLoadFixup runs on copy B and on copy A (what a load runs on every saved copy, with the reading
-    //                   interaction gone); then the test owner unregisters (EA's UnRegisterForSkillLevelUpEvent) and both
-    //                   copies' events are cleared, so nothing stays wired. Counter deltas of these calls only.
+    //   {op: "trigger"} a test owner that listens to copy A registers there (EA's RegisterForSkillLevelUpEvent, as an instrument
+    //                   does); copy B is given the same list (every save made without the fix holds one shared list); then EA's
+    //                   OnLoadFixup runs on copy B and on copy A, as a load does while the action of copy A's Sim goes on.
+    //                   Then the owner unregisters and both events are cleared, so nothing stays wired.
     //   {op: "read"}    line "skillcbclone force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
-    //                   BROKEN = copies share the list and the owner got wired into copy B (another Sim's copy) and kept on A
-    //                   after the load fixup; FIXED = own lists, the owner wired nowhere after the load fixup.
+    //                   BROKEN = copies share the list and the owner got wired into copy B (another Sim's copy);
+    //                   FIXED = own lists, not wired into copy B, and STILL wired on copy A (the live listener is kept).
     public static partial class Handlers
     {
         static void RegisterForceSkillCbClone() { Dispatcher.Register("skillcbclone_force", ForceSkillCbClone); }
@@ -27,6 +27,7 @@ namespace Ts3Agent
         sealed class ScfOwner : ISkillCallbackUser
         {
             public int Hits;
+            public Skill Listens;  // as mSkill of an instrument or mSkillBeingGained of a meter: the copy it belongs to
             public void OnLevel(int level) { Hits++; }
             public Skill.SkillLevelUpCallback GetSkillCallback() { return OnLevel; }
         }
@@ -92,7 +93,10 @@ namespace Ts3Agent
                 Skill ca = proto.Clone(sScfOwnerDesc), cb = proto.Clone(sScfOwnerDesc);
                 sScfShared = ReferenceEquals(sScfList.GetValue(ca), sScfList.GetValue(cb));
                 ScfOwner o = new ScfOwner();
+                o.Listens = ca;
                 ca.RegisterForSkillLevelUpEvent(o.OnLevel, o);
+                object own = sScfList.GetValue(cb);
+                sScfList.SetValue(cb, sScfList.GetValue(ca));  // as in every save made without the fix
                 try
                 {
                     cb.OnLoadFixup();
@@ -103,6 +107,7 @@ namespace Ts3Agent
                 finally
                 {
                     ca.UnRegisterForSkillLevelUpEvent(o.OnLevel, o);  // removes the owner from the (maybe shared) list
+                    if (ReferenceEquals(sScfList.GetValue(cb), sScfList.GetValue(ca))) sScfList.SetValue(cb, own);
                     sScfEvent.SetValue(ca, null);
                     sScfEvent.SetValue(cb, null);
                 }
@@ -119,7 +124,7 @@ namespace Ts3Agent
             int err = c[kScfErr] - b[kScfErr];
             bool? on = ModOn("skillcbclone");
             string verdict = err > 0 ? "NOBUG" : sScfShared && sScfWiredB && would > 0 && fixd == 0 ? "BROKEN"
-                : !sScfShared && !sScfWiredB && !sScfWiredA && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+                : !sScfShared && !sScfWiredB && sScfWiredA && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "skillcbclone force (switch " + (on == true ? "on" : "off") + "): skill " + sScfGuid + ", two copies from EA's Clone share the list "
                 + sScfShared + ", owner registered on copy A wired into copy B after OnLoadFixup " + sScfWiredB + ", still on copy A " + sScfWiredA

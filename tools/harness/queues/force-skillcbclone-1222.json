@@ -39,31 +39,31 @@
         },
         "^ts3fixes: skillcbclone result \\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
           ],
           "noMatch": [
-            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
-            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
-            "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0",
+            "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
           ]
         },
         "^ts3fixes: skillcbclone result \\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
           ],
           "noMatch": [
-            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0",
-            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
-            "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0"
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0",
+            "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
           ]
         },
         "^ts3fixes: skillcbclone result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=1"
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=1"
           ],
           "noMatch": [
-            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, errors 40604=0",
-            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, errors 40604=0"
+            "ts3fixes: skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0",
+            "ts3fixes: skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
           ]
         },
         "^FAIL\\b": {
