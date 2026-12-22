@@ -1,5 +1,162 @@
 [
   {
+    "id": "dishnoiseactor-force",
+    "bug": "Dishwasher.CreateDiswasherNoiseBroadcaster(s) makes no noise reaction broadcaster when the loading Sim s has the Heavy Sleeper trait or the Turbo Sleep buff; the loader is awake and ReactToDisturbance.NoiseBroadcastCallback already skips Heavy Sleeper / Turbo Sleep per reacting Sim, so a Heavy Sleeper's dishwasher run wakes nobody, gives no noise thought and no pet bark trigger",
+    "fix": "ts3fixes DishNoiseActor.cs: dishnoiseactor (default ON, EA intent), docs/5701",
+    "save": "Baseline-SV-Spring (any save with the active Sim on its home lot; the repro buys a dishwasher)",
+    "note": "Case trace: StartDishwasher(s) and DebugForceRunDishwasher(s) both reach CreateDiswasherNoiseBroadcaster(s) with the loader; the step uses EA's DebugForceRunDishwasher with the active Sim after giving it EA's Turbo Sleep buff (Heavy Sleeper trait if the buff is refused), reads the broadcaster field and ends the cycle with EA's DishwasherFinishedCallback at once. Whether a sleeper then wakes is EA's own NoiseBroadcastCallback and is not forced here.",
+    "expect": "off: 'verdict: BROKEN' (no broadcaster, would 47810 up). on: 'verdict: FIXED' (broadcaster made, made 47811 up). errors 47812 = 0.",
+    "switches": [
+      "dishnoiseactor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishnoiseactor": false
+        },
+        "mustMatch": "\"dishnoiseactor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dishwasher",
+          "name": "dishwasher",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2,
+        "note": "off arm: any catalogue dishwasher on the home lot"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: nearest dishwasher picked, the active Sim given Turbo Sleep (or Heavy Sleeper)"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's DebugForceRunDishwasher with the active Sim, broadcaster read, cycle ended with EA's DishwasherFinishedCallback"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishNoiseActorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the buff or trait taken off again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishnoiseactor": true
+        },
+        "mustMatch": "\"dishnoiseactor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dishwasher",
+          "name": "dishwasher",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2,
+        "note": "on arm: any catalogue dishwasher on the home lot"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: nearest dishwasher picked, the active Sim given Turbo Sleep (or Heavy Sleeper)"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's DebugForceRunDishwasher with the active Sim, broadcaster read, cycle ended with EA's DishwasherFinishedCallback"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishNoiseActorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*made \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dishnoiseactor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the buff or trait taken off again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishnoiseactor": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "moneyfix1214-check",
     "bug": "docs/2047: an Interior Designer renovation over budget (kAllowPlayerToUseFamilyFundsToGoOverBudget, shipped True) counts the overspend twice: the buy-mode funds readout (Renovation.AvailableFunds) and the World funds query the catalog asks return budget left + family funds after ChangeBalance already took the overspend from the family funds (budget 1000, family 5000, spend 1500: 4000 shown, 4500 real); CouldChangeBalance locks family-inventory items by FamilyFunds + delta - mBalance (too strict under budget, too loose over it)",
     "fix": "ts3fixes MoneyFix1214.cs: designerfunds (default on; one switch, no hh pair: only the player's renovating Sim reaches these paths), docs/2047",

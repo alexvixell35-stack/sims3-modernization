@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+dishnoiseactor_force,ForceDishNoiseActorHandlers,Live,"none: gives the active Sim EA's Turbo Sleep buff (or the Heavy Sleeper trait) for the test (undo takes it off), runs EA's DebugForceRunDishwasher on the nearest dishwasher with that Sim and ends the cycle at once with EA's DishwasherFinishedCallback (test set-up, no player action)",harness,,handler,live
