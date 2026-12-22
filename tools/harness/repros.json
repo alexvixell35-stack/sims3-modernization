@@ -270679,6 +270679,150 @@
     ]
   },
   {
+    "id": "sitpartrepair-force",
+    "bug": "Bathtub.OnLoad and FountainSittable.OnLoad repair an empty sit-part list with sittable.PartDataList.Add(...), but PartComponent<T>.PartDataList returns a new dictionary on every read: the parts go into a copy, the stored list stays empty and the object can never be sat on (docs/2120)",
+    "fix": "ts3fixes SitPartRepair.cs: sitpartrepair (default ON) adds the object's own sit parts to the stored list (Container set) before EA's OnLoad",
+    "save": "any save with a bathtub in the world; Baseline-BP",
+    "note": "Case trace: EA's condition is Sittable != null && PartDataList != null && PartDataList.Count == 0; the generic getter copies mPartDataList, so Count is read from the stored list but Add writes to the copy. The step takes a free bathtub whose OnLoad is Bathtub's own (a subclass override might not reach the swapped method), saves the stored entries, clears the stored list (PartComponent.PartDataList is the real dictionary), calls OnLoad() and counts. Off: would 28508, the list still empty; on: fixed 28509, the GetSitData() parts in the list. In both arms the step then restores the saved entries, so the tub is never left without parts. Synchronous: no Sim can see the emptied list. kind fountain runs the same on a FountainSittable (not in the arms: Bridgeport lots may have none). The hooks install only with kSitPartRepair True at load (the release default).",
+    "expect": "off: sitpartrepair_would >= 1 and the force step answers BROKEN (EA's behaviour kept, would-fix counted); on: sitpartrepair_fixed >= 1 and FIXED; sitpartrepair_errors 0",
+    "fixesRequire": "sitpartrepair_would>=1,sitpartrepair_fixed>=1,sitpartrepair_errors<1",
+    "switches": [
+      "sitpartrepair"
+    ],
+    "regexCases": {
+      "\"sitpartrepair\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"sitpartrepair\":false,\"sitpartrepair_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"sitpartrepair\":true,\"sitpartrepair_would\":0}"
+        ]
+      },
+      "\"sitpartrepair\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"sitpartrepair\":true,\"sitpartrepair_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"sitpartrepair\":false,\"sitpartrepair_fixed\":0}"
+        ]
+      },
+      "\"sitpartrepair_would\":[1-9]": {
+        "match": [
+          "{\"sitpartrepair\":false,\"sitpartrepair_would\":1,\"sitpartrepair_errors\":0}",
+          "{\"sitpartrepair_would\":12,\"sitpartrepair_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"sitpartrepair\":false,\"sitpartrepair_would\":0,\"sitpartrepair_errors\":0}"
+        ]
+      },
+      "\"sitpartrepair_fixed\":[1-9]": {
+        "match": [
+          "{\"sitpartrepair\":true,\"sitpartrepair_fixed\":2,\"sitpartrepair_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"sitpartrepair\":true,\"sitpartrepair_fixed\":0,\"sitpartrepair_errors\":0}",
+          "{\"sitpartrepair_fixedx\":3}"
+        ]
+      },
+      "\"sitpartrepair_errors\":0[,}]": {
+        "match": [
+          "{\"sitpartrepair_fixed\":2,\"sitpartrepair_errors\":0}",
+          "{\"sitpartrepair_errors\":0,\"sitpartrepair_fixed\":2}"
+        ],
+        "noMatch": [
+          "{\"sitpartrepair_fixed\":2,\"sitpartrepair_errors\":1}",
+          "{\"sitpartrepair_fixed\":2,\"sitpartrepair_errors\":10}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"": {
+        "match": [
+          "{\"line\":\"sitpartrepair force (switch off): Bathtub (BathtubCheap), parts 2, after an emptied list and OnLoad 0; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sitpartrepair force (switch on): Bathtub (BathtubCheap), parts 2, after an emptied list and OnLoad 2; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"": {
+        "match": [
+          "{\"line\":\"sitpartrepair force (switch on): Bathtub (BathtubCheap), parts 2, after an emptied list and OnLoad 2; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sitpartrepair force (switch off): Bathtub (BathtubCheap), parts 2, after an emptied list and OnLoad 0; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sitpartrepair": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"sitpartrepair\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "sitpartrepair_force",
+        "args": {
+          "kind": "tub"
+        },
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"BROKEN\"",
+        "note": "off: a free bathtub's stored sit-part list emptied, EA's OnLoad called, the stored parts counted, the original entries put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"sitpartrepair_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitpartrepair": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"sitpartrepair\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "sitpartrepair_force",
+        "args": {
+          "kind": "tub"
+        },
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"FIXED\"",
+        "note": "on: a free bathtub's stored sit-part list emptied, EA's OnLoad called, the stored parts counted, the original entries put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"sitpartrepair_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"sitpartrepair_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sitpartrepair": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
