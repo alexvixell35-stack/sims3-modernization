@@ -13,7 +13,8 @@
 
 - For a bottle with a valid `Creator`, only the Creator's `NectarSkill` gets `UpdateXpForEarningMoney`, as for inventions.
 - A bottle with no valid Creator keeps EA's household loop.
-- The rest of the sale is EA's, in EA's order: `SoldFor`, the harvested branch, the seller's `SellNectarBottle`, the sold event. Other objects run EA's method unchanged.
+- EA's method runs for every sale. While it runs for such a bottle, a hook on `Skill.UpdateXpForEarningMoney` holds back the credits EA gives to a `NectarSkill`; after it the maker gets the one credit.
+- Until 2026-12-22 the hook had its own copy of EA's method for bottles. With `salecredit` (#1632, which corrects the seller inside the same method) that only worked if `salecredit` was installed later. Now the order does not matter.
 - Gameplay change: a Nectar Maker career no longer earns from bottles other household Sims made or bought, and a maker now earns from their own bottles sold by others. No EA tuning value changes, and no Sim is moved. The hook goes in only when the switch is on at load.
 
 ## Proof status
@@ -26,4 +27,4 @@ Pure-check repro `nectarcredit-force`, queue `tools/harness/queues/force-nectarc
 
 ## Overlap
 
-None found in the repo. NRaas and simler90 code were not consulted.
+`salecredit` (#1632) hooks the same method and corrects the seller; both chain in any order. `fix/snalchemy` also hooks `Skill.UpdateXpForEarningMoney`, for another skill; both chain. NRaas and simler90 code were not consulted.

@@ -8,7 +8,7 @@ namespace Ts3Fixes
     // nectarcredit harness check (docs/4814). Read-only: nothing in the world changes (no skill, career or money is touched).
     public static partial class Fixes
     {
-        // NectarCreditCheck run     the credit rule on fixed rows and the EA member handle
+        // NectarCreditCheck run     the credit rule on fixed rows and that both hooks are in
         //   probe   pure check (repro nectarcredit-force): the active household sells a bottle made by an NPC; every Sim is
         //           taken to have the Nectar skill (constructed); EA's credit set and the fixed one are computed and logged
         //   result  counters 42540 would, 42541 fixed, 42542 errors; also written to ts3native.log
@@ -47,7 +47,7 @@ namespace Ts3Fixes
             List<SimDescription> two = new List<SimDescription>(new SimDescription[] { a, b });
             bool rows = NbcCredited(two, null, all, true).Count == 2 && NbcCredited(two, a, all, true).Count == 1 && NbcCredited(two, a, all, false).Count == 2
                 && NbcCredited(two, m, all, true)[0] == m && NbcCredited(two, b, notB, true).Count == 0 && NbcCredited(two, null, notB, false).Count == 1;
-            bool handles = sNbcHasFlags != null;
+            bool handles = !on || sNbcReady;
             return "nectarcredit check (switch " + (on ? "on" : "off") + "): rows=" + rows + ", handles=" + handles + "; verdict: " + (!rows || !handles ? "UNEXPECTED" : on ? "FIXED" : "BROKEN")
                 + "; would=" + c[kNbcWould] + ", fixed=" + c[kNbcFixed] + ", errors=" + c[kNbcErrors];
         }

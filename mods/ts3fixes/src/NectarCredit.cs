@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
@@ -23,8 +22,9 @@ namespace Ts3Fixes
     // inventions -> Inventor, sculptures (SoldFor) -> the sculptor, paintings and photos -> Artist. NectarBottle keeps its
     // maker (INectarBottle.Creator).
     // Fix: for a bottle with a valid Creator, only the Creator's NectarSkill gets UpdateXpForEarningMoney (the invention rule);
-    // a bottle with no valid Creator keeps EA's household loop. The rest of the sale (SoldFor, the seller's SellNectarBottle,
-    // the sold event) is EA's, in EA's order. Other objects run EA's method unchanged.
+    // a bottle with no valid Creator keeps EA's household loop. EA's body runs for every sale; while it runs for such a bottle, its
+    // credit calls to a NectarSkill are held back, and the maker gets the one credit after it. So nothing here copies EA's method,
+    // and other hooks on it (salecredit, #1632, changes the seller) work inside or around this one, whichever is installed first.
     //
     // Counters: [42540] would: switch off, a bottle sale whose credited Sims differ from its maker (and the pure probe, off),
     // [42541] fixed: sales credited to the maker (and the pure probe, on), [42542] errors.
@@ -32,14 +32,16 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kNbcWould = 42540, kNbcFixed = 42541, kNbcErrors = 42542;
-        static readonly MethodInfo sNbcHasFlags = typeof(GameObject).GetMethod("HasFlags", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(GameObject.FlagField) }, null);
+        static SimDescription sNbcMaker;  // the maker of the bottle whose sale runs now: EA's household credits are held back
+        static bool sNbcReady;            // both hooks are in
 
         static void ApplyNectarCredit()
         {
             if (!ShortcutOn("nectarcredit")) return;
-            if (sNbcHasFlags == null) { AppliedLog().Add("tuned: kNectarCredit on: GameObject.HasFlags MISSING"); return; }
             bool a = Patch(typeof(GameObject), "NotifySellBase", new Type[] { typeof(Sim), typeof(int) }, typeof(NbcHook), "SellHook", "SellOrig");
-            AppliedLog().Add("tuned: kNectarCredit on: GameObject.NotifySellBase(Sim, int) " + (a ? "patched" : "MISSING"));
+            if (a) a = Patch(typeof(Skill), "UpdateXpForEarningMoney", new Type[] { typeof(int) }, typeof(NbcXpHook), "XpHook", "XpOrig");
+            sNbcReady = a;
+            AppliedLog().Add("tuned: kNectarCredit on: GameObject.NotifySellBase(Sim, int), Skill.UpdateXpForEarningMoney " + (a ? "patched" : "MISSING"));
         }
 
         // Pure (live hook, probe): who gets the sale's career credit. EA: every household Sim with the skill. Fixed: the maker,
@@ -88,7 +90,7 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kNbcErrors]++; maker = null; }
-                if (!ShortcutOn("nectarcredit") || maker == null || sNbcHasFlags == null)
+                if (!ShortcutOn("nectarcredit") || maker == null || !sNbcReady)
                 {
                     try { if (maker != null && !NbcSame(NbcCredited(hh, maker, NbcHasSkill, false), NbcCredited(hh, maker, NbcHasSkill, true))) c[kNbcWould]++; }
                     catch (ResetException) { throw; }
@@ -96,27 +98,27 @@ namespace Ts3Fixes
                     SellOrig(seller, value);
                     return;
                 }
-                // EA's NotifySellBase(Sim, int) for a bottle, with the nectar branch crediting the maker.
-                go.SoldFor(value);
-                if (seller == null || seller.Household == null || !go.CanBeSold()) return;
-                if ((bool)sNbcHasFlags.Invoke(go, new object[] { GameObject.FlagField.WasHarvested }))
-                {
-                    Gardening g = seller.SkillManager.GetSkill<Gardening>(SkillNames.Gardening);
-                    if (g != null) g.HarvestableSold(value);
-                    foreach (Sim s in seller.Household.Sims)
-                    {
-                        Gardening g2 = s.SkillManager.GetSkill<Gardening>(SkillNames.Gardening);
-                        if (g2 != null) g2.UpdateXpForEarningMoney(value);
-                    }
-                }
-                NectarSkill own = seller.SkillManager.GetSkill<NectarSkill>(SkillNames.Nectar);
-                if (own != null) own.SellNectarBottle(value);
+                bool sale = seller != null && seller.Household != null && go.CanBeSold();  // EA credits nobody else than SoldFor's own then
+                SimDescription outer = sNbcMaker;
+                sNbcMaker = maker;
+                try { SellOrig(seller, value); }
+                finally { sNbcMaker = outer; }
+                if (!sale) return;
                 NectarSkill mk = maker.SkillManager.GetSkill<NectarSkill>(SkillNames.Nectar);
                 if (mk != null) mk.UpdateXpForEarningMoney(value);
                 if (!NbcSame(NbcCredited(hh, maker, NbcHasSkill, false), NbcCredited(hh, maker, NbcHasSkill, true))) c[kNbcFixed]++;
-                go.SendObjectSoldEvent(seller, value);
             }
             public void SellOrig(Sim seller, int value) { } // the original
+        }
+
+        public class NbcXpHook
+        {
+            public void XpHook(int simoleons)
+            {
+                if (sNbcMaker != null && (object)this is NectarSkill) return;  // EA's loop over the household; the maker is credited after it
+                XpOrig(simoleons);
+            }
+            public void XpOrig(int simoleons) { } // the original
         }
     }
 }
