@@ -7,11 +7,11 @@ intended behavior. Low impact. Source `mods/ts3fixes/src/HeckledStuck.cs`, check
 ## EA's code
 
 - [verified, decompiled `Sim+Heckle`] `Run` sets the target's `Heckled` (field `Sim.mHeckled`, saved with the Sim object), adds the
-  SlippedUp buff and arms `Actor.AddAlarm(kHeckleCooldown` (10 min), `HeckleReset)`: the alarm belongs to the heckler. `HeckleReset`
+  SlippedUp buff and arms `Actor.AddAlarm(kHeckleCooldown` (shipped 30 min), `HeckleReset)`: the alarm belongs to the heckler. `HeckleReset`
   clears the target's flag; for a Sim outside a stage show nothing else does (a stage show's own `Cleanup` clears its performer,
   and the stage heckle's watch interaction clears it in its `Cleanup`).
 - [verified, decompiled `AlarmManager`] the manager drops all alarms of a disposed owner. The heckler is usually an NPC passer-by;
-  if it leaves and despawns within the 10 minutes, the target stays Heckled until its own Sim object is re-created.
+  if it leaves and despawns within the 30 minutes, the target stays Heckled until its own Sim object is re-created.
 - [verified] Effects: Heckle's `Definition.Test` refuses a Heckled target (nobody can heckle it), and
   `BuffFeelingUnlucky.ShouldAdd` lets the Feeling Unlucky moodlet in for a Heckled Sim as if it had the Unlucky trait.
 
@@ -26,7 +26,7 @@ new save data; CLAUDE.md, docs/1024). No EA tuning value changes; no player orde
 - Cost: the hooks go in only when the switch is on at load. Nothing runs for a Sim that is not Heckled. For a Heckled Sim the
   whole alarm table is scanned (the heckler is unknown); after a scan that found a pending reset, that Sim is not scanned again
   within a sim-minute.
-- Unbounded worlds: the scan is proportional to the number of pending alarms and runs only in the 10 minutes after a heckle.
+- Unbounded worlds: the scan is proportional to the number of pending alarms and runs only in the 30 minutes after a heckle.
 
 ## Counters
 

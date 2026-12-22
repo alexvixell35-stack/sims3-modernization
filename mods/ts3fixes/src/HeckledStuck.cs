@@ -13,9 +13,9 @@ namespace Ts3Fixes
     // heckledstuck (tuning kHeckledStuck, ON by default, restores EA intent; docs/2140).
     //
     // [verified, decompiled Sim+Heckle / BuffFeelingUnlucky / AlarmManager] Sim+Heckle.Run sets the target's saved Sim.mHeckled
-    // (Heckled) and arms a kHeckleCooldown (10 min) alarm owned by the heckler (Actor.AddAlarm); its callback HeckleReset is the only
+    // (Heckled) and arms a kHeckleCooldown (30 min) alarm owned by the heckler (Actor.AddAlarm); its callback HeckleReset is the only
     // code that clears the flag for a Sim outside a stage show (a show's own Cleanup clears it for the performer on stage). When the
-    // heckler's Sim object goes inside the 10 minutes (an NPC heckler leaves and despawns), AlarmManager drops the alarm and the
+    // heckler's Sim object goes inside the 30 minutes (an NPC heckler leaves and despawns), AlarmManager drops the alarm and the
     // target stays Heckled until its own Sim object is re-created: nobody can heckle it (Heckle's Test refuses a Heckled target) and
     // BuffFeelingUnlucky.ShouldAdd treats it like an Unlucky Sim.
     // Fix (lazy, at the two read sites): before EA's Heckle Definition.Test and BuffFeelingUnlucky.ShouldAdd, a Heckled Sim for whom

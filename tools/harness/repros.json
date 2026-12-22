@@ -273866,7 +273866,7 @@
   },
   {
     "id": "heckledstuck-force",
-    "bug": "Sim+Heckle sets the target's saved Heckled flag and arms the 10-minute reset on the heckler's Sim object; when the heckler despawns inside it the target stays Heckled (nobody can heckle it, BuffFeelingUnlucky treats it as Unlucky) until its own Sim object is re-created (docs/2140)",
+    "bug": "Sim+Heckle sets the target's saved Heckled flag and arms the 30-minute reset on the heckler's Sim object; when the heckler despawns inside it the target stays Heckled (nobody can heckle it, BuffFeelingUnlucky treats it as Unlucky) until its own Sim object is re-created (docs/2140)",
     "fix": "ts3fixes HeckledStuck.cs: heckledstuck (default on, restores EA intent), docs/2140",
     "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
     "note": "Case trace: Heckle.Run sets Target.Heckled and Actor.AddAlarm(kHeckleCooldown, HeckleReset); HeckleReset is the only clear outside a stage show (the show's own Cleanup clears its performer), and AlarmManager drops a disposed owner's alarms. Setup writes exactly that state (Heckled, no HeckleReset timer naming the target). The trigger calls EA's own Heckle Definition.Test, whose start is the fix's hook; EA's body only reads (its result depends on the actor's traits and is not used).",

@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // heckledstuck_force (repro heckledstuck-force, docs/2140): a Sim stays Heckled when the heckler's 10-minute reset alarm (owned
+    // heckledstuck_force (repro heckledstuck-force, docs/2140): a Sim stays Heckled when the heckler's 30-minute reset alarm (owned
     // by the heckler's Sim object) is gone, as after the heckler despawns inside the cooldown.
     //   {op: "setup"}   picks two NPC Sims (not selectable, not in the active household): a target that is not Heckled and an actor.
     //                   Sets the target's Heckled with EA's setter and arms no reset: the state a lost heckler alarm leaves.
