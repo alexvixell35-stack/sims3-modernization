@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTrueFormBind = true;  // ON by default (EA bug fix); trueformbind (docs/6502): a fairy's true form left by a reset action is removed and the next action gets its own
+        [Tunable] public static bool kUniformHelper = true;  // ON by default (EA bug fix); uniformhelper (docs/6502): a Put On Uniform that never got to the change no longer leaves the uniform as the Sim's pending outfit
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

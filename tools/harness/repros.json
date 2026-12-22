@@ -273863,5 +273863,452 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "trueformbind-force",
+    "bug": "OccultFairy.AttachTrueFairyFormToAnimation returns before SetActor / SetEffectActor when an older true form still exists, and three interactions never clean theirs up (docs/6502)",
+    "fix": "ts3fixes FairyForms.cs: trueformbind (default on, EA bug fix), docs/6502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: FairyHouse.GetIn, FairyWerewolfPlayTag and FairyRideTrain have no CleanupFairyTrueFormFx in Cleanup, so a reset after Attach leaves mTrueFairyForm and mVfxTrueFairyForm set; the next Attach takes the early return. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54030 up). on: 'verdict: FIXED' (fixed 54031 up). errors 54032 = 0.",
+    "switches": [
+      "trueformbind"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trueformbind": false
+        },
+        "mustMatch": "\"trueformbind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: attaches the true form to a state machine that then ends, and to a second one"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrueFormBindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trueformbind": true
+        },
+        "mustMatch": "\"trueformbind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: attaches the true form to a state machine that then ends, and to a second one"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrueFormBindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trueformbind": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trueformbind": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "trueformbind_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trueformbind force (switch off): true form bound to the second action false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trueformbind force (switch on): true form bound to the second action false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trueformbind force (switch off): true form bound to the second action false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trueformbind force (switch on): true form bound to the second action false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trueformbind force (switch off): true form bound to the second action false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trueformbind force (switch on): true form bound to the second action false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"trueformbind\":false": {
+        "match": [
+          "{\"trueformbind\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"trueformbind\":true}"
+        ]
+      },
+      "\"trueformbind\":true": {
+        "match": [
+          "{\"trueformbind\":true}"
+        ],
+        "noMatch": [
+          "{\"trueformbind\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0"
+        ],
+        "noMatch": [
+          "trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0",
+          "trueformbind result (switch off): would 54030=0, fixed 54031=0, errors 54032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0"
+        ],
+        "noMatch": [
+          "trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0",
+          "trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=2",
+          "trueformbind result (switch on): would 54030=1, fixed 54031=0, errors 54032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "uniformhelper-force",
+    "bug": "PutOnUniform.StaticRun (Dresser, FairyHouse) takes its SwitchOutfitHelper by value, so Cleanup disposes a null field (docs/6502)",
+    "fix": "ts3fixes FairyForms.cs: uniformhelper (default on, EA bug fix), docs/6502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StaticRun starts the helper before RouteAndOpenDrawer; a cancelled or failed route returns false with Sim.mActiveSwitchOutfitHelper still started. Only a Sim reset or the next change aborts it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54033 up). on: 'verdict: FIXED' (fixed 54034 up). errors 54035 = 0.",
+    "switches": [
+      "uniformhelper"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dresser",
+          "name": "dresser",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a dresser on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniformhelper": false
+        },
+        "mustMatch": "\"uniformhelper\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a household Sim at home and the dresser farthest from it"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: queues EA's Put On Uniform (mascot uniform)"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 8,
+        "note": "off arm: the alarm cancelled it while the Sim walked to the dresser"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniformHelperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniformhelper": true
+        },
+        "mustMatch": "\"uniformhelper\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a household Sim at home and the dresser farthest from it"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: queues EA's Put On Uniform (mascot uniform)"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 8,
+        "note": "on arm: the alarm cancelled it while the Sim walked to the dresser"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniformHelperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniformhelper": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniformhelper": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "uniformhelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniformhelper force (switch off): cancelled uniform change still open true, outfit pending true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniformhelper force (switch on): cancelled uniform change still open true, outfit pending true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"uniformhelper force (switch off): cancelled uniform change still open true, outfit pending true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniformhelper force (switch on): cancelled uniform change still open true, outfit pending true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniformhelper force (switch off): cancelled uniform change still open true, outfit pending true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"uniformhelper force (switch on): cancelled uniform change still open true, outfit pending true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"uniformhelper\":false": {
+        "match": [
+          "{\"uniformhelper\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"uniformhelper\":true}"
+        ]
+      },
+      "\"uniformhelper\":true": {
+        "match": [
+          "{\"uniformhelper\":true}"
+        ],
+        "noMatch": [
+          "{\"uniformhelper\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "uniformhelper result (switch off): would 54033=1, fixed 54034=0, errors 54035=0"
+        ],
+        "noMatch": [
+          "uniformhelper result (switch on): would 54033=1, fixed 54034=1, errors 54035=0",
+          "uniformhelper result (switch off): would 54033=0, fixed 54034=0, errors 54035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniformhelper result (switch on): would 54033=1, fixed 54034=1, errors 54035=0"
+        ],
+        "noMatch": [
+          "uniformhelper result (switch off): would 54033=1, fixed 54034=0, errors 54035=0",
+          "uniformhelper result (switch on): would 54033=1, fixed 54034=1, errors 54035=2",
+          "uniformhelper result (switch on): would 54033=1, fixed 54034=0, errors 54035=0"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro trueformbind-force (2026-12-22): trueformbind off then on (runtime switch, default on): attaches the true form to a state machine that then ends, and to a second one; off = BROKEN (would 54030), on = FIXED (fixed 54031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-trueformbind",
+      "note": "[est 8 min] trueformbind off then on (runtime switch, default on): attaches the true form to a state machine that then ends, and to a second one; off = BROKEN (would 54030), on = FIXED (fixed 54031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "trueformbind-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTrueFormBind(, |$)": 1,
+        "^ts3fixes: trueformbind result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: trueformbind result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: trueformbind result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTrueFormBind(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTrueFormBind, kZzz",
+            "ts3fixes: settings on: kTrueFormBind"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTrueFormBindX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: trueformbind result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trueformbind result (switch off): would 54030=0, fixed 54031=0, errors 54032=0",
+            "ts3fixes: trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0",
+            "trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0"
+          ]
+        },
+        "^ts3fixes: trueformbind result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: trueformbind result (switch on): would 54030=1, fixed 54031=0, errors 54032=0",
+            "ts3fixes: trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0",
+            "trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0"
+          ]
+        },
+        "^ts3fixes: trueformbind result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: trueformbind result (switch on): would 54030=1, fixed 54031=1, errors 54032=0",
+            "ts3fixes: trueformbind result (switch off): would 54030=1, fixed 54031=0, errors 54032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
