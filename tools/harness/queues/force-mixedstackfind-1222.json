@@ -39,31 +39,31 @@
         },
         "^ts3fixes: mixedstackfind result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: mixedstackfind result (switch off): would 68003=0, fixed 68004=0, errors 68005=0",
-            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0",
-            "mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+            "ts3fixes: mixedstackfind result (switch off): would 68003=0, fixed 68004=0, errors 68005=0; verdict: NOBUG",
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0; verdict: FIXED",
+            "mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0; verdict: BROKEN"
           ]
         },
         "^ts3fixes: mixedstackfind result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0"
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=0, errors 68005=0",
-            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0",
-            "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0"
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=0, errors 68005=0; verdict: NOBUG",
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0; verdict: BROKEN",
+            "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0; verdict: FIXED"
           ]
         },
         "^ts3fixes: mixedstackfind result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=2"
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=2; verdict: NOBUG"
           ],
           "noMatch": [
-            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0",
-            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0; verdict: FIXED",
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0; verdict: BROKEN"
           ]
         },
         "^FAIL\\b": {

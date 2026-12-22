@@ -1,6 +1,6 @@
 # 8000. Menu guard, and the special seeds that stop the fridge (2026-12-22)
 
-Status: the probe ran once in game (r22-m1, below); `menuguard` caught a hand-made empty stack there. `mixedstackfind`, `emptystack`, `cookscanlive` and the stress step are built from code, NOT RUN. Source `mods/ts3fixes/src/MenuGuard.cs`, `StackGuard.cs`, checks in `MenuGuardChecks.cs`. A swap is installed, with an
+Status: the probe ran twice in game (r22-m1, r22-m3) and the first stress step twice (r22-m2, r22-m2b), see below; `menuguard` caught a hand-made empty stack. `emptystack` read BROKEN in its off arm, its on arm has not run. `mixedstackfind`, `cookscanlive`, `dragrefused`, `onelist` and the present stress step are built from code, NOT RUN. Source `mods/ts3fixes/src/MenuGuard.cs`, `StackGuard.cs`, `InvOneHome.cs`, checks in `MenuGuardChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -22,8 +22,40 @@ Player reports (not reproduced): "There's an issue with some special seeds kept 
 ## Run r22-m1 (2026-12-22, Bridgeport)
 
 - Fridge, 782 variants: none stopped the menu. 1, 2, 20 and 53 special seeds, unknown or identified: the menu opened each time. The hand-made empty stack stopped it as the players describe (`ArgumentOutOfRangeException` in the ingredient scan, no menu, no message).
-- "Sim: 360 of 362 entries": not shown to have to do with seeds. The home objects were looked at for the seven report variants only (so "no other kind did it" was never tested), all seven had it, and the baseline was a single earlier build. With both switches on it was gone, but for one lone seed the hooks return EA's own answer unless EA throws, and nothing threw. So something other than the seeds or the switches changed the menu after the first build. **Which two entries is not known**: that run kept no names. The probe now builds the baseline twice, names the entries, and builds a short menu again without the seeds.
+- "Sim: 360 of 362 entries": **not from the seeds**. In r22-m3 the same 782 variants lost no entry; in r22-m2 and r22-m2b the missing ones were `SocialInteractionA+Definition` entries, which depend on the moment and on the other Sims. What was noted before that: The home objects were looked at for the seven report variants only (so "no other kind did it" was never tested), all seven had it, and the baseline was a single earlier build. With both switches on it was gone, but for one lone seed the hooks return EA's own answer unless EA throws, and nothing threw. So something other than the seeds or the switches changed the menu after the first build. **Which two entries is not known**: that run kept no names. The probe now builds the baseline twice, names the entries, and builds a short menu again without the seeds.
 - "Click on microwave: no menu": never compared with an empty inventory. The log shows EA's "no interactions" tooltip at that moment, so no entry of that object passed its test. The probe now clicks every object once before the seeds.
+
+## Runs r22-m2 and r22-m2b (2026-12-22): broken stacks from ordinary drags
+
+The stress step with random seed 1222 broke stacks in EA's own code, with the first four switches off (r22-m2) and on (r22-m2b) alike:
+
+| State | off | on | What it is |
+|---|---|---|---|
+| PARENT | operation 7 | operation 7 | an item in the Sim's stack says it belongs to another inventory |
+| DOUBLE | 71 | 71 | an item listed twice in one inventory (family) |
+| DEAD | 121 (family) | 161 (another Sim) | a destroyed item still listed |
+| LOST | - | 161 (family) | living items under a destroyed first item |
+
+No fridge click failed in either run. Read from the code [verified, decompiled], all four have **one** cause:
+
+1. **PARENT.** The drag end of the inventory window (`InventoryPanel.OnItemGridDragEnd`, `ShiftDragHelper`, `OnExpandedItemGridDragEnd`, `BuyController`) does `flag &= TryRemoveStackFromInventory(...)` and then calls `TryInsertNewStackAt` whatever the answer was. `Inventory.TryToRemoveStack` refuses the whole stack when one item is reserved. `AddInternal` lists every item in the target too and overwrites `ItemComp.InventoryParent`. Operation 7 was exactly that: 52 seeds, one reserved, refused, inserted.
+2. **DOUBLE.** The same drop again. `TryInsertNewStackAt` asks only whether the *first* item is in the target already, and `AddInternal` looks in the new stack only. A stack that starts with a new seed and goes on with seeds of the first refused drop (operation 71) lists those twice.
+3. **DEAD.** A doubled item is sold, given, planted or consigned: `Destroy` takes it out of the one inventory it names. Every other entry stays. The step saw it later than it was made: the game disposes of an object only after the running step, and 121 and 161 are the first operations of a new step (steps ended at 120 and 160).
+4. **LOST.** `CanStack` says no to a destroyed first item, so `FindItem` and `FindItemStack` skip the whole stack: its living items can be neither taken out nor reserved nor planted.
+
+EA's load repair keeps the state: `RemoveDeadItems` drops DEAD, but `MakeChildrenParentConsistent` takes a doubled item out and adds it to the same inventory again, for the Sim's inventory and then for the other one. Both lists have it after every load.
+
+Not a fault of EA: the `ArgumentOutOfRangeException` in `RemoveByForce > FindItemStack` at the end of both runs. The step's own cleaning emptied a stack by hand and then destroyed its last item, so EA read the first item of an empty stack. Corrected.
+
+**Can a player get there?** The step made the reservation itself, in the middle of the drag. In play a stack with a reserved item cannot be picked up (`InventoryItemWin.InUse`), so the reservation has to come while the stack hangs on the mouse: a Sim starts a queued action that uses one of these items (`Inventory.SetInUse`: bait for fishing, food for a pet bowl, a gem to cut, scrap for the workbench, a fish to mount) and then the player lets go over the open fridge, a chest or another Sim. That is a narrow window, but ordinary play. **For seeds it is narrower still**: `PlantObject` reserves a seed and at once asks for the place of the soil with the hand tool; while the player holds a stack the tool is taken, the question fails and the seed is free again in the same step. No ordinary action that reserves a *seed* during a drag was found. The family inventory opens in live mode only by EA's debug entry; there the step used the same code for a target a player reaches in Buy Mode only.
+
+**Does it explain the players' report? By the code, no.**
+
+- A click on the fridge reads the Sim's inventory in `GetCookableIngredients` (meals) and `ContainsType(GenieLamp)`. PARENT and DOUBLE change neither: the seeds are living seeds and are skipped. With DEAD or LOST the scan returns the destroyed fruit and nulls; `Recipe.CalculateCost` tests both (`IsIngredientMeOrAChildOfMe`), and a destroyed item still has a type for `ContainsType`. Nothing throws. The entries other objects get read no seed.
+- The players took the seeds out by hand. A seed in PARENT or under a dead item cannot be dragged: the window asks `Contains` (the item's own `InventoryParent`) or finds no such item.
+- What is left is a mod or Store appliance that reads the dead entries of the scan (see below). The forced repro clicks the fridge in each state to test this answer.
+
+**Another dead click in the same code** [verified, decompiled, NOT RUN]: `InventoryPanel.DoPartialDrop` (a part of a stack: Shift, or a target with little room) stops at the first refused item. It inserts nothing and does not empty the hand. The items taken out before that are in no inventory, and because `SceneMgrWindow` still holds objects, every click in the world goes to the hand tool: no menu, no message, on every object. It fits "as if it was never clicked" and "many objects", but it would hit **every** Sim of the house and ends with the session, which the reports do not say. Not a proven cause. Fixed under `dragrefused`.
 
 ## How a stack can become empty
 
@@ -46,8 +78,8 @@ Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death F
 | `mixedstackfind` | on | 68003 / 68004 / 68005 | a search in an inventory looks at the type of every item, not only of the first one in a stack |
 | `emptystack` | on | 68006 / 68007 / 68008 | an inventory stack without items is taken out of the inventory |
 | `cookscanlive` | on | 68009 / 68010 / 68011 | the ingredient scan hands out no missing or destroyed item |
-
-68012-68019 are spare.
+| `dragrefused` | on | 68012 / 68013 / 68014 | a drop in the inventory window moves only what left its inventory |
+| `onelist` | on | 68015 / 68016 / 68017 | an item is listed in one inventory, once; 68018 entries dropped at load, 68019 left because reserved |
 
 ## menuguard
 
@@ -72,9 +104,19 @@ Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death F
 - When: see above. `TeppanyakiGrill` and `WoodFireOven.GetIngredients` read `Key` of each entry and throw on the null; a meal can use up a destroyed fruit.
 - Fix: when EA's answer holds a missing or destroyed entry, the scan runs again with EA's two tests on each item. Any other answer goes on unchanged.
 
+## dragrefused
+
+- Cause and when: see "broken stacks from ordinary drags", 1 and the dead click.
+- Fix: `InventoryModel.TryInsertNewStackAt`, `TryAddNewStackToInventory` and `TryAddObjectsToStack` leave out items that another inventory still lists; if none is left the answer is no, as when there is no room, and the stack stays where it was. The window draws the origin stack again at its next change (the end of the reservation at the latest), as after any drop EA refuses. `DoPartialDrop` gets the free items first and not more than there are. Fish, gems, insects, metals, collectibles, nectar and books go through the same methods, and so does Buy Mode: nothing here looks at the kind of item.
+
+## onelist
+
+- Cause: `Inventory.AddInternal` never checks whether the item is listed elsewhere, and EA's load repair keeps both entries.
+- Fix: an add takes the item out of its old place first (EA's `TryToRemove`); if the add throws, the item goes back. An entry that a Sim has reserved is left alone, because `PlantObject.UnreservePlantablePlantingFailed` destroys a seed whose reservation it cannot find. At load, before EA's repair: one entry of an item listed twice stays (the reserved one, else the first), and an item that names another inventory which does list it stays only there (or here, when only this entry is reserved). An item that names an inventory which does not list it is put back by EA's repair as before; dead entries are dropped by EA's `RemoveDeadItems`. Only entries are dropped, no item is destroyed.
+
 ## Overlap
 
-- `familyinvghost` removes destroyed items from the family inventory, `invfindref` and `seedidrestack` keep them from being left behind. `cookscanlive` covers what is already there.
+- `dragrefused` and `onelist` keep the states from being made; `invfindref` (#1489) finds items in stacks that are mixed already. `familyinvghost` removes destroyed items from the family inventory, `invfindref` and `seedidrestack` keep them from being left behind. `cookscanlive` covers what is already there.
 
 - `invfindref` hooks the two searches by object, `invfindallfast` the walker of `FindAll`; the three hooked here are the searches by type. They stack.
 - `piecachefacts` (#1556, open) and `socialtestmemo` (open) hook `GameObject.OnPick`, one level above; the scope they open closes in a `finally`. They stack.
@@ -92,18 +134,21 @@ Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death F
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-`emptystack-force` runs with `menuguard` off in both arms, `menuguard-force` with `emptystack` off, so each shows its own work.
+`emptystack-force` runs with `menuguard` off in both arms, `menuguard-force` with `emptystack` off, so each shows its own work. `dragrefused-force` goes the way of a player to PARENT, DOUBLE, DEAD / LOST and the full hand, in the calls of EA's window, and
+clicks the fridge and the other kitchen objects after each; the other five switches are off in both arms. `onelist-force` runs EA's load repair on three doubled seeds.
 
 ## The stress step
 
-`seedstack_stress` (repros `seedstackstress` with all four switches off, `seedstackstress-on`; queue `force-seedstackstress-1222`): 53 special
+`seedstack_stress` (repros `seedstackstress` with all six switches off, `seedstackstress-on`; queue `force-seedstackstress-1222`): 53 special
 seeds from EA's `PlantHelper`, then 200 operations without identified seeds, then 400 with, a save and reload in the middle, fixed random
 seeds 1222 and 1223. Operations: planted (EA's `CreatePlantFromSeed`), cancelled, planted while the window holds the stack, plant removed,
 sold, consigned and returned, dragged, split, a stack dragged with one seed reserved, given, moved to the fridge and the family inventory and
-back, to an NPC, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. After each one every
-stack is checked; every 20 the fridge is clicked and the menus of the Sims at home are compared. `CAUSE` = an empty stack or a click
-without a menu; the first finding of each kind is logged with the last ten operations. The seeds' kinds come from EA's own random numbers, so
-two runs do not match exactly. The steps that need a Sim to walk or a Store object are done by the calls EA makes at that point, not by the interaction.
+back, to an NPC, destroyed in place and while reserved, used up by type, stored and given back, exported and imported, sold from the fridge.
+After each one every stack is checked. The fridge is clicked every 20 operations and after each one that leaves something wrong; the line says how many of
+those clicks came with the Sim's own inventory broken. At most 20 operations run in one step, so that dead entries show early. `CAUSE` = an empty stack or a
+click without a menu, `BROKEN` = one of the other states (with identified seeds only PARENT, DOUBLE and THROW count, the rest has known causes,
+#1400 and #1489). The seeds' kinds come from EA's own random numbers, so two runs do not match exactly. The steps that need a Sim to walk or a Store
+object are done by the calls EA makes at that point, not by the interaction; the reservation in the drag is made by the step.
 
 ## The probe
 

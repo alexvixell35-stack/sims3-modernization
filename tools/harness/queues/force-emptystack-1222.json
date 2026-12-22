@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro emptystack-force (2026-12-22): emptystack off then on (runtime switch, default on): puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and load repair; off = BROKEN (would 68006), on = FIXED (fixed 68007). Built from code, not yet run in game.",
+  "note": "Forced repro emptystack-force (2026-12-22): emptystack off then on (runtime switch, default on): puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and load repair; off = BROKEN (would 68006), on = FIXED (fixed 68007). Run r22-m3: the off arm read BROKEN, then the job stopped at the counter line, which had no verdict; it has one now. The on arm has not run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: emptystack result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: emptystack result (switch off): would 68006=0, fixed 68007=0, errors 68008=0",
-            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0",
-            "emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+            "ts3fixes: emptystack result (switch off): would 68006=0, fixed 68007=0, errors 68008=0; verdict: NOBUG",
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0; verdict: FIXED",
+            "emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0; verdict: BROKEN"
           ]
         },
         "^ts3fixes: emptystack result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0"
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=0, errors 68008=0",
-            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0",
-            "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0"
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=0, errors 68008=0; verdict: NOBUG",
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0; verdict: BROKEN",
+            "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0; verdict: FIXED"
           ]
         },
         "^ts3fixes: emptystack result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=2"
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=2; verdict: NOBUG"
           ],
           "noMatch": [
-            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0",
-            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0; verdict: FIXED",
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0; verdict: BROKEN"
           ]
         },
         "^FAIL\\b": {

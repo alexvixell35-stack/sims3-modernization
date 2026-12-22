@@ -21,38 +21,35 @@ namespace Ts3Agent
     // items, or an item where the inventory cannot find it, and does the fridge still open after that?
     // The active Sim gets 53 special seeds from EA's PlantHelper, with the quality and secrecy of a seed spawner of the world. Then
     // random operations (fixed random seed, logged) run through EA's own inventory, window and planting code. The Sim's other items stay.
-    // After every operation each stack of the inventories involved is checked; every 20 operations the fridge is clicked with EA's OnPick
-    // and the menus of the Sims at home are compared with those before the seeds.
+    // After every operation each stack of the inventories involved is checked. The fridge is clicked with EA's OnPick every 20 operations and
+    // after every operation that leaves something wrong. At most 20 operations run in one step: the game disposes of destroyed objects
+    // between steps, so a dead entry shows only in the next one (both runs of 2026-12-22 saw DEAD first in the step after it was made).
     //   {op: "start", seed, count: 53, identify: true}   identify false: no seed is identified in the inventory (base game only)
     //   {op: "run", n: 200, ms: 1500}  up to n operations since start / resume, at most ms; done = true when n is reached
     //   {op: "resume"}                 after a save and reload: finds the Sim again, checks everything once and starts a new count
-    //   {op: "read"}                   takes the seeds out, builds the Sims' menus again and prints
-    //                                  "seedstack stress: ...; verdict: CAUSE|CLEAN|HOLLOW"
+    //   {op: "read"}                   takes the seeds out and prints "seedstack stress: ...; verdict: CAUSE|BROKEN|CLEAN|HOLLOW"
     //   {op: "undo"}                   takes the seeds, plants and soils out
     // Kinds of finding: EMPTY (a stack without items), CLICK (no fridge menu), KEY (an item under another stack's number), DEAD (a destroyed
     // or missing item), LOST (the stack's first item does not stack with it, so EA's search by object misses it), PARENT (the item says
     // it is in another inventory), DOUBLE (one item listed twice), THROW (an operation threw). The first of each kind is logged
-    // with the last ten operations. CAUSE = EMPTY or CLICK happened. HOLLOW = too few operations or clicks to say anything.
+    // with the last ten operations. CAUSE = EMPTY or CLICK happened. BROKEN = another state
+    // was made (after "identify" only PARENT, DOUBLE and THROW count: seeds identified in place are left wrong by other known bugs, #1400, #1489). HOLLOW = too few operations or clicks to say anything.
     public static partial class Handlers
     {
         static void RegisterSeedStackStress() { Dispatcher.Register("seedstack_stress", SeedStackStress); }
 
         static readonly string[] kSssKinds = { "EMPTY", "CLICK", "KEY", "DEAD", "LOST", "PARENT", "DOUBLE", "THROW" };
-        const int kSssClickEvery = 20;
+        const int kSssClickEvery = 20, kSssStep = 20;
         static Sim sSssSim;
         static ulong sSssSimId;
         static Random sSssRnd;
-        static int sSssSeed, sSssOps, sSssPart, sSssClicks, sSssAdded, sSssReloads;
-        static bool sSssIdentify;
+        static int sSssSeed, sSssOps, sSssPart, sSssClicks, sSssAdded, sSssReloads, sSssOwn, sSssOwnClicks, sSssDeadScans;
+        static bool sSssIdentify, sSssHit, sSssHitOwn;     // something was wrong after this operation, in the Sim's own inventory
         static Dictionary<string, int> sSssCount;
         static List<string> sSssLast;
         static List<object> sSssFound;
         static List<IGameObject> sSssAway;                 // at the consignment store
         static List<GameObject> sSssPlants;                // plants and soils made here
-        static Dictionary<string, Dictionary<string, int>> sSssMenus;  // Sim -> entries before the seeds
-        static Dictionary<string, bool> sSssMissing;       // "Sim: entry"
-
-        delegate void SssOp(List<string> d);
 
         static bool SssIsSeed(IGameObject o) { return o != null && !o.HasBeenDestroyed && PlantHelper.IsSeed(o); }
 
@@ -99,7 +96,7 @@ namespace Ts3Agent
         static Inventory SssWhere(List<string> d)
         {
             List<KeyValuePair<string, Inventory>> l = SssInvs();
-            KeyValuePair<string, Inventory> k = l[sSssRnd.Next(100) < 75 ? 0 : sSssRnd.Next(l.Count)];
+            KeyValuePair<string, Inventory> k = l[sSssRnd.Next(100) < 88 ? 0 : sSssRnd.Next(l.Count)];
             d.Add(k.Key);
             return k.Value;
         }
@@ -108,6 +105,8 @@ namespace Ts3Agent
 
         static void SssNote(string kind, string what)
         {
+            sSssHit = true;
+            if (what.StartsWith("Sim stack")) sSssHitOwn = true;
             int n;
             sSssCount.TryGetValue(kind, out n);
             sSssCount[kind] = n + 1;
@@ -159,9 +158,7 @@ namespace Ts3Agent
             return r;
         }
 
-        static List<Sim> SssSims() { List<Sim> l = new List<Sim>(); foreach (Sim s in sSssSim.LotHome.GetObjects<Sim>()) if (l.Count < 6) l.Add(s); if (!l.Contains(sSssSim)) l.Add(sSssSim); return l; }
-
-        // entries of a Sim's menu that were there before the seeds; "" when none is missing
+        // entries of a menu that were there before; "" when none is missing
         static string SssLess(Dictionary<string, int> was, Dictionary<string, int> now)
         {
             string s = "";
@@ -180,26 +177,23 @@ namespace Ts3Agent
             Exception e;
             int c = SfpClick(fridge, out e);
             sSssClicks++;
+            if (sSssHitOwn) sSssOwnClicks++;
             if (c <= 0) SssNote("CLICK", "no fridge menu" + (e == null ? "" : ", " + SfpStack(e)));
-            foreach (Sim s in SssSims())
-            {
-                Dictionary<string, int> was;
-                if (!sSssMenus.TryGetValue(s.FullName, out was)) continue;
-                string less;
-                try { less = SssLess(was, SssMenu(s)); }
-                catch (ResetException) { throw; }
-                catch (Exception x) { less = "menu threw " + SfpStack(x); }
-                if (less.Length == 0 || sSssMissing.ContainsKey(s.FullName + ": " + less)) continue;
-                sSssMissing[s.FullName + ": " + less] = true;
-                SfpLog("seedstack stress: at operation " + sSssOps + " the menu of " + s.FullName + " has no longer: " + less);
-            }
+            // the meals of that menu begin with this scan; EA hands out destroyed items (cookscanlive)
+            foreach (Ingredient g in Recipe.GetCookableIngredients(sSssSim.Inventory))
+                if (g == null || g.HasBeenDestroyed)
+                {
+                    if (sSssDeadScans++ == 0) SfpLog("seedstack stress: at operation " + sSssOps + " the ingredient scan of the Sim's own inventory gives a dead entry; the fridge menu has " + c + " lines");
+                    break;
+                }
         }
 
         // ---- the operations. Every branch calls what EA's own code calls, in its order; d gets the detail for the log ----
         static void SssOne()
         {
             List<string> d = new List<string>();
-            int op = sSssRnd.Next(25);
+            int op = sSssRnd.Next(28);
+            if (op == 26) op = 15; else if (op == 27) op = 19;  // these two bring the states into the Sim's own inventory
             Inventory sim = sSssSim.Inventory;
             try
             {
@@ -301,7 +295,8 @@ namespace Ts3Agent
                     IInventory m = SssModel(sim);
                     IInventoryItemStack st = SssAny(SssStacks(m));
                     KeyValuePair<string, Inventory> dest = SssInvs()[sSssRnd.Next(SssInvs().Count)];
-                    if (op == 15) dest = new KeyValuePair<string, Inventory>("family", SssNamed("family") ?? sim);
+                    // a Sim's stack goes to the fridge, a chest or another Sim; to the family inventory only by EA's debug entry, but its code is the same
+                    if (op == 15) for (int i = 0; i < 20 && dest.Value == sim; i++) dest = SssInvs()[sSssRnd.Next(SssInvs().Count)];
                     if (st == null) break;
                     IInventory md = SssModel(dest.Value);
                     List<ObjectGuid> l = st.StackObjects, moved = new List<ObjectGuid>();
@@ -355,6 +350,17 @@ namespace Ts3Agent
                     // as opportunities, the workbench and the Science Lab use items up
                     d.Add("used up by type");
                     foreach (IGameObject x in inv.RemoveUpToNumberOfType(sSssRnd.Next(2) == 0 ? typeof(Ingredient) : typeof(PlantableNonIngredient), 1 + sSssRnd.Next(3), delegate (IGameObject y, object z) { return SssIsSeed(y); }, null, null, true)) { d.Add(SssName(x)); x.Destroy(); }
+                    break;
+                case 25:
+                    // sold from the open fridge, the other Sim or the family inventory: EA's window removes it there and destroys it
+                    foreach (KeyValuePair<string, Inventory> k in SssInvs())
+                    {
+                        IGameObject x = k.Key == "Sim" ? null : SssAny(SssSeeds(k.Value));
+                        if (x == null) continue;
+                        d.Add("sold from " + k.Key + " " + SssName(x));
+                        if (SssModel(k.Value).TryRemoveObjectFromInventory(x.ObjectId)) x.Destroy(); else d.Add("refused");
+                        break;
+                    }
                     break;
                 case 23:
                     // Passport and BoardingSchool: the inventory is stored in a list and given back
@@ -419,22 +425,9 @@ namespace Ts3Agent
         static void SssClean()
         {
             if (sSssSim == null || sSssSim.HasBeenDestroyed || sSssSim.Inventory == null) return;
-            foreach (KeyValuePair<string, Inventory> k in SssInvs())
-                foreach (uint key in new List<uint>(k.Value.InventoryItems.Keys))
-                {
-                    InventoryStack st = k.Value.InventoryItems[key];
-                    if (st == null || st.List == null) { k.Value.InventoryItems.Remove(key); continue; }
-                    // by hand: EA's removal does not find every item that this run leaves behind
-                    foreach (InventoryItem i in new List<InventoryItem>(st.List))
-                    {
-                        if (i != null && i.Object != null && !i.Object.HasBeenDestroyed && !SssIsSeed(i.Object)) continue;
-                        st.List.Remove(i);
-                        if (i != null && i.Object != null && !i.Object.HasBeenDestroyed) i.Object.Destroy();
-                    }
-                    if (st.List.Count > 0) continue;
-                    k.Value.InventoryItems.Remove(key);
-                    if (k.Value.EventCallback != null) k.Value.EventCallback(key, InventoryEvent.kStackDeleted, null);
-                }
+            List<IGameObject> got = new List<IGameObject>();
+            foreach (KeyValuePair<string, Inventory> k in SssInvs()) SssTake(k.Value, SssIsSeed, got);  // ForceInvOneHomeHandlers.cs
+            foreach (IGameObject o in got) if (!o.HasBeenDestroyed) o.Destroy();
             foreach (IGameObject o in sSssAway) if (!o.HasBeenDestroyed) o.Destroy();
             foreach (GameObject o in sSssPlants) if (!o.HasBeenDestroyed) o.Destroy();
             sSssAway.Clear(); sSssPlants.Clear();
@@ -457,20 +450,11 @@ namespace Ts3Agent
                 sSssSeed = (int)a.Long("seed", 1222);
                 sSssRnd = new Random(sSssSeed);
                 sSssIdentify = a.Bool("identify", true);
-                sSssOps = sSssPart = sSssClicks = sSssAdded = sSssReloads = 0;
+                sSssOps = sSssPart = sSssClicks = sSssAdded = sSssReloads = sSssOwn = sSssOwnClicks = sSssDeadScans = 0;
                 sSssCount = new Dictionary<string, int>(); sSssLast = new List<string>(); sSssFound = new List<object>();
                 sSssAway = new List<IGameObject>(); sSssPlants = new List<GameObject>();
-                sSssMenus = new Dictionary<string, Dictionary<string, int>>(); sSssMissing = new Dictionary<string, bool>();
                 Exception e;
                 r["fridge menu lines before the seeds"] = SfpClick(SfpFind(0), out e);
-                foreach (Sim s in SssSims())
-                {
-                    // built twice: what only the first menu of a Sim has is no loss
-                    Dictionary<string, int> first = SssMenu(s), second = SssMenu(s);
-                    sSssMenus[s.FullName] = second;
-                    string less = SssLess(first, second);
-                    if (less.Length > 0) SfpLog("seedstack stress: before any seed the second menu of " + s.FullName + " has no longer: " + less);
-                }
                 SssNew((int)a.Long("count", 53));
                 SssCheck();
                 r["seeds"] = SssSeeds(sim.Inventory).Count; r["random seed"] = sSssSeed;
@@ -493,12 +477,14 @@ namespace Ts3Agent
             }
             if (op == "run")
             {
-                int t0 = System.Environment.TickCount, ms = (int)a.Long("ms", 1500), n = (int)a.Long("n", 200);
-                while (sSssPart < n && System.Environment.TickCount - t0 < ms)
+                int left = kSssStep, t0 = System.Environment.TickCount, ms = (int)a.Long("ms", 1500), n = (int)a.Long("n", 200);
+                while (sSssPart < n && left-- > 0 && System.Environment.TickCount - t0 < ms)
                 {
+                    sSssHit = sSssHitOwn = false;
                     SssOne();
                     SssCheck();
-                    if (sSssOps % kSssClickEvery == 0) SssLook();
+                    if (sSssHitOwn) sSssOwn++;
+                    if (sSssHit || sSssOps % kSssClickEvery == 0) SssLook();
                 }
                 r["done"] = sSssPart >= n; r["operations"] = sSssOps; r["found"] = sSssFound.Count; r["seeds"] = SssSeeds(sSssSim.Inventory).Count;
                 return r;
@@ -506,22 +492,16 @@ namespace Ts3Agent
             if (op != "read") throw new McpException("seedstack_stress: op start|run|resume|read|undo");
             string kinds = "";
             foreach (string k in kSssKinds) { int n; sSssCount.TryGetValue(k, out n); kinds += (kinds.Length > 0 ? ", " : "") + k + " " + n; }
-            // were the missing entries lost to the seeds? the same menus without them
             SssClean();
-            int gone = 0;
-            foreach (Sim s in SssSims())
-            {
-                Dictionary<string, int> was;
-                if (!sSssMenus.TryGetValue(s.FullName, out was)) continue;
-                string less = SssLess(was, SssMenu(s));
-                if (less.Length > 0) { gone++; SfpLog("seedstack stress: without the seeds the menu of " + s.FullName + " still has not: " + less); }
-            }
+            int bad = 0;
+            foreach (string k in kSssKinds) { int n; if (sSssCount.TryGetValue(k, out n) && (!sSssIdentify || k == "PARENT" || k == "DOUBLE" || k == "THROW")) bad += n; }
             int empty, click;
             sSssCount.TryGetValue("EMPTY", out empty); sSssCount.TryGetValue("CLICK", out click);
             string line = "seedstack stress: random seed " + sSssSeed + ", identify " + sSssIdentify + ", " + sSssOps + " operations, " + sSssAdded + " seeds, " + sSssClicks + " fridge clicks, reloads " + sSssReloads
-                + "; " + kinds + "; Sim menus with fewer entries " + sSssMissing.Count + ", still without the seeds " + gone + "; verdict: " + (empty + click > 0 ? "CAUSE" : sSssOps < 100 || sSssClicks < 5 ? "HOLLOW" : "CLEAN");
+                + "; " + kinds + "; the Sim's own inventory was wrong after " + sSssOwn + " operations, " + sSssOwnClicks + " clicks then, " + sSssDeadScans + " dead ingredient scans; verdict: "
+                + (empty + click > 0 ? "CAUSE" : bad > 0 ? "BROKEN" : sSssOps < 100 || sSssClicks < 5 ? "HOLLOW" : "CLEAN");
             SfpLog(line);
-            r["line"] = line; r["findings"] = sSssFound; r["missing"] = new List<string>(sSssMissing.Keys).ConvertAll<object>(delegate (string s) { return s; });
+            r["line"] = line; r["findings"] = sSssFound;
             return r;
         }
     }

@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro cookscanlive-force (2026-12-22): cookscanlive off then on (runtime switch, default on): runs EA's ingredient scan on a stack of identified special seeds whose first item is destroyed; off = BROKEN (would 68009), on = FIXED (fixed 68010). Built from code, not yet run in game.",
+  "note": "Forced repro cookscanlive-force (2026-12-22): cookscanlive off then on (runtime switch, default on): runs EA's ingredient scan on a stack of identified special seeds whose first item is destroyed; off = BROKEN (would 68009), on = FIXED (fixed 68010). Run r22-m3 made no dead entry (set-up fault, corrected). Not run again yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: cookscanlive result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0"
+            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: cookscanlive result (switch off): would 68009=0, fixed 68010=0, errors 68011=0",
-            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0",
-            "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0"
+            "ts3fixes: cookscanlive result (switch off): would 68009=0, fixed 68010=0, errors 68011=0; verdict: NOBUG",
+            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED",
+            "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN"
           ]
         },
         "^ts3fixes: cookscanlive result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0"
+            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=0, errors 68011=0",
-            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0",
-            "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0"
+            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=0, errors 68011=0; verdict: NOBUG",
+            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN",
+            "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED"
           ]
         },
         "^ts3fixes: cookscanlive result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=2"
+            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=2; verdict: NOBUG"
           ],
           "noMatch": [
-            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0",
-            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0"
+            "ts3fixes: cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED",
+            "ts3fixes: cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN"
           ]
         },
         "^FAIL\\b": {

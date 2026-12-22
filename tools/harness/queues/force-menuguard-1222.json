@@ -39,31 +39,31 @@
         },
         "^ts3fixes: menuguard result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0"
+            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: menuguard result (switch off): would 68000=0, fixed 68001=0, errors 68002=0",
-            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0",
-            "menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0"
+            "ts3fixes: menuguard result (switch off): would 68000=0, fixed 68001=0, errors 68002=0; verdict: NOBUG",
+            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0; verdict: FIXED",
+            "menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0; verdict: BROKEN"
           ]
         },
         "^ts3fixes: menuguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0"
+            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=0, errors 68002=0",
-            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0",
-            "menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0"
+            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=0, errors 68002=0; verdict: NOBUG",
+            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0; verdict: BROKEN",
+            "menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0; verdict: FIXED"
           ]
         },
         "^ts3fixes: menuguard result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=2"
+            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=2; verdict: NOBUG"
           ],
           "noMatch": [
-            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0",
-            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0"
+            "ts3fixes: menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0; verdict: FIXED",
+            "ts3fixes: menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0; verdict: BROKEN"
           ]
         },
         "^FAIL\\b": {

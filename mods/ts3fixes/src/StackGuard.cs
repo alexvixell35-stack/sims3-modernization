@@ -34,8 +34,10 @@ namespace Ts3Fixes
 
         static void ApplyStackGuard()
         {
-            if (!ShortcutOn("emptystack")) return;
+            ApplyInvOneHome();  // InvOneHome.cs: dragrefused, onelist
+            if (!ShortcutOn("emptystack") && !ShortcutOn("onelist")) return;
             Patch(typeof(Inventory), "AddInternal", new Type[] { typeof(IGameObject), typeof(uint), typeof(InventoryStack), typeof(bool) }, typeof(StgAddHook), "AddHook", "AddOrig");
+            if (!ShortcutOn("emptystack")) return;
             Patch(typeof(Inventory), "RemoveInternal", new Type[] { typeof(InventoryItem), typeof(bool), typeof(InventoryStack), typeof(bool) }, typeof(StgRemoveHook), "RemoveHook", "RemoveOrig");
             Patch(typeof(Inventory), "RemoveDeadItems", Type.EmptyTypes, typeof(StgLoadHook), "LoadHook", "LoadOrig");
         }
@@ -88,10 +90,12 @@ namespace Ts3Fixes
         {
             public InventoryItem AddHook(IGameObject o, uint stackNumber, InventoryStack stack, bool testPurge)
             {
+                Inventory was = OnlBefore((Inventory)(object)this, o, stack);  // onelist, InvOneHome.cs
                 try { return AddOrig(o, stackNumber, stack, testPurge); }
                 catch (Exception)
                 {
                     if (StgEmpty(stack)) StgSweep((Inventory)(object)this, "an add that threw", stack);
+                    if (was != null) OnlBack(was, o);
                     throw;
                 }
             }

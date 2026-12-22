@@ -14,6 +14,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kMixedstackfind = true;  // ON by default (EA bug fix); mixedstackfind (docs/8000): a search in an inventory looks at the type of every item, not only of the first one in a stack
         [Tunable] public static bool kEmptystack = true;  // ON by default (EA bug fix); emptystack (docs/8000): an inventory stack without items is taken out, one stops every cooking menu
         [Tunable] public static bool kCookscanlive = true;  // ON by default (EA bug fix); cookscanlive (docs/8000): the ingredient scan hands out no missing or destroyed item of a mixed stack
+        [Tunable] public static bool kDragrefused = true;  // ON by default (EA bug fix); dragrefused (docs/8000): a drop in the inventory window moves only what left its inventory
+        [Tunable] public static bool kOnelist = true;  // ON by default (EA bug fix); onelist (docs/8000): an item is listed in one inventory, once; doubled entries of a save are dropped at load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

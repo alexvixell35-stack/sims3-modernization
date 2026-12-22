@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro dragrefused-force (2026-12-22): dragrefused off then on (runtime switch, default on): drags a stack of special seeds from the Sim to the fridge with one reserved meanwhile, twice, sells one from the fridge and drops a part of a stack, in the calls of EA's inventory window; the fridge is clicked after each; off = BROKEN (would 68012), on = FIXED (fixed 68013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-dragrefused",
+      "note": "[est 8 min] dragrefused off then on (runtime switch, default on): drags a stack of special seeds from the Sim to the fridge with one reserved meanwhile, twice, sells one from the fridge and drops a part of a stack, in the calls of EA's inventory window; the fridge is clicked after each; off = BROKEN (would 68012), on = FIXED (fixed 68013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dragrefused-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDragrefused(, |$)": 1,
+        "^ts3fixes: dragrefused result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dragrefused result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dragrefused result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDragrefused(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDragrefused, kZzz",
+            "ts3fixes: settings on: kDragrefused"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDragrefusedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dragrefused result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dragrefused result (switch off): would 68012=1, fixed 68013=0, errors 68014=0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: dragrefused result (switch off): would 68012=0, fixed 68013=0, errors 68014=0; verdict: NOBUG",
+            "ts3fixes: dragrefused result (switch on): would 68012=1, fixed 68013=1, errors 68014=0; verdict: FIXED",
+            "dragrefused result (switch off): would 68012=1, fixed 68013=0, errors 68014=0; verdict: BROKEN"
+          ]
+        },
+        "^ts3fixes: dragrefused result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dragrefused result (switch on): would 68012=1, fixed 68013=1, errors 68014=0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: dragrefused result (switch on): would 68012=1, fixed 68013=0, errors 68014=0; verdict: NOBUG",
+            "ts3fixes: dragrefused result (switch off): would 68012=1, fixed 68013=0, errors 68014=0; verdict: BROKEN",
+            "dragrefused result (switch on): would 68012=1, fixed 68013=1, errors 68014=0; verdict: FIXED"
+          ]
+        },
+        "^ts3fixes: dragrefused result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dragrefused result (switch on): would 68012=1, fixed 68013=1, errors 68014=2; verdict: NOBUG"
+          ],
+          "noMatch": [
+            "ts3fixes: dragrefused result (switch on): would 68012=1, fixed 68013=1, errors 68014=0; verdict: FIXED",
+            "ts3fixes: dragrefused result (switch off): would 68012=1, fixed 68013=0, errors 68014=0; verdict: BROKEN"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
