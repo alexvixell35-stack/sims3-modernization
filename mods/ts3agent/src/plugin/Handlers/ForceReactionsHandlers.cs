@@ -5,6 +5,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects;
@@ -30,7 +31,11 @@ namespace Ts3Agent
     // heartbrokentravel_force: a HeartBroken buff instance (ex = another NPC) gets EA's BuffHeartBroken.OnAddition with
     //   travelReaddition true. BROKEN: broadcaster on the heartbroken Sim; FIXED: on the ex.
     // interviewanims_force: EA's Sim.Interview pushed between two NPCs; the first question (5-15 Sim minutes) runs LoopDel.
+    //   The interviewer needs an occupation that can interview the target and another home lot (EA's social test
+    //   SocialTest.TestInterview): an NPC that has one is used, else a jobless NPC joins Journalism and is promoted until
+    //   Journalism.CanInterview (undo quits that job). Setup also runs EA's Interview test on the pair.
     //   BROKEN: a question asked with no AskQuestion animation (would); FIXED: animations played (fixed).
+    // shycountfilter: setup and trigger both pick the NPC; the trigger picks again when the setup NPC's neighbours moved.
     public static partial class Handlers
     {
         static void RegisterForceReactions()
@@ -53,6 +58,7 @@ namespace Ts3Agent
 
         static string sRxfSw;
         static Sim sRxfA, sRxfB;
+        static Sim sRxfJoined;  // interviewanims: the NPC the setup put in Journalism (quit on undo)
         static int[] sRxfStart, sRxfEnd;
         static string sRxfFacts;
         static bool sRxfOk;  // the EA outcome the verdict needs (BROKEN off / FIXED on)
@@ -104,6 +110,13 @@ namespace Ts3Agent
             sRxfBuffs.Clear();
             sRxfTraits.Clear();
             if (sRxfSw == "interviewanims" && sRxfA != null && !sRxfA.HasBeenDestroyed && sRxfA.InteractionQueue != null) sRxfA.InteractionQueue.CancelAllInteractions();
+            if (sRxfJoined != null)
+            {
+                SimDescription jd = sRxfJoined.SimDescription;
+                try { if (jd != null && jd.Occupation != null && jd.Occupation.Guid == OccupationNames.Journalism) jd.Occupation.LeaveJob(Career.LeaveJobReason.kQuit); }
+                catch (Exception) { }
+                sRxfJoined = null;
+            }
         }
 
         static void RxfNoop(Sim s, ReactionBroadcaster rb) { }
@@ -195,18 +208,7 @@ namespace Ts3Agent
                 }
                 throw new McpException("vampiredangeronenter_force: no NPC pair (non-Brave/Daredevil/Evil Sim without Hunted + a non-friend) in the world");
             }
-            if (sw == "shycountfilter")
-            {
-                foreach (Sim s in npcs)
-                {
-                    int others, kept;
-                    if (!RxfShyCounts(s, out others, out kept) || others <= kept) continue;
-                    if (!RxfAddTrait(s, TraitNames.Shy)) continue;
-                    sRxfA = s;
-                    return s.FullName + " (Shy" + (sRxfTraits.Count > 0 ? " added" : "") + "): non-friends near " + others + ", of them child+, human, same room " + kept;
-                }
-                throw new McpException("shycountfilter_force: no NPC who could be Shy has a baby, toddler or a Sim in another room among the non-friends within AmongFriendsDistance (and fewer such same-room ones)");
-            }
+            if (sw == "shycountfilter") return RxfShyPick(npcs);
             if (sw == "evilfirelaugh")
             {
                 foreach (Sim s in npcs)
@@ -225,17 +227,80 @@ namespace Ts3Agent
                 sRxfA = npcs[0]; sRxfB = npcs[1];
                 return sRxfA.FullName + " heartbroken over " + sRxfB.FullName;
             }
-            // interviewanims: two adults; the target is pushed to nobody, EA's social routes them together
+            return RxfInterviewPick(npcs);
+        }
+
+        // interviewanims: EA's Interview passes its test only when the interviewer's occupation can interview the target and
+        // the two have different home lots (SocialTest.TestInterview, the Interview ActionData's ProcTest). Prefer a pair
+        // on the same lot so the social does not route far.
+        static string RxfInterviewPick(List<Sim> npcs)
+        {
+            List<Sim> adults = new List<Sim>();
+            foreach (Sim s in npcs) if (s.SimDescription.YoungAdultOrAbove && !s.IsSleeping && s.CareerManager != null) adults.Add(s);
+            if (adults.Count < 2) throw new McpException("interviewanims_force: fewer than two awake adult NPCs in the world");
             Sim ia = null, ib = null;
+            for (int pass = 0; pass < 2 && ib == null; pass++)
+                foreach (Sim a in adults)
+                {
+                    if (a.Occupation == null) continue;
+                    ib = RxfInterviewee(a, adults, pass == 0);
+                    if (ib != null) { ia = a; break; }
+                }
+            string joined = "";
+            if (ia == null)
+            {
+                foreach (Sim a in adults)
+                {
+                    if (a.Occupation != null) continue;
+                    CareerLocation loc = Career.FindClosestCareerLocation(a, OccupationNames.Journalism);
+                    if (loc == null) throw new McpException("interviewanims_force: no Journalism workplace in this world (the interviewer needs a job that can interview)");
+                    AcquireOccupationParameters p = new AcquireOccupationParameters(loc, false, true);
+                    p.CharacterImportRequest = false;
+                    if (!a.AcquireOccupation(p) || a.Occupation == null) continue;
+                    sRxfJoined = a;
+                    for (int i = 0; i < 10 && a.Occupation != null && !a.Occupation.CanInterview(); i++) a.Occupation.PromoteSim();
+                    if (a.Occupation == null || !a.Occupation.CanInterview()) throw new McpException("interviewanims_force: " + a.FullName + " joined Journalism but no level could interview");
+                    ib = RxfInterviewee(a, adults, true) ?? RxfInterviewee(a, adults, false);
+                    if (ib == null) throw new McpException("interviewanims_force: " + a.FullName + " (Journalism) has nobody with another home lot to interview");
+                    ia = a;
+                    joined = " (joined Journalism level " + a.Occupation.CareerLevel + " for the repro)";
+                    break;
+                }
+            }
+            if (ia == null) throw new McpException("interviewanims_force: no NPC with a job that can interview, and no jobless adult NPC to put in Journalism");
+            InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(Sim.Interview.Singleton, ib), ia,
+                new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, new GameObjectHit(GameObjectHitType.Object), null, false);
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult tr = Sim.Interview.Singleton.Test(ref ip, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(tr)) throw new McpException("interviewanims_force: EA's Interview test refuses " + ia.FullName + " -> " + ib.FullName + ": " + tr);
+            sRxfA = ia; sRxfB = ib;
+            return ia.FullName + " (" + ia.Occupation.Guid + ")" + joined + " will interview " + ib.FullName + (ia.LotCurrent == ib.LotCurrent ? " (same lot)" : "");
+        }
+
+        static Sim RxfInterviewee(Sim a, List<Sim> adults, bool sameLot)
+        {
+            foreach (Sim b in adults)
+            {
+                if (b == a || b.LotHome == a.LotHome || (sameLot && b.LotCurrent != a.LotCurrent)) continue;
+                if (b.SimDescription.IsGhost && !b.SimDescription.IsPlayableGhost) continue;
+                if (a.Occupation.CanInterview(b.SimDescription)) return b;
+            }
+            return null;
+        }
+
+        // an NPC whose non-friends nearby include a baby, toddler or a Sim in another room; gets the Shy trait (undo removes it)
+        static string RxfShyPick(List<Sim> npcs)
+        {
             foreach (Sim s in npcs)
             {
-                if (!s.SimDescription.YoungAdultOrAbove || s.IsSleeping) continue;
-                if (ia == null) ia = s; else if (ib == null && s.LotCurrent == ia.LotCurrent) ib = s;
+                int others, kept;
+                if (!RxfShyCounts(s, out others, out kept) || others <= kept) continue;
+                bool had = s.TraitManager.HasElement(TraitNames.Shy);
+                if (!RxfAddTrait(s, TraitNames.Shy)) continue;
+                sRxfA = s;
+                return s.FullName + " (Shy" + (had ? "" : " added") + "): non-friends near " + others + ", of them child+, human, same room " + kept;
             }
-            if (ib == null) foreach (Sim s in npcs) if (s != ia && s.SimDescription.YoungAdultOrAbove && !s.IsSleeping) { ib = s; break; }
-            if (ia == null || ib == null) throw new McpException("interviewanims_force: fewer than two awake adult NPCs in the world");
-            sRxfA = ia; sRxfB = ib;
-            return ia.FullName + " will interview " + ib.FullName;
+            throw new McpException("shycountfilter_force: no NPC who could be Shy has a baby, toddler or a Sim in another room among the non-friends within AmongFriendsDistance (and fewer such same-room ones)");
         }
 
         // the fix's own count of EA's Feeling Shy loop: non-friends (EA) and of them child or older, human, same room (the fix)
@@ -275,8 +340,15 @@ namespace Ts3Agent
             if (sw == "shycountfilter")
             {
                 int others, kept;
+                string repick = "";
                 if (!RxfShyCounts(s, out others, out kept) || others <= kept)
-                    throw new McpException("shycountfilter_force: " + s.FullName + "'s neighbours changed since setup (non-friends " + others + ", counted by the fix " + kept + "); run setup again");
+                {
+                    // Sims walk between setup and trigger (12-21 loads: the on arm refused twice); pick again now, in the
+                    // same tick as EA's call. Shy added to the first NPC stays listed for undo.
+                    repick = " (setup NPC's neighbours moved; picked again: " + RxfShyPick(RxfNpcs()) + ")";
+                    s = sRxfA;
+                    if (!RxfShyCounts(s, out others, out kept) || others <= kept) throw new McpException("shycountfilter_force: picked " + s.FullName + " but the counts changed in the same tick");
+                }
                 FieldInfo f = typeof(BuffFeelingShy).GetField("kFeelingShySimCount", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 if (f == null) throw new McpException("BuffFeelingShy.kFeelingShySimCount not found");
                 object old = f.GetValue(null);
@@ -288,7 +360,7 @@ namespace Ts3Agent
                 if (shy) sRxfBuffs.Add(new KeyValuePair<Sim, BuffNames>(s, BuffNames.FeelingShy));
                 bool off = ModOn(sw) != true;
                 sRxfOk = off ? shy : !shy;
-                sRxfFacts = s.FullName + ": non-friends near " + others + " (child+, human, same room " + kept + "), kFeelingShySimCount set to " + others
+                sRxfFacts = s.FullName + repick + ": non-friends near " + others + " (child+, human, same room " + kept + "), kFeelingShySimCount set to " + others
                     + " for the call; Feeling Shy " + (shy ? "added" : "not added");
                 return;
             }
