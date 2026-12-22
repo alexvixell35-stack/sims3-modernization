@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -54,7 +55,6 @@ namespace Ts3Agent
 
         static string sTsfSw;
         static SimDescription sTsfDesc;      // throwaway Sim
-        delegate bool TsfTestFn(Sim s, Terrain target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);  // EA's protected Definition.Test, called so the swapped hook runs
         static Sim sTsfSim;                  // live Sim (jog, puddle)
         static TraitNames sTsfAddedTrait;    // a trait setup gave a live Sim
         static bool sTsfAdded, sTsfTunSet;
@@ -110,6 +110,12 @@ namespace Ts3Agent
             {
                 TsfUndo();
                 sTsfSw = sw; sTsfAfter = null; sTsfFacts = null; sTsfVerdict = null;
+                // a hook the fix could not swap (Patch refuses a method already compiled when ApplyTuned runs) leaves the
+                // counters at 0 on both arms; say so instead of a NOBUG (12-21b: three hook repros read NOBUG)
+                if (sw == "traitrollconflicts") TsfNeedHooks(sw, "TrsGiftHook", 2, "TrsConfHook", 1);
+                else if (sw == "couchpotatojog") TsfNeedHooks(sw, "TrsJogHook", 2);
+                else if (sw == "hydrophobicpetpuddle") TsfNeedHooks(sw, "TrsPuddleHook", 2);
+                else if (sw == "lovestoswimscuba") TsfNeedHooks(sw, "TrsSwimHook", 1);
                 if (sw == "couchpotatojog") TsfSetupJog(r);
                 else if (sw == "hydrophobicpetpuddle") TsfSetupPet(r);
                 else
@@ -148,6 +154,24 @@ namespace Ts3Agent
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sTsfFacts + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
             r[sw + "_would_" + slotWould] = would; r[sw + "_fixed_" + slotFixed] = fix; r["traitscan_errors_" + kTsfErr] = err;
             return r;
+        }
+
+        // the swaps in place per hook class (Fixes.sSwapsByHook, as TraitScanCheck("status") counts them)
+        static void TsfNeedHooks(string sw, params object[] hookAndCount)
+        {
+            Type fx = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) { fx = asm.GetType("Ts3Fixes.Fixes", false); if (fx != null) break; }
+            FieldInfo f = fx == null ? null : fx.GetField("sSwapsByHook", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            System.Collections.IDictionary d = f == null ? null : f.GetValue(null) as System.Collections.IDictionary;
+            if (d == null) throw new McpException(sw + "_force: Fixes.sSwapsByHook not readable (ts3fixes not loaded?)");
+            string missing = "";
+            for (int i = 0; i + 1 < hookAndCount.Length; i += 2)
+            {
+                Type h = fx.GetNestedType((string)hookAndCount[i], BindingFlags.Public | BindingFlags.NonPublic);
+                int want = (int)hookAndCount[i + 1], have = h != null && d.Contains(h) ? (int)d[h] : 0;
+                if (have < want) missing += " " + hookAndCount[i] + " " + have + "/" + want;
+            }
+            if (missing.Length != 0) throw new McpException(sw + "_force: HOOK MISSING:" + missing + " (swap refused at load; see the ts3fixes applied log)");
         }
 
         // ---- traitinheritweight ----
@@ -223,9 +247,12 @@ namespace Ts3Agent
         {
             SimDescription d = sTsfDesc;
             float g0 = d.SkillManager.GetSkillGainModifier(SkillNames.ScubaDiving);
-            if (!d.TraitManager.AddElement(TraitNames.LovesToSwim)) throw new McpException("lovestoswimscuba_force: the throwaway Sim did not take Loves to Swim");
+            // EA's SimDescription.AddTrait / RemoveTrait: they run Add/RemoveTraitEffects (the skill gain modifiers);
+            // TraitManager.AddElement alone does not (12-21b: modifier 0 / 0 / 0, NOBUG)
+            Trait swim = TraitManager.GetTraitFromDictionary(TraitNames.LovesToSwim);
+            if (swim == null || !d.AddTrait(swim, false, false)) throw new McpException("lovestoswimscuba_force: the throwaway Sim did not take Loves to Swim");
             float g1 = d.SkillManager.GetSkillGainModifier(SkillNames.ScubaDiving);
-            d.TraitManager.RemoveElement(TraitNames.LovesToSwim);
+            d.RemoveTrait(swim);
             float g2 = d.SkillManager.GetSkillGainModifier(SkillNames.ScubaDiving);
             bool raised = g1 > g0 + 0.0001f;
             sTsfVerdict = !raised ? "NOBUG" : Math.Abs(g2 - g0) < 0.0001f ? "FIXED" : Math.Abs(g2 - g1) < 0.0001f ? "BROKEN" : "NOBUG";
@@ -315,7 +342,9 @@ namespace Ts3Agent
             r["sim"] = pick.FullName; r["hydrophobic_added"] = sTsfAdded; r["new_dog"] = made;
         }
 
-        // EA's typed Definition.Test (the method the fix hooks), called through a bound delegate: the Definitions are private
+        // EA's typed Definition.Test (the method the fix hooks), reached through EA's own dispatch: the public
+        // InteractionDefinition.Test(ref parameters) calls it. 12-21b: a delegate bound to the MethodInfo threw
+        // TargetException once the swap had moved the method's class, and where it ran it went past the swap (hook counters 0).
         static void TsfTest(bool jog)
         {
             Sim s = sTsfSim;
@@ -323,16 +352,22 @@ namespace Ts3Agent
             Type outer = typeof(Terrain).GetNestedType(jog ? "JogHere" : "PlayInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
             Type def = outer == null ? null : outer.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
             FieldInfo single = outer == null ? null : outer.GetField("Singleton", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-            MethodInfo test = def == null ? null : def.GetMethod("Test", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, null,
-                new Type[] { typeof(Sim), typeof(Terrain), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
-            object inst = single == null ? null : single.GetValue(null);
-            if (test == null || inst == null || Terrain.Singleton == null) throw new McpException("trait force: Terrain." + (jog ? "JogHere" : "PlayInPuddle") + ".Definition.Test not found");
+            InteractionDefinition inst = single == null ? null : single.GetValue(null) as InteractionDefinition;
+            if (def == null || inst == null || Terrain.Singleton == null) throw new McpException("trait force: Terrain." + (jog ? "JogHere" : "PlayInPuddle") + ".Definition not found");
             bool autonomous = !jog;  // EA's Couch Potato gate on WorkOut acts on both; the puddle gate is autonomous only
+            if (autonomous && s.Motives != null) s.Motives.SetValue(CommodityKind.Fun, 0f);  // EA's FunExit pre-test refuses a Sim whose fun is maxed
+            GameObjectHit hit = new GameObjectHit(GameObjectHitType.Terrain);
+            hit.mPoint = s.Position;
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, Terrain.Singleton), s,
+                new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
+                autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.None : InteractionFlags.UserDirected, hit, null, false);
             GreyedOutTooltipCallback tip = null;
-            bool pass = ((TsfTestFn)Delegate.CreateDelegate(typeof(TsfTestFn), inst, test))(s, Terrain.Singleton, autonomous, ref tip);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; MethodInfo.Invoke on the swapped body throws TargetException
+            InteractionTestResult res = inst.Test(ref p, ref tip);
+            bool pass = IUtil.IsPass(res);
+            // the counters say whether the typed Test (and the hook) ran: an earlier generic test that fails leaves them at 0 (NOBUG)
             sTsfVerdict = pass ? "BROKEN" : "FIXED";
             sTsfFacts = s.FullName + (jog ? " (Couch Potato, mood " + s.MoodManager.MoodValue + " below the WorkOut gate " + TraitTuning.CouchPotatoMoodForWorkOut + ")" : " (Hydrophobic pet)")
-                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + pass + (tip != null ? ", tooltip set" : "");
+                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + res + (tip != null ? ", tooltip set" : "");
         }
     }
 }

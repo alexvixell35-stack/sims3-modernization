@@ -153,14 +153,14 @@
     },
     {
       "id": "force-lovestoswimscuba",
-      "note": "[est 8 min] lovestoswimscuba off then on (runtime switch, default on): add then remove Loves to Swim on a throwaway Sim; off = scuba gain stays (would 22487), on = taken back (fixed 22486).",
+      "note": "[est 8 min] lovestoswimscuba off then on (runtime switch, default on): add then remove Loves to Swim on a throwaway Sim with EA's SimDescription.AddTrait/RemoveTrait (any world, Island Paradise installed); off = scuba gain stays (would 22487), on = taken back (fixed 22486).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"
       ],
       "scriptErrorsMax": 0,
-      "save": "Baseline-IP-Spring",
+      "save": "Baseline-BP-Spring",
       "run": {
         "repro": "lovestoswimscuba-force"
       },

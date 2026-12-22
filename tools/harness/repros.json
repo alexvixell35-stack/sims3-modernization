@@ -233301,7 +233301,7 @@
     "bug": "AthleticGameObject.WorkOut refuses a Couch Potato below kCouchPotatoMoodForWorkOut; Go Jogging and Jog Here have no such gate (docs/2027 #5)",
     "fix": "ts3fixes TraitScan.cs: couchpotatojog (+ couchpotatojoghh), default on, docs/2027",
     "save": "Baseline-BP-Spring (any world with an NPC teen or older)",
-    "note": "Case trace: Terrain.JogHere.Definition.Test refuses only a Fatigued Sim or a vampire that may not run fast; the full Test adds pool / swim / child checks only; no mood or trait test exists on the path. The force step picks an NPC teen or older (not fatigued) with Couch Potato (added with EA's AddElement when none has it), raises EA's WorkOut gate tunable kCouchPotatoMoodForWorkOut above the Sim's mood for the step (restored by undo) and calls EA's typed JogHere Definition.Test (user-directed). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: Terrain.JogHere.Definition.Test refuses only a Fatigued Sim or a vampire that may not run fast; the full Test adds pool / swim / child checks only; no mood or trait test exists on the path. The force step picks an NPC teen or older (not fatigued) with Couch Potato (added with EA's AddElement when none has it), raises EA's WorkOut gate tunable kCouchPotatoMoodForWorkOut above the Sim's mood for the step (restored by undo) and calls EA's typed JogHere Definition.Test (user-directed) through EA's public InteractionDefinition.Test(ref parameters) (2026-12-22: a delegate bound to the swapped MethodInfo threw TargetException in 12-21b); setup ends with HOOK MISSING when the fix's swaps are not in place. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22491 up; on fixed 22490 up; errors 22480 = 0.",
     "switches": [
       "couchpotatojog",
@@ -233509,7 +233509,7 @@
     "bug": "Both PlayInPuddle tests refuse an autonomous Neat pet but not a Hydrophobic one, so Hydrophobic dogs play in puddles (docs/2027 #6)",
     "fix": "ts3fixes TraitScan.cs: hydrophobicpetpuddle (+ hydrophobicpetpuddlehh), default on, docs/2027",
     "save": "Baseline-BP-Spring (Pets installed; a dog is made in a townie home when the world has no cat or dog)",
-    "note": "Case trace: Terrain.PlayInPuddle.Definition.Test returns false only for an autonomous NeatPet, then PetPuddleInteractionDefinition.Test returns true; the hit-point puddle check is in the parameter Test, not a trait test, so nothing else refuses a Hydrophobic pet. The force step picks an NPC cat or dog (not Neat) with Hydrophobic (added with EA's AddElement when missing; a new dog in a townie home when the world has none) and calls EA's typed PlayInPuddle Definition.Test, autonomous. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: Terrain.PlayInPuddle.Definition.Test returns false only for an autonomous NeatPet, then PetPuddleInteractionDefinition.Test returns true; the hit-point puddle check is in the parameter Test, not a trait test, so nothing else refuses a Hydrophobic pet. The force step picks an NPC cat or dog (not Neat) with Hydrophobic (added with EA's AddElement when missing; a new dog in a townie home when the world has none) and calls EA's typed PlayInPuddle Definition.Test, autonomous, through EA's public InteractionDefinition.Test(ref parameters) with the pet's Fun at 0 (EA's FunExit pre-test) (2026-12-22: the bound delegate threw TargetException in 12-21b); setup ends with HOOK MISSING when the fix's swaps are not in place. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22493 up; on fixed 22492 up; errors 22480 = 0.",
     "switches": [
       "hydrophobicpetpuddle",
@@ -233716,8 +233716,8 @@
     "id": "lovestoswimscuba-force",
     "bug": "TraitManager.AddTraitSkillGainModifiers adds the Loves to Swim scuba gain, RemoveTraitSkillGainModifiers has no case for it, so the gain stays after the trait is gone (docs/2027 #3)",
     "fix": "ts3fixes TraitScan.cs: lovestoswimscuba (+ lovestoswimscubahh), default on, docs/2027",
-    "save": "Baseline-IP-Spring (Island Paradise: Loves to Swim and Scuba Diving)",
-    "note": "Case trace: TraitManager.AddElement -> AddTraitEffects -> AddTraitSkillGainModifiers adds kLovesToSwimScubaDivingSkillMultiplier - 1 to the ScubaDiving gain; RemoveElement -> RemoveTraitEffects -> RemoveTraitSkillGainModifiers has no LovesToSwim case and nothing else touches that modifier. The force step adds then removes Loves to Swim with those EA methods on a throwaway young adult and reads the scuba gain modifier before, with and after. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP-Spring (any world; Island Paradise installed for Loves to Swim and Scuba Diving)",
+    "note": "Case trace: TraitManager.AddElement -> AddTraitEffects -> AddTraitSkillGainModifiers adds kLovesToSwimScubaDivingSkillMultiplier - 1 to the ScubaDiving gain; RemoveElement -> RemoveTraitEffects -> RemoveTraitSkillGainModifiers has no LovesToSwim case and nothing else touches that modifier. The force step adds then removes Loves to Swim with those EA methods on a throwaway young adult and reads the scuba gain modifier before, with and after. 2026-12-22: the step uses SimDescription.AddTrait/RemoveTrait (they run Add/RemoveTraitEffects); TraitManager.AddElement alone never touched the modifier (12-21b: 0/0/0, NOBUG), and the case needs no Isla Paradiso world. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22487 up; on fixed 22486 up; errors 22480 = 0.",
     "switches": [
       "lovestoswimscuba",
@@ -234337,7 +234337,7 @@
     "bug": "Good / Mean Spirited (and four pet / season pairs) share no conflict set, so the game's own trait rolls can give a Sim both (docs/2027 #4)",
     "fix": "ts3fixes TraitScan.cs: traitrollconflicts (+ traitrollconflictshh), default on, docs/2027",
     "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: TraitManager.AddRandomTrait takes random visible traits valid for the age and skips one only when IsConflictingTrait finds a shared conflict set; Good and Mean Spirited share none, so a Sim with Good can be given Mean Spirited, and AddElement checks nothing more. The force step gives a throwaway young adult Good and calls EA's AddRandomTrait(1) until Mean Spirited is asked (counter moved; at most 600 rolls), removing the other trait after each roll. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: TraitManager.AddRandomTrait takes random visible traits valid for the age and skips one only when IsConflictingTrait finds a shared conflict set; Good and Mean Spirited share none, so a Sim with Good can be given Mean Spirited, and AddElement checks nothing more. The force step gives a throwaway young adult Good and calls EA's AddRandomTrait(1) until Mean Spirited is asked (counter moved; at most 600 rolls), removing the other trait after each roll. 2026-12-22: setup ends with HOOK MISSING when the AddRandomTrait or IsConflictingTrait swap is not in place (12-21b: Mean Spirited never asked in 600 rolls on both loads, i.e. no hook ran). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22489 up; on fixed 22488 up; errors 22480 = 0.",
     "switches": [
       "traitrollconflicts",
