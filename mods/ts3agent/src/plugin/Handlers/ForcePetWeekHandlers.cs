@@ -1,0 +1,466 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.SimIFace.Enums;
+using Sims3.SimIFace.CAS;
+using Sims3.Gameplay.Objects.Pets;
+using Sims3.Gameplay.Objects.RabbitHoles;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/11000 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // The Sims and animals are NPCs, made for the test where possible.
+    public static partial class Handlers
+    {
+        static void RegisterForcePetWeek()
+        {
+            Dispatcher.Register("petwayout_force", delegate (Args a) { return FpwRun(a, 0); });
+            Dispatcher.Register("petpeeoutside_force", delegate (Args a) { return FpwRun(a, 1); });
+            Dispatcher.Register("sniffclock_force", delegate (Args a) { return FpwRun(a, 2); });
+            Dispatcher.Register("tricktraits_force", delegate (Args a) { return FpwRun(a, 3); });
+            Dispatcher.Register("ledhorsestays_force", delegate (Args a) { return FpwRun(a, 4); });
+            Dispatcher.Register("puppybowlsound_force", delegate (Args a) { return FpwRun(a, 5); });
+            Dispatcher.Register("grazefull_force", delegate (Args a) { return FpwRun(a, 6); });
+            Dispatcher.Register("dogfindpickup_force", delegate (Args a) { return FpwRun(a, 7); });
+            Dispatcher.Register("feedpetaway_force", delegate (Args a) { return FpwRun(a, 8); });
+        }
+
+        static readonly string[] kFpwSwitch = { "petwayout", "petpeeoutside", "sniffclock", "tricktraits", "ledhorsestays", "puppybowlsound", "grazefull", "dogfindpickup", "feedpetaway" };
+        static readonly int[] kFpwWould = { 97000, 97003, 97006, 97009, 97012, 97015, 97018, 97021, 97024 };
+        const BindingFlags kFpwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFpwBase;
+        static bool sFpwSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FpwPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T FpwObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sFpwMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sFpwMade = new List<GameObject>();
+        delegate void FpwVoidFn();
+        static object FpwGet(object o, Type t, string f) { return t.GetField(f, kFpwAll).GetValue(o); }
+        static void FpwSet(object o, Type t, string f, object v) { t.GetField(f, kFpwAll).SetValue(o, v); }
+        static Delegate FpwFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFpwAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FpwMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFpwAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
+        static readonly Sim[] sFpwSims = new Sim[2];
+        static Sim sFpwPet;
+        static Door sFpwDoor, sFpwFront;
+        static GameObject sFpwFind;
+        static bool sFpwBug, sFpwDone, sFpwTrait;
+        static string sFpwWhat;
+        delegate bool FpwAskFn();
+        delegate void FpwSimFn(Sim s);
+        delegate bool FpwFeedFn(Sim a, PetBowl target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate void FpwEventFn(StateMachineClient sender, IEvent evt);
+
+        class FpwEvent : IEvent
+        {
+            public uint EventType { get { return 0u; } }
+            public uint EventSubType { get { return 0u; } }
+            public uint EventId { get { return 1011u; } }
+            public string EventMessage { get { return ""; } }
+        }
+
+        static void FpwPlayer(Sim s)
+        {
+            Type t = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (t == null) t = a.GetType("Ts3Fixes.Fixes");
+            FieldInfo f = t == null ? null : t.GetField("sPwkTest");
+            if (f == null) throw new McpException("Ts3Fixes.Fixes.sPwkTest not found (ts3fixes not loaded, or an older package)");
+            f.SetValue(null, s);
+        }
+
+        // A new animal of nobody's household.
+        static Sim FpwAnimal(CASAgeGenderFlags species, CASAgeGenderFlags age, Vector3 at)
+        {
+            SimDescription d = GeneticsPet.MakeRandomPet(age, CASAgeGenderFlags.Male, species);
+            if (d == null) throw new McpException("no animal (Pets is not installed)");
+            d.TraitManager.RemoveAllElements();  // no Piggy or Genius Pet by chance
+            Household.PetHousehold.Add(d);
+            sFpwPet = d.Instantiate(at);
+            return sFpwPet;
+        }
+
+        static Vector3 FpwOutdoors(Lot lot)
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                Vector3 p = lot.GetRandomPosition(false, true);
+                if (p != Vector3.Invalid && World.IsPositionOutside(p)) return p;
+            }
+            throw new McpException("no free spot outside on the lot");
+        }
+
+        // Runs what may wait (the game's animation calls) and then notes that it is over.
+        delegate void FpwWork();
+        static void FpwTask(FpwWork work)
+        {
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                try { work(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFpwWhat = "stopped: " + e.GetType().Name + " " + e.Message; }
+                sFpwDone = true;
+            }));
+        }
+
+        static void FpwWaitEnd(Sim s, InteractionInstance i, int max)
+        {
+            for (int n = 0; n < max && s != null && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
+        }
+
+        static object FpwRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFpwSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FpwUndo(); sFpwSet = true; FpwSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFpwSet; FpwUndo(); return r; }
+            if (!sFpwSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 97026) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFpwBase = (int[])c.Clone(); FpwTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFpwBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFpwWould[part];
+            int would = c[ws] - sFpwBase[ws], fixd = c[ws + 1] - sFpwBase[ws + 1], err = c[ws + 2] - sFpwBase[ws + 2];
+            bool bug;
+            string detail = FpwRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FpwSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFpwSwitch[part];
+            switch (sw)
+            {
+                case "petwayout":
+                {
+                    // a lot with an outside door that is not the front door, at least 6 m away from it
+                    List<Lot> lots = new List<Lot>();
+                    if (Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null) lots.Add(Household.ActiveHousehold.LotHome);
+                    foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions) if (l.IsResidentialLot && !lots.Contains(l)) lots.Add(l);
+                    foreach (Lot l in lots)
+                    {
+                        Door front = l.FindFrontDoor();
+                        if (front == null) continue;
+                        foreach (Door d in l.GetObjects<Door>())
+                            if (d != front && d.Level == 0 && d.GetAdjoiningRoom(0, eRoomDefinition.LightBlocking) != 36863 && (d.Position - front.Position).Length() > 6f)
+                            {
+                                Vector3 inside = d.GetPositionOfSlot(d.GetOutdoorSide() == CommonDoor.tSide.Front ? Door.RoutingSlots.Door0_Rear : Door.RoutingSlots.Door0_Front);
+                                if (World.IsPositionOutside(inside)) continue;
+                                sFpwDoor = d; sFpwFront = front;
+                                FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside);
+                                r["lot"] = l.Name;
+                                return;
+                            }
+                    }
+                    throw new McpException("petwayout_force: no lot with a second outside door 6 m from the front door");
+                    break;
+                }
+                case "petpeeoutside":
+                {
+                    Sim s = FpwPick();
+                    FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Child, FpwOutdoors(s.LotCurrent));
+                    if (!sFpwPet.IsOutside) throw new McpException("petpeeoutside_force: the puppy is not outside");
+                    break;
+                }
+                case "sniffclock":
+                {
+                    Sim s = FpwPick();
+                    Sim dog = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, FpwOutdoors(s.LotCurrent));
+                    dog.SkillManager.AddElement(SkillNames.DogHunting);
+                    break;
+                }
+                case "tricktraits":
+                {
+                    sFpwSims[0] = FpwPick();
+                    FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, sFpwSims[0].Position);
+                    sFpwTrait = !sFpwSims[0].HasTrait(TraitNames.DogPerson);
+                    if (sFpwTrait) sFpwSims[0].TraitManager.AddHiddenElement(TraitNames.DogPerson);
+                    break;
+                }
+                case "ledhorsestays":
+                {
+                    sFpwSims[0] = FpwPick();
+                    FpwAnimal(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Adult, sFpwSims[0].Position);
+                    break;
+                }
+                case "puppybowlsound":
+                {
+                    Sim s = FpwPick();
+                    FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Child, FpwOutdoors(s.LotCurrent));
+                    break;
+                }
+                case "grazefull":
+                {
+                    Sim s = FpwPick();
+                    for (int n = 0; n < 30 && sFpwPet == null; n++)
+                    {
+                        Vector3 p = FpwOutdoors(s.LotCurrent);
+                        TerrainTypes t = World.GetTerrainSurfaceType(p);
+                        if (t == TerrainTypes.Default || t == TerrainTypes.Grass01 || t == TerrainTypes.Grass02) FpwAnimal(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Adult, p);
+                    }
+                    if (sFpwPet == null) throw new McpException("grazefull_force: no grass on the lot");
+                    FpwPlayer(sFpwPet);  // from here on the horse counts as the player's
+                    break;
+                }
+                case "dogfindpickup":
+                {
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (sFpwSims[0] == null && s.IsHuman && !s.IsSelectable && s.InWorld && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsGhost && s.LotHome != null && s.LotCurrent == s.LotHome && !s.IsSleeping && s.Parent == null && s.Service == null) sFpwSims[0] = s;
+                    if (sFpwSims[0] == null) throw new McpException("dogfindpickup_force: no adult NPC at home");
+                    sFpwSims[0].InteractionQueue.CancelAllInteractions();
+                    sFpwFind = RockGemMetalBase.Make(RockGemMetal.Iron, true) as GameObject;
+                    if (sFpwFind == null) throw new McpException("dogfindpickup_force: no find");
+                    sFpwMade.Add(sFpwFind);
+                    Vector3 at = sFpwSims[0].Position, to = Vector3.UnitZ;
+                    if (!GlobalFunctions.FindGoodLocationNearby(sFpwFind, ref at, ref to)) throw new McpException("dogfindpickup_force: no room for the find");
+                    sFpwFind.SetPosition(at); sFpwFind.AddToWorld();
+                    FpwPlayer(sFpwSims[0]);  // from here on the NPC counts as the player's
+                    break;
+                }
+                case "feedpetaway":
+                {
+                    Sim s = sFpwSims[0] = FpwPick();
+                    Lot other = null;
+                    foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions) if (l != s.LotCurrent && l.IsCommunityLot) other = l;
+                    if (other == null) throw new McpException("feedpetaway_force: no community lot");
+                    FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, FpwOutdoors(other));
+                    PetBowl bowl = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, typeof(PetBowl).FullName, null) as PetBowl;  // the class is enough: only its owner and food are asked for
+                    if (bowl == null) throw new McpException("feedpetaway_force: no bowl");
+                    sFpwMade.Add(bowl);
+                    bowl.SetPosition(s.Position); bowl.AddToWorld();
+                    ((FpwSimFn)FpwFn(typeof(FpwSimFn), bowl, typeof(PetBowl), "SetOwner"))(sFpwPet);
+                    sFpwFind = bowl;
+                    if (bowl.LotCurrent == sFpwPet.LotCurrent) throw new McpException("feedpetaway_force: the dog is not away");
+                    break;
+                }
+            }
+        }
+
+        static void FpwTrigger(int part, Dictionary<string, object> r)
+        {
+            sFpwDone = false; sFpwBug = false; sFpwWhat = "the action has not ended";
+            string sw = kFpwSwitch[part];
+            switch (sw)
+            {
+                case "petwayout":
+                {
+                    Sim dog = sFpwPet;
+                    dog.Motives.SetValue(CommodityKind.Bladder, -50f);
+                    InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_force: the order was refused");
+                    FpwTask(delegate
+                    {
+                        FpwWaitEnd(dog, i, 3000);
+                        float near = (dog.Position - sFpwDoor.Position).Length(), front = (dog.Position - sFpwFront.Position).Length();
+                        sFpwBug = !dog.IsOutside || front < near;
+                        sFpwWhat = "next to the back door the dog went out by another way " + sFpwBug + ", it stands outside " + dog.IsOutside + ", back door " + near.ToString("0.0") + " m, front door " + front.ToString("0.0") + " m";
+                    });
+                    break;
+                }
+                case "petpeeoutside":
+                {
+                    InteractionInstance i = FpwMake(typeof(Sim.DogPeeStart), sFpwPet, sFpwPet);
+                    FpwAskFn outside = (FpwAskFn)FpwFn(typeof(FpwAskFn), i, typeof(Sim.DogPeeStart), "ShouldPeeOutside");
+                    int lost = 0;
+                    for (int n = 0; n < 100; n++) if (!outside()) lost++;
+                    bool refused = !Sim.DogPee.PeeIndoorSingleton.CreateInstance(sFpwPet, sFpwPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true).Test();
+                    sFpwBug = lost > 0 && refused;
+                    sFpwWhat = "a puppy outside chose to pee inside " + lost + " times of 100, and that is refused outside " + refused;
+                    sFpwDone = true;
+                    break;
+                }
+                case "sniffclock":
+                {
+                    Sim dog = sFpwPet;
+                    InteractionInstance i = Terrain.SniffOut.SniffOutSingleton.CreateInstance(Terrain.Singleton, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    FpwSet(i, typeof(Terrain.SniffOut), "TimeToWanderTill", SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, -10f));  // it waited behind a long action
+                    if (!dog.InteractionQueue.Add(i)) throw new McpException("sniffclock_force: the hunt was refused");
+                    FpwTask(delegate
+                    {
+                        for (int n = 0; n < 1000 && dog.InteractionQueue.GetCurrentInteraction() != i; n++) Simulator.Sleep(10u);
+                        Simulator.Sleep(30u);
+                        float left = SimClock.ElapsedTime(TimeUnit.Minutes, SimClock.CurrentTime(), (DateAndTime)FpwGet(i, typeof(Terrain.SniffOut), "TimeToWanderTill"));
+                        sFpwBug = left < 1f;
+                        sFpwWhat = "when the queued hunt begins its time is over already " + sFpwBug + ", minutes left " + left.ToString("0");
+                    });
+                    break;
+                }
+                case "tricktraits":
+                {
+                    Sim s = sFpwSims[0], dog = sFpwPet;
+                    InteractionInstance teach = FpwMake(typeof(Sim).GetNestedType("TeachSitTrick", kFpwAll), dog, s), learn = FpwMake(typeof(Sim).GetNestedType("LearnTrick", kFpwAll), s, dog);
+                    teach.LinkedInteractionInstance = learn;
+                    learn.BeginCommodityUpdates();
+                    ((FpwVoidFn)FpwFn(typeof(FpwVoidFn), teach, teach.GetType().BaseType, "UpdateCommodityGainIfNeeded"))();
+                    Dictionary<SkillNames, float> by = typeof(InteractionInstance).GetField("mSkillMultipliers", kFpwAll).GetValue(learn) as Dictionary<SkillNames, float>;
+                    float f = 1f;
+                    if (by != null && by.ContainsKey(SkillNames.Trick)) f = by[SkillNames.Trick];
+                    learn.EndCommodityUpdates(false);
+                    sFpwBug = f <= 1f;
+                    sFpwWhat = "a Dog Person teaches a trick and the dog learns at the usual speed " + sFpwBug + ", factor " + f.ToString("0.00");
+                    sFpwDone = true;
+                    break;
+                }
+                case "ledhorsestays":
+                {
+                    Sim s = sFpwSims[0], horse = sFpwPet;
+                    FpwTask(delegate
+                    {
+                        LeadingHorsePosture.StartLeadingPosture(s, horse, false);
+                        Vector3 to = s.Position + s.ForwardVector * 20f;
+                        Terrain.GoHere go = Terrain.GoHere.GetSingleton(s, to).CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Terrain.GoHere;
+                        if (go == null) { sFpwWhat = "no walk"; return; }
+                        go.SetDestination(to, false);
+                        SetClickHit(go, to);
+                        s.InteractionQueue.CancelAllInteractions();
+                        if (!s.InteractionQueue.Add(go)) { sFpwWhat = "the walk was refused"; return; }
+                        for (int n = 0; n < 200 && s.InteractionQueue.GetHeadInteraction() != go; n++) Simulator.Sleep(5u);
+                        if (s.InteractionQueue.GetHeadInteraction() != go || !(horse.Posture is HorseBeingLedPosture)) { sFpwWhat = "the Sim does not lead the horse"; return; }
+                        ((FpwSimFn)FpwFn(typeof(FpwSimFn), horse.Motives.GetMotive(CommodityKind.Hunger), typeof(Motive), "PushBreakLeading"))(horse);
+                        sFpwBug = horse.InteractionQueue.HasInteractionOfType(typeof(Sim.BreakLeading));
+                        sFpwWhat = "led by order of the player, the hungry horse tears loose " + sFpwBug;
+                    });
+                    break;
+                }
+                case "puppybowlsound":
+                {
+                    int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                    int was = c[97016];
+                    PetBowl bowl = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, typeof(PetBowl).FullName, null) as PetBowl;  // the class is enough: only its food is asked for
+                    if (bowl == null) throw new McpException("puppybowlsound_force: no bowl");
+                    sFpwMade.Add(bowl);
+                    InteractionInstance i = FpwMake(typeof(PetBowl.EatFood), bowl, sFpwPet);
+                    ((FpwEventFn)FpwFn(typeof(FpwEventFn), i, typeof(PetBowl.EatFood), "AnimationToScriptEventDelegate"))(null, new FpwEvent());
+                    sFpwBug = c[97016] == was;  // a sound cannot be read back
+                    sFpwWhat = "the second bite of a puppy plays the sound of the other food " + sFpwBug;
+                    sFpwDone = true;
+                    break;
+                }
+                case "grazefull":
+                {
+                    Sim h = sFpwPet;
+                    h.Motives.SetValue(CommodityKind.Hunger, 65f);  // EA's 15 minutes give 19 points
+                    Sim.HorseGraze i = Sim.HorseGraze.Singleton.CreateInstance(Terrain.Singleton, h, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Sim.HorseGraze;
+                    GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
+                    hit.mPoint = h.Position;
+                    i.Hit = hit;
+                    h.InteractionQueue.CancelAllInteractions();
+                    if (!h.InteractionQueue.Add(i)) throw new McpException("grazefull_force: the order was refused");
+                    FpwTask(delegate
+                    {
+                        FpwWaitEnd(h, i, 6000);
+                        float full = h.Motives.GetValue(CommodityKind.Hunger);
+                        sFpwBug = full < 95f;
+                        sFpwWhat = "an order to graze ended before the horse was full " + sFpwBug + ", hunger " + full.ToString("0");
+                    });
+                    break;
+                }
+                case "dogfindpickup":
+                {
+                    Sim s = sFpwSims[0];
+                    InteractionInstance i = Sim.ReactToDogPresentedObject.Singleton.CreateInstance(sFpwFind, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    s.InteractionQueue.CancelAllInteractions();
+                    if (!s.InteractionQueue.Add(i)) throw new McpException("dogfindpickup_force: the reaction was refused");
+                    FpwTask(delegate
+                    {
+                        FpwWaitEnd(s, i, 2000);
+                        for (int n = 0; n < 1500 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteractionOfType(typeof(PutInInventory)); n++) Simulator.Sleep(10u);
+                        bool has = s.Inventory.Contains(sFpwFind);
+                        sFpwBug = !has;
+                        sFpwWhat = "after his joy the Sim leaves the find of the dog on the ground " + sFpwBug;
+                    });
+                    break;
+                }
+                case "feedpetaway":
+                {
+                    Type d = typeof(PetBowl.FeedPet).GetNestedType("FeedOwnerDefinition", kFpwAll);
+                    FpwFeedFn test = (FpwFeedFn)FpwFn(typeof(FpwFeedFn), Activator.CreateInstance(d, true), d, "Test");
+                    GreyedOutTooltipCallback tip = null;
+                    bool away = test(sFpwSims[0], sFpwFind as PetBowl, false, ref tip);
+                    sFpwBug = away;
+                    sFpwWhat = "a dog in another part of town can be called to its bowl " + away;
+                    sFpwDone = true;
+                    break;
+                }
+            }
+        }
+
+        static string FpwRead(int part, out bool bug)
+        {
+            bug = sFpwBug;
+            return sFpwWhat;
+        }
+
+        static void FpwUndo()
+        {
+            FpwPlayer(null);
+            if (sFpwSims[0] != null && !sFpwSims[0].HasBeenDestroyed)
+            {
+                Sim s = sFpwSims[0];
+                s.InteractionQueue.CancelAllInteractions();
+                if (sFpwTrait) s.TraitManager.RemoveElement(TraitNames.DogPerson);
+                if (s.Posture is LeadingHorsePosture && sFpwPet != null) LeadingHorsePosture.ReleaseHorseFromLeadingPosture(s, sFpwPet, false);
+            }
+            if (sFpwPet != null && !sFpwPet.HasBeenDestroyed)
+            {
+                SimDescription d = sFpwPet.SimDescription;
+                sFpwPet.InteractionQueue.CancelAllInteractions();
+                sFpwPet.Destroy();
+                Household.PetHousehold.Remove(d);
+                d.Dispose();
+            }
+            if (sFpwFind != null && !sFpwFind.HasBeenDestroyed && sFpwFind.InInventory && sFpwSims[0] != null) sFpwSims[0].Inventory.RemoveByForce(sFpwFind);
+            foreach (GameObject o in sFpwMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFpwMade.Clear();
+            sFpwSims[0] = null; sFpwSims[1] = null; sFpwPet = null; sFpwDoor = null; sFpwFront = null; sFpwFind = null; sFpwWhat = null; sFpwBug = false; sFpwTrait = false; sFpwDone = false;
+            sFpwSet = false; sFpwBase = null;
+        }
+    }
+}

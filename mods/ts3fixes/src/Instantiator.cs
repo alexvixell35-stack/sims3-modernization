@@ -10,6 +10,15 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPetwayout = true;  // ON by default (better choice with EA's own helper); petwayout (docs/11000): a pet that has to go out takes the nearest outside door that has a way, not only the front door
+        [Tunable] public static bool kPetpeeoutside = true;  // ON by default (EA bug fix); petpeeoutside (docs/11000): a pet told to pee while it is outside does it there, it does not roll for "inside"
+        [Tunable] public static bool kSniffclock = true;  // ON by default (EA bug fix); sniffclock (docs/11000): the time for sniffing runs from the start of a dog's hunt, not from the click
+        [Tunable] public static bool kTricktraits = true;  // ON by default (EA bug fix); tricktraits (docs/11000): Dog Person and Shy Pet speed up the skill of the dog that learns or does a trick
+        [Tunable] public static bool kLedhorsestays = true;  // ON by default (EA bug fix); ledhorsestays (docs/11000): a hungry, tired or thirsty horse does not tear loose while it is led to the hitching post or where the player wants
+        [Tunable] public static bool kPuppybowlsound = true;  // ON by default (EA bug fix); puppybowlsound (docs/11000): a puppy's second bite sounds like the food in the bowl
+        [Tunable] public static bool kGrazefull = true;  // ON by default (fewer clicks, EA's own rounds); grazefull (docs/11000): "Graze Here" goes on until the horse is full or something else waits
+        [Tunable] public static bool kDogfindpickup = true;  // ON by default (fewer clicks, EA's own pick-up); dogfindpickup (docs/11000): the Sim picks up what the dog brings after a hunt the player ordered
+        [Tunable] public static bool kFeedpetaway = true;  // ON by default (EA bug fix); feedpetaway (docs/11000): "Feed Rex" is offered only while Rex is on the lot of the bowl, as "Feed..." is
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

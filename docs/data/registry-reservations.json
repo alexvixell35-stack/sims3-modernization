@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-11000",
+      "kind": "doc",
+      "from": 11000,
+      "to": 11000,
+      "by": "deep-pets-build-1222",
+      "what": "petwayout, petpeeoutside, sniffclock, tricktraits, ledhorsestays, puppybowlsound, grazefull, dogfindpickup, feedpetaway",
+      "at": "2026-12-22T21:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-97000",
+      "kind": "fixes",
+      "from": 97000,
+      "to": 97029,
+      "by": "deep-pets-build-1222",
+      "what": "petwayout 97000-97002, petpeeoutside 97003-97005, sniffclock 97006-97008, tricktraits 97009-97011, ledhorsestays 97012-97014, puppybowlsound 97015-97017, grazefull 97018-97020, dogfindpickup 97021-97023, feedpetaway 97024-97026, the rest spare",
+      "at": "2026-12-22T21:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

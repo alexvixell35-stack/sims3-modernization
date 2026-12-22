@@ -273863,5 +273863,1841 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petwayout-force",
+    "bug": "to get outside the pet asks for the front door, or the mailbox when that fails (Sim.DogPee, Sim.CatPee, CatHuntingComponent.LocatePrey). EA has a way to the nearest outside door too and uses it for a sick pet and for a Sim who flees from a fire (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: petwayout (default on, better choice with EA's own helper), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dog in the kitchen, right at the garden door. It walks through the house to the front door. When that door is closed to pets and the garden is fenced, both ways fail: the order ends, and later the floor is wet. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97000 up). on: 'verdict: FIXED' (fixed 97001 up). errors 97002 = 0.",
+    "switches": [
+      "petwayout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwayout": false
+        },
+        "mustMatch": "\"petwayout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dog indoors next to a back door, on a lot whose front door is 6 m away or more"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: tells the dog to pee outside"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetwayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwayout": true
+        },
+        "mustMatch": "\"petwayout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dog indoors next to a back door, on a lot whose front door is 6 m away or more"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: tells the dog to pee outside"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetwayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwayout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petwayout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petwayout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petwayout force (switch off): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petwayout force (switch on): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petwayout force (switch off): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petwayout force (switch on): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petwayout force (switch off): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petwayout force (switch on): next to the back door the dog went out by another way True, it stands outside True, back door 14.0 m, front door 3.0 m; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petwayout\":false": {
+        "match": [
+          "{\"petwayout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petwayout\":true}"
+        ]
+      },
+      "\"petwayout\":true": {
+        "match": [
+          "{\"petwayout\":true}"
+        ],
+        "noMatch": [
+          "{\"petwayout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petwayout result (switch off): would 97000=1, fixed 97001=0, errors 97002=0"
+        ],
+        "noMatch": [
+          "petwayout result (switch on): would 97000=1, fixed 97001=1, errors 97002=0",
+          "petwayout result (switch off): would 97000=0, fixed 97001=0, errors 97002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petwayout result (switch on): would 97000=1, fixed 97001=1, errors 97002=0"
+        ],
+        "noMatch": [
+          "petwayout result (switch off): would 97000=1, fixed 97001=0, errors 97002=0",
+          "petwayout result (switch on): would 97000=1, fixed 97001=1, errors 97002=2",
+          "petwayout result (switch on): would 97000=1, fixed 97001=0, errors 97002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petpeeoutside-force",
+    "bug": "the action rolls \"inside or outside\" also for a pet that is outside, and the action for \"inside\" refuses a pet that is outside. The order then ends without a message (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: petpeeoutside (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player lets the puppy out and orders it to pee: with the shipped chance of 30 (`kPuppyPeeInsideChance`, \"Base chance for a puppy to choose to pee inside\") 3 of 10 orders vanish. Kittens 5, grown pets 1. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97003 up). on: 'verdict: FIXED' (fixed 97004 up). errors 97005 = 0.",
+    "switches": [
+      "petpeeoutside"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpeeoutside": false
+        },
+        "mustMatch": "\"petpeeoutside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a puppy outside"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks 100 times whether it wants to pee outside"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetpeeoutsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpeeoutside": true
+        },
+        "mustMatch": "\"petpeeoutside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a puppy outside"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks 100 times whether it wants to pee outside"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetpeeoutsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpeeoutside": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petpeeoutside": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petpeeoutside_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petpeeoutside force (switch off): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petpeeoutside force (switch on): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petpeeoutside force (switch off): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petpeeoutside force (switch on): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petpeeoutside force (switch off): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petpeeoutside force (switch on): a puppy outside chose to pee inside 30 times of 100, and that is refused outside True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petpeeoutside\":false": {
+        "match": [
+          "{\"petpeeoutside\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petpeeoutside\":true}"
+        ]
+      },
+      "\"petpeeoutside\":true": {
+        "match": [
+          "{\"petpeeoutside\":true}"
+        ],
+        "noMatch": [
+          "{\"petpeeoutside\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petpeeoutside result (switch off): would 97003=1, fixed 97004=0, errors 97005=0"
+        ],
+        "noMatch": [
+          "petpeeoutside result (switch on): would 97003=1, fixed 97004=1, errors 97005=0",
+          "petpeeoutside result (switch off): would 97003=0, fixed 97004=0, errors 97005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petpeeoutside result (switch on): would 97003=1, fixed 97004=1, errors 97005=0"
+        ],
+        "noMatch": [
+          "petpeeoutside result (switch off): would 97003=1, fixed 97004=0, errors 97005=0",
+          "petpeeoutside result (switch on): would 97003=1, fixed 97004=1, errors 97005=2",
+          "petpeeoutside result (switch on): would 97003=1, fixed 97004=0, errors 97005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sniffclock-force",
+    "bug": "the end of the sniffing is set when the action is made, that is at the click, and the loop compares it with the clock (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: sniffclock (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queue \"Sniff Out\" behind a meal, or three hunts in a row: the dog starts to dig at once. It still finds something, but without the 20 to 45 minutes of hunting (shipped `kMinimumTimeToWander` 20, `kMaximumTimeToWander` 45) that give the skill. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97006 up). on: 'verdict: FIXED' (fixed 97007 up). errors 97008 = 0.",
+    "switches": [
+      "sniffclock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sniffclock": false
+        },
+        "mustMatch": "\"sniffclock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dog with the hunting skill"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: starts a hunt whose time ran out while it waited in the queue"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SniffclockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sniffclock": true
+        },
+        "mustMatch": "\"sniffclock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dog with the hunting skill"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: starts a hunt whose time ran out while it waited in the queue"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SniffclockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sniffclock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sniffclock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sniffclock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sniffclock\":false": {
+        "match": [
+          "{\"sniffclock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sniffclock\":true}"
+        ]
+      },
+      "\"sniffclock\":true": {
+        "match": [
+          "{\"sniffclock\":true}"
+        ],
+        "noMatch": [
+          "{\"sniffclock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sniffclock result (switch off): would 97006=1, fixed 97007=0, errors 97008=0"
+        ],
+        "noMatch": [
+          "sniffclock result (switch on): would 97006=1, fixed 97007=1, errors 97008=0",
+          "sniffclock result (switch off): would 97006=0, fixed 97007=0, errors 97008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sniffclock result (switch on): would 97006=1, fixed 97007=1, errors 97008=0"
+        ],
+        "noMatch": [
+          "sniffclock result (switch off): would 97006=1, fixed 97007=0, errors 97008=0",
+          "sniffclock result (switch on): would 97006=1, fixed 97007=1, errors 97008=2",
+          "sniffclock result (switch on): would 97006=1, fixed 97007=0, errors 97008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tricktraits-force",
+    "bug": "the two bonuses for tricks are put on the human's action, which gives no trick skill; the dog's action has it. The hunting lesson puts them on the dog's action (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: tricktraits (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every trick lesson and every command by a Dog Person (shipped `kPreferredPetSkillGainBoost` 1.25, \"Dog person with a dog doing tricks or hunting\") or by the favourite Sim of a Shy pet (`kShyPetSkillGainMod` 1.15). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97009 up). on: 'verdict: FIXED' (fixed 97010 up). errors 97011 = 0.",
+    "switches": [
+      "tricktraits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tricktraits": false
+        },
+        "mustMatch": "\"tricktraits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Dog Person and a dog"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sim begin a lesson and reads the factor of the dog's skill"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TricktraitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tricktraits": true
+        },
+        "mustMatch": "\"tricktraits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Dog Person and a dog"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sim begin a lesson and reads the factor of the dog's skill"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TricktraitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tricktraits": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tricktraits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tricktraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tricktraits force (switch off): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tricktraits force (switch on): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tricktraits force (switch off): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tricktraits force (switch on): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tricktraits force (switch off): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tricktraits force (switch on): a Dog Person teaches a trick and the dog learns at the usual speed True, factor 1.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tricktraits\":false": {
+        "match": [
+          "{\"tricktraits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tricktraits\":true}"
+        ]
+      },
+      "\"tricktraits\":true": {
+        "match": [
+          "{\"tricktraits\":true}"
+        ],
+        "noMatch": [
+          "{\"tricktraits\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0"
+        ],
+        "noMatch": [
+          "tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0",
+          "tricktraits result (switch off): would 97009=0, fixed 97010=0, errors 97011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0"
+        ],
+        "noMatch": [
+          "tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0",
+          "tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=2",
+          "tricktraits result (switch on): would 97009=1, fixed 97010=0, errors 97011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ledhorsestays-force",
+    "bug": "at each change of the need a led horse with the moodlet tears loose. The only exception is the way into a box stall (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: ledhorsestays (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player leads the hungry horse to the hitching post, where hay and water are. It tears loose on the way and \"Tie Up\" fails. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97012 up). on: 'verdict: FIXED' (fixed 97013 up). errors 97014 = 0.",
+    "switches": [
+      "ledhorsestays"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ledhorsestays": false
+        },
+        "mustMatch": "\"ledhorsestays\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim who leads a horse"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: orders a walk and lets the hunger of the horse change"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LedhorsestaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ledhorsestays": true
+        },
+        "mustMatch": "\"ledhorsestays\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim who leads a horse"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: orders a walk and lets the hunger of the horse change"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LedhorsestaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ledhorsestays": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ledhorsestays": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ledhorsestays_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ledhorsestays force (switch off): led by order of the player, the hungry horse tears loose True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ledhorsestays force (switch on): led by order of the player, the hungry horse tears loose True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ledhorsestays force (switch off): led by order of the player, the hungry horse tears loose True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ledhorsestays force (switch on): led by order of the player, the hungry horse tears loose True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ledhorsestays force (switch off): led by order of the player, the hungry horse tears loose True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ledhorsestays force (switch on): led by order of the player, the hungry horse tears loose True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ledhorsestays\":false": {
+        "match": [
+          "{\"ledhorsestays\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ledhorsestays\":true}"
+        ]
+      },
+      "\"ledhorsestays\":true": {
+        "match": [
+          "{\"ledhorsestays\":true}"
+        ],
+        "noMatch": [
+          "{\"ledhorsestays\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0"
+        ],
+        "noMatch": [
+          "ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0",
+          "ledhorsestays result (switch off): would 97012=0, fixed 97013=0, errors 97014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0"
+        ],
+        "noMatch": [
+          "ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0",
+          "ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=2",
+          "ledhorsestays result (switch on): would 97012=1, fixed 97013=0, errors 97014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "puppybowlsound-force",
+    "bug": "the names of the wet and the dry sound are swapped in one of the eleven events of the bowl; the first bite has them right (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: puppybowlsound (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every meal of a puppy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97015 up). on: 'verdict: FIXED' (fixed 97016 up). errors 97017 = 0.",
+    "switches": [
+      "puppybowlsound"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puppybowlsound": false
+        },
+        "mustMatch": "\"puppybowlsound\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a puppy and a food bowl"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: plays the event of the second bite"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppybowlsoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puppybowlsound": true
+        },
+        "mustMatch": "\"puppybowlsound\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a puppy and a food bowl"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: plays the event of the second bite"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppybowlsoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puppybowlsound": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "puppybowlsound": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "puppybowlsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"puppybowlsound force (switch off): the second bite of a puppy plays the sound of the other food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"puppybowlsound force (switch on): the second bite of a puppy plays the sound of the other food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"puppybowlsound force (switch off): the second bite of a puppy plays the sound of the other food True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"puppybowlsound force (switch on): the second bite of a puppy plays the sound of the other food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"puppybowlsound force (switch off): the second bite of a puppy plays the sound of the other food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"puppybowlsound force (switch on): the second bite of a puppy plays the sound of the other food True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"puppybowlsound\":false": {
+        "match": [
+          "{\"puppybowlsound\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"puppybowlsound\":true}"
+        ]
+      },
+      "\"puppybowlsound\":true": {
+        "match": [
+          "{\"puppybowlsound\":true}"
+        ],
+        "noMatch": [
+          "{\"puppybowlsound\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "puppybowlsound result (switch off): would 97015=1, fixed 97016=0, errors 97017=0"
+        ],
+        "noMatch": [
+          "puppybowlsound result (switch on): would 97015=1, fixed 97016=1, errors 97017=0",
+          "puppybowlsound result (switch off): would 97015=0, fixed 97016=0, errors 97017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "puppybowlsound result (switch on): would 97015=1, fixed 97016=1, errors 97017=0"
+        ],
+        "noMatch": [
+          "puppybowlsound result (switch off): would 97015=1, fixed 97016=0, errors 97017=0",
+          "puppybowlsound result (switch on): would 97015=1, fixed 97016=1, errors 97017=2",
+          "puppybowlsound result (switch on): would 97015=1, fixed 97016=0, errors 97017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "grazefull-force",
+    "bug": "the action is one loop of a fixed time. Hay, trough, stall and pond go on until the horse is full (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: grazefull (default on, fewer clicks, EA's own rounds), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97018 up). on: 'verdict: FIXED' (fixed 97019 up). errors 97020 = 0.",
+    "switches": [
+      "grazefull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grazefull": false
+        },
+        "mustMatch": "\"grazefull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a horse of the player on grass"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: orders it to graze at hunger 65"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrazefullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grazefull": true
+        },
+        "mustMatch": "\"grazefull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a horse of the player on grass"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: orders it to graze at hunger 65"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrazefullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grazefull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "grazefull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"grazefull\":false": {
+        "match": [
+          "{\"grazefull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"grazefull\":true}"
+        ]
+      },
+      "\"grazefull\":true": {
+        "match": [
+          "{\"grazefull\":true}"
+        ],
+        "noMatch": [
+          "{\"grazefull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0"
+        ],
+        "noMatch": [
+          "grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0",
+          "grazefull result (switch off): would 97018=0, fixed 97019=0, errors 97020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0"
+        ],
+        "noMatch": [
+          "grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0",
+          "grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=2",
+          "grazefull result (switch on): would 97018=1, fixed 97019=0, errors 97020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogfindpickup-force",
+    "bug": "after \"Hunt and bring it to me\" the dog drops the find, the Sim cheers and walks away from it (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: dogfindpickup (default on, fewer clicks, EA's own pick-up), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every such hunt: the player has to look for the stone in the grass and pick it up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97021 up). on: 'verdict: FIXED' (fixed 97022 up). errors 97023 = 0.",
+    "switches": [
+      "dogfindpickup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogfindpickup": false
+        },
+        "mustMatch": "\"dogfindpickup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home and a find in front of him"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: lets the Sim be glad about the find"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogfindpickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogfindpickup": true
+        },
+        "mustMatch": "\"dogfindpickup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home and a find in front of him"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: lets the Sim be glad about the find"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogfindpickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogfindpickup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dogfindpickup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dogfindpickup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dogfindpickup force (switch off): after his joy the Sim leaves the find of the dog on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogfindpickup force (switch on): after his joy the Sim leaves the find of the dog on the ground True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dogfindpickup force (switch off): after his joy the Sim leaves the find of the dog on the ground True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dogfindpickup force (switch on): after his joy the Sim leaves the find of the dog on the ground True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogfindpickup force (switch off): after his joy the Sim leaves the find of the dog on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dogfindpickup force (switch on): after his joy the Sim leaves the find of the dog on the ground True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dogfindpickup\":false": {
+        "match": [
+          "{\"dogfindpickup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dogfindpickup\":true}"
+        ]
+      },
+      "\"dogfindpickup\":true": {
+        "match": [
+          "{\"dogfindpickup\":true}"
+        ],
+        "noMatch": [
+          "{\"dogfindpickup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogfindpickup result (switch off): would 97021=1, fixed 97022=0, errors 97023=0"
+        ],
+        "noMatch": [
+          "dogfindpickup result (switch on): would 97021=1, fixed 97022=1, errors 97023=0",
+          "dogfindpickup result (switch off): would 97021=0, fixed 97022=0, errors 97023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dogfindpickup result (switch on): would 97021=1, fixed 97022=1, errors 97023=0"
+        ],
+        "noMatch": [
+          "dogfindpickup result (switch off): would 97021=1, fixed 97022=0, errors 97023=0",
+          "dogfindpickup result (switch on): would 97021=1, fixed 97022=1, errors 97023=2",
+          "dogfindpickup result (switch on): would 97021=1, fixed 97022=0, errors 97023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "feedpetaway-force",
+    "bug": "the order for the owner of the bowl does not ask where he is. The one next to it, \"Feed...\", lists only the pets on the lot (docs/11000)",
+    "fix": "ts3fixes PetWeek.cs: feedpetaway (default on, EA bug fix), docs/11000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The dog is in the park with the children and somebody at home clicks \"Feed Rex\": it leaves the park and comes home. Below hunger -25 (`kHungryValToCancelInteraction`) EA also cancels everything it was doing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97024 up). on: 'verdict: FIXED' (fixed 97025 up). errors 97026 = 0.",
+    "switches": [
+      "feedpetaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedpetaway": false
+        },
+        "mustMatch": "\"feedpetaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bowl whose dog is on another lot"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether \"Feed Rex\" is on the menu of the bowl"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeedpetawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedpetaway": true
+        },
+        "mustMatch": "\"feedpetaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bowl whose dog is on another lot"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether \"Feed Rex\" is on the menu of the bowl"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeedpetawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feedpetaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "feedpetaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "feedpetaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"feedpetaway force (switch off): a dog in another part of town can be called to its bowl True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feedpetaway force (switch on): a dog in another part of town can be called to its bowl True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"feedpetaway force (switch off): a dog in another part of town can be called to its bowl True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"feedpetaway force (switch on): a dog in another part of town can be called to its bowl True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feedpetaway force (switch off): a dog in another part of town can be called to its bowl True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"feedpetaway force (switch on): a dog in another part of town can be called to its bowl True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"feedpetaway\":false": {
+        "match": [
+          "{\"feedpetaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"feedpetaway\":true}"
+        ]
+      },
+      "\"feedpetaway\":true": {
+        "match": [
+          "{\"feedpetaway\":true}"
+        ],
+        "noMatch": [
+          "{\"feedpetaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "feedpetaway result (switch off): would 97024=1, fixed 97025=0, errors 97026=0"
+        ],
+        "noMatch": [
+          "feedpetaway result (switch on): would 97024=1, fixed 97025=1, errors 97026=0",
+          "feedpetaway result (switch off): would 97024=0, fixed 97025=0, errors 97026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "feedpetaway result (switch on): would 97024=1, fixed 97025=1, errors 97026=0"
+        ],
+        "noMatch": [
+          "feedpetaway result (switch off): would 97024=1, fixed 97025=0, errors 97026=0",
+          "feedpetaway result (switch on): would 97024=1, fixed 97025=1, errors 97026=2",
+          "feedpetaway result (switch on): would 97024=1, fixed 97025=0, errors 97026=0"
+        ]
+      }
+    }
   }
 ]
