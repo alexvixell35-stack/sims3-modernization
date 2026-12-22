@@ -121,6 +121,78 @@ namespace Ts3Fixes
         static bool PePlayer(Sim s) { return s != null && IsPlayerSim(s); }
         static bool PeActiveHh(Household h) { return h != null && h == Household.ActiveHousehold; }
 
+        // Is the list the site picked from empty now? Methods of their own: a try inside a hook's catch would make its `throw;` raise
+        // ExecutionEngineException (docs/5600).
+        static bool PeNoFruit(InteractionInstance me)
+        {
+            try { NectarMaker t = me == null ? null : me.Target as NectarMaker; return t != null && t.Inventory.FindAll<Ingredient>(false).Count == 0; }
+            catch (Exception) { PatchCounters()[7622]++; return false; }
+        }
+        static bool PeNoSand(InteractionInstance me)
+        {
+            try { GameObject sb = sPeSandbox.GetValue(me) as GameObject; return sb != null && sb.Inventory.FindAll<GameObject>(true).Count == 0; }
+            catch (Exception) { PatchCounters()[7622]++; return false; }
+        }
+        static bool PeNoFood(InteractionInstance me)
+        {
+            try
+            {
+                ResortBuffetTable t = me == null ? null : me.Target as ResortBuffetTable;
+                return t != null && t.GetContainedObjectList<ServingContainerGroup>(ResortBuffetTable.kFoodSlots).Count == 0;
+            }
+            catch (Exception) { PatchCounters()[7622]++; return false; }
+        }
+        static bool PeNoDoor(object wall)
+        {
+            try
+            {
+                System.Collections.ICollection unused = sPeUnused.GetValue(wall) as System.Collections.ICollection;
+                System.Collections.ICollection assigned = sPeAssigned.GetValue(wall) as System.Collections.ICollection;
+                return unused != null && assigned != null && unused.Count == 0 && assigned.Count == 0;
+            }
+            catch (Exception) { PatchCounters()[7622]++; return false; }
+        }
+        static bool PeNoJig(GhostHunter.GhostHunterJob me, out bool player)
+        {
+            player = true;
+            try
+            {
+                System.Collections.ICollection jigs = sPeJigs.GetValue(me) as System.Collections.ICollection;
+                SimDescription owner = me != null && me.Occupation != null ? me.Occupation.OwnerDescription : null;
+                player = owner == null || PePlayer(owner.CreatedSim) || owner.Household == Household.ActiveHousehold;
+                return jigs != null && jigs.Count == 0;
+            }
+            catch (Exception) { PatchCounters()[7622]++; return false; }
+        }
+        // The lots of EA's four lists; null after an error.
+        static List<Lot> PeLots(object service)
+        {
+            try
+            {
+                List<Lot> all = new List<Lot>();
+                foreach (string f in kPeLots)
+                {
+                    List<Lot> l = typeof(FutureDescendantService).GetField(f, kInstAll).GetValue(service) as List<Lot>;
+                    if (l != null) all.AddRange(l);
+                }
+                return all;
+            }
+            catch (Exception) { PatchCounters()[7622]++; return null; }
+        }
+        // No lot to visit: the lot EA took from its lists; else null.
+        static Lot PeTakenLot(object service, List<Lot> before)
+        {
+            try
+            {
+                List<Lot> visit = LotManager.GetCommercialLots(new List<CommercialLotSubType>(new CommercialLotSubType[] {
+                    CommercialLotSubType.kEP11_CommunityLivingCenter, CommercialLotSubType.kEP11_RecreationPark, CommercialLotSubType.kEP11_Cafeteria }));
+                List<Lot> now = before == null || (visit != null && visit.Count > 0) ? null : PeLots(service);
+                if (now != null) foreach (Lot b in before) if (!now.Contains(b)) return b;
+            }
+            catch (Exception) { PatchCounters()[7622]++; }
+            return null;
+        }
+
         public class EpeNectarHook
         {
             public bool RunHook()
@@ -129,10 +201,7 @@ namespace Ts3Fixes
                 catch (Exception e)
                 {
                     InteractionInstance me = (object)this as InteractionInstance;
-                    bool empty = false;
-                    try { NectarMaker t = me == null ? null : me.Target as NectarMaker; empty = t != null && t.Inventory.FindAll<Ingredient>(false).Count == 0; }
-                    catch (Exception) { PatchCounters()[7622]++; }
-                    if (!PeShape(e, MissingEntryCore.kListIndexZero) || !PeTake(0, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    if (!PeShape(e, MissingEntryCore.kListIndexZero) || !PeTake(0, me != null && PePlayer(me.InstanceActor as Sim), PeNoFruit(me))) throw;
                     return false;
                 }
             }
@@ -147,10 +216,7 @@ namespace Ts3Fixes
                 catch (Exception e)
                 {
                     InteractionInstance me = (object)this as InteractionInstance;
-                    bool empty = false;
-                    try { GameObject sb = sPeSandbox.GetValue(me) as GameObject; empty = sb != null && sb.Inventory.FindAll<GameObject>(true).Count == 0; }
-                    catch (Exception) { PatchCounters()[7622]++; }
-                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(1, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(1, me != null && PePlayer(me.InstanceActor as Sim), PeNoSand(me))) throw;
                     return sPeReward.Invoke(me, null) as GameObject;  // EA's fallback right after the pick: a random reward
                 }
             }
@@ -165,14 +231,7 @@ namespace Ts3Fixes
                 catch (Exception e)
                 {
                     InteractionInstance me = (object)this as InteractionInstance;
-                    bool empty = false;
-                    try
-                    {
-                        ResortBuffetTable t = me == null ? null : me.Target as ResortBuffetTable;
-                        empty = t != null && t.GetContainedObjectList<ServingContainerGroup>(ResortBuffetTable.kFoodSlots).Count == 0;
-                    }
-                    catch (Exception) { PatchCounters()[7622]++; }
-                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(2, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(2, me != null && PePlayer(me.InstanceActor as Sim), PeNoFood(me))) throw;
                     return false;
                 }
             }
@@ -210,15 +269,7 @@ namespace Ts3Fixes
                 try { MoveInOrig(household, isVirtual); }
                 catch (Exception e)
                 {
-                    bool empty = false;
-                    try
-                    {
-                        System.Collections.ICollection unused = sPeUnused.GetValue(this) as System.Collections.ICollection;
-                        System.Collections.ICollection assigned = sPeAssigned.GetValue(this) as System.Collections.ICollection;
-                        empty = unused != null && assigned != null && unused.Count == 0 && assigned.Count == 0;
-                    }
-                    catch (Exception) { PatchCounters()[7622]++; }
-                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(4, PeActiveHh(household), empty)) throw;
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(4, PeActiveHh(household), PeNoDoor(this))) throw;
                 }
             }
             public void MoveInOrig(Household household, bool isVirtual) { } // receives MailboxWall.MoveIn
@@ -231,16 +282,7 @@ namespace Ts3Fixes
                 try { return RoomOrig(); }
                 catch (Exception e)
                 {
-                    GhostHunter.GhostHunterJob me = (object)this as GhostHunter.GhostHunterJob;
-                    bool empty = false, player = true;
-                    try
-                    {
-                        System.Collections.ICollection jigs = sPeJigs.GetValue(me) as System.Collections.ICollection;
-                        empty = jigs != null && jigs.Count == 0;
-                        SimDescription owner = me != null && me.Occupation != null ? me.Occupation.OwnerDescription : null;
-                        player = owner == null || PePlayer(owner.CreatedSim) || owner.Household == Household.ActiveHousehold;
-                    }
-                    catch (Exception) { PatchCounters()[7622]++; }
+                    bool player, empty = PeNoJig((object)this as GhostHunter.GhostHunterJob, out player);
                     if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(5, player, empty)) throw;
                     return 36863;  // the method's own "no room" return
                 }
@@ -305,41 +347,13 @@ namespace Ts3Fixes
         {
             public bool UpdateHook(ref FutureDescendantService.FutureDescendantHouseholdInfo household)
             {
-                List<Lot> before = new List<Lot>();
-                try
-                {
-                    foreach (string f in kPeLots)
-                    {
-                        List<Lot> l = typeof(FutureDescendantService).GetField(f, kInstAll).GetValue(this) as List<Lot>;
-                        if (l != null) before.AddRange(l);
-                    }
-                }
-                catch (Exception) { PatchCounters()[7622]++; before = null; }
+                List<Lot> before = PeLots(this);
                 try { return UpdateOrig(ref household); }
                 catch (Exception e)
                 {
-                    Lot lot = null;
-                    bool empty = false;
-                    try
-                    {
-                        List<CommercialLotSubType> kinds = new List<CommercialLotSubType>(new CommercialLotSubType[] {
-                            CommercialLotSubType.kEP11_CommunityLivingCenter, CommercialLotSubType.kEP11_RecreationPark, CommercialLotSubType.kEP11_Cafeteria });
-                        List<Lot> visit = LotManager.GetCommercialLots(kinds);
-                        empty = visit == null || visit.Count == 0;
-                        if (empty && before != null)
-                        {
-                            List<Lot> now = new List<Lot>();
-                            foreach (string f in kPeLots)
-                            {
-                                List<Lot> l = typeof(FutureDescendantService).GetField(f, kInstAll).GetValue(this) as List<Lot>;
-                                if (l != null) now.AddRange(l);
-                            }
-                            foreach (Lot b in before) if (!now.Contains(b)) { lot = b; break; }  // the one EA took
-                        }
-                    }
-                    catch (Exception) { PatchCounters()[7622]++; lot = null; }
+                    Lot lot = PeTakenLot(this, before);
                     Household dh = household == null ? null : household.DescendantHousehold;
-                    if (!PeShape(e, EmptyPick2Core.kEmpty) || lot == null || !PeTake(7, PeActiveHh(dh), empty)) throw;
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || lot == null || !PeTake(7, PeActiveHh(dh), true)) throw;
                     if (dh == null) return false;
                     lot.MoveIn(dh);
                     foreach (SimDescription d in dh.AllSimDescriptions)

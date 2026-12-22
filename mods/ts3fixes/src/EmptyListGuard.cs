@@ -148,6 +148,13 @@ namespace Ts3Fixes
             public static void SetOrig(SimDescription newProfessor) { } // receives AcademicCareer.SetNewProfessor
         }
 
+        // A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/5600).
+        static bool ElNoList(object group)
+        {
+            try { return sElParticipants.GetValue(group) == null; }
+            catch (Exception) { PatchCounters()[7618]++; return false; }
+        }
+
         public class ElGroupHook
         {
             public void AddedHook(Sim participant, VisualEffect effect)
@@ -155,10 +162,7 @@ namespace Ts3Fixes
                 try { AddedOrig(participant, effect); }
                 catch (NullReferenceException)
                 {
-                    bool gone;
-                    try { gone = sElParticipants.GetValue(this) == null; }
-                    catch (Exception) { PatchCounters()[7618]++; gone = false; }
-                    if (!gone || !ElAct(4)) throw;
+                    if (!ElNoList(this) || !ElAct(4)) throw;
                 }
             }
             public void AddedOrig(Sim participant, VisualEffect effect) { } // receives GroupingSituation.OnParticpantAdded

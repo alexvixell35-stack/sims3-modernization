@@ -55,6 +55,10 @@ remove-by-reference never touches the pad; it is removed in a finally. If EA has
 Gate: emptypickend acts for NPCs and Sim-less callbacks; household / selected Sims (and the active household's mailbox,
 moves, ghost hunter, adoption) only with emptypickendhh.
 
+Rethrow (2026-12-22): six of these guards and `emptylistguard`'s group site looked at the list in a `try` inside their `catch`. The game's
+Mono then drops the pending exception, and `throw;` raised `ExecutionEngineException` instead of EA's (docs/8100, `fix/hookoffpath`): with
+the switch off, for a household Sim without the `hh` switch, and for any other exception. Each look is a method of its own now.
+
 ## 5. Siblings
 
 All shapes came from the existing walkers (tools/static/sib-shapes, docs/926 and docs/957 rules), which already ran over
