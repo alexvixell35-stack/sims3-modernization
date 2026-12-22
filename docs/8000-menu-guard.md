@@ -139,6 +139,12 @@ Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death F
 `emptystack-force` runs with `menuguard` off in both arms, `menuguard-force` with `emptystack` off, so each shows its own work. `dragrefused-force` goes the way of a player to PARENT, DOUBLE, DEAD / LOST and the full hand, in the calls of EA's window, and
 clicks the fridge and the other kitchen objects after each; the other five switches are off in both arms. `onelist-force` runs EA's load repair on three doubled seeds.
 
+`onelist-saveload` (queue `force-onelist-saveload-1222`, agent step `onelist_saveload`, ops wreck and census) tests the load repair with a real save.
+The active Sim gets by hand: a seed listed twice, one listed with him and in the fridge, a dead entry above a living seed, and an entry that names a stack
+that does not exist, with ordinary items before and behind them. The game is saved, loaded with the switch off and loaded again with it on. The census
+lists every inventory of the household by item id and compares it with the living items after the wreck. Off: `listed twice` above 0. On: every living item
+listed once, no dead entry, none missing. `LOST` in either load is a failure. Built from code, not yet run in game.
+
 ## The stress step
 
 `seedstack_stress` (repros `seedstackstress` with all six switches off, `seedstackstress-on`; queue `force-seedstackstress-1222`): 53 special

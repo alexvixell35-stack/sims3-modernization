@@ -275885,5 +275885,313 @@
         ]
       }
     }
+  },
+  {
+    "id": "onelist-saveload",
+    "bug": "a save that lists an item twice, or in two inventories, keeps it that way: EA's repair at load takes the item out and adds it to the same inventory again, for each inventory in turn (docs/8000)",
+    "fix": "ts3fixes InvOneHome.cs: onelist (default on, EA bug fix), docs/8000",
+    "save": "any",
+    "note": "A real save and reload. The active Sim gets a seed listed twice, one listed with him and in the fridge, a dead entry above a living seed and an entry that names a stack that does not exist, by hand, with ordinary items around them. The game is saved, loaded with the switch off (the doubles are in the save), then the same save is loaded with the switch on. The census lists every inventory of the household by item id and compares it with the living items after the wreck.",
+    "expect": "off load: 'listed twice' above 0, would 68015 up. on load: listed twice 0, dead entries 0, missing 0, one entry for each item made by hand, fixed 68016 up, errors 0. A verdict LOST in either load is a failure.",
+    "switches": [
+      "onelist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onelist": false
+        },
+        "mustMatch": "\"onelist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "the household's inventories before",
+        "max": 3000
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
+          "op": "wreck"
+        },
+        "waitS": 1,
+        "note": "the broken entries are made by hand; the living items are remembered",
+        "mustMatch": "missing 0.*verdict: BROKEN"
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "missing 0.*verdict: BROKEN",
+        "max": 3000
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-onelist"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-onelist.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-onelist.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: after the load, the doubles are still there, nothing is lost",
+        "mustMatch": "\\(switch off\\).*missing 0.*verdict: BROKEN",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnelistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onelist": true
+        },
+        "mustMatch": "\"onelist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-onelist.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-onelist.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: after the load every living item is listed once",
+        "mustMatch": "\\(switch on\\).*listed twice 0, dead entries 0.*missing 0.*verdict: FIXED",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnelistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onelist": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-onelist"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "onelist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"onelist\":false": {
+        "match": [
+          "{\"onelist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"onelist\":true}"
+        ]
+      },
+      "\"onelist\":true": {
+        "match": [
+          "{\"onelist\":true}"
+        ],
+        "noMatch": [
+          "{\"onelist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "onelist result (switch off): would 68015=1, fixed 68016=0, errors 68017=0"
+        ],
+        "noMatch": [
+          "onelist result (switch on): would 68015=1, fixed 68016=1, errors 68017=0",
+          "onelist result (switch off): would 68015=0, fixed 68016=0, errors 68017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "onelist result (switch on): would 68015=1, fixed 68016=1, errors 68017=0"
+        ],
+        "noMatch": [
+          "onelist result (switch off): would 68015=1, fixed 68016=0, errors 68017=0",
+          "onelist result (switch on): would 68015=1, fixed 68016=1, errors 68017=2",
+          "onelist result (switch on): would 68015=1, fixed 68016=0, errors 68017=0"
+        ]
+      },
+      "missing 0.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"onelist_saveload census (switch off): inventories 5, entries 41, living items 38, listed twice 2, dead entries 0, wrong stack number 1, missing 0, new 0: Ingredient Lifefruit x2; entries of the items made by hand: ordinary 1, twice 2; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 0, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: FIXED\"}",
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 1, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: LOST\"}"
+        ]
+      },
+      "\\(switch off\\).*missing 0.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"onelist_saveload census (switch off): inventories 5, entries 41, living items 38, listed twice 2, dead entries 0, wrong stack number 1, missing 0, new 0: Ingredient Lifefruit x2; entries of the items made by hand: ordinary 1, twice 2; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 0, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: FIXED\"}",
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 41, living items 38, listed twice 2, dead entries 0, wrong stack number 1, missing 0, new 0: Ingredient Lifefruit x2; entries of the items made by hand: ordinary 1, twice 2; verdict: BROKEN\"}",
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 1, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: LOST\"}"
+        ]
+      },
+      "\\(switch on\\).*listed twice 0, dead entries 0.*missing 0.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 0, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"onelist_saveload census (switch off): inventories 5, entries 41, living items 38, listed twice 2, dead entries 0, wrong stack number 1, missing 0, new 0: Ingredient Lifefruit x2; entries of the items made by hand: ordinary 1, twice 2; verdict: BROKEN\"}",
+          "{\"line\": \"onelist_saveload census (switch on): inventories 5, entries 38, living items 38, listed twice 0, dead entries 0, wrong stack number 0, missing 1, new 0; entries of the items made by hand: ordinary 1, twice 1; verdict: LOST\"}"
+        ]
+      }
+    }
   }
 ]
