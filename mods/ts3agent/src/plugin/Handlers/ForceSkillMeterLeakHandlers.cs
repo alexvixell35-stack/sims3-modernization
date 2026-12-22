@@ -13,7 +13,9 @@ namespace Ts3Agent
     //                   Logic / Athletic / Writing with EA's AddElement when it has fewer; "undo" removes them); hides a
     //                   meter already up (EA's HideSkillMeter) so the arm starts from none.
     //   {op: "trigger"} EA's Skill.StartSkillGain on skill A, then on skill B (as an interaction that flows two visible
-    //                   skills does), counts that Sim's live SkillMeter objects that are not its current meter, then
+    //                   skills does). The meter that is current after A is kept by reference: it is an orphan when it is
+    //                   neither current nor destroyed after B. (EA makes meters out of the world and GetObjects did not list
+    //                   them: the 12-22 load read 0 orphans although the hook counted one.) Then
     //                   EA's StopSkillGain on both (hides the current meter) and EA's HideMeter on any meter left over.
     //   {op: "read"}    line "skillmeterleak force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas.
     //                   BROKEN = a meter was left orphaned and the would counter rose; FIXED = none left, the old meter hidden.
@@ -89,16 +91,17 @@ namespace Ts3Agent
             {
                 sSmfBase = (int[])SmfCounters().Clone();
                 sSmfA.StartSkillGain(kSmfRate);
+                SkillMeter first = sSmfSimPick.SkillManager.SkillMeter;
                 sSmfB.StartSkillGain(kSmfRate);
                 sSmfAfter = (int[])SmfCounters().Clone();
-                List<SkillMeter> left = SmfOrphans(sSmfSimPick);
-                sSmfOrphans = left.Count;
+                bool lost = first != null && !first.HasBeenDestroyed && !ReferenceEquals(first, sSmfSimPick.SkillManager.SkillMeter);
+                sSmfOrphans = lost ? 1 : 0;
                 bool current = sSmfSimPick.SkillManager.SkillMeter != null;
                 sSmfB.StopSkillGain(kSmfRate);
                 sSmfA.StopSkillGain(kSmfRate);
-                foreach (SkillMeter m in SmfOrphans(sSmfSimPick)) m.HideMeter();  // the off arm leaves nothing behind
+                if (lost && !first.HasBeenDestroyed) first.HideMeter();  // the off arm leaves nothing behind
                 Dictionary<string, object> t = Util.Obj();
-                t["orphans"] = sSmfOrphans; t["current_meter"] = current;
+                t["first_meter"] = first != null; t["orphans"] = sSmfOrphans; t["current_meter"] = current;
                 return t;
             }
             if (op != "read") throw new McpException("skillmeterleak_force: op setup|trigger|read|undo");
