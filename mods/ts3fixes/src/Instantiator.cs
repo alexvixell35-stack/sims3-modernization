@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOccultMotiveLock = true;  // ON by default (EA bug fix); occultmotivelock (docs/7100): needs that an occult has turned off stay off after Frozen Solid, Mesmerize, a feast party and the Motive Mobile, and saves that have the fault are repaired at world load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "occultmotivelock-force",
+    "bug": "BuffFrozenSolid.BreakOutSim, BuffServitude.OnRemoval, FeastParty.EnableHungerMotive and CarMotiveMobile.FreezeSelectedMotives turn on needs that the Sim's occult has off; a PlantSim can starve (docs/7100)",
+    "fix": "ts3fixes OccultMotiveLock.cs: occultmotivelock (default on, EA bug fix), docs/7100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OccultPlantSim.CreateMotives calls DisableMotive for Hunger and Bladder (the setup step checks it), BuffServitude.OnRemoval calls EnableMotive for both with no test, and EA has no other code that turns them off again before the Sim is instantiated anew or ages. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60000 up). on: 'verdict: FIXED' (fixed 60001 up). errors 60002 = 0.",
+    "switches": [
+      "occultmotivelock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": false
+        },
+        "mustMatch": "\"occultmotivelock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a PlantSim for the test, its Hunger and Bladder are off"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the PlantSim EA's Mesmerized moodlet and takes it off again"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "mustMatch": "\"occultmotivelock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a PlantSim for the test, its Hunger and Bladder are off"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the PlantSim EA's Mesmerized moodlet and takes it off again"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultMotiveLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmotivelock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultmotivelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultmotivelock\":false": {
+        "match": [
+          "{\"occultmotivelock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultmotivelock\":true}"
+        ]
+      },
+      "\"occultmotivelock\":true": {
+        "match": [
+          "{\"occultmotivelock\":true}"
+        ],
+        "noMatch": [
+          "{\"occultmotivelock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultmotivelock result (switch off): would 60000=1, fixed 60001=0, errors 60002=0"
+        ],
+        "noMatch": [
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=0",
+          "occultmotivelock result (switch off): would 60000=0, fixed 60001=0, errors 60002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=0"
+        ],
+        "noMatch": [
+          "occultmotivelock result (switch off): would 60000=1, fixed 60001=0, errors 60002=0",
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=1, errors 60002=2",
+          "occultmotivelock result (switch on): would 60000=1, fixed 60001=0, errors 60002=0"
+        ]
+      }
+    }
   }
 ]
