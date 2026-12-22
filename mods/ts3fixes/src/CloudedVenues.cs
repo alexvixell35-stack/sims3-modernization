@@ -17,7 +17,11 @@ namespace Ts3Fixes
     // Switch kCloudedVenues (default off) on top of cloudedborn. The mark lifts rule 14 through CloudedCore.Decide(f, vacant,
     // venues); rabbit holes, role givers, untagged lots (§43.4), resorts keep their pins and rules.
     // Destination page-in, synchronous, before the original body (a born lot not listed = no-op):
-    //   H1 InteractionInstance.RunInteractionWithoutCleanup (every run, queued or not; covers VisitCommunityLot / GoToLot)
+    //   H1 every run, queued or not (covers VisitCommunityLot / GoToLot), on two small methods that InteractionInstance
+    //      .RunInteractionWithoutCleanup calls before Run and that cannot yield, so no frame of ours is on a saved stack
+    //      (docs/1016): InteractionQueue.PushRunningInteraction (its one caller; not called for immediate interactions) and
+    //      InteractionInstance.get_StandardEntryCalled (its first call; used for immediate interactions only). Not on
+    //      StartInteraction: LeaveConversation in it can yield. Installed only with kCloudedVenues on (ApplyVnInst, from ApplyTuned)
     //   H2 InteractionQueue.InsertInteraction (the one private insert every Add / AddNext / PushAsContinuation /
     //      ForceSituationSpecificInteraction (H7) ends in: early page-in while the Sim is still on its way)
     //   H5 Service.CreateSituation, H6 ServiceSituation.DoRouteToLot (service Sims, may teleport onto the lot)
@@ -26,7 +30,7 @@ namespace Ts3Fixes
     // Household / selected / unknown Sims: nothing here changes a Sim; a page-in only brings the vanilla objects back.
     public static partial class Fixes
     {
-        // hooks are always swapped (as ApplyCloudedBorn); the static tunable first keeps H1/H2 at one field read when off
+        // the other hooks are always swapped (as ApplyCloudedBorn); the static tunable first keeps H1/H2 at one field read when off
         static bool VnOn() { return Instantiator.kCloudedVenues && ShortcutOn("cloudedborn"); }
         static int sVnMissed;
 
@@ -73,24 +77,80 @@ namespace Ts3Fixes
 
         static void ApplyCloudedVenues()
         {
-            Patch(typeof(InteractionInstance), "RunInteractionWithoutCleanup", typeof(VnInst), "RunHook", "RunOrig");
-            Patch(typeof(InteractionQueue), "InsertInteraction", new Type[] { typeof(InteractionInstance), typeof(int) }, typeof(VnQueue), "InsertHook", "InsertOrig");
-            Patch(typeof(Service), "CreateSituation", new Type[] { typeof(Lot), typeof(Sim), typeof(int), typeof(ObjectGuid) }, typeof(VnService), "CreateHook", "CreateOrig");
-            Patch(typeof(ServiceSituation), "DoRouteToLot", typeof(VnServiceSit), "RouteHook", "RouteOrig");
-            Patch(typeof(Sim), "InternalOnSetLotCurrent", new Type[] { typeof(Lot) }, typeof(VnSim), "SetLotHook", "SetLotOrig");
-            Patch(typeof(Sims3.Gameplay.UI.RealEstateModel), "GetPropertiesForSale", typeof(VnRealEstate), "ForSaleHook", "ForSaleOrig");
-            sVnGigLot = typeof(Gig).GetProperty("Lot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            Patch(typeof(Gig), "PrepareVenueForShow", typeof(VnGig), "ShowHook", "ShowOrig");
+            // docs/1016: saves by v0.3.4 and older hold a stub frame with this method's checksum; savedstacks resumes it here
+            MethodBase ran = typeof(InteractionInstance).GetMethod("RunInteractionWithoutCleanup", Type.EmptyTypes);
+            if (ran != null) sStubs.Add(ran); else AppliedLog().Add("savedstacks: InteractionInstance.RunInteractionWithoutCleanup not found, old frames reset");
+            VnOldFrame(typeof(InteractionQueue), "InsertInteraction");
+            VnOldFrame(typeof(Service), "CreateSituation");
+            VnOldFrame(typeof(ServiceSituation), "DoRouteToLot");
+            VnOldFrame(typeof(Sim), "InternalOnSetLotCurrent");
+            VnOldFrame(typeof(Sims3.Gameplay.UI.RealEstateModel), "GetPropertiesForSale");
+            VnOldFrame(typeof(Gig), "PrepareVenueForShow");
         }
 
+        // Releases up to v0.3.4 always had H2-H9 in, and these game methods can sleep: a save can hold our hook's frame and EA's
+        // below it. Not installed, the hook's frame is found by its checksum (SsRemap reads our whole assembly); EA's needs this.
+        // The class names, method names and bodies of these hooks stay, or those frames are lost.
+        // shortcut: a frame that slept inside the hook's own page-in (kCloudedVenues on at the save, off now) goes on in the empty
+        // stub, so that one game call is skipped; give the stubs a forwarding body if a build ever ships the switch on
+        static void VnOldFrame(Type owner, string method)
+        {
+            int n = 0;
+            foreach (MethodInfo m in owner.GetMethods(kSsAll)) if (m.Name == method) { sStubs.Add(m); n++; }
+            if (n != 1) AppliedLog().Add("savedstacks: " + owner.Name + "." + method + ": " + n + " methods, want 1");
+        }
+
+        // All venue hooks; from ApplyTuned, so the package tuning is read: switch off = not installed, so no save names them
+        static void ApplyVnInst()
+        {
+            if (!Instantiator.kCloudedVenues) return;
+            TunedLog("kCloudedVenues", Patch(typeof(InteractionQueue), "PushRunningInteraction", new Type[] { typeof(InteractionInstance) }, typeof(VnRun), "RunningHook", "RunningOrig"), "InteractionQueue.PushRunningInteraction");
+            TunedLog("kCloudedVenues", Patch(typeof(InteractionInstance), "get_StandardEntryCalled", Type.EmptyTypes, typeof(VnImmediate), "EnteredHook", "EnteredOrig"), "InteractionInstance.get_StandardEntryCalled");
+            sVnGigLot = typeof(Gig).GetProperty("Lot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            TunedLog("kCloudedVenues", Patch(typeof(InteractionQueue), "InsertInteraction", new Type[] { typeof(InteractionInstance), typeof(int) }, typeof(VnQueue), "InsertHook", "InsertOrig"), "InteractionQueue.InsertInteraction");
+            TunedLog("kCloudedVenues", Patch(typeof(Service), "CreateSituation", new Type[] { typeof(Lot), typeof(Sim), typeof(int), typeof(ObjectGuid) }, typeof(VnService), "CreateHook", "CreateOrig"), "Service.CreateSituation");
+            TunedLog("kCloudedVenues", Patch(typeof(ServiceSituation), "DoRouteToLot", null, typeof(VnServiceSit), "RouteHook", "RouteOrig"), "ServiceSituation.DoRouteToLot");
+            TunedLog("kCloudedVenues", Patch(typeof(Sim), "InternalOnSetLotCurrent", new Type[] { typeof(Lot) }, typeof(VnSim), "SetLotHook", "SetLotOrig"), "Sim.InternalOnSetLotCurrent");
+            TunedLog("kCloudedVenues", Patch(typeof(Sims3.Gameplay.UI.RealEstateModel), "GetPropertiesForSale", null, typeof(VnRealEstate), "ForSaleHook", "ForSaleOrig"), "RealEstateModel.GetPropertiesForSale");
+            TunedLog("kCloudedVenues", Patch(typeof(Gig), "PrepareVenueForShow", null, typeof(VnGig), "ShowHook", "ShowOrig"), "Gig.PrepareVenueForShow");
+        }
+
+        public class VnRun
+        {
+            public void RunningHook(InteractionInstance ii)
+            {
+                try { if (ii != null) VnDest(VnLotOf(ii.Target), "run " + ii.GetType().Name); } catch (Exception) { }
+                RunningOrig(ii);
+            }
+            public void RunningOrig(InteractionInstance ii) { } // receives InteractionQueue.PushRunningInteraction(ii)
+        }
+
+        // shortcut: the getter is also read by Cleanup, so an immediate interaction dropped before it ran pages its lot in too
+        // (harmless, the lot is only born again later); upgrade if "venue run" lines show up for interactions that never ran
+        public class VnImmediate
+        {
+            public bool EnteredHook()
+            {
+                bool entered = EnteredOrig();
+                try { InteractionInstance ii = (InteractionInstance)(object)this; if (!entered && ii is IImmediateInteraction && !OnWorker()) VnDest(VnLotOf(ii.Target), "run " + ii.GetType().Name); } catch (Exception) { }
+                return entered;
+            }
+            public bool EnteredOrig() { return false; } // receives InteractionInstance.get_StandardEntryCalled()
+        }
+
+        // docs/1016: landing place for saves by v0.3.4 and older, never installed. Their hook frame is named VnInst +
+        // RunInteractionWithoutCleanup and checked by IL opcodes: class name, method name and body must never change.
+        // RunHook and RunOrig: the old source names, kept for saves that name them; RunHook only forwards, because savedstacks
+        // refuses a checksum two methods share.
         public class VnInst
         {
-            public bool RunHook()
+            public bool RunInteractionWithoutCleanup()
             {
                 try { InteractionInstance ii = (InteractionInstance)(object)this; VnDest(VnLotOf(ii.Target), "run " + ii.GetType().Name); } catch (Exception) { }
                 return RunOrig();
             }
-            public bool RunOrig() { return false; } // receives InteractionInstance.RunInteractionWithoutCleanup()
+            public bool RunHook() { return RunInteractionWithoutCleanup(); }
+            public bool RunOrig() { return ((InteractionInstance)(object)this).RunInteractionWithoutCleanup(); }
         }
 
         public class VnQueue
