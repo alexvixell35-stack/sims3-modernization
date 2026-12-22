@@ -462,6 +462,7 @@ namespace Ts3Fixes
             ApplyLifeEventIdFirst();   // docs/622 §5 (Hitch622.cs)
             ApplyBuffPausedTimeout();   // docs/622 §7 (Hitch622.cs)
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
+            ApplyWishFeedbackHooks();  // WishDeadTriggers.cs (docs/2902): wishresurrect / wishbetrayer, before EA binds the feedback functions to delegates (ApplyWishDeadTriggers arms them)
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -676,7 +677,7 @@ namespace Ts3Fixes
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
-            ApplyWishDeadTriggers();   // WishDeadTriggers.cs (docs/2902): wishresurrect / wishbetrayer / wisharenawin, ON; each swaps its EA method only when on at load
+            ApplyWishDeadTriggers();   // WishDeadTriggers.cs (docs/2902): wishresurrect / wishbetrayer / wisharenawin, ON; arms the two feedback hooks Apply put in, swaps DoScoring only when on at load
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
             ApplyFrontDoorNull();      // docs/698 (FrontDoorNull.cs): frontdoornull / frontdoornullhh, off by default (counts either way); swaps Lot.GetFrontDoor

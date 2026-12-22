@@ -12,7 +12,13 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // wishdeadtriggers (docs/2902): three wishes whose trigger EA never delivers. Each sits behind its own switch, all ON by default
-    // (they restore what EA's own data and code next to them say); each hook goes in only when its switch is on at load.
+    // (they restore what EA's own data and code next to them say).
+    //
+    // Install time [verified, applied log of the 12-22 game load]: from ApplyTuned both feedback hooks were refused, "already
+    // compiled". EA binds every feedback function to a delegate when it parses the wish table at start-up, and a delegate gives the
+    // method its interpreter record, which Patch reads as compiled. So these two go in from Apply, before the parse (as WishContent's
+    // do), always; they only pass through until ApplyWishDeadTriggers arms the one whose switch is on at load. DoScoring is no
+    // delegate target: its hook goes in from ApplyTuned, only when on at load.
     //
     // wishresurrect (kWishResurrect) [verified, decompiled DreamsAndPromisesDelegateFunctions.ResurrectSimFeedbackFunction /
     //   Urnstone+ResurrectSim.Run / OccultGenie.PostMakeWishProcessing]: "Resurrect $sim" (primitive 861743731, SatisfiableByThirdParty,
@@ -47,13 +53,20 @@ namespace Ts3Fixes
         static readonly FieldInfo sWdtSlots = typeof(SnowWaterFight).GetField("PlayerSlots", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sWdtOver = typeof(SnowWaterFightArena).GetField("mIsGameOver", BindingFlags.Instance | BindingFlags.NonPublic);
 
-        static void ApplyWishDeadTriggers()
+        static bool sWdtResArmed, sWdtBetArmed;  // the switch was on at load
+
+        // From Apply (the tuning is not read yet, so no switch test here).
+        static void ApplyWishFeedbackHooks()
         {
             Type[] fb = new Type[] { typeof(Event), typeof(ActiveDreamNode) };
-            if (ShortcutOn("wishresurrect"))
-                Patch(typeof(DreamsAndPromisesDelegateFunctions), "ResurrectSimFeedbackFunction", fb, typeof(WdtResHook), "ResHook", "ResOrig");
-            if (ShortcutOn("wishbetrayer"))
-                Patch(typeof(DreamsAndPromisesDelegateFunctions), "SimIsBeingCheatedOnFeedbackFunction", fb, typeof(WdtBetHook), "BetHook", "BetOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "ResurrectSimFeedbackFunction", fb, typeof(WdtResHook), "ResHook", "ResOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "SimIsBeingCheatedOnFeedbackFunction", fb, typeof(WdtBetHook), "BetHook", "BetOrig");
+        }
+
+        static void ApplyWishDeadTriggers()
+        {
+            sWdtResArmed = ShortcutOn("wishresurrect");
+            sWdtBetArmed = ShortcutOn("wishbetrayer");
             if (ShortcutOn("wisharenawin"))
             {
                 if (sWdtSlots == null || sWdtOver == null) AppliedLog().Add("wisharenawin: SnowWaterFight.PlayerSlots or SnowWaterFightArena.mIsGameOver not found, not patched");
@@ -85,6 +98,7 @@ namespace Ts3Fixes
         {
             public static FeedbackResult ResHook(Event e, ActiveDreamNode node)
             {
+                if (!sWdtResArmed) return ResOrig(e, node);
                 Sim a = null;
                 try
                 {
@@ -106,6 +120,7 @@ namespace Ts3Fixes
         {
             public static FeedbackResult BetHook(Event e, ActiveDreamNode node)
             {
+                if (!sWdtBetArmed) return BetOrig(e, node);
                 try
                 {
                     if (e == null || e.TargetObject != null || node == null || node.Subject == null) return BetOrig(e, node);

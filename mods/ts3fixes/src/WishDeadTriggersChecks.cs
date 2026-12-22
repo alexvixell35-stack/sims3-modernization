@@ -22,6 +22,8 @@ namespace Ts3Fixes
                 else return "wishdeadtriggers: unknown switch " + sw;
                 string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + fix + "=" + c[fix]
                     + ", errors " + err + "=" + c[err];
+                if (sw == "wishresurrect" || sw == "wishbetrayer")
+                    line += ", hook " + (EpSwapCount(sw == "wishresurrect" ? typeof(WdtResHook) : typeof(WdtBetHook)) > 0 ? "in" : "REFUSED");
                 DiagLine(line);
                 return line;
             }

@@ -96,6 +96,15 @@ namespace Ts3Agent
             return err > 0 ? "NOBUG" : would > 0 && fix == 0 && !answer ? "BROKEN" : fix > 0 && would == 0 && answer ? "FIXED" : "NOBUG";
         }
 
+        // Is one of our hooks on EA's feedback function (Patch refuses a compiled method; then the off arm shows no "would")?
+        static string WdfHook(string hook)
+        {
+            Type f = FindType("Ts3Fixes.Fixes");
+            MethodInfo n = f == null ? null : f.GetMethod("EpSwapCount", kWdfAll);
+            Type h = f == null ? null : f.GetNestedType(hook, kWdfAll);
+            return n == null || h == null ? "?" : (int)n.Invoke(null, new object[] { h }) > 0 ? "in" : "REFUSED";
+        }
+
         static object ForceWishDeadTriggers(Args a)
         {
             RequireLive();
@@ -112,7 +121,7 @@ namespace Ts3Agent
                 int would = c[30421] - b[30421], fix = c[30420] - b[30420], err = c[30422] - b[30422];
                 r["line"] = "wishresurrect force (switch " + (ModOn("wishresurrect") == true ? "on" : "off") + "): owner " + me.FullName + ", subject " + ghost.FullName
                     + ", kResurrectedSim with the subject as actor and no target; EA's answer " + ans + "; would " + would + ", fixed " + fix + ", errors " + err
-                    + "; verdict: " + WdfVerdict(would, fix, err, ans);
+                    + ", hook " + WdfHook("WdtResHook") + "; verdict: " + WdfVerdict(would, fix, err, ans);
                 return r;
             }
             if (op == "betrayer_setup")
@@ -149,7 +158,7 @@ namespace Ts3Agent
                 int would = c[30424] - b[30424], fix = c[30423] - b[30423], err = c[30425] - b[30425];
                 r["line"] = "wishbetrayer force (switch " + (ModOn("wishbetrayer") == true ? "on" : "off") + "): owner " + me.FullName + ", subject " + sWdfVictim.FullName
                     + " (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer " + ans + "; would " + would + ", fixed " + fix + ", errors " + err
-                    + "; verdict: " + WdfVerdict(would, fix, err, ans);
+                    + ", hook " + WdfHook("WdtBetHook") + "; verdict: " + WdfVerdict(would, fix, err, ans);
                 return r;
             }
             if (op == "arena")

@@ -1,8 +1,9 @@
 # 2902. Wishes whose trigger EA never delivers (wishdeadtriggers, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Three switches, all default ON because each restores what EA's own wish data and the
-code next to it say: `wishresurrect` (`kWishResurrect`), `wishbetrayer` (`kWishBetrayer`), `wisharenawin` (`kWishArenaWin`). Each
-hook goes in only when its switch is on at load (ApplyTuned). Source `mods/ts3fixes/src/WishDeadTriggers.cs`, check
+Status: built from code. Two game loads (2026-12-22) reached only the `wishresurrect` off arm, and its hook was not in (section 2, install time); no arm has a verdict. Three switches, all default ON because each restores what EA's own wish data and the
+code next to it say: `wishresurrect` (`kWishResurrect`), `wishbetrayer` (`kWishBetrayer`), `wisharenawin` (`kWishArenaWin`). The
+`DoScoring` hook goes in only when its switch is on at load (ApplyTuned); the two feedback hooks always go in from Apply and only
+pass through while their switch is off at load. Source `mods/ts3fixes/src/WishDeadTriggers.cs`, check
 `Fixes.WishDeadTriggersCheck run|result <switch>` (`WishDeadTriggersChecks.cs`). Found by the 2026-12-22 deep wish sweep (feedback
 functions that read an event field no sender fills, trigger events no code sends). Docs 2900-2929 and counter slots 30400-30799
 are the wishes/traits 12-22 wave's; this doc uses slots 30420-30459.
@@ -38,6 +39,13 @@ All Sims: these restore EA's results; nothing is skipped, faked, teleported or s
 Cost: the resurrect and arena hooks run on rare events. The betrayer hook runs on each heartbeat of a Sim holding the gate (at most
 2 nodes per friend in one tree): one subject lookup and EA's `TryGetBetrayer` (the Sim's romance list) only when the event has no
 target, which is always for this gate.
+
+Install time [verified, applied log of a 2026-12-22 load]: from ApplyTuned both feedback hooks were refused, `already compiled`
+(`DoScoring: ok`). EA's wish table parser (`DreamsAndPromisesManager`, `Delegate.CreateDelegate` per row) binds every feedback
+function at start-up, before ApplyTuned, and binding gives the method the interpreter record that `Patch` reads as compiled. The
+wish hooks of docs/923 on the same class go in from Apply and were `ok` in the same log, so these two now go in there too.
+Before this, `wishresurrect` and `wishbetrayer` did nothing in game. The same applies to any hook on a method that EA's data binds
+to a delegate at start-up (wish and challenge feedback, check and count functions).
 
 ## 3. Not fixed, with the reason
 
@@ -92,4 +100,4 @@ arms. The agent step `wishdeadtriggers_force` calls EA's own methods synchronous
   EA's `DoScoring` ends the game. A listener counts `kWinSnowballFight` for the Sim. Off: 0 seen, would 30427 up; on: 1 seen, fixed
   30426 up. Slots, scores and the game-over flag are put back.
 
-Errors stay 0; `WishDeadTriggersCheck run` covers the pure rows. Built from code, not yet run in game.
+Errors stay 0; `WishDeadTriggersCheck run` covers the pure rows. Each force line ends with `hook in|REFUSED`. No verdict from the game yet.
