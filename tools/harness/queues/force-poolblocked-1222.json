@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro poolblocked-force (2026-12-22): poolblocked off then on (runtime switch, default on): lets him act; off = BROKEN (would 104138), on = FIXED (fixed 104139). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolblocked",
+      "note": "[est 8 min] poolblocked off then on (runtime switch, default on): lets him act; off = BROKEN (would 104138), on = FIXED (fixed 104139).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolblocked-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPoolblocked(, |$)": 1,
+        "^ts3fixes: poolblocked result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolblocked result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolblocked result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPoolblocked(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPoolblocked, kZzz",
+            "ts3fixes: settings on: kPoolblocked"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPoolblockedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: poolblocked result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolblocked result (switch off): would 104138=0, fixed 104139=0, errors 104140=0",
+            "ts3fixes: poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0",
+            "poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0"
+          ]
+        },
+        "^ts3fixes: poolblocked result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolblocked result (switch on): would 104138=1, fixed 104139=0, errors 104140=0",
+            "ts3fixes: poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0",
+            "poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0"
+          ]
+        },
+        "^ts3fixes: poolblocked result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0",
+            "ts3fixes: poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

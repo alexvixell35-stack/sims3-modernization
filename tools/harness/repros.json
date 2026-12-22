@@ -273863,5 +273863,1637 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "campusgame-force",
+    "bug": "lights, boards and score follow the campus games, but \"Attend Game\", concerts, classes and \"is it open\" ask for the days and hours of the professional league. \"Go and watch\" is also offered twice to the neighbours (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: campusgame (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped: professionals Sunday and Wednesday at 15:00 (`ProSports`), campus Monday to Friday at 18:00 (`PlayCollegiateSport`), three hours each. At University the lights go on, the crowd cheers and the doors stay shut. On Sunday they open for a game of 0:0 that nobody plays. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104120 up). on: 'verdict: FIXED' (fixed 104121 up). errors 104122 = 0.",
+    "switches": [
+      "campusgame"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campusgame": false
+        },
+        "mustMatch": "\"campusgame\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the stadium of the town, with the rule told that it is at University"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes now the start of a campus game and asks whether \"Attend Game\" is open"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CampusgameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campusgame": true
+        },
+        "mustMatch": "\"campusgame\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the stadium of the town, with the rule told that it is at University"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes now the start of a campus game and asks whether \"Attend Game\" is open"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CampusgameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campusgame": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "campusgame": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "campusgame_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"campusgame force (switch off): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"campusgame force (switch on): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"campusgame force (switch off): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"campusgame force (switch on): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"campusgame force (switch off): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"campusgame force (switch on): a campus game begins now, Attend Game is open False, grey: the doors open in 1 day; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"campusgame\":false": {
+        "match": [
+          "{\"campusgame\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"campusgame\":true}"
+        ]
+      },
+      "\"campusgame\":true": {
+        "match": [
+          "{\"campusgame\":true}"
+        ],
+        "noMatch": [
+          "{\"campusgame\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "campusgame result (switch off): would 104120=1, fixed 104121=0, errors 104122=0"
+        ],
+        "noMatch": [
+          "campusgame result (switch on): would 104120=1, fixed 104121=1, errors 104122=0",
+          "campusgame result (switch off): would 104120=0, fixed 104121=0, errors 104122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "campusgame result (switch on): would 104120=1, fixed 104121=1, errors 104122=0"
+        ],
+        "noMatch": [
+          "campusgame result (switch off): would 104120=1, fixed 104121=0, errors 104122=0",
+          "campusgame result (switch on): would 104120=1, fixed 104121=1, errors 104122=2",
+          "campusgame result (switch on): would 104120=1, fixed 104121=0, errors 104122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "campussound-force",
+    "bug": "the training starts the crowd of the stadium and at the end stops two sounds of its own, which nobody ever started (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: campussound (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Your student plays soccer in the morning: the crowd roars until the next game day, five minutes before 21:00, or until the game is loaded again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104123 up). on: 'verdict: FIXED' (fixed 104124 up). errors 104125 = 0.",
+    "switches": [
+      "campussound"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campussound": false
+        },
+        "mustMatch": "\"campussound\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim of the player and a stadium"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: plays a campus game and leaves at once"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CampussoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campussound": true
+        },
+        "mustMatch": "\"campussound\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim of the player and a stadium"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: plays a campus game and leaves at once"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CampussoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "campussound": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "campussound": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "campussound_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"campussound force (switch off): the last player has left and no game is on, the crowd cheers True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"campussound force (switch on): the last player has left and no game is on, the crowd cheers True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"campussound force (switch off): the last player has left and no game is on, the crowd cheers True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"campussound force (switch on): the last player has left and no game is on, the crowd cheers True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"campussound force (switch off): the last player has left and no game is on, the crowd cheers True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"campussound force (switch on): the last player has left and no game is on, the crowd cheers True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"campussound\":false": {
+        "match": [
+          "{\"campussound\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"campussound\":true}"
+        ]
+      },
+      "\"campussound\":true": {
+        "match": [
+          "{\"campussound\":true}"
+        ],
+        "noMatch": [
+          "{\"campussound\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "campussound result (switch off): would 104123=1, fixed 104124=0, errors 104125=0"
+        ],
+        "noMatch": [
+          "campussound result (switch on): would 104123=1, fixed 104124=1, errors 104125=0",
+          "campussound result (switch off): would 104123=0, fixed 104124=0, errors 104125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "campussound result (switch on): would 104123=1, fixed 104124=1, errors 104125=0"
+        ],
+        "noMatch": [
+          "campussound result (switch off): would 104123=1, fixed 104124=0, errors 104125=0",
+          "campussound result (switch on): would 104123=1, fixed 104124=1, errors 104125=2",
+          "campussound result (switch on): would 104123=1, fixed 104124=0, errors 104125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "concertopen-force",
+    "bug": "whether there is a concert is thrown at 10:00, and from then until the next throw the answer to \"is it open\" is yes. The hour that the question gives along is not looked at; for games it is (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: concertopen (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Friday and Saturday (EA's days in the code): the town keeps sending Sims to a closed stadium, at night too. The answer is used by the plan for where the neighbours go (`IsShowing` in its data). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104126 up). on: 'verdict: FIXED' (fixed 104127 up). errors 104128 = 0.",
+    "switches": [
+      "concertopen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "concertopen": false
+        },
+        "mustMatch": "\"concertopen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stadium with a concert tonight"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether it is open at 4:00 and in the evening"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConcertopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "concertopen": true
+        },
+        "mustMatch": "\"concertopen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stadium with a concert tonight"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether it is open at 4:00 and in the evening"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConcertopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "concertopen": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "concertopen": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "concertopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"concertopen force (switch off): a day with a concert: open at 4:00 True, in the evening True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"concertopen force (switch on): a day with a concert: open at 4:00 True, in the evening True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"concertopen force (switch off): a day with a concert: open at 4:00 True, in the evening True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"concertopen force (switch on): a day with a concert: open at 4:00 True, in the evening True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"concertopen force (switch off): a day with a concert: open at 4:00 True, in the evening True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"concertopen force (switch on): a day with a concert: open at 4:00 True, in the evening True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"concertopen\":false": {
+        "match": [
+          "{\"concertopen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"concertopen\":true}"
+        ]
+      },
+      "\"concertopen\":true": {
+        "match": [
+          "{\"concertopen\":true}"
+        ],
+        "noMatch": [
+          "{\"concertopen\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "concertopen result (switch off): would 104126=1, fixed 104127=0, errors 104128=0"
+        ],
+        "noMatch": [
+          "concertopen result (switch on): would 104126=1, fixed 104127=1, errors 104128=0",
+          "concertopen result (switch off): would 104126=0, fixed 104127=0, errors 104128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "concertopen result (switch on): would 104126=1, fixed 104127=1, errors 104128=0"
+        ],
+        "noMatch": [
+          "concertopen result (switch off): would 104126=1, fixed 104127=0, errors 104128=0",
+          "concertopen result (switch on): would 104126=1, fixed 104127=1, errors 104128=2",
+          "concertopen result (switch on): would 104126=1, fixed 104127=0, errors 104128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "juicepongwin-force",
+    "bug": "after each throw the two change the roles x and y. The end picks \"x wins\" for six points of the guest and \"y wins\" for six of the host, which is right only when the host threw last (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: juicepongwin (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Half of all games: the guest hits or misses the deciding ball and the loser jumps for joy. (The lead said \"after a miss\"; the hit of the guest is wrong too.) Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104129 up). on: 'verdict: FIXED' (fixed 104130 up). errors 104131 = 0.",
+    "switches": [
+      "juicepongwin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongwin": false
+        },
+        "mustMatch": "\"juicepongwin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a table"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends four games: host or guest wins, host or guest threw last"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicepongwinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongwin": true
+        },
+        "mustMatch": "\"juicepongwin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a table"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends four games: host or guest wins, host or guest threw last"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicepongwinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongwin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepongwin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "juicepongwin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"juicepongwin force (switch off): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"juicepongwin force (switch on): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"juicepongwin force (switch off): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"juicepongwin force (switch on): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"juicepongwin force (switch off): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"juicepongwin force (switch on): four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"juicepongwin\":false": {
+        "match": [
+          "{\"juicepongwin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"juicepongwin\":true}"
+        ]
+      },
+      "\"juicepongwin\":true": {
+        "match": [
+          "{\"juicepongwin\":true}"
+        ],
+        "noMatch": [
+          "{\"juicepongwin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "juicepongwin result (switch off): would 104129=1, fixed 104130=0, errors 104131=0"
+        ],
+        "noMatch": [
+          "juicepongwin result (switch on): would 104129=1, fixed 104130=1, errors 104131=0",
+          "juicepongwin result (switch off): would 104129=0, fixed 104130=0, errors 104131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "juicepongwin result (switch on): would 104129=1, fixed 104130=1, errors 104131=0"
+        ],
+        "noMatch": [
+          "juicepongwin result (switch off): would 104129=1, fixed 104130=0, errors 104131=0",
+          "juicepongwin result (switch on): would 104129=1, fixed 104130=1, errors 104131=2",
+          "juicepongwin result (switch on): would 104129=1, fixed 104130=0, errors 104131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arcadetablefx-force",
+    "bug": "the names of the two effects are swapped where the table uses them. The upright machine uses the right one; the Candy machine has its two names swapped in itself and is not touched (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: arcadetablefx (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every game at the three tables of Late Night. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104132 up). on: 'verdict: FIXED' (fixed 104133 up). errors 104134 = 0.",
+    "switches": [
+      "arcadetablefx"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetablefx": false
+        },
+        "mustMatch": "\"arcadetablefx\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an arcade table"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a game be won"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadetablefxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetablefx": true
+        },
+        "mustMatch": "\"arcadetablefx\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an arcade table"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a game be won"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadetablefxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetablefx": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetablefx": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arcadetablefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadetablefx force (switch off): a game was won, the screen is in the state for it True, with the right effect False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadetablefx force (switch on): a game was won, the screen is in the state for it True, with the right effect False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arcadetablefx force (switch off): a game was won, the screen is in the state for it True, with the right effect False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadetablefx force (switch on): a game was won, the screen is in the state for it True, with the right effect False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadetablefx force (switch off): a game was won, the screen is in the state for it True, with the right effect False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arcadetablefx force (switch on): a game was won, the screen is in the state for it True, with the right effect False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arcadetablefx\":false": {
+        "match": [
+          "{\"arcadetablefx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadetablefx\":true}"
+        ]
+      },
+      "\"arcadetablefx\":true": {
+        "match": [
+          "{\"arcadetablefx\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadetablefx\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arcadetablefx result (switch off): would 104132=1, fixed 104133=0, errors 104134=0"
+        ],
+        "noMatch": [
+          "arcadetablefx result (switch on): would 104132=1, fixed 104133=1, errors 104134=0",
+          "arcadetablefx result (switch off): would 104132=0, fixed 104133=0, errors 104134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arcadetablefx result (switch on): would 104132=1, fixed 104133=1, errors 104134=0"
+        ],
+        "noMatch": [
+          "arcadetablefx result (switch off): would 104132=1, fixed 104133=0, errors 104134=0",
+          "arcadetablefx result (switch on): would 104132=1, fixed 104133=1, errors 104134=2",
+          "arcadetablefx result (switch on): would 104132=1, fixed 104133=0, errors 104134=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arcadetabletime-force",
+    "bug": "both players add the passed time to the one clock of the table (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: arcadetabletime (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A game for two is over after half of the time that was drawn for it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104135 up). on: 'verdict: FIXED' (fixed 104136 up). errors 104137 = 0.",
+    "switches": [
+      "arcadetabletime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetabletime": false
+        },
+        "mustMatch": "\"arcadetabletime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs at an arcade table"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets 10 minutes pass for both"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadetabletimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetabletime": true
+        },
+        "mustMatch": "\"arcadetabletime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs at an arcade table"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets 10 minutes pass for both"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadetabletimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetabletime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadetabletime": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arcadetabletime_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadetabletime force (switch off): two players, 10 minutes later the clock of the game says 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadetabletime force (switch on): two players, 10 minutes later the clock of the game says 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arcadetabletime force (switch off): two players, 10 minutes later the clock of the game says 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadetabletime force (switch on): two players, 10 minutes later the clock of the game says 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadetabletime force (switch off): two players, 10 minutes later the clock of the game says 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arcadetabletime force (switch on): two players, 10 minutes later the clock of the game says 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arcadetabletime\":false": {
+        "match": [
+          "{\"arcadetabletime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadetabletime\":true}"
+        ]
+      },
+      "\"arcadetabletime\":true": {
+        "match": [
+          "{\"arcadetabletime\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadetabletime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0"
+        ],
+        "noMatch": [
+          "arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0",
+          "arcadetabletime result (switch off): would 104135=0, fixed 104136=0, errors 104137=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0"
+        ],
+        "noMatch": [
+          "arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0",
+          "arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=2",
+          "arcadetabletime result (switch on): would 104135=1, fixed 104136=0, errors 104137=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "poolblocked-force",
+    "bug": "after three tries the table sets the count back to zero and answers \"no\", and the player's loop does not read the answer (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: poolblocked (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A wall or a chair is too close to one side of the table: the player walks up, shakes his head and tries again until somebody cancels it. The other one waits. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104138 up). on: 'verdict: FIXED' (fixed 104139 up). errors 104140 = 0.",
+    "switches": [
+      "poolblocked"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolblocked": false
+        },
+        "mustMatch": "\"poolblocked\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who is the shooter and has failed three times"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him act"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolblockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolblocked": true
+        },
+        "mustMatch": "\"poolblocked\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who is the shooter and has failed three times"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him act"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolblockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolblocked": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolblocked": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolblocked_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolblocked force (switch off): a pool player has failed to reach the ball three times, the game ends for him False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolblocked force (switch on): a pool player has failed to reach the ball three times, the game ends for him False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolblocked force (switch off): a pool player has failed to reach the ball three times, the game ends for him False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolblocked force (switch on): a pool player has failed to reach the ball three times, the game ends for him False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolblocked force (switch off): a pool player has failed to reach the ball three times, the game ends for him False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolblocked force (switch on): a pool player has failed to reach the ball three times, the game ends for him False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolblocked\":false": {
+        "match": [
+          "{\"poolblocked\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolblocked\":true}"
+        ]
+      },
+      "\"poolblocked\":true": {
+        "match": [
+          "{\"poolblocked\":true}"
+        ],
+        "noMatch": [
+          "{\"poolblocked\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0"
+        ],
+        "noMatch": [
+          "poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0",
+          "poolblocked result (switch off): would 104138=0, fixed 104139=0, errors 104140=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=0"
+        ],
+        "noMatch": [
+          "poolblocked result (switch off): would 104138=1, fixed 104139=0, errors 104140=0",
+          "poolblocked result (switch on): would 104138=1, fixed 104139=1, errors 104140=2",
+          "poolblocked result (switch on): would 104138=1, fixed 104139=0, errors 104140=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "poolrefused-force",
+    "bug": "the invitation is put into the guest's queue and only then is he written down as expected. When his queue drops it at once for something more important, or refuses it, he is expected for ever (docs/11702)",
+    "fix": "ts3fixes StadiumAndTables.cs: poolrefused (default on, EA bug fix), docs/11702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who plays pool by his own choice invites one who is busy with an order: he takes the cue and stands at the table, \"waiting for the others\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104141 up). on: 'verdict: FIXED' (fixed 104142 up). errors 104143 = 0.",
+    "switches": [
+      "poolrefused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolrefused": false
+        },
+        "mustMatch": "\"poolrefused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, the guest with an order of his own"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the first one invite the guest by himself"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolrefused": true
+        },
+        "mustMatch": "\"poolrefused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, the guest with an order of his own"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the first one invite the guest by himself"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolrefused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolrefused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolrefused force (switch off): the guest has an order of his own and does not come True, the table waits for him True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolrefused force (switch on): the guest has an order of his own and does not come True, the table waits for him True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolrefused force (switch off): the guest has an order of his own and does not come True, the table waits for him True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolrefused force (switch on): the guest has an order of his own and does not come True, the table waits for him True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolrefused force (switch off): the guest has an order of his own and does not come True, the table waits for him True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolrefused force (switch on): the guest has an order of his own and does not come True, the table waits for him True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolrefused\":false": {
+        "match": [
+          "{\"poolrefused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolrefused\":true}"
+        ]
+      },
+      "\"poolrefused\":true": {
+        "match": [
+          "{\"poolrefused\":true}"
+        ],
+        "noMatch": [
+          "{\"poolrefused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolrefused result (switch off): would 104141=1, fixed 104142=0, errors 104143=0"
+        ],
+        "noMatch": [
+          "poolrefused result (switch on): would 104141=1, fixed 104142=1, errors 104143=0",
+          "poolrefused result (switch off): would 104141=0, fixed 104142=0, errors 104143=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolrefused result (switch on): would 104141=1, fixed 104142=1, errors 104143=0"
+        ],
+        "noMatch": [
+          "poolrefused result (switch off): would 104141=1, fixed 104142=0, errors 104143=0",
+          "poolrefused result (switch on): would 104141=1, fixed 104142=1, errors 104143=2",
+          "poolrefused result (switch on): would 104141=1, fixed 104142=0, errors 104143=0"
+        ]
+      }
+    }
   }
 ]

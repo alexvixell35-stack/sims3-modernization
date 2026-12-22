@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro arcadetabletime-force (2026-12-22): arcadetabletime off then on (runtime switch, default on): lets 10 minutes pass for both; off = BROKEN (would 104135), on = FIXED (fixed 104136). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-arcadetabletime",
+      "note": "[est 8 min] arcadetabletime off then on (runtime switch, default on): lets 10 minutes pass for both; off = BROKEN (would 104135), on = FIXED (fixed 104136).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "arcadetabletime-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kArcadetabletime(, |$)": 1,
+        "^ts3fixes: arcadetabletime result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: arcadetabletime result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: arcadetabletime result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kArcadetabletime(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kArcadetabletime, kZzz",
+            "ts3fixes: settings on: kArcadetabletime"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kArcadetabletimeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: arcadetabletime result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadetabletime result (switch off): would 104135=0, fixed 104136=0, errors 104137=0",
+            "ts3fixes: arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0",
+            "arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0"
+          ]
+        },
+        "^ts3fixes: arcadetabletime result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadetabletime result (switch on): would 104135=1, fixed 104136=0, errors 104137=0",
+            "ts3fixes: arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0",
+            "arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0"
+          ]
+        },
+        "^ts3fixes: arcadetabletime result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=2"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadetabletime result (switch on): would 104135=1, fixed 104136=1, errors 104137=0",
+            "ts3fixes: arcadetabletime result (switch off): would 104135=1, fixed 104136=0, errors 104137=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
