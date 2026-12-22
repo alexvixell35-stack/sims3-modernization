@@ -1,0 +1,70 @@
+{
+  "note": "Forced repro of poolsafelatch (2026-12-22, docs/2148): a diving board / water slide whose route verdict is latched unsafe is asked again after two sim-hours; switch off (still latched), then on (asked again). Counters logged by PoolSafeLatchCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolsafelatch",
+      "note": "[est 8 min] poolsafelatch off then on: EA's TestRoutabilitySafety on a latched-unsafe diving board / water slide, before and after the hold time",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolsafelatch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: poolsafelatch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolsafelatch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolsafelatch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: poolsafelatch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolsafelatch result (switch off): would 28650=1, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolsafelatch result (switch off): would 28650=0, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0",
+            "ts3fixes: poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0",
+            "poolsafelatch result (switch off): would 28650=1, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0"
+          ]
+        },
+        "^ts3fixes: poolsafelatch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolsafelatch result (switch on): would 28650=1, fixed 28648=0, now safe 28649=1, latched 28652=1, errors 28651=0",
+            "ts3fixes: poolsafelatch result (switch off): would 28650=1, fixed 28648=1, now safe 28649=0, latched 28652=1, errors 28651=0",
+            "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
+          ]
+        },
+        "^ts3fixes: poolsafelatch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0",
+            "ts3fixes: poolsafelatch result (switch off): would 28650=1, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
