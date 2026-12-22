@@ -403,6 +403,10 @@ namespace Ts3Fixes
 
             public bool RunOrig() { return false; }
 
+            // Delegates of ours are built and called here, never kept in CsRun, which sleeps (docs/1016 section 20).
+            static void CsHonk(object me) { ((CsVoidFn)Fixes.Bind(typeof(CsVoidFn), me, sCsHonk))(); }
+            static bool CsSkip(object me, Sim sim, Lot startLot, Lot destLot) { return ((CsSkipFn)Fixes.Bind(typeof(CsSkipFn), me, sCsSkip))(sim, startLot, destLot); }
+
             static bool CsRun(object me)
             {
                 Interaction<Sim, CarpoolWithDriver> self = (Interaction<Sim, CarpoolWithDriver>)me;
@@ -410,21 +414,19 @@ namespace Ts3Fixes
                 CarpoolWithDriver car = self.Target;
                 CarpoolManager.CarpoolData data = (CarpoolManager.CarpoolData)sCsData.GetValue(me);
                 List<Sim> riders = (List<Sim>)sCsRiders.GetValue(me);
-                CsVoidFn honk = (CsVoidFn)Fixes.Bind(typeof(CsVoidFn), me, sCsHonk);
-                CsSkipFn skip = (CsSkipFn)Fixes.Bind(typeof(CsSkipFn), me, sCsSkip);
                 InteractionInstance.InsideLoopFunction loop = (InteractionInstance.InsideLoopFunction)Fixes.Bind(typeof(InteractionInstance.InsideLoopFunction), me, sCsLoop);
                 bool schoolBus = data.CarType == CarNpcManager.NpcCars.CarBusSchool;
                 Lot lot = LotManager.GetLot(data.StartLotId);
                 Lot lot2 = LotManager.GetLot(data.DestLotId);
                 if (!CarNpcManager.Singleton.DriveToLotInServiceCarWithinTime(car, actor, lot, data.TravelTimeInMinutes, true)) return false;
-                honk();
+                CsHonk(me);
                 List<Sim> list = data.RiderDelegate(lot, lot2, false);
                 List<Sim> skipped = null;
                 foreach (Sim rider in riders)
                 {
                     bool onLot = rider.LotCurrent == lot;
                     bool skips = RidingPosture.SimIsRidingHorseAndCanGallop(rider) && lot == rider.LotHome && onLot;
-                    if (!skips && onLot) skips = skip(rider, lot, lot2);
+                    if (!skips && onLot) skips = CsSkip(me, rider, lot, lot2);
                     if (!rider.HasBeenDestroyed && !list.Contains(rider) && !skips) list.Add(rider);
                     // EA handled a skipping rider only when RiderDelegate had listed it; one it had not was neither sent nor
                     // skipped, and the GetIn loop below pushed a GetIn its definition (built from list) refuses: no ride at all
@@ -520,7 +522,7 @@ namespace Ts3Fixes
                 sCsGetIn.SetValue(me, null);
                 List<Sim> left = new List<Sim>(car.GetUniqueReferenceList());
                 foreach (Sim o in car.Occupants) left.Remove(o);
-                left.RemoveAll(delegate (Sim s) { return s == actor; });
+                for (int n = left.Count - 1; n >= 0; n--) if (left[n] == actor) left.RemoveAt(n);  // no closure over actor: a delegate of ours would sit on the sleeping frame (SaveHold, docs/1016 section 20)
                 OnArrivedDelegate arrived = (OnArrivedDelegate)sCsArrived.GetValue(data);
                 foreach (Sim s in left)
                 {
