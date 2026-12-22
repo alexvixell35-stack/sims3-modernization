@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSkillreturn = true;  // ON by default (less clicking); skillreturn (docs/10102): skill work the player ordered goes on after the Sim has looked after a need or was interrupted, as long as nothing else is queued
+        [Tunable] public static bool kBaitremember = true;  // ON by default (EA bug fix); baitremember (docs/10102): a Sim who runs out of bait remembers it, so "Fish" uses it again once there is new bait
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

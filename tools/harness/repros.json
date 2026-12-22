@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "skillreturn-force",
+    "bug": "at a low need EA ends almost every skill order (tuning flag stressExit) and forgets it. EA wrote a way back (`InteractionQueue.PrioritizeInteraction`, `ConsiderReenqueing`, the tuning flag `interruptible` on 245 orders), but only one jealous reaction uses it (docs/10102)",
+    "fix": "ts3fixes SkillReturn.cs: skillreturn (default on, less clicking), docs/10102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim paints, writes, gardens, fishes, studies or works out for the player. At hunger -62, bladder -80, energy -81 or fun -51 the work ends; the Sim eats and then does something else. The player gives the same order again, several times a day for each Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 88040 up). on: 'verdict: FIXED' (fixed 88041 up). errors 88042 = 0.",
+    "switches": [
+      "skillreturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillreturn": false
+        },
+        "mustMatch": "\"skillreturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home with an open novel and a free computer"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends an ordered \"Continue Writing\" for hunger, fills the need and ends one action of autonomy"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillreturn": true
+        },
+        "mustMatch": "\"skillreturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home with an open novel and a free computer"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends an ordered \"Continue Writing\" for hunger, fills the need and ends one action of autonomy"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillreturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillreturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillreturn force (switch off): the ordered writing is dropped after the meal True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillreturn force (switch on): the ordered writing is dropped after the meal True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillreturn force (switch off): the ordered writing is dropped after the meal True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillreturn force (switch on): the ordered writing is dropped after the meal True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillreturn force (switch off): the ordered writing is dropped after the meal True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillreturn force (switch on): the ordered writing is dropped after the meal True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillreturn\":false": {
+        "match": [
+          "{\"skillreturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillreturn\":true}"
+        ]
+      },
+      "\"skillreturn\":true": {
+        "match": [
+          "{\"skillreturn\":true}"
+        ],
+        "noMatch": [
+          "{\"skillreturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillreturn result (switch off): would 88040=1, fixed 88041=0, errors 88042=0"
+        ],
+        "noMatch": [
+          "skillreturn result (switch on): would 88040=1, fixed 88041=1, errors 88042=0",
+          "skillreturn result (switch off): would 88040=0, fixed 88041=0, errors 88042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillreturn result (switch on): would 88040=1, fixed 88041=1, errors 88042=0"
+        ],
+        "noMatch": [
+          "skillreturn result (switch off): would 88040=1, fixed 88041=0, errors 88042=0",
+          "skillreturn result (switch on): would 88040=1, fixed 88041=1, errors 88042=2",
+          "skillreturn result (switch on): would 88040=1, fixed 88041=0, errors 88042=0"
+        ]
+      }
+    }
   }
 ]
