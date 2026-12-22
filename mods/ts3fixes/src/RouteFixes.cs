@@ -88,7 +88,10 @@ namespace Ts3Fixes
         {
             public void SetRouteOptionsHook(Route r, uint ageGenderFlags)
             {
-                SetRouteOptionsOrig(r, ageGenderFlags);
+                Sim clPrev;
+                int clMark = ClEnter(OwnerSim, out clPrev);  // careerlimo (CareerLimo.cs, docs/4700): the Seasons UFO test builds no career car
+                try { SetRouteOptionsOrig(r, ageGenderFlags); }
+                finally { ClLeave(clMark, clPrev); }
                 if (ShortcutOn("failreplan") && TownieUnseen(OwnerSim, null))
                 {
                     r.SetOption(Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails, false);

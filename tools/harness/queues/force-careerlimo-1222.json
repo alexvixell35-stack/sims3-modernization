@@ -1,0 +1,87 @@
+{
+  "note": "Forced repro of careerlimo and careerlimosweep (2026-12-22, docs/4700): an NPC at Political limo level with no car creates 20 routes; switches off (20 limos leak, the sweep only counts), then on at runtime (no limo, the sweep destroys the leaked ones). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-careerlimo",
+      "note": "[est 14 min] careerlimo + careerlimosweep off then on: career limo leak in the Seasons UFO test",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "careerlimo-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: careerlimo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: careerlimo result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: careerlimosweep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: careerlimo(sweep)? result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: careerlimo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerlimo result (switch off): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerlimo result (switch on): would 41801=20, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0",
+            "ts3fixes: careerlimo result (switch off): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=20, errors 41802=0"
+          ]
+        },
+        "^ts3fixes: careerlimo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerlimo result (switch off): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0",
+            "ts3fixes: careerlimo result (switch on): would 41801=0, fixed 41800=0, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0"
+          ]
+        },
+        "^ts3fixes: careerlimosweep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerlimosweep result (switch off): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerlimosweep result (switch on): would 41806=20, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0",
+            "ts3fixes: careerlimosweep result (switch off): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=2, errors 41802=0"
+          ]
+        },
+        "^ts3fixes: careerlimosweep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerlimosweep result (switch on): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerlimosweep result (switch off): would 41806=20, fixed 41805=20, marked 41807=20, passes 41808=4, errors 41802=0",
+            "ts3fixes: careerlimosweep result (switch on): would 41806=0, fixed 41805=0, marked 41807=20, passes 41808=4, errors 41802=0"
+          ]
+        },
+        "^ts3fixes: careerlimo(sweep)? result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=2"
+          ],
+          "noMatch": [
+            "ts3fixes: careerlimo result (switch on): would 41801=20, fixed 41800=20, performer cars destroyed 41803=0, reached 41804=40, errors 41802=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

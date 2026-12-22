@@ -74,6 +74,7 @@ namespace Ts3Fixes
             sVlGiGot.Clear();
             FmsWorldLoad();  // fakemetabackoff (FakeMetaSeen.cs)
             sVlGiArmed = false;
+            ClWorldLoad();  // careerlimo / careerlimosweep (CareerLimo.cs)
             UtWorldLoad();  // npccarexit (UnseenTraffic.cs)
             BtWorldLoad();  // boattrip (BoatTrip.cs)
             if (sVlDestroyedListener != null) EventTracker.RemoveListener(sVlDestroyedListener);
@@ -87,6 +88,7 @@ namespace Ts3Fixes
         {
             try { VlParkPass(); } catch (Exception e) { VlThrew("vehparkreserve", e); }
             try { VlProtestPass(); } catch (Exception e) { VlThrew("vehprotestcar", e); }
+            try { ClSweep(); } catch (ResetException) { throw; } catch (Exception e) { VlThrew("careerlimosweep", e); }  // careerlimosweep (CareerLimo.cs, docs/4700): orphan career limos
             try { BtSweep(); } catch (ResetException) { throw; } catch (Exception e) { VlThrew("boattrip", e); }  // boattrip's leftover-boat sweep (BoatTrip.cs): also when no boat plan triggers it
         }
 
