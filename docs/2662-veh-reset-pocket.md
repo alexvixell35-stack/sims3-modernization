@@ -31,7 +31,7 @@ Age-up (A5):
 
 - After EA's `OnReset`: the reset driver's owned vehicle has its flag cleared. When it stands loose (no space, rack, post, inventory) with nobody else in it, it goes to the driver's inventory. This is EA's own line for the homeless NPC car, applied to every owned vehicle.
 - The same after a get-in that ended without seating the Sim. `vehgetinleak` (docs/544) keeps handling NPC-generated and throwaway vehicles; this covers the ones it keeps by rule.
-- Hourly: an owned vehicle seen flagged, with no driver and no Sim in or using it, in two passes in a row has its flag cleared and, when loose, takes EA's driverless `Park(owner lot, null)`. Two passes an hour apart can never be a get-in in progress. This heals saves.
+- Hourly: an owned vehicle seen flagged, with no driver and no Sim in or using it, in two passes in a row has its flag cleared and, when loose, takes EA's driverless `Park(owner lot, null)`. Two passes an hour apart can never be a get-in in progress. This heals saves. A boat whose driver or passenger jumped off it and still swims in the sea, dives or windsurfs counts as in use (`DriverInTheWaterSimId`, `PassengersInTheWater`) and is left where it waits (corrected 2026-12-22: before, the pass took the boat home from beside its swimmer after one to two hours).
 
 `ageupvehkeep`:
 

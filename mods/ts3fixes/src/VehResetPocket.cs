@@ -8,6 +8,8 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Pools;
+using Sims3.Gameplay.Scuba;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -32,7 +34,8 @@ namespace Ts3Fixes
     //     NPC-generated and throwaway vehicles);
     //   - hourly: an owned vehicle seen flagged, with no driver and no Sim in or using it, in two passes in a row (an hour
     //     apart, so never a get-in in progress) has its flag cleared and, when loose, takes EA's driverless
-    //     Park(owner lot, null). This heals saves.
+    //     Park(owner lot, null). This heals saves. A boat whose driver or passenger jumped off it and still swims, dives or
+    //     windsurfs is in use (DriverInTheWaterSimId, PassengersInTheWater): it waits for them and is left alone.
     // ageupvehkeep [verified, AgingState.AgeTransitionCompleted, Sim.SetReservedVehicle]: a child that becomes a teen gets
     //   SetReservedVehicle(null), which clears with no park and no pocket (EA's own replace path pockets the old vehicle;
     //   TimePortal pockets before it clears). The child's bike or training broom stays in the rack or stand of the lot it
@@ -79,6 +82,25 @@ namespace Ts3Fixes
         {
             if (!flagged || gone || hasDriver || inUse) return 0;
             return seenLastPass ? 2 : 1;
+        }
+
+        // Does a Sim who jumped off this boat still count on it? He swims in the sea, dives, or rides a windsurfing board.
+        static bool VrpInWater(ulong id)
+        {
+            Sim s = id != 0 ? SimDescription.GetCreatedSim(id) : null;
+            if (s == null || s.HasBeenDestroyed) return false;
+            SwimmingInPool sw = s.Posture as SwimmingInPool;
+            return sw != null && sw.ContainerIsOcean || s.Posture is ScubaDiving || s.Posture is SittingInBoat && s.Posture.Container is WindSurfboard;
+        }
+
+        static bool VrpSwimmers(Vehicle v)
+        {
+            BoatOwnable b = v as BoatOwnable;
+            if (b == null) return false;
+            if (VrpInWater(b.DriverInTheWaterSimId)) return true;
+            if (b.PassengersInTheWater == null) return false;
+            foreach (ulong id in b.PassengersInTheWater.Keys) if (VrpInWater(id)) return true;
+            return false;
         }
 
         // Pure: ageupvehkeep. Is the vehicle whose reservation is being cleared brought home?
@@ -147,7 +169,7 @@ namespace Ts3Fixes
                     bool gone = VlGone(v), hh = false, other = false;
                     if (!gone) VlWho(v, null, out hh, out other);
                     ulong id = v.ObjectId.Value;
-                    int act = VrpSweepAction(true, gone, !gone && v.Driver != null, !gone && (hh || other || v.InUse), sVrpSeen.ContainsKey(id));
+                    int act = VrpSweepAction(true, gone, !gone && v.Driver != null, !gone && (hh || other || v.InUse || VrpSwimmers(v)), sVrpSeen.ContainsKey(id));
                     if (act == 0) continue;
                     if (act == 1) { now[id] = true; continue; }
                     Lot owner = v.GetOwnerLot();
