@@ -43,10 +43,13 @@ namespace Ts3Agent
             RegisterMainThreadRepro();
             RegisterLabels();
             RegisterTravel();
+            RegisterLotsSpecial();   // LotsSpecialHandlers.cs (docs/370 sec. 59 repros)
             RegisterRouteFreeze();
             RegisterDesignedRepros(); // DesignedReproHandlers.cs (lane L10 2026-11-15)
             RegisterStoveWall();
             RegisterLayout();
+            RegisterGarden();         // GardenHandlers.cs: garden_plant (repro tendskip-check, docs/895)
+            RegisterPlantAlarm();     // PlantAlarmHandlers.cs: plant_alarm (repro plant-alarm-repair)
             RegisterForcedRepro();
             RegisterPkgAbba();
             RegisterStory();
@@ -536,7 +539,9 @@ namespace Ts3Agent
             new[] { new[] { "romantically approached" }, new[] { "brush off" } },
             // Career event (2026-11-05 v027-numbers-clean bp: "Lala now has a higher ranking position ... asked to think about whether or not that
             // employee should keep their job", buttons 'fire fire' / 'k...' / one more): no safe word, 60 s pause stop. Keep the employee.
-            new[] { new[] { "tough decision" }, new[] { "keep", "retain", "don't fire" } },
+            // Political career variant (2026-12-03 BP apartment save, run stopped at 11.6 min: "<Sim> is given the name of a co-worker ... Should
+            // <Sim> keep the co-worker or let them go?" buttons 'let go' / 'keep'): same choice, keep the co-worker.
+            new[] { new[] { "tough decision", "keep the co-worker or let them go" }, new[] { "keep", "retain", "don't fire" } },
             // A Sim asks the active Sim for advice (#241, 2026-11-03 old-play-sample: "...I'm absolutely in love with 3 different people... What do I do?"
             // buttons '"have a casual date with all 3..."' / '"i'm not a dating hotline..."'): both answers are quoted speech, no safe word,
             // AutoDialog threw and the run stopped. The declining answer starts no date and changes no relationship.
@@ -578,6 +583,10 @@ namespace Ts3Agent
             // Actor career event (2026-12-02 BP natural run stopped at 38 min: "A fellow actor approached <Sim> and asked if she would be willing to share
             // more screen time with them..." buttons 'Share the Spotlight' / 'Deny Fellow Actor'): either is normal play; deny keeps performance as it was.
             new[] { new[] { "share more screen time" }, new[] { "deny" } },
+            // Coworker small-talk events (2026-12-04 farstack4b BP run killed at 59 min: "At the coffee machine, your coworker, <Sim>, ask you
+            // for some advice ... Ice-cream cake or chocolate cake?" buttons 'chocolate cake' / 'ice-cream cake!'). The family is trivia, any
+            // answer is fine, so take the first enabled button ("" matches every caption) instead of one rule per question.
+            new[] { new[] { "at the coffee machine, your coworker" }, new[] { "" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 

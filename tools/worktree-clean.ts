@@ -130,7 +130,7 @@ function selfCheck(): number {
     ok(g(repo, 'branch', '--list', 'unmerged') !== '', 'branch kept');
   } finally {
     for (const n of ['otherlink']) for (const l of ['game-copy', 'docs-link']) try { unlinkSync(join(repo, '.claude', 'worktrees', n, l)); } catch { /* gone */ }
-    rmSync(d, { recursive: true, force: true });
+    rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); // AV / indexer holds on a fresh .git: retry, not fail
   }
   return bad ? 1 : 0;
 }
