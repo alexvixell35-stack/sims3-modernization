@@ -273,6 +273,7 @@ namespace Ts3Fixes
                 case "failrepeat": return EpLive(typeof(RouteBackoffHook), 4);
                 case "failreplan": return EpLive(typeof(RouteOptionsHook), 2);
                 case "failreplanboat": return EpLive(typeof(RouteBackoffHook), 4);
+                case "failwarnparent": return EpLive(typeof(SctWarnHook), 0);
                 case "fairyauratimer": return EpLive(typeof(FairyAuraHook), 1);
                 case "fakemetabackoff": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "fakemetaseen": return EpLive(typeof(FakeMetaFindHook), 1);

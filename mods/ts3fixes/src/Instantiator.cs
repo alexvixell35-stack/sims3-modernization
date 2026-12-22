@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFieldtripend = true;  // ON by default (EA bug fix); fieldtripend (docs/12202): a field trip that is still open an hour after school is ended, and its townies go home
+        [Tunable] public static bool kFailwarnparent = true;  // ON by default (EA bug fix); failwarnparent (docs/12202): the failing grade warning leaves out a parent who is not in this world
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
