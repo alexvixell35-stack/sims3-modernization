@@ -16,7 +16,12 @@ namespace Ts3Agent
     //   adults with no job, who join Political at the nearest City Hall), each promoted (EA's PromoteSim) to
     //   Political.kLevelForLimo, until EA's GetOwnedAndUsableVehicle answers a throwaway CarLimo for one (a Sim with a car
     //   of its own gets that car instead). The step throws, with each skipped Sim's answers, when none does.
-    //   Then n x EA's sim.CreateRoute(); out-of-world limos counted before and after.
+    //   A core mod can make this impossible: simler90's Gameplay Core Mod asks the career branches only with bAddPending true,
+    //   and the UFO test passes false. There Sim.GetCareerCar still answers a limo but the vehicle answer is null, no route
+    //   leaks a limo and careerlimo has nothing to do; the step says so. Run the force without such a core mod.
+    //   n 0: no routes; only asks EA's private Sim.GetCareerCar outside the UFO test, as a career ride does, through the
+    //   hook when it is installed. Line "careerlimo career car (switch off|on): ...; verdict: KEPT|LOST". Works with that mod.
+    //   Else n x EA's sim.CreateRoute(); out-of-world limos counted before and after.
     //   Line "careerlimo force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". BROKEN = n new limos and would (41801)
     //   up by n; FIXED = no new limo and fixed (41800) up by n.
     public static partial class Handlers
@@ -51,9 +56,26 @@ namespace Ts3Agent
             return r;
         }
 
-        // EA's own answer for one Sim outside the UFO test; null when this Sim cannot show the case (reason in why).
-        // A throwaway answer is destroyed at once.
-        static Political ClfMakeLimoSim(Sim sim, int limoLevel, out string why)
+        // The type of a car answer; a throwaway one is destroyed at once.
+        static string ClfTake(Vehicle v)
+        {
+            if (v == null) return "null";
+            string t = v.GetType().Name;
+            if (v.DestroyOnRelease && !v.HasBeenDestroyed) v.Destroy();
+            return t;
+        }
+
+        // EA's private Sim.GetCareerCar (careerlimo's hook target) for one Sim, outside the UFO test.
+        static string ClfSimCar(Sim sim)
+        {
+            MethodInfo m = typeof(Sim).GetMethod("GetCareerCar", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            if (m == null) throw new McpException("careerlimo_force: Sim.GetCareerCar not found");
+            return ClfTake(m.Invoke(sim, null) as Vehicle);
+        }
+
+        // Puts one Sim at the limo level; null when that does not work or (needVehicle) when EA's vehicle answer for it is no
+        // throwaway limo, so it cannot show the leak (reason in why).
+        static Political ClfMakeLimoSim(Sim sim, int limoLevel, bool needVehicle, out string why)
         {
             why = null;
             if (!(sim.Occupation is Political))
@@ -67,17 +89,16 @@ namespace Ts3Agent
             Political pol = sim.Occupation as Political;
             for (int i = 0; i < 12 && pol != null && pol.Level < limoLevel; i++) pol.PromoteSim();
             if (pol == null || pol.Level < limoLevel) { why = "level " + (pol != null ? pol.Level : 0) + " < " + limoLevel; return null; }
+            if (!needVehicle) return pol;
             Vehicle probe = sim.GetOwnedAndUsableVehicle(sim.LotHome, false, false, false, true);
             bool probeLimo = probe != null && probe.DestroyOnRelease && probe is CarLimo;
-            string probeType = probe != null ? probe.GetType().Name : "null";
-            if (probe != null && probe.DestroyOnRelease && !probe.HasBeenDestroyed) probe.Destroy();
+            string probeType = ClfTake(probe);
             if (probeLimo) return pol;
-            // the career's own answer, to tell "the Sim has a car" from "the career gives no limo"
-            Car direct = null;
-            try { direct = pol.GetCareerCar(); } catch (Exception e) { probeType += ", career answer threw " + e.GetType().Name; }
-            string directType = direct != null ? direct.GetType().Name : "null";
-            if (direct != null && direct.DestroyOnRelease && !direct.HasBeenDestroyed) direct.Destroy();
-            why = "vehicle answer " + probeType + ", Political.GetCareerCar answer " + directType;
+            // the two answers under it: the hooked Sim method and the career's own
+            string simCar = ClfSimCar(sim);
+            why = "vehicle answer " + probeType + ", Sim.GetCareerCar answer " + simCar + ", Political.GetCareerCar answer " + ClfTake(pol.GetCareerCar());
+            // EA's vehicle method ends in Sim.GetCareerCar, so null above a limo means its body is not EA's
+            if (probe == null && simCar == "CarLimo") why += " (a core mod skips the career car in the UFO test: no leak in this install)";
             return null;
         }
 
@@ -96,15 +117,23 @@ namespace Ts3Agent
             for (int k = 0; k < cands.Count && k < 10 && pol == null; k++)
             {
                 string why;
-                Political p = ClfMakeLimoSim(cands[k], limoLevel, out why);
+                Political p = ClfMakeLimoSim(cands[k], limoLevel, n > 0, out why);
                 if (p != null) { sim = cands[k]; pol = p; }
                 else tried.Add(cands[k].FullName + ": " + why);
             }
             if (pol == null) throw new McpException("careerlimo_force: no candidate NPC gets a throwaway career limo from EA (the case cannot be shown): " + string.Join("; ", tried.ToArray()));
+            bool? on = ModOn("careerlimo");
+            if (n <= 0)
+            {
+                string simCar = ClfSimCar(sim), own = ClfTake(pol.GetCareerCar());
+                Dictionary<string, object> car = Util.Obj();
+                car["line"] = "careerlimo career car (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + ", Political level " + pol.Level + ", Sim.GetCareerCar answer " + simCar
+                    + ", Political.GetCareerCar answer " + own + "; verdict: " + (own != "null" && simCar == own ? "KEPT" : "LOST");
+                return car;
+            }
             int out0 = ClfLimosOut(), fixd0 = c[41800], would0 = c[41801], err0 = c[41802];
             for (int i = 0; i < n; i++) sim.CreateRoute();
             int made = ClfLimosOut() - out0, fixd = c[41800] - fixd0, would = c[41801] - would0, err = c[41802] - err0;
-            bool? on = ModOn("careerlimo");
             string verdict = err > 0 ? "NOBUG" : on == true ? (made <= 0 && fixd >= n ? "FIXED" : "NOBUG") : (made >= n && would >= n ? "BROKEN" : "NOBUG");
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "careerlimo force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + (tried.Count > 0 ? " (skipped " + tried.Count + ": " + string.Join("; ", tried.ToArray()) + ")" : "") + ", Political level " + pol.Level + " (limo from " + limoLevel + "), " + n

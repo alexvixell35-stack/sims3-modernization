@@ -1,6 +1,6 @@
 # 4700. Career limos leaked by the Seasons UFO test (careerlimo, careerlimosweep)
 
-2026-12-22. Built from code; offline checks pass; not yet run in game.
+2026-12-22. Built from code; offline checks pass; no off/on arm run in game yet (see "With simler90's core mod").
 
 ## Bug [verified, decompiled 1.67]
 - `SimRoutingComponent.SetRouteOptions` runs for every route a Sim creates: `CreateRoute`, `CreateRoute(flags)`, `CreateRouteAsAdult`. That covers route plans and every `IsPointRoutable` test in interaction Tests.
@@ -61,7 +61,16 @@ The game stays the same: a limo that drives, is parked, is used or is reserved i
 - `CareerLimoCheck("sweep")` runs two passes.
 - Off arm: 20 new out-of-world limos, would 41801 ≥ 20, and the sweep shows would 41806.
 - On arm: no new limo, fixed 41800 ≥ 20, and the sweep shows fixed 41805 (it destroys the off arm's limos).
-- Not yet run in game.
+- Before the arms, `careerlimo_force` with `n` 0 asks `Sim.GetCareerCar` outside the UFO test, switch off and then on. Both must answer the career's own limo (`verdict: KEPT`).
+- No off/on arm run in game yet.
+
+## With simler90's core mod
+- The first load (2026-12-22, Bridgeport) gave no arm: `GetOwnedAndUsableVehicle` answered null for each limo-level NPC, while `Political.GetCareerCar` answered `CarLimo`.
+- Cause [verified, decompiled UPDATE242]: that install has simler90's Gameplay Core Mod. Its `GetOwnedAndUsableVehicle` asks the performer, scam-artist and `Sim.GetCareerCar` branches only with `bAddPending` true. The UFO test passes false, so the method answers null before it reaches our hook.
+- EA's own body has no such test: with no other vehicle it always ends in `Sim.GetCareerCar`.
+- The hook was not involved. Outside `SetRouteOptions` it returns the original body's answer as is, and a real ride (`bAddPending` true) still gets its limo.
+- With that mod there is no leak from the UFO test, and `careerlimo` has nothing to do. `careerlimosweep` still clears limos leaked before the mod was installed.
+- The off/on arms need an install without that mod.
 
 ## Siblings
 - `UpdateRoutingOptionsFromLeader` and `MakeSimGoHome` (7 args) drop career cars too (see above).

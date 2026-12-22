@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro of careerlimo and careerlimosweep (2026-12-22, docs/4700): an NPC at Political limo level with no car creates 20 routes; switches off (20 limos leak, the sweep only counts), then on at runtime (no limo, the sweep destroys the leaked ones). Built from code, not yet run in game.",
+  "note": "Forced repro of careerlimo and careerlimosweep (2026-12-22, docs/4700): an NPC at Political limo level with no car creates 20 routes; switches off (20 limos leak, the sweep only counts), then on at runtime (no limo, the sweep destroys the leaked ones). Run it without simler90's Gameplay Core Mod in Mods/Packages: with it the UFO test never reaches the career car, so there is no leak to show (docs/4700). Built from code, no off/on arm run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

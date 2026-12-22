@@ -273869,7 +273869,7 @@
     "bug": "SimRoutingComponent.SetRouteOptions (every route a Sim creates) calls GetOwnedAndUsableVehicle only for a CarUFO test (Seasons); for a Sim at limo level with no car, Sim.GetCareerCar builds a new out-of-world limo (Political, Business, Criminal, Music, retired; performer careers) that nobody releases: one leaked car per route",
     "fix": "ts3fixes CareerLimo.cs: careerlimo + careerlimosweep (default ON), docs/4700",
     "save": "Baseline-BP",
-    "note": "Case trace: GetOwnedAndUsableVehicle answers the interaction's vehicle, a firefighter car, the reserved vehicle, a performer car, the scam limo, the preferred vehicle, a motorcycle or bike by trait, the inventory, parked cars, and last Sim.GetCareerCar. The step makes an NPC without a job (or one already in Political) Political at kLevelForLimo with EA's own AcquireOccupation and PromoteSim, and throws when EA's answer is not a throwaway CarLimo (the Sim has a car: the case cannot be shown). Then 20 x EA's CreateRoute. The sweep check runs two passes (the first marks, the second acts), so the off arm's 20 limos are destroyed in the on arm. Needs Seasons (EP8).",
+    "note": "Case trace: GetOwnedAndUsableVehicle answers the interaction's vehicle, a firefighter car, the reserved vehicle, a performer car, the scam limo, the preferred vehicle, a motorcycle or bike by trait, the inventory, parked cars, and last Sim.GetCareerCar. The step makes an NPC without a job (or one already in Political) Political at kLevelForLimo with EA's own AcquireOccupation and PromoteSim, and throws when EA's answer is not a throwaway CarLimo (the Sim has a car: the case cannot be shown). Then 20 x EA's CreateRoute. The sweep check runs two passes (the first marks, the second acts), so the off arm's 20 limos are destroyed in the on arm. Needs Seasons (EP8). The force steps need an install without simler90's Gameplay Core Mod: its GetOwnedAndUsableVehicle asks the career branches only with bAddPending true and the UFO test passes false, so there no limo leaks and the off arm stops with that reason. The two n 0 steps before it (career car KEPT) work with it.",
     "expect": "off: 'verdict: BROKEN' (20 new out-of-world limos), sweep would 41806 up. on: 'verdict: FIXED' (no new limo), sweep fixed 41805 up (the off arm's limos). errors 41802 = 0.",
     "switches": [
       "careerlimo",
@@ -273904,6 +273904,44 @@
         "mustMatch": "\"careerlimo\":false",
         "waitS": 1,
         "note": "arm off"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 0
+        },
+        "mustMatch": "\\(switch off\\).*verdict: KEPT",
+        "waitS": 1,
+        "note": "switch off: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": true,
+          "careerlimosweep": true
+        },
+        "mustMatch": "\"careerlimo\":true",
+        "waitS": 1,
+        "note": "on for the career car check"
+      },
+      {
+        "cmd": "careerlimo_force",
+        "args": {
+          "n": 0
+        },
+        "mustMatch": "\\(switch on\\).*verdict: KEPT",
+        "waitS": 1,
+        "note": "switch on: outside the UFO test the Sim still gets its career limo (also with simler90's core mod)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerlimo": false,
+          "careerlimosweep": false
+        },
+        "mustMatch": "\"careerlimo\":false",
+        "waitS": 1,
+        "note": "arm off again"
       },
       {
         "cmd": "careerlimo_force",
@@ -273996,6 +274034,24 @@
         "noMatch": [
           "{\"careerlimo\":true}",
           "{\"careerlimox\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: KEPT": {
+        "match": [
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerlimo career car (switch off): Ann Lee, Political level 7, Sim.GetCareerCar answer CarLimo, Political.GetCareerCar answer CarLimo; verdict: KEPT\"}",
+          "{\"line\":\"careerlimo career car (switch on): Ann Lee, Political level 7, Sim.GetCareerCar answer null, Political.GetCareerCar answer CarLimo; verdict: LOST\"}"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {

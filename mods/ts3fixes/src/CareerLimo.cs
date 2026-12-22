@@ -31,6 +31,8 @@ namespace Ts3Fixes
     // destroy a DestroyOnRelease answer they do not use the same way). The scam-artist limo (a third branch, inline in
     // GetOwnedAndUsableVehicle) is the existing limoleak fix's case (post/rworld-1204, docs/984 s6); careerlimosweep
     // below also collects it. Hooks go in only when careerlimo is on at load.
+    // With simler90's core mod GetOwnedAndUsableVehicle asks the career branches only with bAddPending true, so this test
+    // never reaches them: no leak there and the hooks only pass EA's answer through (docs/4700).
     //
     // careerlimosweep: once per sim-hour (VehicleLeaks.cs VlHourly) every CarLimo and HoverCarLimo is checked. A limo is
     // an orphan when it is out of the world, not in an inventory, has no parent, no driver, no user, interactions on, is
