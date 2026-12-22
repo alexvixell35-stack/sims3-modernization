@@ -135,6 +135,23 @@ namespace Ts3Agent
 
         static void GafExpect(bool ok, string what) { if (!ok) throw new McpException("EA's method does not say yes for the living Sim either: " + what); }
 
+        // One pass of EA's idle look-ats; true = it got past the test for a death type. The mark is a current look-at that no object has:
+        // the end of EA's pass always replaces it, with a new object or with none. (mCurrentObjectIsInvalid, the mark before, is set again by
+        // EA whenever nothing is looked at yet, so it said "stopped" for every living Sim: 12-22 load.)
+        static bool GafLooked(Sim s)
+        {
+            LookAtManager m = s.LookAtManager;
+            if (m == null) return false;
+            FieldInfo at = GafField(typeof(LookAtManager), "mEnvironmentLookAt");
+            ObjectGuid mark = new ObjectGuid(0xFFFFFFFFFFFFFFF1uL);
+            m.ClearAllLookAts(true);
+            at.SetValue(m, mark);
+            m.ProcessEnvironmentLookAts();
+            bool ran = (ObjectGuid)at.GetValue(m) != mark;
+            if (!ran) at.SetValue(m, ObjectGuid.InvalidObjectGuid);
+            return ran;
+        }
+
         static object GafRun(Args a, int part)
         {
             RequireLive();
@@ -218,18 +235,18 @@ namespace Ts3Agent
             }
             else if (part == 3)
             {
-                LookAtManager m = sGafSim.LookAtManager;
-                FieldInfo mark = GafField(typeof(LookAtManager), "mCurrentObjectIsInvalid");  // EA clears it right after the test in question
-                m.ClearAllLookAts(true);
-                mark.SetValue(m, true);
-                m.ProcessEnvironmentLookAts();
-                GafExpect(!(bool)mark.GetValue(m), "LookAtManager.ProcessEnvironmentLookAts");
+                // The first Sim for whom EA's pass gets past its first test alive (an object to look at in his room, look-ats not switched off).
+                if (!GafLooked(sGafSim))
+                {
+                    Sim found = null;
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (GafFits(s, null) && GafLooked(s)) { found = s; break; }
+                    GafExpect(found != null, "LookAtManager.ProcessEnvironmentLookAts, for every NPC in town");
+                    sGafSim = found;
+                    r["sim"] = found.FullName;
+                }
+                sGafBase = (int[])((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters")).Clone();
                 GafMark(sGafSim.SimDescription);
-                m.ClearAllLookAts(true);
-                mark.SetValue(m, true);
-                m.ProcessEnvironmentLookAts();
-                sGafBug = (bool)mark.GetValue(m);
-                mark.SetValue(m, false);
+                sGafBug = !GafLooked(sGafSim);
                 sGafWhat = "idle look-ats of the ghost ran " + !sGafBug;
             }
             else if (part == 4)

@@ -85,3 +85,8 @@ asks EA's method first with the Sim alive, and stops when that already says no. 
 hosts, waves, the lost box, and the failed placement of an urn. Their counters show them in normal play.
 
 Repro built, not yet run in game.
+
+Load of 2026-12-22: nine switches BROKEN off and FIXED on. `ghostlookats` has no verdict: its mark (`mCurrentObjectIsInvalid`) is set again by EA
+whenever nothing is looked at yet, so living Sims failed too. The step now uses the current look-at, which the end of EA's pass always replaces, and
+takes the first NPC for whom that works alive. `ghosturnkeep`: when the urn is gone, the new one is now read from the ghost's inventory.
+`FindGhostsGrave` does not list an object before the next script tick, so this path counted an error and lost the epitaph [inferred from `ghostlife`].

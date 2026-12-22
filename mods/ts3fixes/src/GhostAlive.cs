@@ -459,7 +459,10 @@ namespace Ts3Fixes
                 return;
             }
             Urnstone.SimToPlayableGhost(ghost);  // EA's own way to give a ghost its urn
-            Urnstone made = Urnstone.FindGhostsGrave(ghost);
+            // It is in the ghost's inventory. FindGhostsGrave lists a new object only from the next script tick on.
+            Urnstone made = null;
+            foreach (Urnstone u in ghost.Inventory.FindAll<Urnstone>(false)) if (u != null && !u.HasBeenDestroyed && u.DeadSimsDescription == ghost.SimDescription) { made = u; break; }
+            if (made == null) made = Urnstone.FindGhostsGrave(ghost);
             if (made != null && !string.IsNullOrEmpty(epitaph)) sGafEpitaph.SetValue(made, epitaph);
             GafDone(made != null && (made.InInventory || made.InWorld), kGafUrn);
         }
