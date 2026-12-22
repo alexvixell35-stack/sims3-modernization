@@ -645,6 +645,7 @@ namespace Ts3Fixes
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
+                case "photosold": return EpLive(typeof(PsSoldHook), 1);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
                 case "picnicants": return EpLive(typeof(B12PaHook), 3, "sPaFx", sPaFx, null);
                 case "picniccamera": return EpLive(typeof(PcHook), 1);
