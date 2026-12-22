@@ -273863,5 +273863,177 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "aclothome-force",
+    "bug": "ActiveCareer.GetNearestLotForActiveCareer measures every owner's work lot from Household.ActiveHousehold.LotHome, so NPC owners get the lot nearest the player's home, and it throws when the active household has no home lot (docs/4815)",
+    "fix": "ts3fixes AcLotHome.cs (switch aclothome, tuning kAcLotHome, default on): the owner's home (else the active home, EA's body), EA's nearest rule, the first lot with no home; counters 42550 would, 42551 fixed, 42552 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: it needs an NPC with an active career in a world with two lots of its type, or an active household with no home lot). Fixes.AcLotHomeCheck(\"probe\") runs the hook's nearest rule (AlhNearest) on the world's community lots from the active home (EA's choice) and from the first NPC home whose answer differs (the fixed choice), and logs the no-home answer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm aclothome_would (42550) +1; on arm aclothome_fixed (42551) +1.",
+    "switches": [
+      "aclothome"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aclothome": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"aclothome\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AcLotHomeCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (the world's community lots, the active home and an NPC home): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AcLotHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aclothome": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"aclothome\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AcLotHomeCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (the world's community lots, the active home and an NPC home): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AcLotHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aclothome": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "aclothome": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"aclothome\":false": {
+        "match": [
+          "{\"aclothome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"aclothome\":true,\"x\":false}"
+        ]
+      },
+      "\"aclothome\":true": {
+        "match": [
+          "{\"aclothome\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"aclothome\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"aclothome probe (switch off): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"aclothome probe (switch on): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: FIXED\"",
+          "\"aclothome probe (switch off): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"aclothome probe (switch on): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"aclothome probe (switch off): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: BROKEN\"",
+          "\"aclothome probe (switch on): 12 lots; EA (active home) picks Salon A, fixed (NPC owner home) picks Salon B; no home: EA throws, fixed picks Salon A; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0",
+          "\"aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0\""
+        ],
+        "noMatch": [
+          "aclothome result (switch off): would 42550=0, fixed 42551=0, errors 42552=0",
+          "aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0",
+          "\"aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0\""
+        ],
+        "noMatch": [
+          "aclothome result (switch on): would 42550=1, fixed 42551=0, errors 42552=0",
+          "aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=1",
+          "aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0"
+        ]
+      }
+    }
   }
 ]

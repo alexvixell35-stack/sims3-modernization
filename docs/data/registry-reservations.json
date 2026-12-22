@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4815",
+      "kind": "doc",
+      "from": 4815,
+      "to": 4815,
+      "by": "ambitions-1222b",
+      "what": "aclothome: an active career's work lot (ActiveCareerLotID, OfficeLocation: nearest salon, fire station) is measured from the owner's home, not the active household's home, and a missing home no longer throws; household Sims keep EA's exact answer",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-42550",
+      "kind": "fixes",
+      "from": 42550,
+      "to": 42559,
+      "by": "ambitions-1222b",
+      "what": "aclothome 42550-42559 (42550 would (switch off: a read for an owner whose home is not the active home, or with no active home), 42551 fixed (reads answered from the owner's home or past a missing home), 42552 errors, 42553-42559 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
