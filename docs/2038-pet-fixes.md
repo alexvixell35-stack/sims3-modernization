@@ -5,7 +5,7 @@ body by body). Built, not run in game.
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (all default on except `horsethrowriderhh`, §1), one pair per fix: `horsethrowrider`, `horsemountltr`,
+Switches (all default OFF since v0.3.6: they wait for an in-game proof), one pair per fix: `horsethrowrider`, `horsemountltr`,
 `horsesleepspot`, `shoostrayroute`, `littledoggreet`, `littledoggrowl`, `litterboxnausea`, `feedtreatskittish`,
 `lazyracing`, each with an `...hh` switch. The base switch never acts when a household, selected or unknown-scope Sim
 or pet is involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/PetFix.cs`, rules in
@@ -63,6 +63,12 @@ Numbers below are the shipped tuning XML (the C# defaults differ for several of 
   in those seconds reads 50 too **[inferred: rare]**. A swap is put back at world quit, and at the next Mount when it
   is two sim hours old (a task that never came back).
 - Scope: the rider and the horse.
+
+**Review 12-20 (bugfix/review-five-fixes-1220): the saddle swap is gone.** `Sim.Mount.Run` reads the threshold after
+`BeginSocialInteraction` (the script yields there), so the shared static held the mount value while other riders' Mount.Run
+and `Saddle.Run` read it [verified, decompiled]. `RideRunHook.MountHook` now returns false before EA's Run when the liking is
+in [saddle, mount) (same scope and switches); nothing is swapped. Cost: the refusal has no reject animation (EA's
+`RunGenericPetReject` needs the social begun). Sections above that describe the swap are superseded.
 
 ## 3. `horsesleepspot`: a horse's failed roll takes the dog weights [verified; route outcome inferred]
 
@@ -146,8 +152,7 @@ Numbers below are the shipped tuning XML (the C# defaults differ for several of 
 - `node tools/selftest/petfix/run.ts`: 53 rows (household gate, each rule, EA's formulas as mutants).
 - Repro `petfix-check`: switches off, `PetFixCheck status`, switches on, `status`. Expected: `hooks=8/8 mounthook=in
   errors=0 not-found=none`.
-- `PetFixCheck status`: per fix, how often it acted this session; `saddle-swapped` is the number of Mount runs holding
-  the swapped saddle value right now (0 when idle).
+- `PetFixCheck status`: per fix, how often it acted this session; (no `saddle-swapped` any more: the swap is gone, review 12-20).
 - Counters 22920-22950, per fix `would` (switch off, EA's buggy path ran), `fixed`, `errors` (names `<switch>_would` etc. in
   the counter dump): throw 22920-22923, mount 22924-22926, sleep spot 22927-22930, shoo 22931-22933, greet 22934-22936,
   growl 22937-22939 and 22950, litter 22940-22942, treat 22943-22945, lazy 22946-22949. `PetFixCheck result` (or

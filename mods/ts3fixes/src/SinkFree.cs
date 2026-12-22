@@ -307,7 +307,7 @@ namespace Ts3Fixes
             int dishes = held.StackList.Count, max = SnfMaxStack();
             int[] c = PatchCounters();
             string who = ShlWho(a);
-            bool on = ShortcutOn("sinkfree"), scope = ShlScope(a, ShortcutOn("sinkfreehh")), kit = SnfKitchen(s), free = SnfFreeKitchen(a, s);
+            bool on = ShortcutOn("sinkfree"), scope = !IsPlayerSim(a) && !IsPlayerSim(to)  /* docs/1024: dishes washed without the Sim washing are a faked result: household, selected and unknown-scope Sims exempt, as hander or as washer */, kit = SnfKitchen(s), free = SnfFreeKitchen(a, s);
             int d = merge ? SinkFreeCore.Merge(on, scope, kit, true, free, dishes, cs.StackList.Count, joined, max)
                           : SinkFreeCore.Handoff(on, scope, kit, true, free, dishes, joined);
             string what = merge ? to.FullName + " (next wash, " + to.GetDistanceToObject(a).ToString("0.0") + " m away, stack " + cs.StackList.Count + "+" + joined + ")"

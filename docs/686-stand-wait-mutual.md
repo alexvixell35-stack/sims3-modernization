@@ -1272,6 +1272,7 @@ shower: no new interaction. Source `ShowerShare.cs`, rules `ShowerShareCore.cs`,
   bladder delta when the shower becomes an actor of its state machine (`StateMachineClient.SetActor`, `SmcSetActor.cs`
   (actdelay's hook on the combo branch); 5 sim-minutes to full), and the bladder is set full when the Sim steps out. Hygiene is the shower's own.
 - An all-in-one bathroom is a toilet for this rule: when it is free the game uses it.
+- Scope fix 2026-12-19 (`bugfix/showerpee-household-1219`, v0.3.6): the bladder fill is a faked result, so household, selected and unknown-scope Sims (`Fixes.IsPlayerSim`, errors and null count as player) are in scope only with `showerpeehh` / `showerpeeplanhh` (both ON in v0.3.6: Rodney's explicit exception 2026-12-19, docs/1024; off restores the exemption). `ShowerShare.cs` ShpNote and ShpPush had used `ShlScope`, which has returned true since 2026-12-17 (docs/1024), so a household Sim got the queued shower and a full bladder; they now use `ShowerShareCore.PeeScope(hhSwitch, IsPlayerSim)`. `ShlScope` is unchanged (lane sharing relies on it). [verified, read] No other site in ShowerShare.cs queues Take Shower or sets Bladder (ShpAdd is called only from these two; ShpFull only from a ShpRun). `rhexitshare` (`RxsShare`): rc3 correction 2026-12-19: taking a held exit slot is a `SetPosition` (teleport), so the base switch now exempts household, selected and unknown-scope Sims by its own scope (`RhExitShareCore.Scope(hhSwitch, IsPlayerSim)`, RhExitShare.cs:177) and only `rhexitsharehh` (OFF in v0.3.6) brings them in; NPCs share as before. Selftest: `tools/selftest/showershare` (PeeScope cases and a source check of the call sites).
 
 `showersharelog`: one `showertogether:` / `showerpee:` line per act.
 
@@ -2414,6 +2415,13 @@ Scope is the user's (household users need `facilityquickhh`). Logged with the wa
 - `showerpeeplan` / `showerpeeplanhh`: a shower that starts while the Sim has to pee, or will within 2 sim-hours, fills
   the bladder whatever the toilets (base `showerpee` needs no usable toilet). The planner may send a long toilet line's
   Sim to a free shower (36.3). User-approved behaviour change ("if they really need to piss").
+  v0.3.6 rc3 (Rodney 2026-12-19): `showerpeeplan` ON, `showerpeeplanhh` ON (household bladder fill is a faked result, explicit exception, docs/1024); no game test of the plan yet, repro `showerpeeplan-defer` queued.
+  Off-arm proof (2026-12-19, `duet/shp-plan-would-1219`, NOT RUN): with `showerpeeplan` off, every shower start the plan would
+  fill (has to pee or urgent within 2 sim-hours, any toilets, the base did not fill; any scope) counts `kShpPlanWould` 4761,
+  also with `showerpee` off (both off: read-only, no toilet walk, `sShp` untouched; before, both off returned early unless
+  `facilityplanlog` was on, and the would counted only a Sim that had to pee with a usable toilet). `ShowerShareCheck result`
+  shows `showerpeeplan: filled with the plan N, would fill with it off N`; with `showersharelog` or `facilityplanlog` on, the
+  line `showerpeeplan: <Sim> <who>, bladder N ...: would fill the bladder in <Obj> (showerpeeplan off)`.
 - `showerdirty`: a shower that filled the bladder ends at Hygiene 76 (`kPeeHygieneCap`, 88 %), a shared shower at 80
   (`kShareHygieneCap`, 90 %) for both partners: `Motives.SetValue` as the Sim steps out (EA's commodity updates are over
   by then). One switch for both; base `showerpee` and `showertogether` keep their old result with it off.
@@ -3700,7 +3708,7 @@ enter slot is objshare's hook, and nothing touched the exit slot before. EA desi
   waiting (the game's own age), hands the Sim back to the game's code. The fade-in, door, walk-out animation, posture
   and events are the game's: the next Sim fades in on the slot while the one before walks out (a small crowd leaving
   through one door, clipping at the door, no two Sims playing the same frames on one spot).
-- Scope: `rhexitshare` = Sims the player does not control; `rhexitsharehh` = household and selected Sims too. The Sim is
+- Scope: `rhexitshare` = Sims the player does not control (household, selected and unknown-scope Sims are exempt by `RhExitShareCore.Scope`, a teleport); `rhexitsharehh` = household and selected Sims too, OFF in v0.3.6. The Sim is
   the one whose task runs the exit (unknown = the game's wait). Mounted exits, horses, riders, carriers and toddlers keep
   the game's wait. Nothing is bypassed: the Sim is already inside, so a locked door or rabbit hole never comes into it,
   and no order is redirected.
@@ -3773,3 +3781,14 @@ shows how often that happens, before a fix is written.
 Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
 detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
 on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.
+
+## 52. Household twins on (2026-12-15, `redemptor/household-on-1215`, offline only, NOT RUN)
+
+Rodney's 12-15 decision: bugfixes and contributor fixes apply to household Sims too. Defaults changed in `Instantiator.cs` and the
+shipped tuning in `tools/setup/build-fixes.ts` for the twins of this doc's families: `kStandWaitFixHousehold`, `kStandWaitSocialHh`,
+`kStandWaitNoDestHh`, `kShareLanesHousehold`, `kLadderShareHousehold`, `kSpiralShareHousehold`, `kLaneWaitSpotHousehold`,
+`kRhShareHousehold`, `kRhExitShareHh` (§50), `kMopClaimHh` (§43 household repro s702c), `kElevHoldHousehold`, `kElevParkedHousehold`,
+`kStairFlowHousehold`, `kStairChainHousehold`, `kStairStopHh`, `kDoorStopHh`, `kLadderKeepHousehold`, `kSpiralKeepHousehold` now ON.
+`kSimPassHousehold`, `kAngleEntryHousehold`, `kClipWaitHousehold`, `kPoolShareHousehold` and `kPrivacyShooHousehold` (§51, new repro
+`privacyshoo-household-force`) wait for a household run; `kCrowdPortHousehold`, `kElevSkipHousehold`, `kStairResetHh` keep the exemption
+(teleport / reset). New twin `stairwaitendhh` (`kStairWaitEndHh`, off). Full table: `docs/handoff/household-on-1215.md`.
