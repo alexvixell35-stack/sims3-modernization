@@ -15,6 +15,7 @@ namespace Ts3Agent
     //                   would counted; FIXED = one waiting copy and fixed counted.
     public static partial class Handlers
     {
+        delegate void TdfFinFn();
         static void RegisterForceTextDedupe()
         {
             Dispatcher.Register("textdedupe_force", ForceTextDedupe);
@@ -50,8 +51,9 @@ namespace Ts3Agent
                 t.mOtherSimDesc = active.SimDescription;
                 MethodInfo fin = typeof(Phone.SendTextBase).GetMethod("OnCallFinished", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 sTdfBase = (int[])TdfCounters().Clone();
-                fin.Invoke(t, null);
-                fin.Invoke(t, null);
+                TdfFinFn finish = (TdfFinFn)Delegate.CreateDelegate(typeof(TdfFinFn), t, fin);  // bind-ok: EA's concrete OnCallFinished (hooked: Invoke threw TargetException in the 12-22 load)
+                finish();
+                finish();
                 sTdfAfter = (int[])TdfCounters().Clone();
                 sTdfViews = 0;
                 List<InteractionInstance> mine = new List<InteractionInstance>();
