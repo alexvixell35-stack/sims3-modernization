@@ -273900,7 +273900,7 @@
           "hugpotionpartner": false,
           "peepshoopick": false
         },
-        "mustMatch": "\"hugpotionpartner\":false,\"peepshoopick\":false",
+        "mustMatch": "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)",
         "waitS": 1,
         "note": "arm off"
       },
@@ -273945,7 +273945,7 @@
           "hugpotionpartner": true,
           "peepshoopick": true
         },
-        "mustMatch": "\"hugpotionpartner\":true,\"peepshoopick\":true",
+        "mustMatch": "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)",
         "waitS": 1,
         "note": "arm on"
       },
@@ -274016,7 +274016,7 @@
       }
     ],
     "regexCases": {
-      "\"hugpotionpartner\":false,\"peepshoopick\":false": {
+      "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)": {
         "match": [
           "{\"hugpotionpartner\":false,\"peepshoopick\":false,\"counters\":{}}"
         ],
@@ -274025,7 +274025,7 @@
           "{\"hugpotionpartner\":false,\"peepshoopick\":true}"
         ]
       },
-      "\"hugpotionpartner\":true,\"peepshoopick\":true": {
+      "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)": {
         "match": [
           "{\"hugpotionpartner\":true,\"peepshoopick\":true,\"counters\":{}}"
         ],
