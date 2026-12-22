@@ -30,7 +30,7 @@ return from DoLoop and are fine.
 
 Fix: Run runs inside try/finally. The trainee's two values are read first. Only when the body unwinds, and only for a
 value now exactly EA's added amount above the start, EA's `SubtractFromSkillGainModifier` /
-`UpdateShapeDeltaMultiplier(-amount)` undo it. Not covered: the store BalletBarre `TrainSimBB` has its own Run.
+`UpdateShapeDeltaMultiplier(-amount)` undo it. Four Store actions with a Run of their own: docs/11304.
 
 ## 2. Bistro "Eat Outside" follower counted twice (`eatoutsidecount`, EatOutsideCount.cs)
 

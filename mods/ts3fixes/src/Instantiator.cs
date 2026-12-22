@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLittermomkeep = true;  // ON by default (EA bug fix); littermomkeep (docs/11304): the mother of a neighbour's litter who has moved in with the player is not deleted
+        [Tunable] public static bool kScavengerkeep = true;  // ON by default (EA bug fix); scavengerkeep (docs/11304): gems and metals that were picked up during a scavenger hunt stay with the Sim
+        [Tunable] public static bool kHolidayselect = true;  // ON by default (EA bug fix); holidayselect (docs/11304): when the parents have left on holiday the game stays with the Sim being played
+        [Tunable] public static bool kStallionrefresh = true;  // ON by default (chosen by the user, EA's numbers); stallionrefresh (docs/11304): the studs at the equestrian centre change every night like the horses for sale
+        [Tunable] public static bool kMayordispose = true;  // ON by default (EA bug fix); mayordispose (docs/11304): the mayor made for one award ceremony does not stay in the save
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

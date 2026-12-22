@@ -273863,5 +273863,1167 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "littermomkeep-force",
+    "bug": "when no neighbour has a female pet, EA makes a mother for one household and marks her to be deleted at the end of the adoption. Only for the pups does it ask whether they have moved in with the player (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: littermomkeep (default on, EA bug fix), docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The neighbour moves in and brings the cat along, but not all of her kittens. Three days after the birth (shipped `kNeighborLitterRemoveDays` 3) she fades out in the player's house and is gone for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100070 up). on: 'verdict: FIXED' (fixed 100071 up). errors 100072 = 0.",
+    "switches": [
+      "littermomkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": false
+        },
+        "mustMatch": "\"littermomkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat of the household who came as the mother of a litter"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the time of the litter run out"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LittermomkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": true
+        },
+        "mustMatch": "\"littermomkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat of the household who came as the mother of a litter"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the time of the litter run out"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LittermomkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "littermomkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"littermomkeep force (switch off): the mother lives with the player True, she is still there after the end of the litter False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"littermomkeep force (switch on): the mother lives with the player True, she is still there after the end of the litter False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"littermomkeep force (switch off): the mother lives with the player True, she is still there after the end of the litter False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"littermomkeep force (switch on): the mother lives with the player True, she is still there after the end of the litter False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"littermomkeep force (switch off): the mother lives with the player True, she is still there after the end of the litter False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"littermomkeep force (switch on): the mother lives with the player True, she is still there after the end of the litter False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"littermomkeep\":false": {
+        "match": [
+          "{\"littermomkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"littermomkeep\":true}"
+        ]
+      },
+      "\"littermomkeep\":true": {
+        "match": [
+          "{\"littermomkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"littermomkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "littermomkeep result (switch off): would 100070=1, fixed 100071=0, errors 100072=0"
+        ],
+        "noMatch": [
+          "littermomkeep result (switch on): would 100070=1, fixed 100071=1, errors 100072=0",
+          "littermomkeep result (switch off): would 100070=0, fixed 100071=0, errors 100072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "littermomkeep result (switch on): would 100070=1, fixed 100071=1, errors 100072=0"
+        ],
+        "noMatch": [
+          "littermomkeep result (switch off): would 100070=1, fixed 100071=0, errors 100072=0",
+          "littermomkeep result (switch on): would 100070=1, fixed 100071=1, errors 100072=2",
+          "littermomkeep result (switch on): would 100070=1, fixed 100071=0, errors 100072=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scavengerkeep-force",
+    "bug": "every gem and metal placed for the hunt is destroyed at its end, wherever it is by then (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: scavengerkeep (default on, EA bug fix), docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Scavenger hunts of Generations. Hand in three metals of your own and the ones you had just picked up vanish, too. When the time runs out, everything collected is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100073 up). on: 'verdict: FIXED' (fixed 100074 up). errors 100075 = 0.",
+    "switches": [
+      "scavengerkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerkeep": false
+        },
+        "mustMatch": "\"scavengerkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a scavenger hunt with one metal in the pocket of an NPC and one on the ground"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the hunt"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerkeep": true
+        },
+        "mustMatch": "\"scavengerkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a scavenger hunt with one metal in the pocket of an NPC and one on the ground"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the hunt"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "scavengerkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"scavengerkeep force (switch off): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scavengerkeep force (switch on): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"scavengerkeep force (switch off): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"scavengerkeep force (switch on): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scavengerkeep force (switch off): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"scavengerkeep force (switch on): the hunt is over, the metal in the pocket is still there False, the one nobody found is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"scavengerkeep\":false": {
+        "match": [
+          "{\"scavengerkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"scavengerkeep\":true}"
+        ]
+      },
+      "\"scavengerkeep\":true": {
+        "match": [
+          "{\"scavengerkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"scavengerkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scavengerkeep result (switch off): would 100073=1, fixed 100074=0, errors 100075=0"
+        ],
+        "noMatch": [
+          "scavengerkeep result (switch on): would 100073=1, fixed 100074=1, errors 100075=0",
+          "scavengerkeep result (switch off): would 100073=0, fixed 100074=0, errors 100075=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scavengerkeep result (switch on): would 100073=1, fixed 100074=1, errors 100075=0"
+        ],
+        "noMatch": [
+          "scavengerkeep result (switch off): would 100073=1, fixed 100074=0, errors 100075=0",
+          "scavengerkeep result (switch on): would 100073=1, fixed 100074=1, errors 100075=2",
+          "scavengerkeep result (switch on): would 100073=1, fixed 100074=0, errors 100075=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "holidayselect-force",
+    "bug": "when the taxi leaves, the first Sim of the household who stays is selected, whoever is being played (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: holidayselect (default on, EA bug fix), docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You play the teenager, the parents drive off, and the game jumps to the toddler. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100076 up). on: 'verdict: FIXED' (fixed 100077 up). errors 100078 = 0.",
+    "switches": [
+      "holidayselect"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayselect": false
+        },
+        "mustMatch": "\"holidayselect\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the last Sim of the household is being played"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the pick-up of the parents"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayselectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayselect": true
+        },
+        "mustMatch": "\"holidayselect\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the last Sim of the household is being played"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the pick-up of the parents"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayselectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayselect": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayselect": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "holidayselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"holidayselect force (switch off): the parents are gone, the game has gone to another Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holidayselect force (switch on): the parents are gone, the game has gone to another Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"holidayselect force (switch off): the parents are gone, the game has gone to another Sim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"holidayselect force (switch on): the parents are gone, the game has gone to another Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holidayselect force (switch off): the parents are gone, the game has gone to another Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"holidayselect force (switch on): the parents are gone, the game has gone to another Sim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"holidayselect\":false": {
+        "match": [
+          "{\"holidayselect\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"holidayselect\":true}"
+        ]
+      },
+      "\"holidayselect\":true": {
+        "match": [
+          "{\"holidayselect\":true}"
+        ],
+        "noMatch": [
+          "{\"holidayselect\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "holidayselect result (switch off): would 100076=1, fixed 100077=0, errors 100078=0"
+        ],
+        "noMatch": [
+          "holidayselect result (switch on): would 100076=1, fixed 100077=1, errors 100078=0",
+          "holidayselect result (switch off): would 100076=0, fixed 100077=0, errors 100078=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holidayselect result (switch on): would 100076=1, fixed 100077=1, errors 100078=0"
+        ],
+        "noMatch": [
+          "holidayselect result (switch off): would 100076=1, fixed 100077=0, errors 100078=0",
+          "holidayselect result (switch on): would 100076=1, fixed 100077=1, errors 100078=2",
+          "holidayselect result (switch on): would 100076=1, fixed 100077=0, errors 100078=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stallionrefresh-force",
+    "bug": "the nightly refresh takes one to three animals (shipped `kRefreshNumber` 1, 3) from each of the pools for cats, dogs, horses to adopt and horses for sale. The pool of the studs is left out (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: stallionrefresh (default on, chosen by the user, EA's numbers), docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Breed a mare at the equestrian centre in the first week and again a year later: the same stallions are on offer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100079 up). on: 'verdict: FIXED' (fixed 100080 up). errors 100081 = 0.",
+    "switches": [
+      "stallionrefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallionrefresh": false
+        },
+        "mustMatch": "\"stallionrefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: at least four studs"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what the game does at midnight"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallionrefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallionrefresh": true
+        },
+        "mustMatch": "\"stallionrefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: at least four studs"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what the game does at midnight"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallionrefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallionrefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallionrefresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallionrefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallionrefresh force (switch off): studs before the night 5, of these gone after it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallionrefresh force (switch on): studs before the night 5, of these gone after it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallionrefresh force (switch off): studs before the night 5, of these gone after it 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallionrefresh force (switch on): studs before the night 5, of these gone after it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallionrefresh force (switch off): studs before the night 5, of these gone after it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallionrefresh force (switch on): studs before the night 5, of these gone after it 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallionrefresh\":false": {
+        "match": [
+          "{\"stallionrefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallionrefresh\":true}"
+        ]
+      },
+      "\"stallionrefresh\":true": {
+        "match": [
+          "{\"stallionrefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"stallionrefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallionrefresh result (switch off): would 100079=1, fixed 100080=0, errors 100081=0"
+        ],
+        "noMatch": [
+          "stallionrefresh result (switch on): would 100079=1, fixed 100080=1, errors 100081=0",
+          "stallionrefresh result (switch off): would 100079=0, fixed 100080=0, errors 100081=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallionrefresh result (switch on): would 100079=1, fixed 100080=1, errors 100081=0"
+        ],
+        "noMatch": [
+          "stallionrefresh result (switch off): would 100079=1, fixed 100080=0, errors 100081=0",
+          "stallionrefresh result (switch on): would 100079=1, fixed 100080=1, errors 100081=2",
+          "stallionrefresh result (switch on): would 100079=1, fixed 100080=0, errors 100081=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mayordispose-force",
+    "bug": "for each ceremony a new Sim is made, with clothes and a name. At the end only the figure is removed from the world, the Sim stays in the hidden household of the services (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: mayordispose (default on, EA bug fix), docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After each award ceremony of the medal of honour there is one more mayor in the save whom nobody will ever see again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100082 up). on: 'verdict: FIXED' (fixed 100083 up). errors 100084 = 0.",
+    "switches": [
+      "mayordispose"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mayordispose": false
+        },
+        "mustMatch": "\"mayordispose\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the city hall with a mayor made for a ceremony"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the ceremony"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MayordisposeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mayordispose": true
+        },
+        "mustMatch": "\"mayordispose\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the city hall with a mayor made for a ceremony"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the ceremony"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MayordisposeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mayordispose": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mayordispose": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mayordispose_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mayordispose force (switch off): the ceremony is over, the mayor made for it is still in the save True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mayordispose force (switch on): the ceremony is over, the mayor made for it is still in the save True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mayordispose force (switch off): the ceremony is over, the mayor made for it is still in the save True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mayordispose force (switch on): the ceremony is over, the mayor made for it is still in the save True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mayordispose force (switch off): the ceremony is over, the mayor made for it is still in the save True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mayordispose force (switch on): the ceremony is over, the mayor made for it is still in the save True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mayordispose\":false": {
+        "match": [
+          "{\"mayordispose\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mayordispose\":true}"
+        ]
+      },
+      "\"mayordispose\":true": {
+        "match": [
+          "{\"mayordispose\":true}"
+        ],
+        "noMatch": [
+          "{\"mayordispose\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mayordispose result (switch off): would 100082=1, fixed 100083=0, errors 100084=0"
+        ],
+        "noMatch": [
+          "mayordispose result (switch on): would 100082=1, fixed 100083=1, errors 100084=0",
+          "mayordispose result (switch off): would 100082=0, fixed 100083=0, errors 100084=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mayordispose result (switch on): would 100082=1, fixed 100083=1, errors 100084=0"
+        ],
+        "noMatch": [
+          "mayordispose result (switch off): would 100082=1, fixed 100083=0, errors 100084=0",
+          "mayordispose result (switch on): would 100082=1, fixed 100083=1, errors 100084=2",
+          "mayordispose result (switch on): would 100082=1, fixed 100083=0, errors 100084=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "littermomkeep-save",
+    "bug": "when no neighbour has a female pet, EA makes a mother for one household and marks her to be deleted at the end of the adoption. Only for the pups does it ask whether they have moved in with the player (docs/11304)",
+    "fix": "ts3fixes KeptThings.cs: littermomkeep, docs/11304",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test of littermomkeep: nothing the player owns may be missing after a save and a load. Everything happens in a save of its own (SaveTest-littermomkeep). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "'verdict: KEPT' after the load, no script errors",
+    "switches": [
+      "littermomkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": true
+        },
+        "mustMatch": "\"littermomkeep\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "littermomkeep_save",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "timeoutS": 60,
+        "note": "a cat of the household who came as the mother of a litter"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveTest-littermomkeep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "a save of its own"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SaveTest-littermomkeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SaveTest-littermomkeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "loads it"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "max": 300,
+        "until": {
+          "cmd": "patches",
+          "all": [
+            {
+              "path": "littermomkeep",
+              "equals": true
+            }
+          ],
+          "show": "littermomkeep",
+          "everyS": 2,
+          "maxS": 10
+        },
+        "note": "the switch is still on after the load"
+      },
+      {
+        "cmd": "littermomkeep_save",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "save test: .*verdict: KEPT",
+        "waitS": 1,
+        "note": "lets the time of the litter run out after the load and looks for the cat"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "littermomkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"littermomkeep\":true": {
+        "match": [
+          "{\"littermomkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"littermomkeep\":false}"
+        ]
+      },
+      "save test: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"littermomkeep save test: the litter came back with the save True, after its end the cat is in the household True and on the lot True; verdict: KEPT\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"littermomkeep save test: the litter came back with the save True, after its end the cat is in the household True and on the lot True; verdict: LOST\", \"x\": 1}"
+        ]
+      }
+    }
   }
 ]
