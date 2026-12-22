@@ -12,7 +12,7 @@ namespace Ts3Fixes
     // leave"). Hours24 is 0..23, so a sitter who reaches ParentsAreStillHome after midnight (called with the parents home,
     // or the parents back from a short outing) waits for 23:00 of the next day: 23 h at 00:xx, 20 h at 03:xx.
     // Fix: before sunrise (EA's night ends at World.GetSunriseTime) the night's end time has passed, so the timer is EA's
-    // MinBabysittingTime (3 h); from sunrise on EA's value. After EA's Init, the alarm EA armed is replaced by the same
+    // MinBabysittingTime (shipped 10 h); from sunrise on EA's value. After EA's Init, the alarm EA armed is replaced by the same
     // alarm (same callback, name, type and owner) with the fixed delay. Live-in services (Butler) arm none: untouched.
     // serviceleave's re-arm of the same alarm after a reset (ServiceLeave.cs) uses the same rule through SwLeaveHours.
     // Every lot (EA bug fix; a service NPC's leave timer, nothing teleported, faked or saved differently). The hook goes in

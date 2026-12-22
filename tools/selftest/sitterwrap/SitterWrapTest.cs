@@ -1,7 +1,8 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of SitterWrapCore (docs/2491). EA's values: EndTime 23, MinBabysittingTime 3; sunrise 6.
+// Offline self-check of SitterWrapCore (docs/2491). EndTime 23 as shipped, sunrise 6; the rows use a minimum of 3 h
+// (the code default; shipped 10 h) because it separates the cases better.
 static class SitterWrapTest
 {
     static int sFails;

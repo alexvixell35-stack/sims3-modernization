@@ -8,9 +8,12 @@ Status: built from code, NOT RUN in game. Switch `sitterwrap` (tuning `kSitterWr
 
 [verified, decompiled `BabysitterSituationBase.ParentsAreStillHome.Init`] A hired sitter (not live-in) whose parents are
 home gets a one-shot `TimeToLeave` (job done, leave) after `max(Babysitter.EndTime - SimClock.Hours24,
-Babysitter.MinBabysittingTime)` hours. `kEndTime` is 23 ("End time for babysitter to leave"), `kMinBabysittingTime` 3.
-`Hours24` is an int from 0 to 23, so the expression means "until tonight's 23:00, at least 3 h" only before midnight. After
-midnight it targets 23:00 of the next day: 23 h at 00:xx, 20 h at 03:xx.
+Babysitter.MinBabysittingTime)` hours. `kEndTime` is 23 ("End time for babysitter to leave"), `kMinBabysittingTime` 10
+(shipped; the 3 in the code is only the default).
+`Hours24` is an int from 0 to 23, so the expression means "until tonight's 23:00, at least 10 h" only before midnight
+(from 13:00 on it is always the 10 h). After
+midnight it targets 23:00 of the next day: 23 h at 00:xx, 20 h at 03:xx, where a sitter called just before midnight
+gets 10 h.
 
 This happens when the sitter is called after midnight with the parents home, and when the parents come back within the
 half hour of `ParentsHaveLeft` (EA returns to `ParentsAreStillHome`, whose `Init` arms the timer again). The sitter then
@@ -44,4 +47,4 @@ the delay now, and an off/on table over the day.
 Forced repro `sitterwrap-force`, queue `tools/harness/queues/force-sitterwrap-1221.json` (proof package built with
 `--on kSitterWrap`). At 01:00 the agent step `sitterwrap_force` makes an NPC the hired sitter and sets EA's
 ParentsAreStillHome state, off then on. Off must show `would` 14060 and the alarm about 22 h away; on `fixed` 13130 and
-about 3 h; errors 13132 at 0. Built from code, not yet run in game.
+about 10 h; errors 13132 at 0. Built from code, not yet run in game.
