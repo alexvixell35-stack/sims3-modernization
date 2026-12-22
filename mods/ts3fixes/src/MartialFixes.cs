@@ -57,6 +57,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As WmAct, for a change that can fail: counts only "would". WmDone counts fixed, or errors when the changed state read back is not there.
+        static bool WmTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void WmDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         // Pure: is the match decided?
         internal static bool WmDecided(string state) { return state == "ActorWinsMatch" || state == "TargetWinsMatch"; }
 
@@ -129,7 +139,7 @@ namespace Ts3Fixes
                 try { last = RollOrig(board, stackSize); }
                 finally { rolled = sWmRolled; sWmRolled = null; }
                 if (last != null) rolled.Remove(last);
-                if (rolled.Count > 0 && WmAct("boardgems", kWmGems)) sWmRest = rolled;
+                if (rolled.Count > 0 && WmTry("boardgems", kWmGems)) sWmRest = rolled;  // counted when they lie there
                 return last;
             }
             public IGameObject RollOrig(MartialArts.BoardType board, int stackSize) { return null; }
@@ -153,7 +163,10 @@ namespace Ts3Fixes
                 List<IGameObject> rest = sWmRest;
                 sWmRest = null;
                 SpawnOrig(gem);
-                if (rest != null) foreach (IGameObject g in rest) SpawnOrig(g);
+                if (rest == null) return;
+                bool all = true;
+                foreach (IGameObject g in rest) { SpawnOrig(g); if (g.HasBeenDestroyed || !g.InWorld) all = false; }  // EA destroys a gem it finds no place for
+                WmDone(all, kWmGems);
             }
             public void SpawnOrig(IGameObject gem) { }
         }
@@ -186,7 +199,7 @@ namespace Ts3Fixes
                 if (sWmWinner.GetValue(this) != null || i.Actor.HasExitReason(ExitReason.Finished)) return;
                 SimDescription[] pair = sWmPair.GetValue(i.InteractionDefinition) as SimDescription[];
                 if (pair == null || WmFights(pair[0]) || WmFights(pair[1])) return;
-                if (WmAct("sparwatchend", kWmAud)) i.Actor.AddExitReason(ExitReason.Finished);
+                if (WmTry("sparwatchend", kWmAud)) { i.Actor.AddExitReason(ExitReason.Finished); WmDone(i.Actor.HasExitReason(ExitReason.Finished), kWmAud); }
             }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
         }
@@ -248,7 +261,11 @@ namespace Ts3Fixes
                 TrainingDummy.Train i = (TrainingDummy.Train)(object)this;
                 TrainingDummy.Practice p = WmPractice(sWmCoached.GetValue(i) as Sim, i.Target);
                 TrainingDummy.Train now = p == null ? null : p.LinkedInteractionInstance as TrainingDummy.Train;
-                if (WmCoachDone(p != null, now != null && now != i) && !i.Actor.HasExitReason(ExitReason.Finished) && WmAct("dummytrainers", kWmTwo)) i.Actor.AddExitReason(ExitReason.Finished);
+                if (WmCoachDone(p != null, now != null && now != i) && !i.Actor.HasExitReason(ExitReason.Finished) && WmTry("dummytrainers", kWmTwo))
+                {
+                    i.Actor.AddExitReason(ExitReason.Finished);
+                    WmDone(i.Actor.HasExitReason(ExitReason.Finished), kWmTwo);
+                }
             }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
         }
@@ -265,7 +282,9 @@ namespace Ts3Fixes
                 InteractionInstance again = null;  // the one EA pushed after the fall; a practice the player queued has its own group
                 foreach (InteractionInstance q in i.Actor.InteractionQueue.InteractionList)
                     if (q != i && q is TrainingDummy.Practice && q.PushedAsContinuation && q.GroupId == i.GroupId) again = q;
-                if (again != null && WmAct("dummycancel", kWmFall)) i.Actor.InteractionQueue.RemoveInteractionByRef(again);
+                if (again == null || !WmTry("dummycancel", kWmFall)) return;
+                i.Actor.InteractionQueue.RemoveInteractionByRef(again);
+                WmDone(!i.Actor.InteractionQueue.HasInteraction(again), kWmFall);
             }
             public void CleanOrig() { }
         }
@@ -277,9 +296,10 @@ namespace Ts3Fixes
             {
                 Interaction<Sim, Sim> i = (Interaction<Sim, Sim>)(object)this;
                 GameObject jig = sWmJig.GetValue(this) as GameObject;
-                if (jig == null || World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, (Vector3)sWmDest.GetValue(this)) || !WmAct("zenfocuskeep", kWmZen)) { PostOrig(sender, evt); return; }
+                if (jig == null || World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, (Vector3)sWmDest.GetValue(this)) || !WmTry("zenfocuskeep", kWmZen)) { PostOrig(sender, evt); return; }
                 i.Actor.FadeIn(false, (float)sWmFade.GetValue(null));  // EA's steps without the removal of the moodlet; Run resumes it
                 i.Actor.AddExitReason(ExitReason.Finished);
+                WmDone(i.Actor.HasExitReason(ExitReason.Finished), kWmZen);
             }
             public void PostOrig(StateMachineClient sender, IEvent evt) { }
         }
@@ -292,7 +312,7 @@ namespace Ts3Fixes
                 MartialArts m = (MartialArts)(object)this;
                 int set = WmAgeSet(age);
                 IDictionary levels = sWmLevels.GetValue(null) as IDictionary;
-                if (set == -1 || levels == null || set == WmAgeSet(m.SkillOwner.Age) || !WmAct("giage", kWmGi)) return GiOrig(age);
+                if (set == -1 || levels == null || set == WmAgeSet(m.SkillOwner.Age) || !WmTry("giage", kWmGi)) return GiOrig(age);
                 List<SimOutfit> list = null;
                 for (int level = m.SkillLevel; level >= 1; level--)
                 {
@@ -302,6 +322,7 @@ namespace Ts3Fixes
                     if (list == null) list = new List<SimOutfit>();
                     list.Add(o);
                 }
+                WmDone(list != null, kWmGi);  // none: no uniform of the next age could be made
                 return list;
             }
             public List<SimOutfit> GiOrig(CASAgeGenderFlags age) { return null; }
@@ -334,7 +355,7 @@ namespace Ts3Fixes
         // EA adds the boost after StandardEntry and takes it back whenever mbHasRun is set, which happens earlier.
         static void WmToy(InteractionInstance i, FieldInfo ran, FieldInfo kid)
         {
-            if ((bool)ran.GetValue(i) && !i.StandardEntryCalled && kid.GetValue(i) != null && WmAct("toyplayrate", kWmToy)) kid.SetValue(i, null);
+            if ((bool)ran.GetValue(i) && !i.StandardEntryCalled && kid.GetValue(i) != null && WmTry("toyplayrate", kWmToy)) { kid.SetValue(i, null); WmDone(kid.GetValue(i) == null, kWmToy); }
         }
 
         public class WmXylHook

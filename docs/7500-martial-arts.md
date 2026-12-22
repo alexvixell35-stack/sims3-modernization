@@ -96,6 +96,12 @@ decision to make finished but unwired EA features work.
 takes the boost back whenever `mbHasRun` is set. An exit in between lowers the rate for good. Fix: nothing is taken back when the
 interaction had not begun. Rare.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: every extra gem lies in the world
+(EA destroys one it finds no place for), the queue no longer has the practice, the exit reason is set, at least one uniform was made, the
+boost is no longer taken back. The other switches change an answer only.
+
 ## Repros
 
 `<switch>-force` for ten switches (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected:
