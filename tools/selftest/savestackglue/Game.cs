@@ -83,6 +83,10 @@ namespace ScriptCore
         public IPersistWriter Got;          // the writer the game's body was called with
         public Action Between;              // runs after the first task
         public bool Throw;
+        public delegate void TaskSaveFailedHandler(ulong id, string message);
+        public event TaskSaveFailedHandler SaveFailure;
+        public List<ulong> Fail = new List<ulong>();  // tasks whose write fails: the game raises SaveFailure for each (message always null)
+        public int Listeners { get { return SaveFailure == null ? 0 : SaveFailure.GetInvocationList().Length; } }
 
         protected void EaWrite(FastStreamWriter w, IPersistWriter pw)
         {
@@ -93,6 +97,7 @@ namespace ScriptCore
                 WriteTask(w, pw, TaskControl.Tasks[t].Id, table);
                 if (t == 0 && Throw) throw new InvalidOperationException("write");
                 if (t == 0 && Between != null) Between();
+                if (Fail.Contains(TaskControl.Tasks[t].Id) && SaveFailure != null) SaveFailure(TaskControl.Tasks[t].Id, null);
             }
             foreach (RuntimeMethodHandle h in table)
             {
