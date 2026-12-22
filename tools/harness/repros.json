@@ -274067,5 +274067,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "braindeadinfluence-force",
+    "bug": "BuffBrainDead.OnAddition adds kInfluenceSkillDropMultiplier (1.15, 'Skill drop multiplier for influence to social groups') to the influence skills' additive gain sum, so Skill.ComputeSkillGainMod gives 2.15x and SocialCallback's Add*Influence factor reader multiplies by 1.15: the debuff speeds influence gain up (docs/2950 section 7)",
+    "fix": "ts3fixes BrainDeadInfluence.cs: braindeadinfluence (default on, restores EA intent), docs/2950 section 7",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim, teen or older; University Life installed)",
+    "note": "Case trace: BuffManager.AddElement(BrainDead) -> BuffBrainDead.OnAddition -> SkillManager.AddToSkillGainModifier(InfluenceNerd/Rebel/Socialite, 1.15) -> ChangeSkillGainModifier adds to mSkillModifiers. Skill.ComputeSkillGainMod returns 1 + max(-1, sum + other bonuses): no branch reads a 'drop'; SocialCallback.AddNerdInfluence multiplies kNerdSocialInfluenceIncrease by the stored sum when above 1 before ModulateInfluence -> InfluenceSkill.RewardInfluenceSkillExp -> AddPoints (x ComputeSkillGainMod). BuffBrainDead's other getters have no callers. The force step runs that chain on a Sim with none of the influence buffs: ComputeSkillGainMod for InfluenceNerd before, EA's AddElement, again, one EA AddNerdInfluence (the Sim as actor and target, through the callback hook), EA's RemoveElement, again. Off: the gain rises by k (BROKEN, would 45422 up). On: it falls to before - (1 - 1/k) (FIXED, gains 45420 and callbacks 45421 up). The hooks are installed only when kBrainDeadInfluence is True at load (the default); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45422 up; on gains 45420 and callbacks 45421 up; errors 45423 = 0.",
+    "switches": [
+      "braindeadinfluence"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "braindeadinfluence": false
+        },
+        "mustMatch": "\"braindeadinfluence\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim without Brain Dead / Genius IQ / Hive Mind, with Nerd influence"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddElement(BrainDead), ComputeSkillGainMod, AddNerdInfluence, RemoveElement"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrainDeadInfluenceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "braindeadinfluence": true
+        },
+        "mustMatch": "\"braindeadinfluence\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim without Brain Dead / Genius IQ / Hive Mind, with Nerd influence"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddElement(BrainDead), ComputeSkillGainMod, AddNerdInfluence, RemoveElement"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrainDeadInfluenceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*gains \\d+=[1-9].*callbacks \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "braindeadinfluence": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "braindeadinfluence": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "braindead_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the test state if left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"braindeadinfluence force (switch off): Ann Lee; k 1.150, EA added 1.150, Nerd influence gain 1.000 -> 2.150 -> 1.000 (BROKEN); would 45422 +3, gains 45420 +0, callbacks 45421 +0, guard 45424 +0, errors 45423 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"braindeadinfluence force (switch on): Ann Lee; k 1.150, EA added 1.150, Nerd influence gain 1.000 -> 0.870 -> 1.000 (FIXED); would 45422 +0, gains 45420 +2, callbacks 45421 +2, guard 45424 +0, errors 45423 +0; verdict: FIXED\"}",
+          "{\"line\":\"braindeadinfluence force (switch off): Ann Lee; Brain Dead not added (pack missing or refused); would 45422 +0, gains 45420 +0, callbacks 45421 +0, guard 45424 +0, errors 45423 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"braindeadinfluence force (switch on): Ann Lee; k 1.150, EA added 1.150, Nerd influence gain 1.000 -> 0.870 -> 1.000 (FIXED); would 45422 +0, gains 45420 +2, callbacks 45421 +2, guard 45424 +0, errors 45423 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"braindeadinfluence force (switch off): Ann Lee; k 1.150, EA added 1.150, Nerd influence gain 1.000 -> 2.150 -> 1.000 (BROKEN); would 45422 +3, gains 45420 +0, callbacks 45421 +0, guard 45424 +0, errors 45423 +0; verdict: BROKEN\"}",
+          "{\"line\":\"braindeadinfluence force (switch off): Ann Lee; Brain Dead not added (pack missing or refused); would 45422 +0, gains 45420 +0, callbacks 45421 +0, guard 45424 +0, errors 45423 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"braindeadinfluence\":false": {
+        "match": [
+          "{\"braindeadinfluence\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"braindeadinfluence\":true}"
+        ]
+      },
+      "\"braindeadinfluence\":true": {
+        "match": [
+          "{\"braindeadinfluence\":true}"
+        ],
+        "noMatch": [
+          "{\"braindeadinfluence\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "braindeadinfluence result (switch off): would 45422=3, gains 45420=0, callbacks 45421=0, guard 45424=0, errors 45423=0"
+        ],
+        "noMatch": [
+          "braindeadinfluence result (switch on): would 45422=3, gains 45420=2, callbacks 45421=2, guard 45424=0, errors 45423=0",
+          "braindeadinfluence result (switch off): would 45422=0, gains 45420=0, callbacks 45421=0, guard 45424=0, errors 45423=0"
+        ]
+      },
+      "\\(switch on\\): .*gains \\d+=[1-9].*callbacks \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "braindeadinfluence result (switch on): would 45422=3, gains 45420=2, callbacks 45421=2, guard 45424=0, errors 45423=0"
+        ],
+        "noMatch": [
+          "braindeadinfluence result (switch off): would 45422=3, gains 45420=0, callbacks 45421=0, guard 45424=0, errors 45423=0",
+          "braindeadinfluence result (switch on): would 45422=3, gains 45420=2, callbacks 45421=2, guard 45424=0, errors 45423=1",
+          "braindeadinfluence result (switch on): would 45422=0, gains 45420=0, callbacks 45421=0, guard 45424=0, errors 45423=0"
+        ]
+      }
+    }
   }
 ]
