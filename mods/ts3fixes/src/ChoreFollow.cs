@@ -67,8 +67,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sChfHelper = typeof(ServingContainer.ServingContainer_CleanUp).GetField("mHelperClass", kChfAll);
         static readonly Type sChfPottyTrain = typeof(PottyChair).GetNestedType("PottyTrain", kChfAll), sChfPottyEmpty = typeof(PottyChair).GetNestedType("Empty", kChfAll),
             sChfDryerGet = typeof(Dryer).GetNestedType("GetCleanLaundry", kChfAll), sChfLineGet = typeof(Clothesline).GetNestedType("GetCleanLaundry", kChfAll);
-        static readonly BuffNames[] kChfNeeds = { BuffNames.Hungry, BuffNames.VeryHungry, BuffNames.Starving, BuffNames.HasToPee, BuffNames.ReallyHasToPee, BuffNames.Sleepy, BuffNames.Tired, BuffNames.Exhausted,
-            BuffNames.Grungy, BuffNames.Smelly, BuffNames.Lonely, BuffNames.Desolate, BuffNames.Stressed, BuffNames.CryingBaby };
+        // more moodlets that keep a Sim from chores; food, sleep and the like are in UrgentNeeds.cs
+        static readonly BuffNames[] kChfNeeds = { BuffNames.Grungy, BuffNames.Smelly, BuffNames.Lonely, BuffNames.Desolate, BuffNames.Stressed, BuffNames.CryingBaby };
 
         static InteractionDefinition ChfDef(Type t) { return t == null ? null : (InteractionDefinition)t.GetField("Singleton", kChfAll | BindingFlags.DeclaredOnly).GetValue(null); }
 
@@ -126,7 +126,7 @@ namespace Ts3Fixes
                 if (sChfRounds.TryGetValue(id, out round) && !ChfSame(succeeded, cancelled, i.GroupId, round.Group)) { sChfRounds.Remove(id); round = null; }
                 if (sChfPlates.TryGetValue(id, out plate)) { sChfPlates.Remove(id); if (!ChfSame(succeeded, cancelled, i.GroupId, plate.Group)) plate = null; }
                 if (s.LotCurrent == null || s.LotCurrent != s.LotHome || !succeeded || cancelled) return;
-                if (!ChfFree(s.IsSelectable, AutonomyRestrictions.IsAnyAutonomyEnabled(s), s.HasTrait(TraitNames.Slob), s.BuffManager.HasAnyElement(kChfNeeds), false)) { sChfRounds.Remove(id); return; }
+                if (!ChfFree(s.IsSelectable, AutonomyRestrictions.IsAnyAutonomyEnabled(s), s.HasTrait(TraitNames.Slob), UrgentNeed(s) || s.BuffManager.HasAnyElement(kChfNeeds), false)) { sChfRounds.Remove(id); return; }
                 // an order first of all has its own rest: the room, then the potty
                 at = kChfRound; if (round != null && ChfClean(s, id, round)) return;
                 at = kChfPotty; if (sChfPottyTrain != null && i.GetType() == sChfPottyTrain && !i.Autonomous && ChfPottyNext(s)) return;
@@ -283,13 +283,15 @@ namespace Ts3Fixes
         }
 
         // Does anybody still want this food: hungry, on the way to food, calling or called to the meal, or at a party?
-        static bool ChfWanted(Lot lot, Household home)
+        // plasma: only a vampire eats from this one
+        static bool ChfWanted(Lot lot, Household home, bool plasma)
         {
             foreach (Sim o in lot.GetSims())
             {
                 if (o == null || !o.IsHuman || o.InteractionQueue == null) continue;
                 if (Party.GetIsGuestOrHostAtAParty(o) != null) return true;
-                if ((o.Household == home || o.IsGreetedOnLot(lot)) && o.SimDescription.ChildOrAbove && !o.IsSleeping && o.BuffManager.HasAnyElement(BuffNames.Hungry, BuffNames.VeryHungry, BuffNames.Starving)) return true;
+                if ((o.Household == home || o.IsGreetedOnLot(lot)) && o.SimDescription.ChildOrAbove && !o.IsSleeping
+                    && (o.BuffManager.HasAnyElement(BuffNames.Hungry, BuffNames.VeryHungry, BuffNames.Starving) || plasma && o.BuffManager.HasAnyElement(BuffNames.Thirsty, BuffNames.VeryThirsty, BuffNames.MadlyThirsty))) return true;
                 foreach (InteractionInstance q in o.InteractionQueue.InteractionList)
                     if (q != null && (q is ServingContainerGroup.CallToMeal || q.Target is ServingContainer && !(q is ServingContainer.ServingContainer_CleanUp) && ((ServingContainer)q.Target).HasFoodLeft())) return true;
             }
@@ -299,12 +301,10 @@ namespace Ts3Fixes
         static bool ChfFoodNext(Sim s, ChfPlate p)
         {
             if (p.Lot != s.LotCurrent) return false;
-            bool asked = false;
             foreach (ServingContainerGroup g in p.Lot.GetObjects<ServingContainerGroup>())
             {
                 if (g.RoomId != p.Room || g.Parent is Sim || g.Parent is IBuffetTable || !ServingContainer.PutAwayLeftovers.CanContainerBePutAway(g)) continue;
-                if (!asked && ChfWanted(p.Lot, s.Household)) return false;
-                asked = true;
+                if (ChfWanted(p.Lot, s.Household, g.CookingProcess != null && g.CookingProcess.IsVampireFood)) continue;
                 if (ChfPush(s, "leftoversaway", kChfFood, ServingContainer.PutAwayLeftovers.Singleton, g)) return true;
             }
             return false;

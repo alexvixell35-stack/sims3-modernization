@@ -24,7 +24,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = ChfSame(true, false, 5, 5) && !ChfSame(true, false, 6, 5) && !ChfSame(false, false, 5, 5) && !ChfSame(true, true, 5, 5) && ChfFree(true, true, false, false, false) && !ChfFree(true, true, true, false, false) && !ChfFree(true, false, false, false, false) && !ChfFree(false, true, false, false, false) && !ChfFree(true, true, false, true, false) && !ChfFree(true, true, false, false, true);
+            bool rows = ChfSame(true, false, 5, 5) && !ChfSame(true, false, 6, 5) && !ChfSame(false, false, 5, 5) && !ChfSame(true, true, 5, 5) && ChfFree(true, true, false, false, false) && !ChfFree(true, true, true, false, false) && !ChfFree(true, false, false, false, false) && !ChfFree(false, true, false, false, false) && !ChfFree(true, true, false, true, false) && !ChfFree(true, true, false, false, true) && UrnRows();
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
