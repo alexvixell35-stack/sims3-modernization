@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro portalimmuneeach-force (2026-12-22): portalimmuneeach off then on (runtime switch, default on): gives him the sickness of the arrival, as the portal gives it to each companion; off = BROKEN (would 71060), on = FIXED (fixed 71061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-portalimmuneeach",
+      "note": "[est 8 min] portalimmuneeach off then on (runtime switch, default on): gives him the sickness of the arrival, as the portal gives it to each companion; off = BROKEN (would 71060), on = FIXED (fixed 71061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "portalimmuneeach-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPortalimmuneeach(, |$)": 1,
+        "^ts3fixes: portalimmuneeach result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: portalimmuneeach result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: portalimmuneeach result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPortalimmuneeach(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPortalimmuneeach, kZzz",
+            "ts3fixes: settings on: kPortalimmuneeach"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPortalimmuneeachX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: portalimmuneeach result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: portalimmuneeach result (switch off): would 71060=0, fixed 71061=0, errors 71062=0",
+            "ts3fixes: portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0",
+            "portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0"
+          ]
+        },
+        "^ts3fixes: portalimmuneeach result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: portalimmuneeach result (switch on): would 71060=1, fixed 71061=0, errors 71062=0",
+            "ts3fixes: portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0",
+            "portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0"
+          ]
+        },
+        "^ts3fixes: portalimmuneeach result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0",
+            "ts3fixes: portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

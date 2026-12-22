@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPortalimmuneeach = true;  // ON by default (EA bug fix); portalimmuneeach (docs/8402): the reward Portal Immunity protects its owner also when another Sim leads the trip
+        [Tunable] public static bool kEmbracingdone = true;  // ON by default (EA bug fix); embracingdone (docs/8402): a Sim who has outgrown "Embracing the Future" does not get it again at each arrival
+        [Tunable] public static bool kStatueproxyload = true;  // ON by default (EA bug fix); statueproxyload (docs/8402): the bronze figure of a time statue can be clicked after a load
+        [Tunable] public static bool kStatueholdergone = true;  // ON by default (EA bug fix); statueholdergone (docs/8402): a time statue whose record holder no longer exists gets a new holder instead of an error
+        [Tunable] public static bool kStormjigleak = true;  // ON by default (EA bug fix); stormjigleak (docs/8402): a lightning bolt of a meteor storm leaves no invisible object behind
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

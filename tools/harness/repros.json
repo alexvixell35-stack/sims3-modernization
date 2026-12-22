@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "portalimmuneeach-force",
+    "bug": "TimePortal.Arrive asks only the leader of the trip for the reward trait and then gives the same sickness to every companion (docs/8402)",
+    "fix": "ts3fixes TimeTravelFixes.cs: portalimmuneeach (default on, EA bug fix), docs/8402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who paid for Portal Immunity still arrives sick when somebody else clicks the portal. Time Paradox Sickness can end in death. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71060 up). on: 'verdict: FIXED' (fixed 71061 up). errors 71062 = 0.",
+    "switches": [
+      "portalimmuneeach"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalimmuneeach": false
+        },
+        "mustMatch": "\"portalimmuneeach\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who gets the reward trait"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives him the sickness of the arrival, as the portal gives it to each companion"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalimmuneeachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalimmuneeach": true
+        },
+        "mustMatch": "\"portalimmuneeach\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who gets the reward trait"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives him the sickness of the arrival, as the portal gives it to each companion"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalimmuneeachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalimmuneeach": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portalimmuneeach": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "portalimmuneeach_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"portalimmuneeach force (switch off): a companion with Portal Immunity is sick after the arrival True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalimmuneeach force (switch on): a companion with Portal Immunity is sick after the arrival True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"portalimmuneeach force (switch off): a companion with Portal Immunity is sick after the arrival True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"portalimmuneeach force (switch on): a companion with Portal Immunity is sick after the arrival True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalimmuneeach force (switch off): a companion with Portal Immunity is sick after the arrival True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"portalimmuneeach force (switch on): a companion with Portal Immunity is sick after the arrival True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"portalimmuneeach\":false": {
+        "match": [
+          "{\"portalimmuneeach\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"portalimmuneeach\":true}"
+        ]
+      },
+      "\"portalimmuneeach\":true": {
+        "match": [
+          "{\"portalimmuneeach\":true}"
+        ],
+        "noMatch": [
+          "{\"portalimmuneeach\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0"
+        ],
+        "noMatch": [
+          "portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0",
+          "portalimmuneeach result (switch off): would 71060=0, fixed 71061=0, errors 71062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=0"
+        ],
+        "noMatch": [
+          "portalimmuneeach result (switch off): would 71060=1, fixed 71061=0, errors 71062=0",
+          "portalimmuneeach result (switch on): would 71060=1, fixed 71061=1, errors 71062=2",
+          "portalimmuneeach result (switch on): would 71060=1, fixed 71061=0, errors 71062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "embracingdone-force",
+    "bug": "the skill takes the moodlet away at the level kEmbracingBuffRemoval, but the arrival gives it up to and including that level (docs/8402)",
+    "fix": "ts3fixes TimeTravelFixes.cs: embracingdone (default on, EA bug fix), docs/8402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With EA's tuning this is level 10: the master of the skill is \"new to the future\" again on each trip. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71063 up). on: 'verdict: FIXED' (fixed 71064 up). errors 71065 = 0.",
+    "switches": [
+      "embracingdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "embracingdone": false
+        },
+        "mustMatch": "\"embracingdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: raises Advanced Technology to the level where the moodlet ends and gives it as the arrival does"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmbracingdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "embracingdone": true
+        },
+        "mustMatch": "\"embracingdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: raises Advanced Technology to the level where the moodlet ends and gives it as the arrival does"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmbracingdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "embracingdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "embracingdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"embracingdone force (switch off): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"embracingdone force (switch on): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"embracingdone force (switch off): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"embracingdone force (switch on): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"embracingdone force (switch off): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"embracingdone force (switch on): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"embracingdone\":false": {
+        "match": [
+          "{\"embracingdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"embracingdone\":true}"
+        ]
+      },
+      "\"embracingdone\":true": {
+        "match": [
+          "{\"embracingdone\":true}"
+        ],
+        "noMatch": [
+          "{\"embracingdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "embracingdone result (switch off): would 71063=1, fixed 71064=0, errors 71065=0"
+        ],
+        "noMatch": [
+          "embracingdone result (switch on): would 71063=1, fixed 71064=1, errors 71065=0",
+          "embracingdone result (switch off): would 71063=0, fixed 71064=0, errors 71065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "embracingdone result (switch on): would 71063=1, fixed 71064=1, errors 71065=0"
+        ],
+        "noMatch": [
+          "embracingdone result (switch off): would 71063=1, fixed 71064=0, errors 71065=0",
+          "embracingdone result (switch on): would 71063=1, fixed 71064=1, errors 71065=2",
+          "embracingdone result (switch on): would 71063=1, fixed 71064=0, errors 71065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "statueproxyload-force",
+    "bug": "the menu of the figure (View, Read Inscription, Refer to Almanac) is added only when the statue is built on arrival, and menu entries are not saved (docs/8402)",
+    "fix": "ts3fixes TimeTravelFixes.cs: statueproxyload (default on, EA bug fix), docs/8402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Save in Oasis Landing and load: the figure has no menu any more, only the pedestal under it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71066 up). on: 'verdict: FIXED' (fixed 71067 up). errors 71068 = 0.",
+    "switches": [
+      "statueproxyload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueproxyload": false
+        },
+        "mustMatch": "\"statueproxyload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a time statue with a figure as a load brings it back"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the look a minute after a load"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueproxyloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueproxyload": true
+        },
+        "mustMatch": "\"statueproxyload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a time statue with a figure as a load brings it back"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the look a minute after a load"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueproxyloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueproxyload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "statueproxyload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "statueproxyload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"statueproxyload force (switch off): menu entries of EA's kind on the figure after the load 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statueproxyload force (switch on): menu entries of EA's kind on the figure after the load 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"statueproxyload force (switch off): menu entries of EA's kind on the figure after the load 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"statueproxyload force (switch on): menu entries of EA's kind on the figure after the load 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statueproxyload force (switch off): menu entries of EA's kind on the figure after the load 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"statueproxyload force (switch on): menu entries of EA's kind on the figure after the load 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"statueproxyload\":false": {
+        "match": [
+          "{\"statueproxyload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"statueproxyload\":true}"
+        ]
+      },
+      "\"statueproxyload\":true": {
+        "match": [
+          "{\"statueproxyload\":true}"
+        ],
+        "noMatch": [
+          "{\"statueproxyload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "statueproxyload result (switch off): would 71066=1, fixed 71067=0, errors 71068=0"
+        ],
+        "noMatch": [
+          "statueproxyload result (switch on): would 71066=1, fixed 71067=1, errors 71068=0",
+          "statueproxyload result (switch off): would 71066=0, fixed 71067=0, errors 71068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "statueproxyload result (switch on): would 71066=1, fixed 71067=1, errors 71068=0"
+        ],
+        "noMatch": [
+          "statueproxyload result (switch off): would 71066=1, fixed 71067=0, errors 71068=0",
+          "statueproxyload result (switch on): would 71066=1, fixed 71067=1, errors 71068=2",
+          "statueproxyload result (switch on): would 71066=1, fixed 71067=0, errors 71068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "statueholdergone-force",
+    "bug": "a new record holder is made only when the id is empty; an id that finds nobody is used as it is, and the name, description, perk and inscription read a null (docs/8402)",
+    "fix": "ts3fixes TimeTravelFixes.cs: statueholdergone (default on, EA bug fix), docs/8402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The holder was deleted, or his small record was cleaned away. The tooltip of the statue and the almanac page then throw an error each time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71069 up). on: 'verdict: FIXED' (fixed 71070 up). errors 71071 = 0.",
+    "switches": [
+      "statueholdergone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueholdergone": false
+        },
+        "mustMatch": "\"statueholdergone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the record of the Entertainer statue with a holder nobody can find"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the text of its tooltip"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueholdergoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueholdergone": true
+        },
+        "mustMatch": "\"statueholdergone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the record of the Entertainer statue with a holder nobody can find"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the text of its tooltip"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueholdergoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statueholdergone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "statueholdergone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "statueholdergone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"statueholdergone force (switch off): the text for the tooltip: error null reference, text made False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statueholdergone force (switch on): the text for the tooltip: error null reference, text made False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"statueholdergone force (switch off): the text for the tooltip: error null reference, text made False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"statueholdergone force (switch on): the text for the tooltip: error null reference, text made False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statueholdergone force (switch off): the text for the tooltip: error null reference, text made False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"statueholdergone force (switch on): the text for the tooltip: error null reference, text made False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"statueholdergone\":false": {
+        "match": [
+          "{\"statueholdergone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"statueholdergone\":true}"
+        ]
+      },
+      "\"statueholdergone\":true": {
+        "match": [
+          "{\"statueholdergone\":true}"
+        ],
+        "noMatch": [
+          "{\"statueholdergone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0"
+        ],
+        "noMatch": [
+          "statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0",
+          "statueholdergone result (switch off): would 71069=0, fixed 71070=0, errors 71071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0"
+        ],
+        "noMatch": [
+          "statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0",
+          "statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=2",
+          "statueholdergone result (switch on): would 71069=1, fixed 71070=0, errors 71071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stormjigleak-force",
+    "bug": "MeteorShowerLightningCallback makes a SocialJigOnePerson for its search and never destroys it; the impact and the plain meteor destroy theirs (docs/8402)",
+    "fix": "ts3fixes TimeTravelFixes.cs: stormjigleak (default on, EA bug fix), docs/8402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A bolt falls every 0.75 to 2.5 minutes of a storm, so a storm leaves about six objects. They are saved. Storms come in the dystopia and from the astronomer's \"Check Alignment\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71072 up). on: 'verdict: FIXED' (fixed 71073 up). errors 71074 = 0.",
+    "switches": [
+      "stormjigleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigleak": false
+        },
+        "mustMatch": "\"stormjigleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a meteor storm in the corner of the world"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: lets three bolts fall"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StormjigleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigleak": true
+        },
+        "mustMatch": "\"stormjigleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a meteor storm in the corner of the world"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: lets three bolts fall"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StormjigleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stormjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stormjigleak force (switch off): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stormjigleak force (switch on): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stormjigleak force (switch off): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stormjigleak force (switch on): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stormjigleak force (switch off): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stormjigleak force (switch on): after 3 lightning bolts: invisible objects left at the corner of the world 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stormjigleak\":false": {
+        "match": [
+          "{\"stormjigleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stormjigleak\":true}"
+        ]
+      },
+      "\"stormjigleak\":true": {
+        "match": [
+          "{\"stormjigleak\":true}"
+        ],
+        "noMatch": [
+          "{\"stormjigleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stormjigleak result (switch off): would 71072=1, fixed 71073=0, errors 71074=0"
+        ],
+        "noMatch": [
+          "stormjigleak result (switch on): would 71072=1, fixed 71073=1, errors 71074=0",
+          "stormjigleak result (switch off): would 71072=0, fixed 71073=0, errors 71074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stormjigleak result (switch on): would 71072=1, fixed 71073=1, errors 71074=0"
+        ],
+        "noMatch": [
+          "stormjigleak result (switch off): would 71072=1, fixed 71073=0, errors 71074=0",
+          "stormjigleak result (switch on): would 71072=1, fixed 71073=1, errors 71074=2",
+          "stormjigleak result (switch on): would 71072=1, fixed 71073=0, errors 71074=0"
+        ]
+      }
+    }
   }
 ]

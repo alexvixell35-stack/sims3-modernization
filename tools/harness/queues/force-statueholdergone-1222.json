@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro statueholdergone-force (2026-12-22): statueholdergone off then on (runtime switch, default on): asks for the text of its tooltip; off = BROKEN (would 71069), on = FIXED (fixed 71070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-statueholdergone",
+      "note": "[est 8 min] statueholdergone off then on (runtime switch, default on): asks for the text of its tooltip; off = BROKEN (would 71069), on = FIXED (fixed 71070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "statueholdergone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStatueholdergone(, |$)": 1,
+        "^ts3fixes: statueholdergone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: statueholdergone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: statueholdergone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStatueholdergone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStatueholdergone, kZzz",
+            "ts3fixes: settings on: kStatueholdergone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStatueholdergoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: statueholdergone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: statueholdergone result (switch off): would 71069=0, fixed 71070=0, errors 71071=0",
+            "ts3fixes: statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0",
+            "statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0"
+          ]
+        },
+        "^ts3fixes: statueholdergone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: statueholdergone result (switch on): would 71069=1, fixed 71070=0, errors 71071=0",
+            "ts3fixes: statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0",
+            "statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0"
+          ]
+        },
+        "^ts3fixes: statueholdergone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: statueholdergone result (switch on): would 71069=1, fixed 71070=1, errors 71071=0",
+            "ts3fixes: statueholdergone result (switch off): would 71069=1, fixed 71070=0, errors 71071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
