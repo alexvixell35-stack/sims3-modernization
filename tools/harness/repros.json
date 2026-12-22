@@ -166,8 +166,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 15,
-        "note": "off arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form"
+        "note": "off arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form; poll until the talk has formed, at most 120 s",
+        "until": {
+          "cmd": "mealcallbusy_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "mealcallbusy_force",
@@ -218,8 +231,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 15,
-        "note": "on arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form"
+        "note": "on arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form; poll until the talk has formed, at most 120 s",
+        "until": {
+          "cmd": "mealcallbusy_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "mealcallbusy_force",

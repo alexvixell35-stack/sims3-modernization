@@ -19,7 +19,9 @@ namespace Ts3Agent
     //   {op: "setup"}   picks a resort buffet table in the world (a lot's own; serves "lunch" on it for the test when it is
     //                   empty: EA's DineHere test needs a served table) and a hungry human NPC (not resort staff, not in the
     //                   active household), puts the NPC next to the active Sim and queues an EA Chat from it to the active
-    //                   Sim. Wait some seconds before trigger so the conversation forms.
+    //                   Sim. Both get an empty queue first.
+    //   {op: "ready"}   {ready: the NPC talks with a selectable Sim}, plus what both are doing; a chat that was dropped is
+    //                   queued again. Poll it after setup (the talk needs the Chat to start on both Sims).
     //   {op: "trigger"} checks the NPC talks with a selectable Sim, then calls EA's table.PushSimToEat(npc) once (the call
     //                   SendNPCsToFeed makes) and looks for the DineHere it queued; a queued DineHere is taken out again.
     //   {op: "read"}    line "mealcallbusy force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the call's counter deltas.
@@ -70,6 +72,18 @@ namespace Ts3Agent
             return null;
         }
 
+        static bool McfChat(Sim me)
+        {
+            return sMcfNpc.InteractionQueue.Add(new SocialInteractionA.Definition("Chat", new string[0], null, false)
+                .CreateInstance(me, sMcfNpc, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+        }
+
+        static string McfDoing(Sim s)
+        {
+            InteractionInstance h = s == null || s.InteractionQueue == null ? null : s.InteractionQueue.GetHeadInteraction();
+            return h == null ? "none" : h.GetType().Name;
+        }
+
         static object ForceMealCallBusy(Args a)
         {
             RequireLive();
@@ -97,12 +111,11 @@ namespace Ts3Agent
                 }
                 if (sMcfNpc == null) throw new McpException("mealcallbusy_force: no hungry human NPC in the world");
                 sMcfNpc.InteractionQueue.CancelAllInteractions();
+                me.InteractionQueue.CancelAllInteractions();  // a busy active Sim never answers the chat
                 Vector3 p = me.Position + me.ForwardVector * 1.5f;
                 sMcfNpc.SetPosition(p);
                 sMcfNpc.SetForward(me.Position - p);
-                InteractionInstance chat = new SocialInteractionA.Definition("Chat", new string[0], null, false)
-                    .CreateInstance(me, sMcfNpc, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                bool queued = sMcfNpc.InteractionQueue.Add(chat);
+                bool queued = McfChat(me);
                 sMcfTriggered = false;
                 Dictionary<string, object> r = Util.Obj();
                 r["table"] = sMcfTable.ObjectId.Value; r["table_lot"] = sMcfTable.LotCurrent == null ? "" : sMcfTable.LotCurrent.Name;
@@ -110,10 +123,19 @@ namespace Ts3Agent
                 return r;
             }
             if (sMcfTable == null || sMcfNpc == null) throw new McpException("mealcallbusy_force: run op setup first");
+            if (op == "ready")
+            {
+                Sim me = Util.ActiveSim();
+                bool talks = McfTalksWithPlayer(sMcfNpc), again = false;
+                if (!talks && sMcfNpc.InteractionQueue.IsInteractionQueueEmpty() && me != null) again = McfChat(me);
+                Dictionary<string, object> q = Util.Obj();
+                q["ready"] = talks; q["npc"] = sMcfNpc.FullName; q["npc_doing"] = McfDoing(sMcfNpc); q["active_doing"] = McfDoing(me); q["chat_again"] = again;
+                return q;
+            }
             if (op == "trigger")
             {
                 sMcfBusy = McfTalksWithPlayer(sMcfNpc);
-                if (!sMcfBusy) throw new McpException("mealcallbusy_force: " + sMcfNpc.FullName + " is not talking with a selectable Sim yet (wait longer after setup)");
+                if (!sMcfBusy) throw new McpException("mealcallbusy_force: " + sMcfNpc.FullName + " is not talking with a selectable Sim yet (poll op ready after setup)");
                 InteractionInstance old = McfDine();
                 if (old != null) sMcfNpc.InteractionQueue.RemoveInteractionByRef(old);
                 sMcfBase = (int[])McfCounters().Clone();
@@ -127,7 +149,7 @@ namespace Ts3Agent
                 t["npc_was_talking"] = sMcfBusy; t["dine_queued"] = sMcfQueued;
                 return t;
             }
-            if (op != "read") throw new McpException("mealcallbusy_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException("mealcallbusy_force: op setup|ready|trigger|read|undo");
             if (!sMcfTriggered) throw new McpException("mealcallbusy_force: run op trigger before read");
             int would = sMcfAfter[kMcfWould] - sMcfBase[kMcfWould], fix = sMcfAfter[kMcfSocial] - sMcfBase[kMcfSocial], err = sMcfAfter[kMcfErr] - sMcfBase[kMcfErr];
             bool? on = ModOn("mealcallbusy");

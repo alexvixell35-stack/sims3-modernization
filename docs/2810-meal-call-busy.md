@@ -1,6 +1,6 @@
 # 2810. mealcallbusy: the resort meal call skips busy NPCs
 
-2026-12-22. Decompiled, built, NOT RUN in game. Switch `mealcallbusy` (tuning `kMealCallBusy`), **default ON**:
+2026-12-22. Decompiled, built. No verdict from the game yet (2026-12-22: 15 s after the set-up the two Sims did not talk yet; the step now cancels the active Sim's queue too and polls until they do, at most 120 s). Switch `mealcallbusy` (tuning `kMealCallBusy`), **default ON**:
 an improvement beyond EA's code that is closer to EA's intent and strands no Sim (a skipped NPC eats on its own later).
 Counters 30200-30204 (`kCounterSlots` 30205; 30205-30209 spare). Code: `mods/ts3fixes/src/MealCallBusy.cs`,
 check `MealCallBusyChecks.cs`, agent step `mealcallbusy_force`, repro `mealcallbusy-force`, queue
