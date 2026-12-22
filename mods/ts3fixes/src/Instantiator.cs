@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kInnerBeautyAbort = true;  // ON by default (EA bug fix); innerbeautyabort (docs/6503): the moodlet of an Inner Beauty gift that is cut off gets the end of a finished gift instead of staying for good
+        [Tunable] public static bool kSkivviesTest = true;  // ON by default (EA bug fix); skivviestest (docs/6503): no Skivvies trick on a Sim whose clothes cannot change, as for the fairy gifts
+        [Tunable] public static bool kPollenPunch = true;  // ON by default (logic improvement); pollenpunch (docs/6503): a cancelled Pollen Punch gives no Fairy Nectar Buzz and counts for no wish
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
