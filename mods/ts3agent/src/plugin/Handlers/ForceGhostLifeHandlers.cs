@@ -48,12 +48,32 @@ namespace Ts3Agent
             return best;
         }
 
+        // The urn SimToPlayableGhost has just made is in the ghost's inventory. FindGhostsGrave (Queries.GetObjects) lists a new object only from the
+        // next tick on: it found none here, so the urn stayed and EA resurrected the Sim (12-22 load: "ghost=true grave=false", then ghost=false).
+        static Urnstone GlfUrnOf(Sim s)
+        {
+            if (s.Inventory != null)
+                foreach (Urnstone u in s.Inventory.FindAll<Urnstone>(false)) if (u != null && !u.HasBeenDestroyed && u.DeadSimsDescription == s.SimDescription) return u;
+            return Urnstone.FindGhostsGrave(s);
+        }
+
         static void GlfDropUrn(Sim s)
         {
-            Urnstone u = Urnstone.FindGhostsGrave(s);
-            if (u == null) return;
+            Urnstone u = GlfUrnOf(s);
+            if (u == null) throw new McpException("ghostlife_force: the urn of the new ghost was not found");
             if (s.Inventory != null && s.Inventory.Contains(u)) s.Inventory.TryToRemove(u);
             u.Destroy();
+        }
+
+        static InteractionInstance sGlfRun;
+        static Sim sGlfRunner;
+
+        // The interaction the step pushed is still in the queue.
+        static bool GlfRunning()
+        {
+            if (sGlfRun == null || sGlfRunner == null || sGlfRunner.HasBeenDestroyed || sGlfRunner.InteractionQueue == null) return false;
+            foreach (InteractionInstance q in sGlfRunner.InteractionQueue.InteractionList) if (q == sGlfRun) return true;
+            return false;
         }
 
         static string GlfB(bool b) { return b ? "true" : "false"; }
@@ -83,6 +103,7 @@ namespace Ts3Agent
                 sGlfUrn = urn; sGlfDead = urn.DeadSimsDescription;
                 InteractionInstance ii = def.CreateInstance(urn, actor, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false);
                 bool queued = actor.InteractionQueue.AddNext(ii);
+                sGlfRun = ii; sGlfRunner = actor;
                 r["line"] = "ghostlife reaper: " + sGlfDead.FullName + " actor=" + actor.FullName + " queued=" + GlfB(queued);
                 return r;
             }
@@ -90,7 +111,7 @@ namespace Ts3Agent
             {
                 if (sGlfDead == null) throw new McpException("ghostlife_force: run op reaper first");
                 Sim s = sGlfDead.CreatedSim;
-                r["line"] = "ghostlife reaper: " + sGlfDead.FullName + " spawned=" + GlfB(s != null) + " ghost=" + GlfB(sGlfDead.IsGhost);
+                r["line"] = "ghostlife reaper: " + sGlfDead.FullName + " spawned=" + GlfB(s != null) + " ghost=" + GlfB(sGlfDead.IsGhost) + " running=" + GlfB(GlfRunning());
                 return r;
             }
             if (op == "ageup" || op == "resurrect")
@@ -103,7 +124,7 @@ namespace Ts3Agent
                 Urnstone.SimToPlayableGhost(s);
                 bool ghost = s.SimDescription.IsGhost;
                 GlfDropUrn(s);
-                bool grave = Urnstone.FindGhostsGrave(s) != null;
+                bool grave = s.Inventory != null && s.Inventory.Find<Urnstone>() != null;
                 bool queued;
                 if (op == "ageup")
                 {
@@ -117,6 +138,7 @@ namespace Ts3Agent
                     if (rs != null) { rs.ResetAge = true; rs.MustRun = true; }
                     sGlfRes = s;
                     queued = rs != null && s.InteractionQueue.AddNext(rs);
+                    sGlfRun = rs; sGlfRunner = s;
                 }
                 r["line"] = "ghostlife " + op + ": " + s.FullName + " ghost=" + GlfB(ghost) + " grave=" + GlfB(grave) + " queued=" + GlfB(queued);
                 return r;
@@ -131,7 +153,7 @@ namespace Ts3Agent
             if (op == "resurrect_read")
             {
                 if (sGlfRes == null) throw new McpException("ghostlife_force: run op resurrect first");
-                r["line"] = "ghostlife resurrect: " + sGlfRes.FullName + " ghost=" + GlfB(sGlfRes.SimDescription.IsGhost);
+                r["line"] = "ghostlife resurrect: " + sGlfRes.FullName + " ghost=" + GlfB(sGlfRes.SimDescription.IsGhost) + " grave=" + GlfB(Urnstone.FindGhostsGrave(sGlfRes.SimDescription) != null) + " running=" + GlfB(GlfRunning());
                 return r;
             }
             throw new McpException("ghostlife_force: op reaper|reaper_read|ageup|ageup_read|resurrect|resurrect_read");

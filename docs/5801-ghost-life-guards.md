@@ -98,3 +98,7 @@ wrong, not the fix: `AgeUp.Test()` answers `Age < NewAge`, and only `AgeUp.Execu
 - Off arm: `spawned=false` plus a reported throw, the AgeUp throw, and the event sent for a ghost (would 48421 / 48425 /
   48428).
 - On arm: `spawned=true ghost=false`, the AgeUp guarded, and the event held (48420 / 48424 / 48427). Errors 0.
+
+Load of 2026-12-22: no verdict. The step looked for the new ghost's urn with `FindGhostsGrave` in the tick that made it. The game does not list a
+new object until the next tick, so the urn stayed, and EA resurrected the Sim (and aged the toddler up without a throw). The step now takes the urn from
+the ghost's inventory, and the repro polls for the end of the interactions in place of fixed waits.

@@ -273941,8 +273941,21 @@
           "op": "reaper"
         },
         "note": "DeathResurrectSim pushed on an NPC near a fresh urn",
-        "waitS": 60,
-        "mustMatch": "queued=true"
+        "mustMatch": "queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "reaper_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "running=false"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
       },
       {
         "cmd": "ghostlife_force",
@@ -273990,8 +274003,21 @@
           "op": "resurrect"
         },
         "note": "a playable ghost without its urn gets EA's ResurrectSim",
-        "waitS": 40,
-        "mustMatch": "ghost=true grave=false queued=true"
+        "mustMatch": "ghost=true grave=false queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "resurrect_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "running=false"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "ghostlife_force",
@@ -274041,8 +274067,21 @@
           "op": "reaper"
         },
         "note": "DeathResurrectSim pushed on an NPC near a fresh urn",
-        "waitS": 60,
-        "mustMatch": "queued=true"
+        "mustMatch": "queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "reaper_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "spawned=true ghost=false"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
       },
       {
         "cmd": "ghostlife_force",
@@ -274090,8 +274129,21 @@
           "op": "resurrect"
         },
         "note": "a playable ghost without its urn gets EA's ResurrectSim",
-        "waitS": 40,
-        "mustMatch": "ghost=true grave=false queued=true"
+        "mustMatch": "ghost=true grave=false queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "resurrect_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "running=false"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
       },
       {
         "cmd": "ghostlife_force",
