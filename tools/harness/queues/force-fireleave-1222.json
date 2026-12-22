@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fireleave-force (2026-12-22): fireleave off then on (runtime switch, default on): gives him a fire engine that no longer exists and lets him quit; off = BROKEN (would 75054), on = FIXED (fixed 75055). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireleave",
+      "note": "[est 8 min] fireleave off then on (runtime switch, default on): gives him a fire engine that no longer exists and lets him quit; off = BROKEN (would 75054), on = FIXED (fixed 75055).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireleave-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireleave(, |$)": 1,
+        "^ts3fixes: fireleave result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireleave result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireleave result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireleave(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireleave, kZzz",
+            "ts3fixes: settings on: kFireleave"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireleaveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireleave result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireleave result (switch off): would 75054=0, fixed 75055=0, errors 75056=0",
+            "ts3fixes: fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0",
+            "fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0"
+          ]
+        },
+        "^ts3fixes: fireleave result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireleave result (switch on): would 75054=1, fixed 75055=0, errors 75056=0",
+            "ts3fixes: fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0",
+            "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0"
+          ]
+        },
+        "^ts3fixes: fireleave result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0",
+            "ts3fixes: fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

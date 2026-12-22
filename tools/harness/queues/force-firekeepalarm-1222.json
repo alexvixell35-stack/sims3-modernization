@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firekeepalarm-force (2026-12-22): firekeepalarm off then on (runtime switch, default on): lets a second call come in while the first one waits for its firefighter; off = BROKEN (would 75042), on = FIXED (fixed 75043). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firekeepalarm",
+      "note": "[est 8 min] firekeepalarm off then on (runtime switch, default on): lets a second call come in while the first one waits for its firefighter; off = BROKEN (would 75042), on = FIXED (fixed 75043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firekeepalarm-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirekeepalarm(, |$)": 1,
+        "^ts3fixes: firekeepalarm result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firekeepalarm result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firekeepalarm result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirekeepalarm(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirekeepalarm, kZzz",
+            "ts3fixes: settings on: kFirekeepalarm"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirekeepalarmX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firekeepalarm result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firekeepalarm result (switch off): would 75042=0, fixed 75043=0, errors 75044=0",
+            "ts3fixes: firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0",
+            "firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0"
+          ]
+        },
+        "^ts3fixes: firekeepalarm result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firekeepalarm result (switch on): would 75042=1, fixed 75043=0, errors 75044=0",
+            "ts3fixes: firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0",
+            "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0"
+          ]
+        },
+        "^ts3fixes: firekeepalarm result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0",
+            "ts3fixes: firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

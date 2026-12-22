@@ -10,6 +10,16 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kQuaketimeout = true;  // ON by default (EA bug fix: no emergencies any more); quaketimeout (docs/8801): the first earthquake emergency ends after its tuned hours, and never replaces a running one
+        [Tunable] public static bool kFirehandover = true;  // ON by default (EA bug fix); firehandover (docs/8801): an emergency nobody answered ends when the player leaves the household
+        [Tunable] public static bool kFirejobstay = true;  // ON by default (EA bug fix); firejobstay (docs/8801): an emergency goes on while a housemate works there, also without its owner
+        [Tunable] public static bool kFireoffduty = true;  // ON by default (restores EA's intent); fireoffduty (docs/8801): housemates on a day off are not called to every emergency
+        [Tunable] public static bool kFirekeepalarm = true;  // ON by default (EA bug fix); firekeepalarm (docs/8801): a second emergency that is dropped does not silence the first one
+        [Tunable] public static bool kQuakebutton = true;  // ON by default (EA bug fix); quakebutton (docs/8801): the button of an old earthquake message rings no station any more
+        [Tunable] public static bool kFirepromo = true;  // ON by default (EA bug fix); firepromo (docs/8801): a promotion before the call of the day does not lose the call
+        [Tunable] public static bool kSmashroute = true;  // ON by default (EA bug fix); smashroute (docs/8801): a firefighter who cannot get there does not smash a burning object from afar
+        [Tunable] public static bool kFireleave = true;  // ON by default (crash guard); fireleave (docs/8801): quitting works when the borrowed fire engine is gone
+        [Tunable] public static bool kQuakesub = true;  // ON by default (crash guard); quakesub (docs/8801): a series of earthquake calls ends properly when no lot is left for the next one
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

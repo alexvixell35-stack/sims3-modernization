@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firepromo-force (2026-12-22): firepromo off then on (runtime switch, default on): promotes him while the call of the day is still to come; off = BROKEN (would 75048), on = FIXED (fixed 75049). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firepromo",
+      "note": "[est 8 min] firepromo off then on (runtime switch, default on): promotes him while the call of the day is still to come; off = BROKEN (would 75048), on = FIXED (fixed 75049).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firepromo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirepromo(, |$)": 1,
+        "^ts3fixes: firepromo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firepromo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firepromo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirepromo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirepromo, kZzz",
+            "ts3fixes: settings on: kFirepromo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirepromoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firepromo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepromo result (switch off): would 75048=0, fixed 75049=0, errors 75050=0",
+            "ts3fixes: firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0",
+            "firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0"
+          ]
+        },
+        "^ts3fixes: firepromo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepromo result (switch on): would 75048=1, fixed 75049=0, errors 75050=0",
+            "ts3fixes: firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0",
+            "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0"
+          ]
+        },
+        "^ts3fixes: firepromo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0",
+            "ts3fixes: firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
