@@ -76,6 +76,29 @@ export function runningIn(dir: string, wt: string, alive = pidAlive, now = Date.
   return '';
 }
 
+// One live run per name (gate-check per branch; 2026-12-17: 3 gate-checks of one branch ran at once and queued 3x the dry-runs). File
+// <dir>/single/<name>.json {pid,start,cmd}; created with 'wx'. A holder is live when its pid lives AND its start is younger than maxAgeMs
+// (a recycled pid is older than the run's own --max-hours); a dead or too old holder is taken over. null = claimed (released by releaseAll).
+// shortcut: no OS process start-time compare, the age bound covers pid reuse; upgrade if runs may outlive maxAgeMs.
+// mutant: ["dead holder blocks", "if (h && h.pid !== pid && alive(h.pid) && now", "if (h && h.pid !== pid && now"]
+// mutant: ["stale holder never expires", "now - Date.parse(h.start) < maxAgeMs", "true"]
+export function claimSingle(dir: string, name: string, o: { maxAgeMs?: number; alive?: (pid: number) => boolean; now?: number; pid?: number; cmd?: string } = {}): { holder: { pid: number; start: string; cmd?: string } } | null {
+  const f = join(dir, 'single', `${name.replace(/[^\w.-]+/g, '__')}.json`), pid = o.pid ?? process.pid, alive = o.alive ?? pidAlive, now = o.now ?? Date.now(), maxAgeMs = o.maxAgeMs ?? 86_400_000;
+  mkdirSync(dirname(f), { recursive: true });
+  for (let i = 0; i < 3; i++) {
+    try { writeFileSync(f, JSON.stringify({ pid, start: new Date(now).toISOString(), cmd: o.cmd ?? process.argv.slice(1).join(' ') }), { flag: 'wx' }); }
+    catch (e: any) {
+      if (e.code !== 'EEXIST' && e.code !== 'EPERM' && e.code !== 'EBUSY') throw e;
+      const h = readLock(f) as any;
+      if (h && h.pid !== pid && alive(h.pid) && now - Date.parse(h.start) < maxAgeMs) return { holder: h };
+      rmSync(f, { force: true }); continue;   // stale (dead pid, recycled pid, unreadable): take over
+    }
+    const rel = () => { held.delete(rel); try { if (readLock(f)?.pid === pid) rmSync(f, { force: true }); } catch { /* gone */ } };
+    held.add(rel); return null;
+  }
+  return null;
+}
+
 // Machine-wide cap on heavy workers (gate-check dry-run workers of every gate-check at once; 2026-12-12): at most TS3_HEAVY_SLOTS (default 4)
 // hold a slot in <shared dir>/heavy; a waiter is one sleeping process polling once a second. Dead holders' slots are reclaimed (take).
 export const HEAVY_SLOTS = Math.max(1, Math.floor(Number(process.env.TS3_HEAVY_SLOTS)) || 4);
@@ -162,7 +185,7 @@ export function selectChanged(files: string[], changed: string[], src: (f: strin
   return [...out].sort();
 }
 
-export type Stamp = { sha: string; branch: string; worktree: string; mode: 'full' | 'changed' | 'only' | 'carried'; carriedFrom?: string; base?: string; dirty: boolean; ci: boolean; pass: number; fail: number; timeout: number; skip: number; failed: string[]; durationS: number; at: string; selected: number; pureViolations?: number; pureN?: number; slowN?: number; timingN?: number; timing?: 'run' | 'deferred'; deferred?: string[] };
+export type Stamp = { sha: string; branch: string; worktree: string; mode: 'full' | 'changed' | 'only' | 'carried'; scope?: 'incremental'; baseSha?: string; carriedFrom?: string; base?: string; dirty: boolean; ci: boolean; pass: number; fail: number; timeout: number; skip: number; failed: string[]; durationS: number; at: string; selected: number; pureViolations?: number; pureN?: number; slowN?: number; timingN?: number; timing?: 'run' | 'deferred'; deferred?: string[] };
 export function writeStamp(dir: string, s: Stamp) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${s.sha}.json`), JSON.stringify(s, null, 1)); }
 
 // ---- TIMING deferral (2026-12-12, Rodney): lane stamps skip TIMING checks; a full stamp (TIMING run) is still required for folds /
@@ -196,6 +219,8 @@ export function workTree(root: string): { tree: string; main: string; untracked:
 // docs/1015 N0: a stamp names the tree hashed at the START of the run; a different tree at the end (an edit or commit mid-run) = no stamp
 // mutant: ["mid-run change stamped", "!!start && start !== end", "false"]
 export const treeMoved = (start: string, end: string) => !!start && start !== end;
+// tools/selftest-inputs.json is not machinery (docs/1015 §12): each entry validates itself against the tree (unit + code-read hashes), so
+// a retrace (selftest-trace.ts --stale) does not force a full TIMING run
 export const CARRY_MACHINERY = ['tools/selftest-all.ts', 'tools/selftest-lock.ts', 'tools/harness/gate-check.ts', 'tools/selftest-pure.txt', 'tools/selftest-cache.ts'];
 export const carryRefusal = (changed: string[]) => changed.filter(c => CARRY_MACHINERY.includes(c));
 // a stamp a carry may start from: green, full (not partial), with TIMING run when this run runs TIMING, and at most CARRY_DEPTH-1 carries
@@ -216,20 +241,33 @@ export function findCarryBase(root: string, dir: string, needTiming: boolean, ma
 }
 // Which checks rerun on a carry: the --changed selection (selectChanged) plus every check whose import graph / named repo paths
 // (selftest-cache.ts planInputs) reach a changed path, plus every check whose inputs cannot be listed (bare or computed import, a
-// path on disk but not in git). Clock / machine-state / known-flaky checks carry when their inputs are unchanged: the diff cannot
+// path on disk but not in git). A traced check (docs/1015 §12: inputs = its read trace) is picked only by a changed read or CORE, not by
+// a changed path its source names. Clock / machine-state / known-flaky checks carry when their inputs are unchanged: the diff cannot
 // reach them, and their last PASS ran on this machine.
 // mutant: ["input dir not matched", "c === p || c.startsWith(p + '/')", "c === p"]
 // mutant: ["unlistable inputs carried", "if (pl.never && !CARRY_OK_NEVER.test(pl.never)) return true;", ""]
 export const CARRY_OK_NEVER = /^(known flaky|machine state in|clock in)/;
-export function carrySelect(files: string[], changed: string[], src: (f: string) => string, planOf: (f: string) => { never?: string; inputs: string[] }): string[] {
-  const out = new Set(selectChanged(files, changed, src));
+// mutant: ["traced check picked by name", "!plan(f).traced || CORE.includes(f)", "true"]
+export function carrySelect(files: string[], changed: string[], src: (f: string) => string, planOf: (f: string) => { never?: string; inputs: string[]; traced?: boolean }): string[] {
+  const memo = new Map<string, ReturnType<typeof planOf>>(), plan = (f: string) => { let p = memo.get(f); if (!p) memo.set(f, p = planOf(f)); return p; };
+  const out = new Set(selectChanged(files, changed, src).filter(f => !plan(f).traced || CORE.includes(f)));
   const hit = (f: string) => {
-    const pl = planOf(f);
+    const pl = plan(f);
     if (pl.never && !CARRY_OK_NEVER.test(pl.never)) return true;
     return pl.inputs.some(p => changed.some(c => c === p || c.startsWith(p + '/')));
   };
   for (const f of files) if (!out.has(f) && hit(f)) out.add(f);
   return [...out].sort();
+}
+// docs/1015 §11 scoped TIMING (2026-12-17): a run that runs TIMING (full-timing branch or --timing) reruns only the TIMING checks the
+// diff since the nearest ancestor stamp with TIMING run reaches (pick = carrySelect); the rest carry their PASS from that stamp. undefined =
+// run every TIMING check: no such ancestor, or the diff touches the selftest machinery (selftest-all.ts --full-timing skips this call).
+// mutant: ["machinery diff scoped", "!anc || carryRefusal(changed).length", "!anc"]
+// mutant: ["changed timing check carried", "timing.filter(f => !run.has(f))", "timing"]
+export function timingCarry(timing: string[], anc: { sha: string } | undefined, changed: string[], pick: (fs: string[]) => string[]): { from: string; carried: string[] } | undefined {
+  if (!anc || carryRefusal(changed).length) return undefined;
+  const run = new Set(pick(timing));
+  return { from: anc.sha, carried: timing.filter(f => !run.has(f)) };
 }
 export function treeStamp(root: string): { tree: string; stamp?: { timing?: string; deferred?: string[] } } {
   const { tree, main } = workTree(root);
@@ -371,6 +409,18 @@ function selfCheck() {
   const tmp = mkdtempSync(join(tmpdir(), 'selftest-lock-')), tmp2 = mkdtempSync(join(tmpdir(), 'selftest-lock2-'));
   const run = async () => {
     const f = join(tmp, 'sub', 'lock'), none = () => {};
+    // claimSingle: one live holder per name
+    {
+      const d = join(tmp, 'single'), t0 = Date.now(), live = () => true, dead = () => false;
+      ok(claimSingle(d, 'b/x', { pid: 1001, alive: live, now: t0 }) === null, 'first claim wins');
+      ok(claimSingle(d, 'b/x', { pid: 1002, alive: live, now: t0 + 1000 })?.holder.pid === 1001, 'second claim is refused with the holder');
+      ok(claimSingle(d, 'b/y', { pid: 1002, alive: live, now: t0 }) === null, 'another name is free');
+      ok(claimSingle(d, 'b/x', { pid: 1003, alive: dead, now: t0 + 1000 }) === null, 'dead holder is taken over');
+      ok(claimSingle(d, 'b/x', { pid: 1004, alive: live, now: t0 + 2000 })?.holder.pid === 1003, 'the takeover is the holder now');
+      ok(claimSingle(d, 'b/x', { pid: 1005, alive: live, now: t0 + 2000 + 86_400_001, maxAgeMs: 86_400_000 }) === null, 'a holder older than maxAgeMs (recycled pid) is taken over');
+      writeFileSync(join(d, 'single', 'b__x.json'), '{bad'); ok(claimSingle(d, 'b/x', { pid: 1006, alive: live, now: t0 }) === null, 'unreadable holder is taken over');
+      rmSync(d, { recursive: true, force: true });
+    }
     // acquire + release
     const rel = await acquireLock({ file: f, worktree: 'a', timeoutMs: 1000, log: none });
     ok(readLock(f)?.pid === process.pid && readLock(f)?.worktree === 'a', 'lock written');
@@ -538,6 +588,10 @@ function selfCheck() {
     const ch = changedFiles(tmp, 'main').sort();
     ok(ch.includes('b.txt') && ch.includes('a.txt') && ch.includes('c.txt'), `changedFiles: ${ch}`);
     ok(sharedDir(tmp) === join(resolve(tmp), 'probe-out', 'selftest') || /probe-out.selftest$/.test(sharedDir(tmp)), `sharedDir ${sharedDir(tmp)}`);
+    // two worktrees of one repo (and the main checkout) resolve to the SAME lock dir: lock, heavy slots and single/<name>.json live under it
+    g('worktree', 'add', '-q', join(tmp, 'wt1'), '-b', 'w1'); g('worktree', 'add', '-q', join(tmp, 'wt2'), '-b', 'w2');
+    const sd = [tmp, join(tmp, 'wt1'), join(tmp, 'wt2')].map(r => resolve(sharedDir(r)).toLowerCase());
+    ok(new Set(sd).size === 1, `sharedDir is one path for main + 2 worktrees: ${sd.join(' | ')}`);
     // stamp
     writeStamp(join(tmp, 'st'), { sha: 'abc', branch: 'f', worktree: 'w', mode: 'full', dirty: false, ci: false, pass: 1, fail: 0, timeout: 0, skip: 0, failed: [], durationS: 1, at: 't', selected: 1 });
     ok(JSON.parse(readFileSync(join(tmp, 'st', 'abc.json'), 'utf8')).pass === 1, 'stamp');
@@ -579,7 +633,9 @@ function selfCheck() {
     ok(carryable({ pass: 3, fail: 0, timing: 'run' }, true) && carryable({ pass: 3, timing: 'deferred' }, false), 'carryable: green full stamps');
     ok(![{ pass: 3, partial: true }, { pass: 3, timeout: 1 }, { pass: 3, unlisted: 1 }, { pass: 3, pureViolations: 1 }, { pass: 0 }, undefined].some(s => carryable(s, false)), 'carryable: partial / timeout / unlisted / pure violation / empty refused');
     ok(carryable({ pass: 3, carryDepth: 2 }, false) && !carryable({ pass: 3, carryDepth: 3 }, false), 'carryable: a third carry in a row is the last one');
+    ok(carryRefusal(['tools/selftest-inputs.json']).length === 0, 'carryRefusal: a retraced tools/selftest-inputs.json does not force full TIMING (entries validate themselves)');
     ok(carryRefusal(['docs/x.md', 'tools/selftest-pure.txt', 'tools/harness/gate-check.ts']).join() === 'tools/selftest-pure.txt,tools/harness/gate-check.ts' && carryRefusal(['tools/a.ts']).length === 0, 'carry refused only on the selftest machinery');
+    ok(carrySelect(['tools/t.ts', 'tools/u.ts'], ['docs/named-in-src.md'], () => "'docs/named-in-src.md'", f => ({ inputs: [f], traced: f === 'tools/t.ts' })).join() === 'tools/u.ts', 'carrySelect: a traced check is not picked by a path its source names, an untraced one is');
     {
       const plans: Record<string, { never?: string; inputs: string[] }> = {
         'tools/a.ts': { inputs: ['tools/a.ts', 'docs'] }, 'tools/b.ts': { inputs: ['tools/b.ts', 'tools/lib.ts'] },
@@ -588,6 +644,11 @@ function selfCheck() {
       ok(sel(['docs/x.md']) === 'tools/a.ts,tools/c.ts', `docs change: the check naming docs/ and the unlistable one rerun: ${sel(['docs/x.md'])}`);
       ok(sel(['tools/lib.ts']) === 'tools/b.ts,tools/c.ts', `an import changed: its importer reruns: ${sel(['tools/lib.ts'])}`);
       ok(sel(['tools/d.ts']) === 'tools/c.ts,tools/d.ts' && sel(['README.md']) === 'tools/c.ts', 'a clock check reruns when its own input changed, carries otherwise');
+      // scoped TIMING: a changed file's TIMING check runs, an unreached one carries; no ancestor or a machinery diff = every TIMING check runs
+      const pick = (ch: string[]) => (fs: string[]) => carrySelect(fs, ch, () => '', f => plans[f]), tc = timingCarry(['tools/b.ts', 'tools/d.ts'], { sha: 'c0ffee' }, ['tools/d.ts'], pick(['tools/d.ts']));
+      ok(tc?.from === 'c0ffee' && tc.carried.join() === 'tools/b.ts', `scoped TIMING: changed d runs, b carried: ${JSON.stringify(tc)}`);
+      ok(timingCarry(['tools/b.ts'], undefined, ['tools/b.ts'], pick([])) === undefined, 'scoped TIMING: no ancestor with TIMING run = full TIMING');
+      ok(timingCarry(['tools/b.ts'], { sha: 'c0ffee' }, ['tools/selftest-lock.ts'], pick(['tools/selftest-lock.ts'])) === undefined, 'scoped TIMING: machinery diff = full TIMING');
     }
   };
   run().then(() => { for (const d of [tmp, tmp2]) rmSync(d, { recursive: true, force: true }); console.log('selftest-lock self-check ok'); }, e => { console.error(e); process.exit(1); });
