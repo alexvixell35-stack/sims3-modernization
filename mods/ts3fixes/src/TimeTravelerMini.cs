@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // timetravelermini (tuning kTimeTravelerMini, ON by default, crash guard + EA intent; docs/1062).
+    // timetravelermini (tuning kTimeTravelerMini, ON by default, crash guard + EA intent; docs/2754).
     //
     // [verified, decompiled CauseEffectService, MiniSimDescription, TimePortal, TimeTravelerRole, TimeTraveler]
     // CauseEffectService.RequestTimeTravelerSimDesc resolves the stored time traveller id: SimDescription.Find, and when
@@ -110,7 +110,7 @@ namespace Ts3Fixes
             public SimDescription RequestOrig(Household timeTravelerHousehold) { return null; } // receives CauseEffectService.RequestTimeTravelerSimDesc
         }
 
-        // TimeTravelerMiniCheck (harness, docs/1062).
+        // TimeTravelerMiniCheck (harness, docs/2754).
         //   force   forced repro, any world with Into the Future installed: the stored time traveller id is set to an id that
         //           names no description and no MiniSim (the state of a Future-world arrival without his MiniSim), EA's
         //           RequestTimeTravelerSimDesc(null) runs once, and the stored id is put back, all inside this one call.

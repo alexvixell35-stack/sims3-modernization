@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1062",
+      "id": "doc-2754",
       "kind": "doc",
-      "from": 1062,
-      "to": 1062,
+      "from": 2754,
+      "to": 2754,
       "by": "save-transit-1222",
       "what": "timetravelermini (fix/timetravelermini)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28848,
       "to": 28855,
       "by": "save-transit-1222",
-      "what": "timetravelermini (fix/timetravelermini, docs/1062): 28848 would (switch off: a time traveller request whose id resolves to no description and no MiniSim, left to EA), 28849 fixed (such a request answered null), 28850 errors, 28851 MiniSims added for the time traveller, 28852 MiniSim seen missing with the switch off; 28853-28855 spare; written by hand under the registry lock",
+      "what": "timetravelermini (fix/timetravelermini, docs/2754): 28848 would (switch off: a time traveller request whose id resolves to no description and no MiniSim, left to EA), 28849 fixed (such a request answered null), 28850 errors, 28851 MiniSims added for the time traveller, 28852 MiniSim seen missing with the switch off; 28853-28855 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

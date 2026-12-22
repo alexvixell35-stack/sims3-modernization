@@ -1,4 +1,4 @@
-# 1062. Time traveller: a MiniSim before the trip, no throw when the stored id resolves to nothing (timetravelermini, 2026-12-22)
+# 2754. Time traveller: a MiniSim before the trip, no throw when the stored id resolves to nothing (timetravelermini, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `timetravelermini` (tuning `kTimeTravelerMini`), default ON because it is a crash guard and restores EA's intended behavior. Source: `mods/ts3fixes/src/TimeTravelerMini.cs`. Counters 28848-28855.
 
@@ -42,8 +42,8 @@ A save that is already in the Future world without his MiniSim gets no time trav
 
 ## Siblings checked
 
-`MiniSimDescription.Find(id).Unpack*` with no null test: `PerformanceCareer.GetSteadyGigProprietors` (docs/1065, `steadygignull`).
+`MiniSimDescription.Find(id).Unpack*` with no null test: `PerformanceCareer.GetSteadyGigProprietors` (docs/2757, `steadygignull`).
 
 ## Overlap
 
-None. The time-traveller items in leads-itf-1219 are other paths; `rolekillrelisten` (docs/1058) re-subscribes `TimeTravelerRole.KillSim` and does not touch this method.
+None. The time-traveller items in leads-itf-1219 are other paths; `rolekillrelisten` (docs/2750) re-subscribes `TimeTravelerRole.KillSim` and does not touch this method.

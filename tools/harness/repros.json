@@ -273866,8 +273866,8 @@
   },
   {
     "id": "timetravelermini-force",
-    "bug": "CauseEffectService.RequestTimeTravelerSimDesc throws (MiniSimDescription.Find(id).UnpackSimAndUpdateRel on null) when the stored time traveller id has no description in the world and no MiniSim, e.g. in the Future world for a traveller who never met him (docs/1062)",
-    "fix": "ts3fixes TimeTravelerMini.cs: timetravelermini (default on), docs/1062",
+    "bug": "CauseEffectService.RequestTimeTravelerSimDesc throws (MiniSimDescription.Find(id).UnpackSimAndUpdateRel on null) when the stored time traveller id has no description in the world and no MiniSim, e.g. in the Future world for a traveller who never met him (docs/2754)",
+    "fix": "ts3fixes TimeTravelerMini.cs: timetravelermini (default on), docs/2754",
     "save": "Baseline-BP-Spring (Into the Future installed)",
     "note": "Case trace: with a stored id EA tries SimDescription.Find(id), then MiniSimDescription.Find(id).UnpackSimAndUpdateRel(false); the create branch runs only when the id is 0, so there is no fallback and no null test. The harness cannot travel to the Future world, so the force step builds the same state in the loaded world: inside one synchronous call it sets the stored id (EA's SetTimeTravelerSimID) to an id that names no SimDescription and no MiniSim, runs EA's own (hooked) RequestTimeTravelerSimDesc(null), and puts the real id back in a finally. With a non-zero id the request neither creates a Sim nor yields. Needs Into the Future installed (the step reports NOBUG without it). The MiniSim-on-load part is covered by rule rows in the same step, not by a live trip. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28848 up; on fixed 28849 up; errors 28850 = 0.",
