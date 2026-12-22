@@ -255827,13 +255827,14 @@
       {
         "cmd": "buy_object",
         "args": {
-          "type": "SinkPedestal",
+          "type": "Sink",
+          "name": "sink",
           "free": true,
           "near": "home",
           "must_place": true
         },
         "waitS": 2,
-        "note": "a pedestal sink on the home lot"
+        "note": "any base-game catalogue sink on the home lot (the pedestal sink content is not installed on the test machine)"
       },
       {
         "cmd": "reflect_call",
@@ -255882,13 +255883,14 @@
       {
         "cmd": "buy_object",
         "args": {
-          "type": "SinkPedestal",
+          "type": "Sink",
+          "name": "sink",
           "free": true,
           "near": "home",
           "must_place": true
         },
         "waitS": 2,
-        "note": "a pedestal sink on the home lot"
+        "note": "any base-game catalogue sink on the home lot (the pedestal sink content is not installed on the test machine)"
       },
       {
         "cmd": "reflect_call",
