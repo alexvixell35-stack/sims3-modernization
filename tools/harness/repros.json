@@ -273863,5 +273863,643 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "radiointerview-force",
+    "bug": "the bump in popularity is given when the interview did NOT end well. The shipped comment on the value (9) says \"Radio Personality bump received when interaction is completed without giving offense\" (docs/11802)",
+    "fix": "ts3fixes RadioWand.cs: radiointerview (default on, EA bug fix), docs/11802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The guest slaps the reporter, or the player cancels: popularity +9. Four good answers: nothing. The advertising money follows the popularity. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105060 up). on: 'verdict: FIXED' (fixed 105061 up). errors 105062 = 0.",
+    "switches": [
+      "radiointerview"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MobileRadioStation",
+          "free": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a radio station at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "radiointerview": false
+        },
+        "mustMatch": "\"radiointerview\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs at a radio station; one question, no offence (test numbers in memory)"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: one interviews the other, and all goes well"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RadiointerviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "radiointerview": true
+        },
+        "mustMatch": "\"radiointerview\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs at a radio station; one question, no offence (test numbers in memory)"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: one interviews the other, and all goes well"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RadiointerviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "radiointerview": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "radiointerview": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "radiointerview_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"radiointerview force (switch off): a good interview: popularity 20 then 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"radiointerview force (switch on): a good interview: popularity 20 then 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"radiointerview force (switch off): a good interview: popularity 20 then 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"radiointerview force (switch on): a good interview: popularity 20 then 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"radiointerview force (switch off): a good interview: popularity 20 then 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"radiointerview force (switch on): a good interview: popularity 20 then 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"radiointerview\":false": {
+        "match": [
+          "{\"radiointerview\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"radiointerview\":true}"
+        ]
+      },
+      "\"radiointerview\":true": {
+        "match": [
+          "{\"radiointerview\":true}"
+        ],
+        "noMatch": [
+          "{\"radiointerview\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "radiointerview result (switch off): would 105060=1, fixed 105061=0, errors 105062=0"
+        ],
+        "noMatch": [
+          "radiointerview result (switch on): would 105060=1, fixed 105061=1, errors 105062=0",
+          "radiointerview result (switch off): would 105060=0, fixed 105061=0, errors 105062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "radiointerview result (switch on): would 105060=1, fixed 105061=1, errors 105062=0"
+        ],
+        "noMatch": [
+          "radiointerview result (switch off): would 105060=1, fixed 105061=0, errors 105062=0",
+          "radiointerview result (switch on): would 105060=1, fixed 105061=1, errors 105062=2",
+          "radiointerview result (switch on): would 105060=1, fixed 105061=0, errors 105062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "convertputback-force",
+    "bug": "an item from the pocket is put down first. If the order is cancelled, something is in the way or the spell fails, the method ends and the item stays where it lies (docs/11802)",
+    "fix": "ts3fixes RadioWand.cs: convertputback (default on, EA bug fix), docs/11802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A witch converts something from her inventory on a community lot and the spell fails or is cancelled: the item is left behind. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105063 up). on: 'verdict: FIXED' (fixed 105064 up). errors 105065 = 0.",
+    "switches": [
+      "convertputback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": false
+        },
+        "mustMatch": "\"convertputback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a witch NPC with a wand and an apple in the pocket"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: she casts the conversion spell on the apple and is cancelled while she puts it down"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "mustMatch": "\"convertputback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a witch NPC with a wand and an apple in the pocket"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: she casts the conversion spell on the apple and is cancelled while she puts it down"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"convertputback force (switch off): the spell was cancelled: the item was used up False, lies on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertputback force (switch on): the spell was cancelled: the item was used up False, lies on the ground True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"convertputback force (switch off): the spell was cancelled: the item was used up False, lies on the ground True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"convertputback force (switch on): the spell was cancelled: the item was used up False, lies on the ground True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertputback force (switch off): the spell was cancelled: the item was used up False, lies on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"convertputback force (switch on): the spell was cancelled: the item was used up False, lies on the ground True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"convertputback\":false": {
+        "match": [
+          "{\"convertputback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"convertputback\":true}"
+        ]
+      },
+      "\"convertputback\":true": {
+        "match": [
+          "{\"convertputback\":true}"
+        ],
+        "noMatch": [
+          "{\"convertputback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0"
+        ],
+        "noMatch": [
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0",
+          "convertputback result (switch off): would 105063=0, fixed 105064=0, errors 105065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0"
+        ],
+        "noMatch": [
+          "convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0",
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=2",
+          "convertputback result (switch on): would 105063=1, fixed 105064=0, errors 105065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "remoteviewvalid-force",
+    "bug": "the random draw takes any Sim in the world, ten times at most, and then keeps the last one. The menu for a chosen Sim leaves out teens and younger, the dying and dead, and Sims on the same lot (docs/11802)",
+    "fix": "ts3fixes RadioWand.cs: remoteviewvalid (default on, EA bug fix), docs/11802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Remote viewing of a random Sim \"learns\" something about a toddler, a child or somebody in the next room. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105066 up). on: 'verdict: FIXED' (fixed 105067 up). errors 105068 = 0.",
+    "switches": [
+      "remoteviewvalid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "remoteviewvalid": false
+        },
+        "mustMatch": "\"remoteviewvalid\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a brain machine of his own"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "off arm: the machine has drawn a Sim on the viewer's own lot"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RemoteviewvalidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "remoteviewvalid": true
+        },
+        "mustMatch": "\"remoteviewvalid\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a brain machine of his own"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "on arm: the machine has drawn a Sim on the viewer's own lot"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RemoteviewvalidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "remoteviewvalid": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "remoteviewvalid": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "remoteviewvalid_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"remoteviewvalid force (switch off): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"remoteviewvalid force (switch on): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"remoteviewvalid force (switch off): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"remoteviewvalid force (switch on): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"remoteviewvalid force (switch off): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"remoteviewvalid force (switch on): drawn: somebody on the same lot; looks at a Sim the menu would not offer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"remoteviewvalid\":false": {
+        "match": [
+          "{\"remoteviewvalid\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"remoteviewvalid\":true}"
+        ]
+      },
+      "\"remoteviewvalid\":true": {
+        "match": [
+          "{\"remoteviewvalid\":true}"
+        ],
+        "noMatch": [
+          "{\"remoteviewvalid\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "remoteviewvalid result (switch off): would 105066=1, fixed 105067=0, errors 105068=0"
+        ],
+        "noMatch": [
+          "remoteviewvalid result (switch on): would 105066=1, fixed 105067=1, errors 105068=0",
+          "remoteviewvalid result (switch off): would 105066=0, fixed 105067=0, errors 105068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "remoteviewvalid result (switch on): would 105066=1, fixed 105067=1, errors 105068=0"
+        ],
+        "noMatch": [
+          "remoteviewvalid result (switch off): would 105066=1, fixed 105067=0, errors 105068=0",
+          "remoteviewvalid result (switch on): would 105066=1, fixed 105067=1, errors 105068=2",
+          "remoteviewvalid result (switch on): would 105066=1, fixed 105067=0, errors 105068=0"
+        ]
+      }
+    }
   }
 ]

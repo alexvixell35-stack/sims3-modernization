@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRadiointerview = true;  // ON by default (EA bug fix); radiointerview (docs/11802): a good interview makes the radio station popular, a failed one does not
+        [Tunable] public static bool kConvertputback = true;  // ON by default (EA bug fix); convertputback (docs/11802): an item from the pocket goes back there when the conversion spell breaks off or fails
+        [Tunable] public static bool kRemoteviewvalid = true;  // ON by default (EA bug fix); remoteviewvalid (docs/11802): a random remote viewing looks at a Sim whom the menu would offer
+        [Tunable] public static bool kPoolbarlight = true;  // ON by default (EA bug fix); poolbarlight (docs/11802): the pool bar's light stays on after the bartender when it was on before him
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

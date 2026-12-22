@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro convertputback-force (2026-12-22): convertputback off then on (runtime switch, default on): she casts the conversion spell on the apple and is cancelled while she puts it down; off = BROKEN (would 105063), on = FIXED (fixed 105064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-convertputback",
+      "note": "[est 8 min] convertputback off then on (runtime switch, default on): she casts the conversion spell on the apple and is cancelled while she puts it down; off = BROKEN (would 105063), on = FIXED (fixed 105064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "convertputback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kConvertputback(, |$)": 1,
+        "^ts3fixes: convertputback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: convertputback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: convertputback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kConvertputback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kConvertputback, kZzz",
+            "ts3fixes: settings on: kConvertputback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kConvertputbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: convertputback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: convertputback result (switch off): would 105063=0, fixed 105064=0, errors 105065=0",
+            "ts3fixes: convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0",
+            "convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0"
+          ]
+        },
+        "^ts3fixes: convertputback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: convertputback result (switch on): would 105063=1, fixed 105064=0, errors 105065=0",
+            "ts3fixes: convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0",
+            "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0"
+          ]
+        },
+        "^ts3fixes: convertputback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0",
+            "ts3fixes: convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
