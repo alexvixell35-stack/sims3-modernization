@@ -119,11 +119,8 @@
         "note": "precondition: the broadcaster is set (the washer runs)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:Dishwasher.Destroy",
-          "args": []
-        },
+        "cmd": "remove_objects",
+        "args": {},
         "waitS": 3,
         "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
       },
@@ -177,11 +174,8 @@
         "note": "precondition: the broadcaster is set (the washer runs)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:Dishwasher.Destroy",
-          "args": []
-        },
+        "cmd": "remove_objects",
+        "args": {},
         "waitS": 3,
         "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
       },
@@ -256058,13 +256052,10 @@
         "note": "precondition: the broadcaster is set"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:Sink.Destroy",
-          "args": []
-        },
+        "cmd": "remove_objects",
+        "args": {},
         "waitS": 3,
-        "note": "EA's object delete: the engine runs Sink.Dispose -> GameObject.Dispose"
+        "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
       },
       {
         "cmd": "patches",
@@ -256114,13 +256105,10 @@
         "note": "precondition: the broadcaster is set"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@type:Sink.Destroy",
-          "args": []
-        },
+        "cmd": "remove_objects",
+        "args": {},
         "waitS": 3,
-        "note": "EA's object delete: the engine runs Sink.Dispose -> GameObject.Dispose"
+        "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
       },
       {
         "cmd": "patches",
