@@ -27,6 +27,7 @@ namespace Ts3Fixes
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
+                case "askcooldown": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PhnMoneyRun), 0), EpLive(typeof(PhnMoneyTest), 0)), EpLive(typeof(PhnSchoolRun), 0)), EpLive(typeof(PhnSchoolTest), 0));
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
@@ -71,6 +72,7 @@ namespace Ts3Fixes
                 case "birthroute": return EpJoin(EpLive(typeof(BrHospitalHook), 0), EpLive(typeof(BrPregnancyHook), 0));
                 case "blanktns": return EpLive(typeof(BtnHook), 1, "sBtnFormat", sBtnFormat, null);
                 case "blogorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
+                case "blogtravel": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PhnBlogHook), 0, "sPhnType", sPhnType, null), EpLive(typeof(PhnMoneyRun), 0)), EpLive(typeof(PhnMoneyTest), 0)), EpLive(typeof(PhnSchoolRun), 0)), EpLive(typeof(PhnSchoolTest), 0));
                 case "boardingmovein": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "boardingmoveinhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "boardingschoolmoney": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
@@ -368,6 +370,7 @@ namespace Ts3Fixes
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
+                case "groupsrefresh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PhnGroupsHook), 0, "sPhnLast", sPhnLast, null, "sPhnLast", sPhnLast, typeof(long), "sPhnLast", sPhnLast, "static"), EpLive(typeof(PhnMoneyRun), 0)), EpLive(typeof(PhnMoneyTest), 0)), EpLive(typeof(PhnSchoolRun), 0)), EpLive(typeof(PhnSchoolTest), 0));
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
@@ -778,6 +781,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
+                case "selfphotostuck": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PhnMoneyRun), 0), EpLive(typeof(PhnMoneyTest), 0)), EpLive(typeof(PhnSchoolRun), 0)), EpLive(typeof(PhnSchoolTest), 0)), EpLive(typeof(PhnSelfHook), 0));
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);

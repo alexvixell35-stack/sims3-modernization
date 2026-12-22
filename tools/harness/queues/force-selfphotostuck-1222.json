@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro selfphotostuck-force (2026-12-22): selfphotostuck off then on (runtime switch, default on): asks for a self portrait EA takes no picture of; off = BROKEN (would 72096), on = FIXED (fixed 72097). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-selfphotostuck",
+      "note": "[est 8 min] selfphotostuck off then on (runtime switch, default on): asks for a self portrait EA takes no picture of; off = BROKEN (would 72096), on = FIXED (fixed 72097).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "selfphotostuck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSelfphotostuck(, |$)": 1,
+        "^ts3fixes: selfphotostuck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: selfphotostuck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: selfphotostuck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSelfphotostuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSelfphotostuck, kZzz",
+            "ts3fixes: settings on: kSelfphotostuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSelfphotostuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: selfphotostuck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfphotostuck result (switch off): would 72096=0, fixed 72097=0, errors 72098=0",
+            "ts3fixes: selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0",
+            "selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0"
+          ]
+        },
+        "^ts3fixes: selfphotostuck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfphotostuck result (switch on): would 72096=1, fixed 72097=0, errors 72098=0",
+            "ts3fixes: selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0",
+            "selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0"
+          ]
+        },
+        "^ts3fixes: selfphotostuck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=2"
+          ],
+          "noMatch": [
+            "ts3fixes: selfphotostuck result (switch on): would 72096=1, fixed 72097=1, errors 72098=0",
+            "ts3fixes: selfphotostuck result (switch off): would 72096=1, fixed 72097=0, errors 72098=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

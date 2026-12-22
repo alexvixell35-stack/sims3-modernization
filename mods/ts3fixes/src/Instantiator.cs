@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBlogtravel = true;  // ON by default (EA bug fix); blogtravel (docs/8503): a blog begun or sold on a trip is the same blog at home
+        [Tunable] public static bool kAskcooldown = true;  // ON by default (EA bug fix); askcooldown (docs/8503): "Ask followers" waits per Sim, not for the whole town and not across saves
+        [Tunable] public static bool kSelfphotostuck = true;  // ON by default (EA bug fix); selfphotostuck (docs/8503): the Sim stops posing when the picture could not be taken
+        [Tunable] public static bool kGroupsrefresh = true;  // ON by default (restores EA's tuned interval); groupsrefresh (docs/8503): the social groups app shows the same members for a day, as tuned
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
