@@ -65,6 +65,12 @@ EA's content works for ghosts in all these places: same animation rig, and the t
 | Ghosts in `BrainEnhancingMachinePro` and `StasisChamber` | Store objects, out of scope. |
 | All one-line "is this Sim dead or a ghost" tests (475 lines, 377 without the exception and outside the UI and Create a Sim) | A script listed them with the line that follows, and all were read that way. About 25 looked odd and were opened. New: `CheckIfLost`. |
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the urn is in an inventory (or
+stands in the world), and for the anniversary, look-ats, play dates and the lost box that the ghost reads as living while EA's method runs.
+The other switches change an answer only.
+
 ## Works with
 
 - `ghostreturnalarm` (docs/5800) also swaps `GhostToPlayableGhost`, `attractionalarm` (`RelAlarmGuard.cs`) swaps `IsValidRelationship`, and `playdatepair`

@@ -104,7 +104,21 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Only for an answer the hook gives itself; a change that can fail counts with GafTry and GafDone.
         static void GafCount(string sw, int slot) { PatchCounters()[ShortcutOn(sw) ? slot + 1 : slot]++; }
+
+        // Counts "would" when the switch is off. True: on, the caller acts and then says with GafDone if the changed state is there.
+        static bool GafTry(string sw, int slot)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[slot]++;
+            return false;
+        }
+
+        static void GafDone(bool there, int slot) { PatchCounters()[there ? slot + 1 : slot + 2]++; }
+
+        // Do these read as living now?
+        static bool GafHidden(List<GafMask> l) { return l != null && l.TrueForAll(delegate(GafMask m) { return m.Desc.DeathStyle == SimDescription.DeathType.None; }); }
 
         // ---- shared ------------------------------------------------------------------------------------------------------
 
@@ -198,8 +212,7 @@ namespace Ts3Fixes
                 List<GafMask> l = null;
                 if ((GafAlive(a.SimA) || GafAlive(a.SimB)) && a.SimA.CreatedSim != null && a.SimB.CreatedSim != null)
                 {
-                    GafCount("ghostanniversary", kGafAnni);
-                    if (ShortcutOn("ghostanniversary")) l = GafHide(a.SimA, a.SimB);
+                    if (GafTry("ghostanniversary", kGafAnni)) { l = GafHide(a.SimA, a.SimB); GafDone(GafHidden(l), kGafAnni); }
                 }
                 try { CheckOrig(); }
                 finally { GafShow(l); }
@@ -217,8 +230,7 @@ namespace Ts3Fixes
                 List<GafMask> l = null;
                 if (s != null && s.SimDescription != null && s.SimDescription.IsGhost && GafAlive(s.SimDescription))
                 {
-                    GafCount("ghostlookats", kGafLook);
-                    if (ShortcutOn("ghostlookats")) l = GafHide(s.SimDescription);
+                    if (GafTry("ghostlookats", kGafLook)) { l = GafHide(s.SimDescription); GafDone(GafHidden(l), kGafLook); }
                 }
                 if (l == null) { LookOrig(); return; }
                 try { LookOrig(); }
@@ -231,8 +243,7 @@ namespace Ts3Fixes
                 List<GafMask> l = null;
                 if (person != null && person.IsGhost && GafAlive(person))
                 {
-                    GafCount("ghostlookats", kGafLook);
-                    if (ShortcutOn("ghostlookats")) l = GafHide(person);
+                    if (GafTry("ghostlookats", kGafLook)) { l = GafHide(person); GafDone(GafHidden(l), kGafLook); }
                 }
                 try { ReactOrig(person, reaction, axis, priority, speed, pushOnOther); }
                 finally { GafShow(l); }
@@ -350,8 +361,7 @@ namespace Ts3Fixes
                 List<SimDescription> ghosts = GafDescs(new List<Sim>(LotManager.Actors)).FindAll(GafFamily);
                 if (ghosts.Count > 0)
                 {
-                    GafCount("ghostplaydate", kGafPlay);
-                    if (ShortcutOn("ghostplaydate")) { GafPlayEnd(); sGafPlayMask = GafHide(ghosts); }
+                    if (GafTry("ghostplaydate", kGafPlay)) { GafPlayEnd(); sGafPlayMask = GafHide(ghosts); GafDone(GafHidden(sGafPlayMask), kGafPlay); }
                 }
                 try { AlarmOrig(); }
                 finally { GafPlayEnd(); }
@@ -425,8 +435,7 @@ namespace Ts3Fixes
                 List<GafMask> l = null;
                 if (GafAlive(d) && d.CreatedSim != null)
                 {
-                    GafCount("ghostwork", kGafWork);
-                    if (ShortcutOn("ghostwork")) l = GafHide(d);
+                    if (GafTry("ghostwork", kGafWork)) { l = GafHide(d); GafDone(GafHidden(l), kGafWork); }
                 }
                 try { LostOrig(); }
                 finally { GafShow(l); }
@@ -442,16 +451,17 @@ namespace Ts3Fixes
             if (ghost == null || ghost.HasBeenDestroyed || ghost.Inventory == null || !GafAlive(ghost.SimDescription)) return;
             bool gone = urn == null || urn.HasBeenDestroyed;
             if (!gone && (urn.InWorld || urn.InInventory)) return;
-            GafCount("ghosturnkeep", kGafUrn);
-            if (!ShortcutOn("ghosturnkeep")) return;
+            if (!GafTry("ghosturnkeep", kGafUrn)) return;
             if (!gone)
             {
                 if (!ghost.Inventory.TryToAdd(urn) && ghost.Household.SharedFamilyInventory != null) ghost.Household.SharedFamilyInventory.Inventory.TryToAdd(urn);
+                GafDone(!urn.HasBeenDestroyed && urn.InInventory, kGafUrn);
                 return;
             }
             Urnstone.SimToPlayableGhost(ghost);  // EA's own way to give a ghost its urn
             Urnstone made = Urnstone.FindGhostsGrave(ghost);
             if (made != null && !string.IsNullOrEmpty(epitaph)) sGafEpitaph.SetValue(made, epitaph);
+            GafDone(made != null && (made.InInventory || made.InWorld), kGafUrn);
         }
 
         public class GafBindHook
