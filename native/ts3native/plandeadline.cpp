@@ -176,7 +176,7 @@ static void KdCamPlanArgs(const int* starts, const int* goals) {
 static void KdCamJobArm() { t_kdCam = t_fbDeadline && t_kdJobScope == 2 ? 1 : 0, t_kdCamN = 0, t_kdCamNote = 0, t_kdCamView = 0; }
 // past a deadline (BudgetStep, PdWorkerSkip, PdSkip): false = cut as ever; true = no cut, *dl = the deadline now in force
 static bool KdCamHold(LONGLONG now, LONGLONG* dl) {
-    if (!t_kdCam) return false;
+    if (!t_kdCam || (t_cowAgain && t_cowMoved)) return false;  // CutOnWaitAgain: no failure anybody could see, the job is planned again
     if (t_kdCam == 2) return *dl = t_kdCamDl, now < t_kdCamDl;
     Ts3nCounters& k = ts3native_counters;
     const bool act = k.kdCamMode >= 1, viewAsk = k.kdCamMode == 2;

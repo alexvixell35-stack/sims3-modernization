@@ -660,14 +660,19 @@ static LONG TpRun(LONG mode, int passes) {
 }
 // --- [RouteAsync] CutOnWaitAgain (plandeadline.cpp): the real worker and the real +0x918 path. A job the sim thread waits for ends
 // at its next deadline check and is planned again after; its caller only ever sees the finished plan ---
-static volatile LONG g_caWorkMs, g_caRuns, g_caCuts;
+static volatile LONG g_caWorkMs, g_caRuns, g_caCuts, g_caLoop;  // g_caLoop: the checks are those of a running cell A* (plancand.cpp)
+static bool CaLoopCut() {  // 32 turns of the search loop: one real check
+    for (int i = 0; i < 32; i++)
+        if (PccCellLoopCut(0)) return true;
+    return false;
+}
 static u8* __cdecl CaIc(u8* out, DWORD handle) {  // a search of g_caWorkMs with a deadline check every ms
     FakeIc(out, handle);
     InterlockedIncrement(&g_caRuns);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     while (UsSince(t0) < g_caWorkMs * 1000) {
-        if (PdWorkerSkip(0)) {
+        if (g_caLoop ? CaLoopCut() : PdWorkerSkip(0) != 0) {
             *(DWORD*)out = 16;
             InterlockedIncrement(&g_caCuts);
             break;
@@ -715,6 +720,17 @@ static void TestCutAgain() {
     WaitReady(kH1);
     assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && *(DWORD*)(out + 0x40) == g_workerTid);
     assert(g_caRuns == 2 && g_caCuts == 1 && g_cowAgainN == n0 + 1 && !g_cowAgainJob && !g_cowOk && !g_cowReq);
+    Cancel(kH1);
+    // the same inside one long search: its loop sees the ask too
+    const LONG pcS = ts3native_plancand.cutMode;
+    ts3native_plancand.cutMode = 1, g_caLoop = 1;
+    CaStart(kH1, 600);
+    QueryPerformanceCounter(&t0);
+    CaLock();
+    TIMING_ASSERT("a 600 ms search holds the sim < 200 ms", UsSince(t0) < 200000);
+    WaitReady(kH1);
+    assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && g_caRuns == 2 && g_caCuts == 1);
+    ts3native_plancand.cutMode = pcS, g_caLoop = 0;
     Cancel(kH1);
     // a sim that keeps coming back: cut kCowRuns times, then the job runs to its end
     g_cowAgainUs = 0;

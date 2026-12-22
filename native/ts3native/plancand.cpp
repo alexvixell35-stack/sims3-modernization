@@ -295,6 +295,9 @@ static bool PccPast(LONG* scope, LONGLONG* t0, bool* worker, LONGLONG* now) {
     }
     if (tid == g_pdWkTid && t_fbDeadline && (k.fbjdMode == 1 || t_scProbe || t_kdKind || t_ufJob)) {
         *now = PdNow();
+        // [RouteAsync] CutOnWait / CutOnWaitAgain: without this a running search (cell A* loop, the candidate helpers) did not see
+        // the sim's ask before the next search began: 15 ms in the middle, up to 339 ms, 670 ms a minute at ultra (Icopolis 1222v)
+        PdCowApply(&t_fbDeadline);
         if (*now < t_fbDeadline) return false;
         *scope = t_cowMoved && t_cowAgain ? 2 : t_hcScope, *t0 = t_jobT0, *worker = true;  // CutOnWaitAgain: planned again, any scope
         return true;

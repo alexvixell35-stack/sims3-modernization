@@ -3992,7 +3992,7 @@ static __declspec(thread) bool t_cowAgain;   // worker: this job goes back to th
 static __declspec(thread) bool t_cowMoved;   // worker: an ask moved this job's deadline
 static __forceinline bool CowAsked() { return t_cowSeq && g_cowReq == t_cowSeq; }
 static __forceinline void PdCowApply(LONGLONG* dl) {  // t_kdCam 2: held in view at its first cut, runs to its ceiling
-    if (!CowAsked() || t_kdCam == 2) return;
+    if (!CowAsked() || (t_kdCam == 2 && !t_cowAgain)) return;
     if (t_fbDeadline > t_cowDl) t_fbDeadline = t_cowDl, t_cowMoved = true;
     if (*dl > t_cowDl) *dl = t_cowDl;
 }
