@@ -111,11 +111,14 @@ namespace Ts3Agent
                 if (part == 0)
                 {
                     bool outside = false;
-                    for (int i = 0; i < 40 && !outside; i++)
+                    for (int i = 0; i < 10 && !outside; i++)
                     {
-                        Vector3 v = sVsuSim.LotHome.GetRandomPosition(false, true);
-                        outside = v != Vector3.Invalid && VsuPut(sVsuSim, v) && sVsuSim.IsOutside;
+                        Vector3 v;
+                        if (!RrSpot(sVsuSim.LotHome, sVsuSim, false, out v)) break;  // on the ground, with a way to the door: he shall walk in
+                        sVsuSim.SetPosition(v);
+                        outside = sVsuSim.IsOutside;
                     }
+                    r["height over the ground"] = Util.Round(sVsuSim.Position.y - World.GetTerrainHeight(sVsuSim.Position.x, sVsuSim.Position.z));
                     if (!outside) { VsuUndo(); throw new McpException(sw + "_force: no spot outside on the NPC's home lot"); }
                 }
                 else if (part == 3)
