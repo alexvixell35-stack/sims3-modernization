@@ -197,6 +197,8 @@ namespace Ts3Fixes
             return (Vehicle)best;
         }
 
+        static bool CstWatch(Sim s) { return AppDomain.CurrentDomain.GetData("ts3fixes.carseats.trace") != null && IsPlayerSim(s); }
+
         public class CstPickHook
         {
             public Vehicle GetHook(Lot lot, bool allowUFO)
@@ -206,6 +208,7 @@ namespace Ts3Fixes
                 try { if (v != null) w = CstBetter((Sim)(object)this, lot, v); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCstSeats + 2]++; }
+                if (v != null && CstWatch((Sim)(object)this)) CstSay(CstName((Sim)(object)this) + ": EA picks " + v.GetType().Name + (w != null ? ", taken " + w.GetType().Name : ""));
                 return w ?? v;
             }
             public Vehicle GetOrig(Lot lot, bool allowUFO) { return null; }
@@ -224,6 +227,12 @@ namespace Ts3Fixes
             public bool Told;
         }
         static readonly List<CstPlan> sCstPlans = new List<CstPlan>();
+        const float kCstIdle = 10f;  // sim-minutes without a sign of the second car before a rider goes on his own (our own limit; EA's pause before a route is under 1)
+
+        // One line per decision into ts3native.log, only while a test asks for it (AppDomain data "ts3fixes.carseats.trace", set by grouptrip_force).
+        static void CstSay(string s) { if (AppDomain.CurrentDomain.GetData("ts3fixes.carseats.trace") != null) DiagLine("carseats: " + s); }
+        static string CstName(Sim s) { return s != null ? s.FullName : "nobody"; }
+
         const int kCstCab = 3;  // passenger seats of every taxi and limousine of EA
 
         // those who ride with this Sim in the second car
@@ -269,6 +278,9 @@ namespace Ts3Fixes
             }
             foreach (Sim r in riders) if (player && !p.With.ContainsKey(r)) p.Seated.Add(r);
             sCstPlans.Add(p);
+            string who = "";
+            foreach (Sim r in riders) { Sim d; who += ", " + CstName(r) + (!p.With.TryGetValue(r, out d) ? " in the leader's car" : d == r ? " brings a car or taxi" : " with " + CstName(d)); }
+            CstSay("plan for " + car.GetType().Name + " of " + CstName(sit.Leader) + ": free seats " + free + ", riders " + riders.Count + who);
             return p;
         }
 
@@ -281,6 +293,12 @@ namespace Ts3Fixes
             Vector3 point, dir;
             ((CstDestFn)Bind(typeof(CstDestFn), sit, sCstDest))(sit.RouteToFollow, out point, out dir);
             if (point == Vector3.Zero || point == Vector3.Invalid) return false;
+            // Can he get there from here by himself? Without a way EA drops a rider from the group; then the leader's car is better, seat or no seat.
+            Route way = a.CreateRoute();
+            way.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
+            way.DoRouteFail = false;
+            way.PlanToPointRadialRange(point, GoHereWithSituation.MinFollowerRadius, GoHereWithSituation.MaxFollowerRadius * 2f);
+            if (!way.PlanResult.Succeeded()) { CstSay(CstName(a) + ": no way of his own to the goal"); return false; }
             GoHereWithSituation.RouteCompleteDelegate done = (GoHereWithSituation.RouteCompleteDelegate)Bind(typeof(GoHereWithSituation.RouteCompleteDelegate), state, sCstDone);
             ((CstMeetFn)Bind(typeof(CstMeetFn), f, sCstMeet))(point, dir, true, false, 1f, false, ObjectGuid.InvalidObjectGuid, done);
             return true;
@@ -309,23 +327,25 @@ namespace Ts3Fixes
             if (!p.Told)
             {
                 p.Told = true;
-                if (!CstTry("groupcarsecond", kCstSecond)) { p.With.Clear(); return 0; }
+                if (!CstTry("groupcarsecond", kCstSecond)) { CstSay("switch off: EA's way"); p.With.Clear(); return 0; }
             }
             if (d == a)
             {
                 bool sent = CstSend(a, p.Sit);
                 CstDone(sent, kCstSecond);
                 if (!sent) p.With.Remove(a);
+                CstSay(CstName(a) + (sent ? ": sent on by a car of his own" : ": EA's way, into the leader's car"));
                 return sent ? 1 : 0;
             }
-            float start = SimClock.ElapsedTime(TimeUnit.Minutes);
-            while (CstStill(p, a) && CstStill(p, d) && p.With.ContainsKey(d) && !a.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes) - start < GoHereWithSituation.MintuesToStart)
+            float start = SimClock.ElapsedTime(TimeUnit.Minutes), sign = start;
+            while (CstStill(p, a) && CstStill(p, d) && p.With.ContainsKey(d) && SimClock.ElapsedTime(TimeUnit.Minutes) - sign < kCstIdle && !a.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes) - start < GoHereWithSituation.MintuesToStart)
             {
                 Car second = d.Posture is SittingInVehicle ? d.Posture.Container as Car : null;
                 if (second != null && second != car)
                 {
                     if (CstFree(second) <= 0 || !second.RouteToAndGetIn(a, false)) break;
                     p.Aboard.Add(a);
+                    CstSay(CstName(a) + ": sits in the " + second.GetType().Name + " of " + CstName(d));
                     // He counts as seated for the leader, who may drive off. The order itself lasts as long as the ride: the group gives out its next
                     // meeting point when the leader has arrived, and a rider who took it up in a moving car would get out in the road.
                     order.CallCallbackOnCompletion(a);
@@ -334,11 +354,14 @@ namespace Ts3Fixes
                     second.GetOut(a, false);  // cancelled on the way: as EA does in the leader's car
                     return 2;
                 }
+                if (d.IsRouting) sign = SimClock.ElapsedTime(TimeUnit.Minutes);
                 Simulator.Sleep(10u);
             }
             p.With.Remove(a);  // the second car does not wait for him any more
             if (a.HasExitReason(ExitReason.Default) || !CstStill(p, a)) return 2;
-            return CstSend(a, p.Sit) ? 1 : 0;
+            bool alone = CstSend(a, p.Sit);
+            CstSay(CstName(a) + ": the second car did not come or is full, " + (alone ? "goes on his own" : "EA's way, into the leader's car"));
+            return alone ? 1 : 0;
         }
 
         public class CstRideHook
@@ -353,7 +376,14 @@ namespace Ts3Fixes
                     if (p != null) way = CstRide(i, i.Actor, i.Target, p);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCstSecond + 2]++; }
+                catch (Exception e)
+                {
+                    // the trip goes on in EA's way, into the leader's car, unless he already sits in another one
+                    PatchCounters()[kCstSecond + 2]++;
+                    CstSay("error " + e.GetType().Name + ": EA's way");
+                    Sim a = ((InteractionInstance)(object)this).InstanceActor;
+                    if (a != null && a.Posture is SittingInVehicle) way = 1;
+                }
                 return way == 0 ? RideOrig() : way == 1;
             }
             public bool RideOrig() { return false; }
@@ -381,6 +411,7 @@ namespace Ts3Fixes
                             if (!wait) break;
                             Simulator.Sleep(10u);
                         }
+                        CstSay(CstName(d) + ": drives off with the second car");
                     }
                 }
                 catch (ResetException) { throw; }

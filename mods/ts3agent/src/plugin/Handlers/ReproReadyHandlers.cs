@@ -42,8 +42,10 @@ namespace Ts3Agent
         {
             for (int i = 0; i < 60; i++)
             {
-                spot = lot.GetRandomPosition(inside, !inside, inside ? TerrainType.LotFloor : TerrainType.LotTerrain);
+                // outside only on floor 0: without a floor EA also answers with a spot in the air above the ground, from where nobody finds a way (r22-gc1)
+                spot = inside ? lot.GetRandomPosition(true, false, TerrainType.LotFloor) : lot.GetRandomPosition(false, true, TerrainType.LotTerrain, (sbyte)0);
                 if (spot == Vector3.Invalid || (World.GetRoomId(spot) != 0) != inside) continue;
+                if (!inside && Math.Abs(spot.y - World.GetTerrainHeight(spot.x, spot.z)) > 0.5f) continue;
                 if (s == null || s.IsPointInLotSafelyRoutable(lot, spot)) return true;
             }
             spot = Vector3.Invalid;

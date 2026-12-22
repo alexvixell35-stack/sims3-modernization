@@ -145,7 +145,7 @@ namespace Ts3Agent
         static bool FcsReady(Sim s)
         {
             if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
-            if (FcsFit(s) && s.IsAtHome && s.RoomId == 0 && !s.IsSleeping && !s.IsRouting && s.Posture == s.Standing) return true;
+            if (FcsFit(s) && s.IsAtHome && s.RoomId == 0 && Math.Abs(s.Position.y - World.GetTerrainHeight(s.Position.x, s.Position.z)) < 0.5f && !s.IsSleeping && !s.IsRouting && s.Posture == s.Standing) return true;
             Vector3 spot;
             if (!RrSpot(s.LotHome, null, false, out spot)) throw new McpException("the home lot has no free ground outside");
             SetupSimsAt(new List<Sim>(new Sim[] { s }), s.LotHome, spot, true, true, true, true);
@@ -172,6 +172,8 @@ namespace Ts3Agent
         static void FcsGroup(Sim lead, params Sim[] riders)
         {
             sFcsSit = new GoHereWithSituation(lead, lead, new List<Sim>(riders), lead.CreateRoute(), null, GoHereWithSituation.OnFailBehavior.None, Vector3.Invalid);
+            LeaderGoHereWith l = LeaderGoHereWith.Singleton.CreateInstance(Terrain.Singleton, lead, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as LeaderGoHereWith;
+            sFcsSit.LeaderInteraction = l;  // the orders of the riders read their goal from it
             if (sFcsSit.Followers.Count != riders.Length) throw new McpException("a rider is in another group");
         }
 

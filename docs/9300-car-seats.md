@@ -30,7 +30,7 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 
 - Cause: AddToVehiclePassenger gives a rider without a seat Slot.None, and SittingInVehicle.Idle then hides him.
 - When: The group is larger than any car of the household, or the player picked a small one.
-- Fix: the seats are given out once, when the first rider comes to the leader's car. Children keep their seats as long as somebody older can go. Of the others, the one who can bring the household car with the most seats drives it; without one he calls a taxi. Up to as many as fit ride with him, and his car waits for them as the leader's does. A child nobody can take uses the street bike EA gives a child alone. Everybody stays in the group: the leader waits at the end as EA has it. If the second car does not come, or is full, the rider goes on his own. The order of a rider in the second car lasts until he gets out, so he does not take up the next meeting point of the group in a moving car. Only groups with a Sim of the player; trips to another world keep EA's way.
+- Fix: the seats are given out once, when the first rider comes to the leader's car. Children keep their seats as long as somebody older can go. Of the others, the one who can bring the household car with the most seats drives it; without one he calls a taxi. Up to as many as fit ride with him, and his car waits for them as the leader's does. A child nobody can take uses the street bike EA gives a child alone. Everybody stays in the group: the leader waits at the end as EA has it. The trip always takes place: a rider is sent on only when a plan shows that he can get to the goal by himself, a rider who waits for the second car goes on his own after 10 sim-minutes without a sign of it, and after any error, or without a way of his own, he gets into the leader's car as EA has it, seat or no seat. The order of a rider in the second car lasts until he gets out, so he does not take up the next meeting point of the group in a moving car. Only groups with a Sim of the player; trips to another world keep EA's way.
 
 ## vehrespecttrip
 
@@ -57,7 +57,7 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-`grouptrip-force` (agent step `grouptrip_force`, queue `grouptrip-1222`) is the whole trip: four household Sims, a sports car and no other vehicle, the order "Visit
+`grouptrip-force` (agent step `grouptrip_force`, queue `000-grouptrip-1222`) is the whole trip: four household Sims, a sports car and no other vehicle, the order "Visit
 With" on a community lot as a player gives it on the map. The test makes the scene and watches. ts3native.log gets a line per Sim every 3 sim-minutes: vehicle, seat, riding
 unseen, place. Off arm: somebody rides without a seat. On arm: nobody does and all four arrive, with all of them near, with one off the home lot (as far as EA's
 picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), and with one in the middle of another order.
@@ -67,3 +67,12 @@ picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), and with one
 r22-w6 (2026-12-22, Bridgeport): `vehrespecttrip` BROKEN, then FIXED. `groupcarseats` BROKEN, then the fix took a car with three passenger seats that the family had
 already (CarNormal1), and the verdict knew only the two test cars: a wrong rule of the test, it counts seats now. `groupcarsecond` did not start, because the
 selected Sim was not standing; the step brings him outside now and waits.
+
+r22-gc1 (2026-12-22, Bridgeport), `grouptrip-force`: off arm BROKEN (four in the sports car, two unseen, all arrive). On arm: nobody left. Not the fix and not something
+the off arm left behind: `repro_ready`'s search for a spot outside asked EA for one on any floor, and the leader was put at 471/1525 at a height of 28.1, 3 m above the
+ground (25.1). Every plan of `VisitCommunityLotWith` failed with FailedBecauseNoDestinationSpecified before a group was made, so none of the hooks ran (would 0, fixed
+0, errors 0), and she stood there for 36 minutes. The search now takes floor 0 and the height of the ground, and the step makes sure the leader has a way to the lot
+before it gives the order. Every arm now starts from the same checked state (up and at home, no group, no trip, no vehicle out, a new car) and says so in one line.
+`grouptrip-onfirst-force` runs the on arm first. While a trip is watched, ts3fixes writes each decision ("carseats: ..."): the plan of the seats, who is sent
+on, who sits in the second car, who falls back to EA's way. `groupcarsecond-force` stopped because the riders' orders read their goal from the leader's order, which the
+test had not made.

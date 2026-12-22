@@ -129,12 +129,28 @@ namespace Ts3Agent
                 SetupSimsAt(new List<Sim>(new Sim[] { four[3] }), null, off, true, false, false, true);
                 throw new McpException("grouptrip_force: the last one is not off the lot yet");
             }
-            // from here on nothing asks for another try
+            // every arm starts from the same state, whatever ran before: no group, no trip, no vehicle, nothing to do
+            string left = "";
             foreach (Sim s in four)
             {
                 GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
                 if (g != null) g.Exit();
                 if (s.LotCurrent == h.LotHome) s.InteractionQueue.CancelAllInteractions();
+                if (s.GetReservedVehicle() != null) s.SetReservedVehicle(null);
+                if (s.GetSituationOfType<GroupingSituation>() != null) left += " " + s.FullName + " in a group;";
+                if (s.GetSituationOfType<GoHereWithSituation>() != null) left += " " + s.FullName + " on a trip;";
+                if (s.GetReservedVehicle() != null) left += " " + s.FullName + " out with a vehicle;";
+                if (s.Posture is SittingInVehicle) left += " " + s.FullName + " in a vehicle;";
+            }
+            if (left != "") throw new McpException("grouptrip_force: something of the last trip is still there:" + left);
+            Route way = four[0].CreateRoute();
+            way.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
+            to.PlanToLotEx(way);
+            if (!way.PlanResult.Succeeded())
+            {
+                Vector3 spot;
+                if (RrSpot(h.LotHome, null, false, out spot)) SetupSimsAt(new List<Sim>(new Sim[] { four[0] }), h.LotHome, spot, true, true, true, true);
+                throw new McpException("grouptrip_force: the leader has no way to the lot from where he stands yet (" + way.PlanResult.mType + ")");
             }
             foreach (Sim s in h.Sims) if (s != null && s.Inventory != null) foreach (IOwnableVehicle v in s.Inventory.FindAll<IOwnableVehicle>(false)) FgtHold(v);
             foreach (Vehicle v in Sims3.Gameplay.Queries.GetObjects<Vehicle>()) if (v.GetOwnerLot() == h.LotHome) FgtHold(v as IOwnableVehicle);
@@ -148,6 +164,9 @@ namespace Ts3Agent
             if (!parked && !four[0].Inventory.TryToAdd(sFgtCar)) throw new McpException("grouptrip_force: no place for the car");
             if (who == "busy" && !four[3].InteractionQueue.Add(FgtBusy.Singleton.CreateInstance(four[3], four[3], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("grouptrip_force: the last one takes no order");
             sFgtSims.AddRange(four);
+            string state = "";
+            foreach (Sim s in four) state += ", " + s.FullName + " " + s.Position.x.ToString("0") + "/" + s.Position.y.ToString("0.0") + "/" + s.Position.z.ToString("0") + " room " + s.RoomId + (s.IsAtHome ? " at home" : " away");
+            DiagLine("grouptrip: start " + who + ", to " + to.Name + ", car " + (parked ? "parked at home" : "in the leader's pocket") + ", other vehicles held " + sFgtHeld.Count + state);
             sFgtWho = who; sFgtTo = to;
         }
 
@@ -157,7 +176,8 @@ namespace Ts3Agent
         static bool FgtHome(Sim s)
         {
             if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
-            return (s.IsAtHome && !s.IsSleeping && s.Parent == null) || FcsReady(s);
+            bool ground = s.RoomId != 0 || Math.Abs(s.Position.y - World.GetTerrainHeight(s.Position.x, s.Position.z)) < 0.5f;  // not on a roof
+            return (s.IsAtHome && !s.IsSleeping && s.Parent == null && ground) || FcsReady(s);
         }
 
         static bool FgtFar(Sim s, Sim leader) { return s.LotCurrent != leader.LotCurrent && !s.IsRouting && !s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)) && leader.GetDistanceToObject(s) <= Terrain.GoHereWith.kMaxDistanceForGoHereWith; }
@@ -200,6 +220,7 @@ namespace Ts3Agent
             sFgtOn = on == true;
             sFgtFrom = FgtNow(); sFgtEnd = null; sFgtUnseen = 0;
             sFgtArrived.Clear(); sFgtRode.Clear();
+            AppDomain.CurrentDomain.SetData("ts3fixes.carseats.trace", "on");  // ts3fixes says which way each rider goes ("carseats: ..." lines)
             Sim leader = sFgtSims[0];
             InteractionInstance trip = FgtOrderFor(sFgtTo, sFgtSims);
             if (!leader.InteractionQueue.Add(trip)) throw new McpException("grouptrip_force: the leader takes no order");
@@ -236,7 +257,7 @@ namespace Ts3Agent
                         InteractionInstance i = s.CurrentInteraction;
                         DiagLine("grouptrip: " + sFgtWho + " " + (sFgtOn ? "on" : "off") + " t+" + (now - sFgtFrom).ToString("0") + " " + s.FullName + (s == sFgtSims[0] ? " (leader)" : "") + (s.SimDescription.Child ? " (child)" : "")
                             + ": vehicle " + (v != null ? v.GetType().Name + " #" + (v.ObjectId.Value % 1000) : "none") + ", seat " + (v == null ? "-" : v.Driver == s ? "driver" : unseen ? "NONE" : "0x" + ((uint)p.SeatSlot).ToString("X8")) + ", unseen " + unseen
-                            + ", at " + s.Position.x.ToString("0") + "/" + s.Position.z.ToString("0") + (s.LotCurrent == sFgtTo ? ", at the goal" : "") + ", doing " + (i != null ? i.GetType().Name : "nothing") + (s.IsRouting ? " routing" : ""));
+                            + ", at " + s.Position.x.ToString("0") + "/" + s.Position.z.ToString("0") + (s.LotCurrent == sFgtTo ? ", at the goal" : "") + ", y " + s.Position.y.ToString("0.0") + ", doing " + (i != null ? i.GetType().Name : "nothing") + (s.IsRouting ? " routing" : ""));
                     }
                 }
                 if (sFgtEnd != null) break;
@@ -250,6 +271,7 @@ namespace Ts3Agent
         static void FgtUndo()
         {
             sFgtRun++;
+            AppDomain.CurrentDomain.SetData("ts3fixes.carseats.trace", null);
             foreach (Sim s in sFgtSims)
                 if (s != null && !s.HasBeenDestroyed)
                 {
