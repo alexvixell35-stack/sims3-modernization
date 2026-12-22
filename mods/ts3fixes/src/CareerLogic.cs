@@ -1,4 +1,5 @@
 using System;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -19,7 +20,7 @@ namespace Ts3Fixes
     //   "time to go to work" alarm is persisted but its handle is not, so after a load nothing removes it; when the Sim
     //   quits, is fired or retires before it fires, the old career's callback builds a work interaction from a null
     //   CareerLoc and throws (after a promotion that moved the hours, a stale push at the old time). Fix: the callback
-    //   does nothing when the career is no longer the owner's occupation or has no location or level. Counters [2672]
+    //   does nothing when another career holds the owner's job or school slot, or it has no location or level. Counters [2672]
     //   stale pushes skipped, [2673] errors.
     // Checks: CareerLogicChecks.cs.
     public static partial class Fixes
@@ -100,6 +101,23 @@ namespace Ts3Fixes
                 try
                 {
                     Career c = (Career)(object)this;
+                    if (ShortcutOn("gotoworkstale") && GwSkip(true, GwOwners(c), c.CareerLoc != null, c.CurLevel != null))
+                    {
+                        PatchCounters()[2672]++;
+                        return;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2673]++; }
+                PushOrig();
+            }
+
+            // GoToWorkStaleHook.PushHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void PushHook_v034()
+            {
+                try
+                {
+                    Career c = (Career)(object)this;
                     if (ShortcutOn("gotoworkstale") && GwSkip(true, c.OwnerDescription != null && c.OwnerDescription.Occupation == c, c.CareerLoc != null, c.CurLevel != null))
                     {
                         PatchCounters()[2672]++;
@@ -110,6 +128,17 @@ namespace Ts3Fixes
                 PushOrig();
             }
             public void PushOrig() { }
+        }
+
+        // A school is CareerManager.School, never .Occupation. This alarm is the only thing that sends a child or teen without a
+        // school bus (every NPC one). An empty slot proves nothing: a left job has no location, EA's own test drops a left school.
+        static bool GwOwners(Career c)
+        {
+            SimDescription d = c.OwnerDescription;
+            if (d == null) return false;
+            CareerManager cm = d.CareerManager;
+            Occupation slot = cm == null ? null : c is School ? cm.School : cm.Occupation;
+            return slot == null || slot == c;
         }
     }
 }
