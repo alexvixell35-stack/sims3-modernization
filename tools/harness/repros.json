@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "politicalgift-force",
+    "bug": "Business.TransferToPoliticalCareer.RunEvent calls TankPerformanceMetrics right after DoTransfer, but at work the leave is deferred to LeaveJobOnExitCheck, so the job is still Business and TransferToPoliticalCareerHigh never adds its 500 campaign money (docs/3502)",
+    "fix": "ts3fixes PoliticalGift.cs: politicalgift (default on), docs/3502",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: career events fire only while the Sim is at work (IsValidToTriggerCareerEvent); SetupTransferOfOccupation calls LeaveJob(kTransfered), which at work sets mLeaveJobOnExit, then stores mTransferCareer/BranchName/Level; LeaveJobOnExitCheck later runs DoTransferCareer -> Political.DoTransferOfOccupation -> AcquireOccupation (JumpStartLevel). The step builds a detached Business career object with that pending state (Political, Base, level 6: the High card runs at Business 6-8, Political 5-10 have the CampaignMoney metric) for an instantiated adult with no job, calls EA's real event TankPerformanceMetrics on it, then EA's DoTransferCareer. The Sim gets the Political job; undo quits it and restores QuitCareers.",
+    "expect": "off: 'verdict: BROKEN' (Political job, campaign money 0, would 34616 up). on: 'verdict: FIXED' (campaign money >= 500, applied 34618 up). errors 34620 = 0.",
+    "switches": [
+      "politicalgift"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "politicalgift": false
+        },
+        "mustMatch": "\"politicalgift\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a detached Business career of a jobless adult with a pending transfer to Political level 6"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TransferToPoliticalCareerHigh.TankPerformanceMetrics, then EA's Career.DoTransferCareer"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoliticalGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim quits the Political job again, QuitCareers restored"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "politicalgift": true
+        },
+        "mustMatch": "\"politicalgift\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a detached Business career of a jobless adult with a pending transfer to Political level 6"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TransferToPoliticalCareerHigh.TankPerformanceMetrics, then EA's Career.DoTransferCareer"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoliticalGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*applied \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim quits the Political job again, QuitCareers restored"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoliticalGiftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: when the gift is remembered"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "politicalgift": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "politicalgift": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "politicalgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the Sim quits the Political job again, QuitCareers restored"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"politicalgift force (switch off): political True, campaign money 0; would 1, pending 0, applied 0, dropped 0, errors 0; verdict: BROKEN\",\"would_34616\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"politicalgift force (switch on): political True, campaign money 500; would 0, pending 1, applied 1, dropped 0, errors 0; verdict: FIXED\",\"would_34616\":0}",
+          "{\"line\":\"politicalgift force (switch off): political True, campaign money 0; would 1, pending 0, applied 0, dropped 0, errors 0; verdict: NOBUG\",\"would_34616\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"politicalgift force (switch on): political True, campaign money 500; would 0, pending 1, applied 1, dropped 0, errors 0; verdict: FIXED\",\"would_34616\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"politicalgift force (switch off): political True, campaign money 0; would 1, pending 0, applied 0, dropped 0, errors 0; verdict: BROKEN\",\"would_34616\":1}",
+          "{\"line\":\"politicalgift force (switch on): political True, campaign money 500; would 0, pending 1, applied 1, dropped 0, errors 0; verdict: NOBUG\",\"would_34616\":0}"
+        ]
+      },
+      "\"politicalgift\":false": {
+        "match": [
+          "{\"politicalgift\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"politicalgift\":true,\"counters\":{}}",
+          "{\"politicalgifthh\":false}"
+        ]
+      },
+      "\"politicalgift\":true": {
+        "match": [
+          "{\"politicalgift\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"politicalgift\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "politicalgift result (switch off): would 34616=1, pending 34617=0, applied 34618=0, dropped 34619=0, errors 34620=0"
+        ],
+        "noMatch": [
+          "politicalgift result (switch on): would 34616=1, pending 34617=1, applied 34618=1, dropped 34619=0, errors 34620=0",
+          "politicalgift result (switch off): would 34616=0, pending 34617=0, applied 34618=0, dropped 34619=0, errors 34620=0"
+        ]
+      },
+      "\\(switch on\\): .*applied \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "politicalgift result (switch on): would 34616=1, pending 34617=1, applied 34618=1, dropped 34619=0, errors 34620=0"
+        ],
+        "noMatch": [
+          "politicalgift result (switch off): would 34616=1, pending 34617=0, applied 34618=0, dropped 34619=0, errors 34620=0",
+          "politicalgift result (switch on): would 34616=1, pending 34617=1, applied 34618=1, dropped 34619=0, errors 34620=1",
+          "politicalgift result (switch on): would 34616=1, pending 34617=1, applied 34618=0, dropped 34619=1, errors 34620=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "politicalgift check (switch on): rows=True; would 34616=1, pending 34617=1, applied 34618=1, dropped 34619=0, errors 34620=0"
+        ],
+        "noMatch": [
+          "politicalgift check (switch on): rows=False; would 34616=1, pending 34617=1, applied 34618=1, dropped 34619=0, errors 34620=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
