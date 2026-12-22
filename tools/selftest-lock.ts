@@ -185,7 +185,7 @@ export function selectChanged(files: string[], changed: string[], src: (f: strin
   return [...out].sort();
 }
 
-export type Stamp = { sha: string; branch: string; worktree: string; mode: 'full' | 'changed' | 'only' | 'carried'; carriedFrom?: string; base?: string; dirty: boolean; ci: boolean; pass: number; fail: number; timeout: number; skip: number; failed: string[]; durationS: number; at: string; selected: number; pureViolations?: number; pureN?: number; slowN?: number; timingN?: number; timing?: 'run' | 'deferred'; deferred?: string[] };
+export type Stamp = { sha: string; branch: string; worktree: string; mode: 'full' | 'changed' | 'only' | 'carried'; scope?: 'incremental'; baseSha?: string; carriedFrom?: string; base?: string; dirty: boolean; ci: boolean; pass: number; fail: number; timeout: number; skip: number; failed: string[]; durationS: number; at: string; selected: number; pureViolations?: number; pureN?: number; slowN?: number; timingN?: number; timing?: 'run' | 'deferred'; deferred?: string[] };
 export function writeStamp(dir: string, s: Stamp) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${s.sha}.json`), JSON.stringify(s, null, 1)); }
 
 // ---- TIMING deferral (2026-12-12, Rodney): lane stamps skip TIMING checks; a full stamp (TIMING run) is still required for folds /
