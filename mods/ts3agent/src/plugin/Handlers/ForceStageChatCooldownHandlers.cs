@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // stagechatcooldown_force (repro stagechatcooldown-force, docs/2136): a ShowStage whose Chat With Audience cooldown handle
-    // names an alarm AlarmManager no longer holds (the performer's Sim object went inside the 30 minutes) keeps the handle for good.
+    // names an alarm AlarmManager no longer holds (the performer's Sim object went inside the 15 minutes) keeps the handle for good.
     //   {op: "setup"}   picks a ShowStage in the world (the repro buys one first) and an NPC Sim (not selectable, not in the active
     //                   household). Gives the stage the state a lost performer alarm leaves: a handle of an alarm that was added and
     //                   removed again (so no timer is under it) and one chat left. Remembers the stage's own state and the counters.
@@ -47,6 +47,7 @@ namespace Ts3Agent
         }
 
         static void ScfNoop() { }
+        delegate bool ScfRunFn();
 
         static object ForceStageChatCooldown(Args a)
         {
@@ -88,8 +89,10 @@ namespace Ts3Agent
                 if (sScfInst == null) throw new McpException("stagechatcooldown_force: CreateInstance gave no ChatWithAudience");
                 MethodInfo run = typeof(ShowStage.ChatWithAudience).GetMethod("Run", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
                 sScfBase = (int[])ScfCounters().Clone(); // deltas of this one synchronous call only
-                try { sScfRun = "Run returned " + run.Invoke(sScfInst, null); }
-                catch (TargetInvocationException e) { sScfRun = "Run threw " + (e.InnerException != null ? e.InnerException.GetType().Name : "?"); }
+                ScfRunFn runFn = (ScfRunFn)Delegate.CreateDelegate(typeof(ScfRunFn), sScfInst, run);  // bind-ok: Run is swapped by the fix; MethodInfo.Invoke on it throws TargetException
+                try { sScfRun = "Run returned " + runFn(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sScfRun = "Run threw " + e.GetType().Name; }
                 sScfAfter = (int[])ScfCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["run"] = sScfRun;

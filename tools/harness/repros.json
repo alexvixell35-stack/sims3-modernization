@@ -273866,11 +273866,11 @@
   },
   {
     "id": "stagechatcooldown-force",
-    "bug": "ShowStage Chat With Audience: the stage keeps its cooldown handle when the performer's Sim object (the alarm owner) goes inside the 30-minute cooldown, so the chats-left count only goes down and every later chat on that stage fails; a new stage also starts at 0 chats left (docs/2136)",
+    "bug": "ShowStage Chat With Audience: the stage keeps its cooldown handle when the performer's Sim object (the alarm owner) goes inside the 15-minute cooldown, so the chats-left count only goes down and every later chat on that stage fails; a new stage also starts at 0 chats left (docs/2136)",
     "fix": "ts3fixes StageChatCooldown.cs: stagechatcooldown (default on, restores EA intent), docs/2136",
     "save": "Baseline-BP-Spring (EP6 Showtime installed: the repro buys a ShowStage)",
     "note": "Case trace: EA's Run arms the cooldown only when the stage's handle is invalid; while it is set each chat takes one off the count and fails at <= 0. Only ChatCoolDownFinished (the alarm owned by the performer) and the stage's Dispose reset it; AlarmManager drops a disposed Sim object's alarms, so nothing else ever resets the handle. Setup writes exactly that state (a handle whose alarm was added and removed, one chat left). The trigger calls EA's own Run, whose start is the fix's hook; the NPC has no performance career, so EA's body returns false at its career check before animating or touching the cooldown, and the stage state after the call shows only the fix's work.",
-    "expect": "off: 'verdict: BROKEN' (stale state kept: would 28622 up, handle still set). on: 'verdict: FIXED' (fixed 28620 up, handle invalid, 3 chats left). errors 28623 = 0.",
+    "expect": "off: 'verdict: BROKEN' (stale state kept: would 28622 up, handle still set). on: 'verdict: FIXED' (fixed 28620 up, handle invalid, 2 chats left). errors 28623 = 0.",
     "switches": [
       "stagechatcooldown"
     ],
@@ -274033,17 +274033,17 @@
           "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: BROKEN\",\"would_28622\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 3; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}",
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}",
           "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: NOBUG\",\"would_28622\":1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 3; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}"
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: FIXED\",\"would_28622\":1}"
         ],
         "noMatch": [
           "{\"line\":\"stagechatcooldown force (switch off): ShowStageSmall, actor Ann Lee, Run returned False; after: handle set, chats left 1; stale kept 1, stale repaired 0, zero repaired 0, errors 0; verdict: BROKEN\",\"would_28622\":1}",
-          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 3; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: NOBUG\",\"would_28622\":1}"
+          "{\"line\":\"stagechatcooldown force (switch on): ShowStageSmall, actor Ann Lee, Run returned False; after: handle invalid, chats left 2; stale kept 0, stale repaired 1, zero repaired 0, errors 0; verdict: NOBUG\",\"would_28622\":1}"
         ]
       },
       "\"stagechatcooldown\":false": {

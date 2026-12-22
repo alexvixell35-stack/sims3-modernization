@@ -11,10 +11,10 @@ namespace Ts3Fixes
     // stagechatcooldown (tuning kStageChatCooldown, ON by default, restores EA intent; docs/2136).
     //
     // [verified, decompiled ShowStage+ChatWithAudience] The stage keeps the Chat With Audience cooldown state: a handle
-    // (SimChatCoolDownAlarm) and a count of chats left (SimChatCount). Run arms the 30-minute cooldown alarm only when the handle
+    // (SimChatCoolDownAlarm) and a count of chats left (SimChatCount). Run arms the 15-minute cooldown alarm only when the handle
     // is invalid; while it is set every chat takes one off the count and a chat at count <= 0 fails. Only the alarm's callback
     // (ChatCoolDownFinished: handle invalid, count back to kNumChatWithAudience) and the stage's Dispose reset the state. The alarm
-    // is owned by the performer Sim object (AlarmManager.Global, owner Actor), so when that Sim object goes within the 30 minutes
+    // is owned by the performer Sim object (AlarmManager.Global, owner Actor), so when that Sim object goes within the 15 minutes
     // (an NPC performer goes home and despawns, a household is rebuilt after a trip) AlarmManager drops the alarm and the stage
     // keeps the handle for good: after the count runs out every later chat on that stage fails, for every performer.
     // Second defect, same members: the count starts at 0 on a new stage, not at kNumChatWithAudience, so the first chat gives

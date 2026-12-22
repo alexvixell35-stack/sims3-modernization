@@ -8,18 +8,18 @@ shorter-lived Sim object undoes); same shape as `conventioncooldown` and `simala
 ## EA's code
 
 - [verified, decompiled `ShowStage+ChatWithAudience`] The stage holds the cooldown state: `SimChatCoolDownAlarm` (a handle) and
-  `SimChatCount` (chats left). `Run` arms the 30-minute cooldown (`kChatWithAudienceCoolDown`) only when the handle is invalid.
+  `SimChatCount` (chats left). `Run` arms the 15-minute cooldown (`kChatWithAudienceCoolDown`) only when the handle is invalid.
   While it is set, each chat takes one off the count, and a chat at a count of 0 or less fails (performance progress down, negative
   show reaction).
 - [verified] The alarm is added to `AlarmManager.Global` with the performer (`Actor`) as owner and `AlwaysPersisted`. Its callback
-  `ChatCoolDownFinished` is the only code that sets the handle invalid and the count back to `kNumChatWithAudience` (3), apart
+  `ChatCoolDownFinished` is the only code that sets the handle invalid and the count back to `kNumChatWithAudience` (2), apart
   from the stage's own `Dispose`.
 - [verified, decompiled `AlarmManager`] the manager drops every alarm of a disposed owner. When the performer's Sim object goes
-  within the 30 minutes (an NPC performer goes home and despawns, a household is rebuilt after a trip), the stage keeps the handle
+  within the 15 minutes (an NPC performer goes home and despawns, a household is rebuilt after a trip), the stage keeps the handle
   for good, and it is saved with the stage. The count then only goes down: after it runs out, every Chat With Audience on that
   stage fails, for every performer, for ever.
 - [verified] Second defect, same members: the count field starts at 0, not at `kNumChatWithAudience`. On a new stage the first
-  chat gives `kPerformanceIncChat * 0/3` (no progress) and a second chat within 30 minutes fails, until the first cooldown has run
+  chat gives `kPerformanceIncChat * 0/2` (no progress) and a second chat within 15 minutes fails, until the first cooldown has run
   once. EA's callback shows the intended starting value: a full count with no cooldown running.
 
 ## Fix
@@ -52,5 +52,5 @@ the fix only repairs the stage's counters before the player's or the NPC's chat 
 Forced repro `stagechatcooldown-force`, queue `tools/harness/queues/force-stagechatcooldown-1222.json`. The repro buys a
 ShowStage; the agent step `stagechatcooldown_force` gives it a dead cooldown handle and one chat left, then calls EA's own
 `ChatWithAudience.Run` for an NPC with no performance career (EA's body returns false at its career check, before any animation
-or use of the cooldown). Off must show `would` 28622 up and the handle still set; on `fixed` 28620 up, handle invalid and 3
+or use of the cooldown). Off must show `would` 28622 up and the handle still set; on `fixed` 28620 up, handle invalid and 2
 chats left; errors 28623 at 0. `StageChatCooldownCheck result` logs that line. Built from code, not yet run in game.
