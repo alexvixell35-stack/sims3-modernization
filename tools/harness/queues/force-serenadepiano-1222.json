@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro serenadepiano-force (2026-12-22): serenadepiano off then on (runtime switch, default on): runs the sound event of a serenade at a keyboard; off = BROKEN (would 67100), on = FIXED (fixed 67101). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-serenadepiano",
+      "note": "[est 8 min] serenadepiano off then on (runtime switch, default on): runs the sound event of a serenade at a keyboard; off = BROKEN (would 67100), on = FIXED (fixed 67101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "serenadepiano-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSerenadepiano(, |$)": 1,
+        "^ts3fixes: serenadepiano result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: serenadepiano result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: serenadepiano result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSerenadepiano(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSerenadepiano, kZzz",
+            "ts3fixes: settings on: kSerenadepiano"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSerenadepianoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: serenadepiano result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: serenadepiano result (switch off): would 67100=0, fixed 67101=0, errors 67102=0",
+            "ts3fixes: serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0",
+            "serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0"
+          ]
+        },
+        "^ts3fixes: serenadepiano result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: serenadepiano result (switch on): would 67100=1, fixed 67101=0, errors 67102=0",
+            "ts3fixes: serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0",
+            "serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0"
+          ]
+        },
+        "^ts3fixes: serenadepiano result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=2"
+          ],
+          "noMatch": [
+            "ts3fixes: serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0",
+            "ts3fixes: serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-7902",
+      "kind": "doc",
+      "from": 7902,
+      "to": 7902,
+      "by": "ln2-build-1222",
+      "what": "serenadepiano, jamownkeep, bandgone, resetusers, gamespectator, pausedbuffreset, arcadefreehome, dancefloornear, dancemusiconce, bubblewatchend, lightsafterreset, foosballstuck, kegstandself, kegstandreset",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-67100",
+      "kind": "fixes",
+      "from": 67100,
+      "to": 67149,
+      "by": "ln2-build-1222",
+      "what": "serenadepiano 67100-67102, jamownkeep 67103-67105, bandgone 67106-67108, resetusers 67109-67111, gamespectator 67112-67114, pausedbuffreset 67115-67117, arcadefreehome 67118-67120, dancefloornear 67121-67123, dancemusiconce 67124-67126, bubblewatchend 67127-67129, lightsafterreset 67130-67132, foosballstuck 67133-67135, kegstandself 67136-67138, kegstandreset 67139-67141, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

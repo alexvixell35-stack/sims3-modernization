@@ -273863,5 +273863,2249 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "serenadepiano-force",
+    "bug": "BandInstrument.Serenade.SoundControl reads the amp of a jig without a null test, and Piano.RouteBeforePlaying gives no jig (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: serenadepiano (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The other five playing interactions test the jig first. Without the sound there is no broadcast and no end-of-song signal, so the serenade has no natural end. With simler90 core loaded the result is NOBUG. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67100 up). on: 'verdict: FIXED' (fixed 67101 up). errors 67102 = 0.",
+    "switches": [
+      "serenadepiano"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadepiano": false
+        },
+        "mustMatch": "\"serenadepiano\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a keyboard"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the sound event of a serenade at a keyboard"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadepianoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadepiano": true
+        },
+        "mustMatch": "\"serenadepiano\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a keyboard"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the sound event of a serenade at a keyboard"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadepianoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadepiano": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadepiano": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadepiano_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"serenadepiano force (switch off): the serenade at a piano throws at its sound event True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadepiano force (switch on): the serenade at a piano throws at its sound event True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"serenadepiano force (switch off): the serenade at a piano throws at its sound event True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"serenadepiano force (switch on): the serenade at a piano throws at its sound event True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadepiano force (switch off): the serenade at a piano throws at its sound event True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"serenadepiano force (switch on): the serenade at a piano throws at its sound event True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"serenadepiano\":false": {
+        "match": [
+          "{\"serenadepiano\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadepiano\":true}"
+        ]
+      },
+      "\"serenadepiano\":true": {
+        "match": [
+          "{\"serenadepiano\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadepiano\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0"
+        ],
+        "noMatch": [
+          "serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0",
+          "serenadepiano result (switch off): would 67100=0, fixed 67101=0, errors 67102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=0"
+        ],
+        "noMatch": [
+          "serenadepiano result (switch off): would 67100=1, fixed 67101=0, errors 67102=0",
+          "serenadepiano result (switch on): would 67100=1, fixed 67101=1, errors 67102=2",
+          "serenadepiano result (switch on): would 67100=1, fixed 67101=0, errors 67102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bandgone-force",
+    "bug": "RockBandInfo keeps the ids of its members, and only a death, a quit or a kick takes one out (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: bandgone (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A member who moved away or was deleted cannot be clicked on. A band of four stays full, a band of two never breaks up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67106 up). on: 'verdict: FIXED' (fixed 67107 up). errors 67108 = 0.",
+    "switches": [
+      "bandgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandgone": false
+        },
+        "mustMatch": "\"bandgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who form a band"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds two members the game has no record of and asks whether the band is full"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BandgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandgone": true
+        },
+        "mustMatch": "\"bandgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who form a band"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds two members the game has no record of and asks whether the band is full"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BandgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bandgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bandgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bandgone force (switch off): a band with two members who are gone is full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bandgone force (switch on): a band with two members who are gone is full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bandgone force (switch off): a band with two members who are gone is full True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bandgone force (switch on): a band with two members who are gone is full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bandgone force (switch off): a band with two members who are gone is full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bandgone force (switch on): a band with two members who are gone is full True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bandgone\":false": {
+        "match": [
+          "{\"bandgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bandgone\":true}"
+        ]
+      },
+      "\"bandgone\":true": {
+        "match": [
+          "{\"bandgone\":true}"
+        ],
+        "noMatch": [
+          "{\"bandgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bandgone result (switch off): would 67106=1, fixed 67107=0, errors 67108=0"
+        ],
+        "noMatch": [
+          "bandgone result (switch on): would 67106=1, fixed 67107=1, errors 67108=0",
+          "bandgone result (switch off): would 67106=0, fixed 67107=0, errors 67108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bandgone result (switch on): would 67106=1, fixed 67107=1, errors 67108=0"
+        ],
+        "noMatch": [
+          "bandgone result (switch off): would 67106=1, fixed 67107=0, errors 67108=0",
+          "bandgone result (switch on): would 67106=1, fixed 67107=1, errors 67108=2",
+          "bandgone result (switch on): would 67106=1, fixed 67107=0, errors 67108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resetusers-force",
+    "bug": "Shuffleboard.DoReset and GiftPile.DoReset do not call the base method, and Shuffleboard.Quit takes only a Sim with a team off the list (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: resetusers (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Join refuses everybody who is on the list and allows four. After one reset the others are locked out, later everybody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67109 up). on: 'verdict: FIXED' (fixed 67110 up). errors 67111 = 0.",
+    "switches": [
+      "resetusers"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetusers": false
+        },
+        "mustMatch": "\"resetusers\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a shuffleboard"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a user without a team quit"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetusersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetusers": true
+        },
+        "mustMatch": "\"resetusers\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a shuffleboard"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a user without a team quit"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetusersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetusers": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resetusers": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resetusers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resetusers force (switch off): a player who has left still counts as a user True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resetusers force (switch on): a player who has left still counts as a user True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resetusers force (switch off): a player who has left still counts as a user True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resetusers force (switch on): a player who has left still counts as a user True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resetusers force (switch off): a player who has left still counts as a user True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resetusers force (switch on): a player who has left still counts as a user True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resetusers\":false": {
+        "match": [
+          "{\"resetusers\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resetusers\":true}"
+        ]
+      },
+      "\"resetusers\":true": {
+        "match": [
+          "{\"resetusers\":true}"
+        ],
+        "noMatch": [
+          "{\"resetusers\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resetusers result (switch off): would 67109=1, fixed 67110=0, errors 67111=0"
+        ],
+        "noMatch": [
+          "resetusers result (switch on): would 67109=1, fixed 67110=1, errors 67111=0",
+          "resetusers result (switch off): would 67109=0, fixed 67110=0, errors 67111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resetusers result (switch on): would 67109=1, fixed 67110=1, errors 67111=0"
+        ],
+        "noMatch": [
+          "resetusers result (switch off): would 67109=1, fixed 67110=0, errors 67111=0",
+          "resetusers result (switch on): would 67109=1, fixed 67110=1, errors 67111=2",
+          "resetusers result (switch on): would 67109=1, fixed 67110=0, errors 67111=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gamespectator-force",
+    "bug": "SendGameEvents loops over everybody who targets the table; a Sim without a team is not the winning team (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: gamespectator (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The winner gets a \"beat a Sim\" event for each watcher. Dartboard uses its list of players. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67112 up). on: 'verdict: FIXED' (fixed 67113 up). errors 67114 = 0.",
+    "switches": [
+      "gamespectator"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gamespectator": false
+        },
+        "mustMatch": "\"gamespectator\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a shuffleboard"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a game that one NPC played and the other watched"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GamespectatorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gamespectator": true
+        },
+        "mustMatch": "\"gamespectator\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a shuffleboard"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a game that one NPC played and the other watched"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GamespectatorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gamespectator": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gamespectator": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gamespectator_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gamespectator force (switch off): a watcher has lost the game True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gamespectator force (switch on): a watcher has lost the game True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gamespectator force (switch off): a watcher has lost the game True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gamespectator force (switch on): a watcher has lost the game True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gamespectator force (switch off): a watcher has lost the game True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gamespectator force (switch on): a watcher has lost the game True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gamespectator\":false": {
+        "match": [
+          "{\"gamespectator\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gamespectator\":true}"
+        ]
+      },
+      "\"gamespectator\":true": {
+        "match": [
+          "{\"gamespectator\":true}"
+        ],
+        "noMatch": [
+          "{\"gamespectator\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gamespectator result (switch off): would 67112=1, fixed 67113=0, errors 67114=0"
+        ],
+        "noMatch": [
+          "gamespectator result (switch on): would 67112=1, fixed 67113=1, errors 67114=0",
+          "gamespectator result (switch off): would 67112=0, fixed 67113=0, errors 67114=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gamespectator result (switch on): would 67112=1, fixed 67113=1, errors 67114=0"
+        ],
+        "noMatch": [
+          "gamespectator result (switch off): would 67112=1, fixed 67113=0, errors 67114=0",
+          "gamespectator result (switch on): would 67112=1, fixed 67113=1, errors 67114=2",
+          "gamespectator result (switch on): would 67112=1, fixed 67113=0, errors 67114=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pausedbuffreset-force",
+    "bug": "BubbleBar.BlowBubbles and HotTubBase.GetOut let the moodlet run on only at the end of Run (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: pausedbuffreset (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset skips that line. HotTubPosture.OnExitPosture does it for three other moodlets. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67115 up). on: 'verdict: FIXED' (fixed 67116 up). errors 67117 = 0.",
+    "switches": [
+      "pausedbuffreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pausedbuffreset": false
+        },
+        "mustMatch": "\"pausedbuffreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a bubble bar"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up a bubble blow that did not get to its end"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PausedbuffresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pausedbuffreset": true
+        },
+        "mustMatch": "\"pausedbuffreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a bubble bar"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up a bubble blow that did not get to its end"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PausedbuffresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pausedbuffreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pausedbuffreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pausedbuffreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pausedbuffreset force (switch off): the bubble moodlet never runs out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pausedbuffreset force (switch on): the bubble moodlet never runs out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pausedbuffreset force (switch off): the bubble moodlet never runs out True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pausedbuffreset force (switch on): the bubble moodlet never runs out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pausedbuffreset force (switch off): the bubble moodlet never runs out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pausedbuffreset force (switch on): the bubble moodlet never runs out True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pausedbuffreset\":false": {
+        "match": [
+          "{\"pausedbuffreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pausedbuffreset\":true}"
+        ]
+      },
+      "\"pausedbuffreset\":true": {
+        "match": [
+          "{\"pausedbuffreset\":true}"
+        ],
+        "noMatch": [
+          "{\"pausedbuffreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pausedbuffreset result (switch off): would 67115=1, fixed 67116=0, errors 67117=0"
+        ],
+        "noMatch": [
+          "pausedbuffreset result (switch on): would 67115=1, fixed 67116=1, errors 67117=0",
+          "pausedbuffreset result (switch off): would 67115=0, fixed 67116=0, errors 67117=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pausedbuffreset result (switch on): would 67115=1, fixed 67116=1, errors 67117=0"
+        ],
+        "noMatch": [
+          "pausedbuffreset result (switch off): would 67115=1, fixed 67116=0, errors 67117=0",
+          "pausedbuffreset result (switch on): would 67115=1, fixed 67116=1, errors 67117=2",
+          "pausedbuffreset result (switch on): would 67115=1, fixed 67116=0, errors 67117=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arcadefreehome-force",
+    "bug": "ArcadeMachineBase and CocktailTableArcadeMachine test the price always and charge it only away from home (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: arcadefreehome (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The menu entry says \"free\" on a residential lot. MechanicalBull asks first whether there is a price. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67118 up). on: 'verdict: FIXED' (fixed 67119 up). errors 67120 = 0.",
+    "switches": [
+      "arcadefreehome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefreehome": false
+        },
+        "mustMatch": "\"arcadefreehome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether a Sim without money may play at home"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadefreehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefreehome": true
+        },
+        "mustMatch": "\"arcadefreehome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether a Sim without money may play at home"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadefreehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefreehome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefreehome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arcadefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadefreehome force (switch off): the free arcade machine at home is refused for want of money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefreehome force (switch on): the free arcade machine at home is refused for want of money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arcadefreehome force (switch off): the free arcade machine at home is refused for want of money True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadefreehome force (switch on): the free arcade machine at home is refused for want of money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefreehome force (switch off): the free arcade machine at home is refused for want of money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arcadefreehome force (switch on): the free arcade machine at home is refused for want of money True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arcadefreehome\":false": {
+        "match": [
+          "{\"arcadefreehome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadefreehome\":true}"
+        ]
+      },
+      "\"arcadefreehome\":true": {
+        "match": [
+          "{\"arcadefreehome\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadefreehome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arcadefreehome result (switch off): would 67118=1, fixed 67119=0, errors 67120=0"
+        ],
+        "noMatch": [
+          "arcadefreehome result (switch on): would 67118=1, fixed 67119=1, errors 67120=0",
+          "arcadefreehome result (switch off): would 67118=0, fixed 67119=0, errors 67120=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arcadefreehome result (switch on): would 67118=1, fixed 67119=1, errors 67120=0"
+        ],
+        "noMatch": [
+          "arcadefreehome result (switch off): would 67118=1, fixed 67119=0, errors 67120=0",
+          "arcadefreehome result (switch on): would 67118=1, fixed 67119=1, errors 67120=2",
+          "arcadefreehome result (switch on): would 67118=1, fixed 67119=0, errors 67120=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bubblewatchend-force",
+    "bug": "BubbleBar.Watch.Loop never looks at the bar (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: bubblewatchend (default on, better logic: the rule of the other games), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The menu needs a user, and the watchers of darts and arcade games end with the game. A watch the player ordered goes on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67127 up). on: 'verdict: FIXED' (fixed 67128 up). errors 67129 = 0.",
+    "switches": [
+      "bubblewatchend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblewatchend": false
+        },
+        "mustMatch": "\"bubblewatchend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a bubble bar"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one step of an autonomous watch at an empty bar"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubblewatchendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblewatchend": true
+        },
+        "mustMatch": "\"bubblewatchend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a bubble bar"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one step of an autonomous watch at an empty bar"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubblewatchendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblewatchend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblewatchend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bubblewatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bubblewatchend force (switch off): the Sim watches an empty bubble bar on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bubblewatchend force (switch on): the Sim watches an empty bubble bar on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bubblewatchend force (switch off): the Sim watches an empty bubble bar on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bubblewatchend force (switch on): the Sim watches an empty bubble bar on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bubblewatchend force (switch off): the Sim watches an empty bubble bar on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bubblewatchend force (switch on): the Sim watches an empty bubble bar on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bubblewatchend\":false": {
+        "match": [
+          "{\"bubblewatchend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bubblewatchend\":true}"
+        ]
+      },
+      "\"bubblewatchend\":true": {
+        "match": [
+          "{\"bubblewatchend\":true}"
+        ],
+        "noMatch": [
+          "{\"bubblewatchend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bubblewatchend result (switch off): would 67127=1, fixed 67128=0, errors 67129=0"
+        ],
+        "noMatch": [
+          "bubblewatchend result (switch on): would 67127=1, fixed 67128=1, errors 67129=0",
+          "bubblewatchend result (switch off): would 67127=0, fixed 67128=0, errors 67129=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bubblewatchend result (switch on): would 67127=1, fixed 67128=1, errors 67129=0"
+        ],
+        "noMatch": [
+          "bubblewatchend result (switch off): would 67127=1, fixed 67128=0, errors 67129=0",
+          "bubblewatchend result (switch on): would 67127=1, fixed 67128=1, errors 67129=2",
+          "bubblewatchend result (switch on): would 67127=1, fixed 67128=0, errors 67129=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lightsafterreset-force",
+    "bug": "DoReset removes both light alarms and only OnCreation sets them (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: lightsafterreset (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset happens each time a Sim is reset in the tub. The alarms are of the persistent kind and are lost in the save too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67130 up). on: 'verdict: FIXED' (fixed 67131 up). errors 67132 = 0.",
+    "switches": [
+      "lightsafterreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lightsafterreset": false
+        },
+        "mustMatch": "\"lightsafterreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hot tub"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: resets the hot tub"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LightsafterresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lightsafterreset": true
+        },
+        "mustMatch": "\"lightsafterreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hot tub"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: resets the hot tub"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LightsafterresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lightsafterreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lightsafterreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lightsafterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lightsafterreset force (switch off): the reset hot tub has lost its light alarms True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lightsafterreset force (switch on): the reset hot tub has lost its light alarms True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lightsafterreset force (switch off): the reset hot tub has lost its light alarms True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lightsafterreset force (switch on): the reset hot tub has lost its light alarms True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lightsafterreset force (switch off): the reset hot tub has lost its light alarms True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lightsafterreset force (switch on): the reset hot tub has lost its light alarms True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lightsafterreset\":false": {
+        "match": [
+          "{\"lightsafterreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lightsafterreset\":true}"
+        ]
+      },
+      "\"lightsafterreset\":true": {
+        "match": [
+          "{\"lightsafterreset\":true}"
+        ],
+        "noMatch": [
+          "{\"lightsafterreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lightsafterreset result (switch off): would 67130=1, fixed 67131=0, errors 67132=0"
+        ],
+        "noMatch": [
+          "lightsafterreset result (switch on): would 67130=1, fixed 67131=1, errors 67132=0",
+          "lightsafterreset result (switch off): would 67130=0, fixed 67131=0, errors 67132=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lightsafterreset result (switch on): would 67130=1, fixed 67131=1, errors 67132=0"
+        ],
+        "noMatch": [
+          "lightsafterreset result (switch off): would 67130=1, fixed 67131=0, errors 67132=0",
+          "lightsafterreset result (switch on): would 67130=1, fixed 67131=1, errors 67132=2",
+          "lightsafterreset result (switch on): would 67130=1, fixed 67131=0, errors 67132=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foosballstuck-force",
+    "bug": "FoosballTable.NumSimsRoutingToTable and SwitchTeamIsInProgress are taken back only at the end of the walk (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: foosballstuck (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset on the way skips that. Both are saved. While they are set nobody changes sides, so two players stay on one side. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67133 up). on: 'verdict: FIXED' (fixed 67134 up). errors 67135 = 0.",
+    "switches": [
+      "foosballstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballstuck": false
+        },
+        "mustMatch": "\"foosballstuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a foosball table"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the last player leave a table that still counts a lost Sim"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoosballstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballstuck": true
+        },
+        "mustMatch": "\"foosballstuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a foosball table"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the last player leave a table that still counts a lost Sim"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoosballstuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballstuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballstuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foosballstuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foosballstuck force (switch off): an empty table still waits for a Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foosballstuck force (switch on): an empty table still waits for a Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foosballstuck force (switch off): an empty table still waits for a Sim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foosballstuck force (switch on): an empty table still waits for a Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foosballstuck force (switch off): an empty table still waits for a Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foosballstuck force (switch on): an empty table still waits for a Sim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foosballstuck\":false": {
+        "match": [
+          "{\"foosballstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foosballstuck\":true}"
+        ]
+      },
+      "\"foosballstuck\":true": {
+        "match": [
+          "{\"foosballstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"foosballstuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foosballstuck result (switch off): would 67133=1, fixed 67134=0, errors 67135=0"
+        ],
+        "noMatch": [
+          "foosballstuck result (switch on): would 67133=1, fixed 67134=1, errors 67135=0",
+          "foosballstuck result (switch off): would 67133=0, fixed 67134=0, errors 67135=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foosballstuck result (switch on): would 67133=1, fixed 67134=1, errors 67135=0"
+        ],
+        "noMatch": [
+          "foosballstuck result (switch off): would 67133=1, fixed 67134=0, errors 67135=0",
+          "foosballstuck result (switch on): would 67133=1, fixed 67134=1, errors 67135=2",
+          "foosballstuck result (switch on): would 67133=1, fixed 67134=0, errors 67135=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kegstandself-force",
+    "bug": "JuiceKeg.GetSims returns the actor too, and KegStand.ConfigureInteraction draws from it (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: kegstandself (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The helper then waits for itself, and the stand fails after the walk. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67136 up). on: 'verdict: FIXED' (fixed 67137 up). errors 67138 = 0.",
+    "switches": [
+      "kegstandself"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandself": false
+        },
+        "mustMatch": "\"kegstandself\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a juice keg"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets an NPC plan 200 keg stands"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegstandselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandself": true
+        },
+        "mustMatch": "\"kegstandself\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a juice keg"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets an NPC plan 200 keg stands"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegstandselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandself": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandself": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kegstandself_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kegstandself force (switch off): the Sim is its own helper True (50 of 200); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegstandself force (switch on): the Sim is its own helper True (50 of 200); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kegstandself force (switch off): the Sim is its own helper True (50 of 200); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kegstandself force (switch on): the Sim is its own helper True (50 of 200); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegstandself force (switch off): the Sim is its own helper True (50 of 200); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kegstandself force (switch on): the Sim is its own helper True (50 of 200); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kegstandself\":false": {
+        "match": [
+          "{\"kegstandself\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kegstandself\":true}"
+        ]
+      },
+      "\"kegstandself\":true": {
+        "match": [
+          "{\"kegstandself\":true}"
+        ],
+        "noMatch": [
+          "{\"kegstandself\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegstandself result (switch off): would 67136=1, fixed 67137=0, errors 67138=0"
+        ],
+        "noMatch": [
+          "kegstandself result (switch on): would 67136=1, fixed 67137=1, errors 67138=0",
+          "kegstandself result (switch off): would 67136=0, fixed 67137=0, errors 67138=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kegstandself result (switch on): would 67136=1, fixed 67137=1, errors 67138=0"
+        ],
+        "noMatch": [
+          "kegstandself result (switch off): would 67136=1, fixed 67137=0, errors 67138=0",
+          "kegstandself result (switch on): would 67136=1, fixed 67137=1, errors 67138=2",
+          "kegstandself result (switch on): would 67136=1, fixed 67137=0, errors 67138=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kegstandreset-force",
+    "bug": "JuiceKeg.KegStand clears mIsKegStandActive only at the end of its loop (docs/7902)",
+    "fix": "ts3fixes PlayFixes.cs: kegstandreset (default on, EA bug fix), docs/7902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Watchers cheer until the flag goes. Only a reset of the keg itself clears it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67139 up). on: 'verdict: FIXED' (fixed 67140 up). errors 67141 = 0.",
+    "switches": [
+      "kegstandreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandreset": false
+        },
+        "mustMatch": "\"kegstandreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a juice keg"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up a keg stand that did not get to its end"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegstandresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandreset": true
+        },
+        "mustMatch": "\"kegstandreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a juice keg"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up a keg stand that did not get to its end"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegstandresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegstandreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kegstandreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kegstandreset force (switch off): the keg is busy after a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegstandreset force (switch on): the keg is busy after a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kegstandreset force (switch off): the keg is busy after a reset True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kegstandreset force (switch on): the keg is busy after a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegstandreset force (switch off): the keg is busy after a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kegstandreset force (switch on): the keg is busy after a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kegstandreset\":false": {
+        "match": [
+          "{\"kegstandreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kegstandreset\":true}"
+        ]
+      },
+      "\"kegstandreset\":true": {
+        "match": [
+          "{\"kegstandreset\":true}"
+        ],
+        "noMatch": [
+          "{\"kegstandreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegstandreset result (switch off): would 67139=1, fixed 67140=0, errors 67141=0"
+        ],
+        "noMatch": [
+          "kegstandreset result (switch on): would 67139=1, fixed 67140=1, errors 67141=0",
+          "kegstandreset result (switch off): would 67139=0, fixed 67140=0, errors 67141=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kegstandreset result (switch on): would 67139=1, fixed 67140=1, errors 67141=0"
+        ],
+        "noMatch": [
+          "kegstandreset result (switch off): would 67139=1, fixed 67140=0, errors 67141=0",
+          "kegstandreset result (switch on): would 67139=1, fixed 67140=1, errors 67141=2",
+          "kegstandreset result (switch on): would 67139=1, fixed 67140=0, errors 67141=0"
+        ]
+      }
+    }
   }
 ]

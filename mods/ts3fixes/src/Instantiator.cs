@@ -10,6 +10,20 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSerenadepiano = true;  // ON by default (EA bug fix); serenadepiano (docs/7902): a serenade at a piano or keyboard plays its music and ends
+        [Tunable] public static bool kJamownkeep = true;  // ON by default (EA bug fix); jamownkeep (docs/7902): a jam guest does not destroy or carry off an instrument of the house
+        [Tunable] public static bool kBandgone = true;  // ON by default (EA bug fix); bandgone (docs/7902): a band member who left town for good gives the place in the band free
+        [Tunable] public static bool kResetusers = true;  // ON by default (EA bug fix); resetusers (docs/7902): after a reset of a shuffleboard or a gift pile its users can use it again
+        [Tunable] public static bool kGamespectator = true;  // ON by default (EA bug fix); gamespectator (docs/7902): watchers of shuffleboard and gnubb no longer count as beaten opponents
+        [Tunable] public static bool kPausedbuffreset = true;  // ON by default (EA bug fix); pausedbuffreset (docs/7902): a moodlet that the bubble bar or the hot tub paused runs on after a reset
+        [Tunable] public static bool kArcadefreehome = true;  // ON by default (EA bug fix); arcadefreehome (docs/7902): a household without money can play its own arcade machines
+        [Tunable] public static bool kDancefloornear = true;  // ON by default (EA bug fix); dancefloornear (docs/7902): the dance floor right next to the music is taken first, as EA wrote
+        [Tunable] public static bool kDancemusiconce = true;  // ON by default (performance; a dance can end up to a sim-minute later); dancemusiconce (docs/7902): dancers on one floor share one search for music per sim-minute
+        [Tunable] public static bool kBubblewatchend = true;  // ON by default (better logic: the rule of the other games); bubblewatchend (docs/7902): Sims stop watching a bubble bar when nobody uses it
+        [Tunable] public static bool kLightsafterreset = true;  // ON by default (EA bug fix); lightsafterreset (docs/7902): hot tubs and half pipes keep switching their lights at dusk and dawn after a reset
+        [Tunable] public static bool kFoosballstuck = true;  // ON by default (EA bug fix); foosballstuck (docs/7902): a foosball table forgets Sims that never arrived
+        [Tunable] public static bool kKegstandself = true;  // ON by default (EA bug fix); kegstandself (docs/7902): a Sim does not pick itself as the helper for a keg stand
+        [Tunable] public static bool kKegstandreset = true;  // ON by default (EA bug fix); kegstandreset (docs/7902): a keg is free again when a Sim is reset in a keg stand
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
