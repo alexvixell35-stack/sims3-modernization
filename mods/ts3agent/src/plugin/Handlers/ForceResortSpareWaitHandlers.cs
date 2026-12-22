@@ -58,7 +58,7 @@ namespace Ts3Agent
         {
             MethodInfo cfa = typeof(Service).GetMethod("CheckForAssignment", kRswfAll);
             if (cfa == null) throw new McpException("resortsparewait_force: Service.CheckForAssignment not found");
-            cfa.Invoke(ResortWorker.Instance, null);
+            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), ResortWorker.Instance, cfa))();  // bind-ok: concrete; hooked, so Invoke would throw
         }
 
         static int RswfStaffedCount()
