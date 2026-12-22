@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro pensiontravel-force (2026-12-22): pensiontravel off then on (runtime switch, default on): exports and imports an active career with 5000 earned, as a trip does; off = BROKEN (would 73189), on = FIXED (fixed 73190). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pensiontravel",
+      "note": "[est 8 min] pensiontravel off then on (runtime switch, default on): exports and imports an active career with 5000 earned, as a trip does; off = BROKEN (would 73189), on = FIXED (fixed 73190).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pensiontravel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPensiontravel(, |$)": 1,
+        "^ts3fixes: pensiontravel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pensiontravel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pensiontravel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPensiontravel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPensiontravel, kZzz",
+            "ts3fixes: settings on: kPensiontravel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPensiontravelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pensiontravel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pensiontravel result (switch off): would 73189=0, fixed 73190=0, errors 73191=0",
+            "ts3fixes: pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0",
+            "pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0"
+          ]
+        },
+        "^ts3fixes: pensiontravel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pensiontravel result (switch on): would 73189=1, fixed 73190=0, errors 73191=0",
+            "ts3fixes: pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0",
+            "pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0"
+          ]
+        },
+        "^ts3fixes: pensiontravel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0",
+            "ts3fixes: pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

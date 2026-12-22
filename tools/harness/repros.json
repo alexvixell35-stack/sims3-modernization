@@ -273863,5 +273863,866 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "poolodds-force",
+    "bug": "at the start of a game the skill points of both teams are added up and a roll over the sum is made, but its result is thrown away. The first team always gets one of the games in which the first team wins; the list with the other games is never used (docs/8606)",
+    "fix": "ts3fixes ShowRest.cs: poolodds (default on, restores EA's intent), docs/8606",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Whoever gets to the table first wins every game of pool, and so do the Sims on that side. The skill plays no part, and the challenge for won games is a matter of walking. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73180 up). on: 'verdict: FIXED' (fixed 73181 up). errors 73182 = 0.",
+    "switches": [
+      "poolodds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PoolTable",
+          "name": "pool table",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a pool table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolodds": false
+        },
+        "mustMatch": "\"poolodds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pool table and two adult NPCs"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts 20 games between a beginner who came first and an expert of level 5"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PooloddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolodds": true
+        },
+        "mustMatch": "\"poolodds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pool table and two adult NPCs"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts 20 games between a beginner who came first and an expert of level 5"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PooloddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolodds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolodds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolodds force (switch off): an expert won against the beginner who came first in 20 games False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolodds force (switch on): an expert won against the beginner who came first in 20 games False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolodds force (switch off): an expert won against the beginner who came first in 20 games False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolodds force (switch on): an expert won against the beginner who came first in 20 games False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolodds force (switch off): an expert won against the beginner who came first in 20 games False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolodds force (switch on): an expert won against the beginner who came first in 20 games False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolodds\":false": {
+        "match": [
+          "{\"poolodds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolodds\":true}"
+        ]
+      },
+      "\"poolodds\":true": {
+        "match": [
+          "{\"poolodds\":true}"
+        ],
+        "noMatch": [
+          "{\"poolodds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolodds result (switch off): would 73180=1, fixed 73181=0, errors 73182=0"
+        ],
+        "noMatch": [
+          "poolodds result (switch on): would 73180=1, fixed 73181=1, errors 73182=0",
+          "poolodds result (switch off): would 73180=0, fixed 73181=0, errors 73182=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolodds result (switch on): would 73180=1, fixed 73181=1, errors 73182=0"
+        ],
+        "noMatch": [
+          "poolodds result (switch off): would 73180=1, fixed 73181=0, errors 73182=0",
+          "poolodds result (switch on): would 73180=1, fixed 73181=1, errors 73182=2",
+          "poolodds result (switch on): would 73180=1, fixed 73181=0, errors 73182=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pooljoin-force",
+    "bug": "an order to play that never began reports in its Cleanup that a player has left, and that ends a running game for everybody (docs/8606)",
+    "fix": "ts3fixes ShowRest.cs: pooljoin (default on, EA bug fix), docs/8606",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three Sims play, a fourth one wants to join and cannot get to the table, or the order is cancelled on the way: the game of the other three ends without a winner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73183 up). on: 'verdict: FIXED' (fixed 73184 up). errors 73185 = 0.",
+    "switches": [
+      "pooljoin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PoolTable",
+          "name": "pool table",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a pool table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pooljoin": false
+        },
+        "mustMatch": "\"pooljoin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pool table and two adult NPCs"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels the order of a Sim who wanted to join a running game"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PooljoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pooljoin": true
+        },
+        "mustMatch": "\"pooljoin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pool table and two adult NPCs"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels the order of a Sim who wanted to join a running game"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PooljoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pooljoin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pooljoin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pooljoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pooljoin force (switch off): after a Sim gave up joining the game is UserExited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pooljoin force (switch on): after a Sim gave up joining the game is UserExited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pooljoin force (switch off): after a Sim gave up joining the game is UserExited; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pooljoin force (switch on): after a Sim gave up joining the game is UserExited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pooljoin force (switch off): after a Sim gave up joining the game is UserExited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pooljoin force (switch on): after a Sim gave up joining the game is UserExited; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pooljoin\":false": {
+        "match": [
+          "{\"pooljoin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pooljoin\":true}"
+        ]
+      },
+      "\"pooljoin\":true": {
+        "match": [
+          "{\"pooljoin\":true}"
+        ],
+        "noMatch": [
+          "{\"pooljoin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pooljoin result (switch off): would 73183=1, fixed 73184=0, errors 73185=0"
+        ],
+        "noMatch": [
+          "pooljoin result (switch on): would 73183=1, fixed 73184=1, errors 73185=0",
+          "pooljoin result (switch off): would 73183=0, fixed 73184=0, errors 73185=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pooljoin result (switch on): would 73183=1, fixed 73184=1, errors 73185=0"
+        ],
+        "noMatch": [
+          "pooljoin result (switch off): would 73183=1, fixed 73184=0, errors 73185=0",
+          "pooljoin result (switch on): would 73183=1, fixed 73184=1, errors 73185=2",
+          "pooljoin result (switch on): would 73183=1, fixed 73184=0, errors 73185=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trampolinelevel-force",
+    "bug": "every turn on the trampoline, and every jump across it on the way to somewhere else, adds a listener to the skill of the Sim and never takes it off (docs/8606)",
+    "fix": "ts3fixes ShowRest.cs: trampolinelevel (default on, EA bug fix), docs/8606",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The list grows with every turn and is kept with the finished actions. At the next level all of them are called and set the parameters of animations that ended long ago; if one of them fails, EA's own steps for the new level are lost. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73186 up). on: 'verdict: FIXED' (fixed 73187 up). errors 73188 = 0.",
+    "switches": [
+      "trampolinelevel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Trampoline",
+          "name": "trampoline",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a trampoline on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolinelevel": false
+        },
+        "mustMatch": "\"trampolinelevel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a trampoline and an adult NPC"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a turn on the trampoline that listened to the skill"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolinelevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolinelevel": true
+        },
+        "mustMatch": "\"trampolinelevel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a trampoline and an adult NPC"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a turn on the trampoline that listened to the skill"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolinelevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolinelevel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trampolinelevel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "trampolinelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trampolinelevel force (switch off): a turn that is over still listens to the skill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trampolinelevel force (switch on): a turn that is over still listens to the skill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trampolinelevel force (switch off): a turn that is over still listens to the skill True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trampolinelevel force (switch on): a turn that is over still listens to the skill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trampolinelevel force (switch off): a turn that is over still listens to the skill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trampolinelevel force (switch on): a turn that is over still listens to the skill True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"trampolinelevel\":false": {
+        "match": [
+          "{\"trampolinelevel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"trampolinelevel\":true}"
+        ]
+      },
+      "\"trampolinelevel\":true": {
+        "match": [
+          "{\"trampolinelevel\":true}"
+        ],
+        "noMatch": [
+          "{\"trampolinelevel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trampolinelevel result (switch off): would 73186=1, fixed 73187=0, errors 73188=0"
+        ],
+        "noMatch": [
+          "trampolinelevel result (switch on): would 73186=1, fixed 73187=1, errors 73188=0",
+          "trampolinelevel result (switch off): would 73186=0, fixed 73187=0, errors 73188=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trampolinelevel result (switch on): would 73186=1, fixed 73187=1, errors 73188=0"
+        ],
+        "noMatch": [
+          "trampolinelevel result (switch off): would 73186=1, fixed 73187=0, errors 73188=0",
+          "trampolinelevel result (switch on): would 73186=1, fixed 73187=1, errors 73188=2",
+          "trampolinelevel result (switch on): would 73186=1, fixed 73187=0, errors 73188=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pensiontravel-force",
+    "bug": "the pension of an active career is a share of all that was earned in it, and a trip writes neither that sum nor the day the Sim retired. The age at which the job was started is written, but on the way back something else is stored in its place (docs/8606)",
+    "fix": "ts3fixes ShowRest.cs: pensiontravel (default on, EA bug fix), docs/8606",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A firefighter, stylist, singer or other Sim of an active career goes on holiday: afterwards the pension counts only what is earned from then on, and a Sim who has retired already gets nothing any more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73189 up). on: 'verdict: FIXED' (fixed 73190 up). errors 73191 = 0.",
+    "switches": [
+      "pensiontravel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pensiontravel": false
+        },
+        "mustMatch": "\"pensiontravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports and imports an active career with 5000 earned, as a trip does"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PensiontravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pensiontravel": true
+        },
+        "mustMatch": "\"pensiontravel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports and imports an active career with 5000 earned, as a trip does"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PensiontravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pensiontravel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pensiontravel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pensiontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pensiontravel force (switch off): earnings for the pension after export and import 0 of 5000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pensiontravel force (switch on): earnings for the pension after export and import 0 of 5000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pensiontravel force (switch off): earnings for the pension after export and import 0 of 5000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pensiontravel force (switch on): earnings for the pension after export and import 0 of 5000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pensiontravel force (switch off): earnings for the pension after export and import 0 of 5000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pensiontravel force (switch on): earnings for the pension after export and import 0 of 5000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pensiontravel\":false": {
+        "match": [
+          "{\"pensiontravel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pensiontravel\":true}"
+        ]
+      },
+      "\"pensiontravel\":true": {
+        "match": [
+          "{\"pensiontravel\":true}"
+        ],
+        "noMatch": [
+          "{\"pensiontravel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0"
+        ],
+        "noMatch": [
+          "pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0",
+          "pensiontravel result (switch off): would 73189=0, fixed 73190=0, errors 73191=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=0"
+        ],
+        "noMatch": [
+          "pensiontravel result (switch off): would 73189=1, fixed 73190=0, errors 73191=0",
+          "pensiontravel result (switch on): would 73189=1, fixed 73190=1, errors 73191=2",
+          "pensiontravel result (switch on): would 73189=1, fixed 73190=0, errors 73191=0"
+        ]
+      }
+    }
   }
 ]

@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPoolodds = true;  // ON by default (restores EA's intent); poolodds (docs/8606): the pool skill decides who is likely to win, not who came to the table first
+        [Tunable] public static bool kPooljoin = true;  // ON by default (EA bug fix); pooljoin (docs/8606): a Sim who never got to the pool table does not end the game of the others
+        [Tunable] public static bool kTrampolinelevel = true;  // ON by default (EA bug fix); trampolinelevel (docs/8606): finished turns on the trampoline no longer listen to the skill
+        [Tunable] public static bool kPensiontravel = true;  // ON by default (EA bug fix); pensiontravel (docs/8606): a trip keeps the earnings that the pension of an active career is made of
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
