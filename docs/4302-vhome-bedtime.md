@@ -21,8 +21,12 @@ Sims that are not playable ghosts (ghosts keep EA's score, which already has it)
 downtown choice and the same resort exception, and reads EA's values at use; no tuning value changes.
 
 - Autonomy only: this score is reached only from autonomy's meta / local scoring, so a player order is never scored.
-- Effect: at bedtime, virtual-home townies leave venues as townies with homes already do. Fewer NPCs stay on community lots at
-  night, which also means less work for the sim.
+- Out for the night (added 2026-12-22): no push while the Sim is in a venue that EA keeps open past midnight and that is open now
+  (every bar, lounge and dance club, the performance venues; read from EA's hours of operation), at a party, or in a group
+  away from home. Reason: the push is 3000 and starts at 22:00 (wake-up 06:00 less 8 hours); a bar pulls with 40-60 (shipped
+  `Intensity` / `Intensity_Downtown`), so the first version emptied the nightlife of exactly the townies who can stay late. There
+  EA's own score decides, as before the fix. When the venue closes, the push works again.
+- Effect: at bedtime, virtual-home townies leave parks, libraries and shops as townies with homes already do.
 - Cost: one tuning lookup per scored GoToVirtualHomeMeta at bedtime.
 
 ## Lead (not changed here)

@@ -1,6 +1,8 @@
 using System;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -19,6 +21,9 @@ namespace Ts3Fixes
     // for virtual-home Sims that are not playable ghosts (ghosts keep EA's score, which already has it). EA's tuning values are
     // read at use and not changed. Autonomy scoring only: a player order is never scored.
     //
+    // A Sim who is out for the night gets no push (VhbStaysOut): a bar pulls with 40-60, the push is 3000, and it starts 8 hours
+    // before the wake-up time (06:00), so from 22:00 on it would empty every bar, lounge, club and party of these townies.
+    //
     // Counters: [39420] bedtime push added, [39421] would (switch off), [39422] errors (EA's score kept). Check: VhomeBedtimeChecks.cs.
     public static partial class Fixes
     {
@@ -31,9 +36,23 @@ namespace Ts3Fixes
         }
 
         // Pure (also used by the check): does this Sim get the push here? EA's score already has it for playable ghosts.
-        internal static bool VhbApplies(bool timeForBed, bool playableGhost, bool localAutonomy, bool checkedInResort)
+        internal static bool VhbApplies(bool timeForBed, bool playableGhost, bool localAutonomy, bool checkedInResort, bool staysOut)
         {
-            return timeForBed && !playableGhost && (!localAutonomy || !checkedInResort);
+            return timeForBed && !playableGhost && (!localAutonomy || !checkedInResort) && !staysOut;
+        }
+
+        // A venue that EA keeps open past midnight: every bar, lounge and dance club, the performance venues.
+        internal static bool VhbNightVenue(bool open, bool hasHours, float opens, float closes) { return open && hasHours && closes < opens; }
+
+        // Out for the night: in a night venue that is open, at a party, or in a group that is not at this Sim's home.
+        static bool VhbStaysOut(Sim a)
+        {
+            Lot l = a.LotCurrent;
+            if (l == null || l == a.VirtualLotHome) return false;
+            float opens = 0f, closes = 0f;
+            if (l.IsCommunityLot && VhbNightVenue(l.IsOpenVenue(), l.GetHoursOfOperation(ref opens, ref closes), opens, closes)) return true;
+            Party p = a.GetSituationOfType<Party>();
+            return p != null && p.Lot == l || a.GetSituationOfType<GroupingSituation>() != null;
         }
 
         // The push GoHome uses: GoHomeWhenItsLate intensity, downtown value in a downtown world. 0 when the row is missing.
@@ -55,7 +74,7 @@ namespace Ts3Fixes
                     Sim a = autonomy == null ? null : autonomy.Actor;
                     if (a == null || a.SimDescription == null) return r;
                     bool local = autonomy.IsRunningLocalAutonomy;
-                    if (!VhbApplies(a.IsTimeForBed, a.SimDescription.IsPlayableGhost, local, local && a.LotCurrent != null && a.LotCurrent.IsCheckedInResort(a))) return r;
+                    if (!VhbApplies(a.IsTimeForBed, a.SimDescription.IsPlayableGhost, local, local && a.LotCurrent != null && a.LotCurrent.IsCheckedInResort(a), a.IsTimeForBed && VhbStaysOut(a))) return r;
                     float push = VhbPush();
                     if (push == 0f) return r;
                     if (!ShortcutOn("vhomebedtime")) { c[kVhbWould]++; return r; }  // switch flipped off after load: EA's score kept
