@@ -1,0 +1,303 @@
+{
+  "note": "srm3-rc5 (2026-12-20): smoke (v036-smoke), then the 30-save run like srm3-fixarm-1220 on set v036rc5-steam167, detector per-save counts read back. Rate: node tools/harness/srm3-scan.ts --prefix SvFail-fix- ; compare with 18/30 rc4b, 1/30 fix arm, 3/30 no mods.",
+  "independentJobs": true,
+  "gateBranch": "merge/v036rc5-1220",
+  "agentPackage": "game-copy/ts3agent.package.v036rc5-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "v036-smoke-rc5-steam",
+      "note": "[est 12 min] [natural play, no cheats] Load Baseline-BP-Spring, hooks and shipped switches read back, 2 min fast play, save, load again, read back again. Pass: every step, 0 script errors, 0 FAIL lines, native version and package hash read back. Also: no kClouded*, kMoveFinishHh, kSaveStackMap in the settings-on line. Also: the savefail detector line at least once (detector ran), savefail_ours 0. v036-smoke row: moodlet grid read, failed 0 (rounds rule, docs/1040).",
+      "asi": "game-copy/ts3native.asi.v036rc5-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc5-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc5-steam167",
+      "pinReason": "v0.3.6 rc5 interim, set v036rc5-steam167 (merge/v036rc5-1220 f976232868): ts3native.asi / ini, ts3fixes, ts3agent .v036rc5-steam167 (docs/data/builds.json), clouding off, Born=0, RecordSkip=0, kMoveFlagKeep and savestackmap off",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "v036-smoke"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0,
+        "savefail_ours [1-9]": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+            "ts3fixes: settings on: kBuffGridTick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBuffGridTickX",
+            "ts3fixes: settings off: kBuffGridTick"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridReuse, kZ",
+            "ts3fixes: settings on: kBuffGridReuse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBuffGridReuseX",
+            "ts3fixes: settings off: kBuffGridReuse"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFlagKeep, kZ",
+            "ts3fixes: settings on: kMoveFlagKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+            "ts3fixes: settings off: kMoveFlagKeep"
+          ]
+        },
+        "savefail_ours [1-9]": {
+          "match": [
+            "savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0)",
+            "savefail: savefail_ours 12 savefail_game 3 savefail_unknown 0 (session: ours 12 game 3 unknown 0)"
+          ],
+          "noMatch": [
+            "savefail: savefail_ours 0 savefail_game 4 savefail_unknown 0 (session: ours 0 game 4 unknown 0)",
+            "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+            "savefail: savefail_ours 0 savefail_game 1 savefail_unknown 0 (session: ours 10 game 1 unknown 0)"
+          ]
+        },
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": {
+          "match": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+            "savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+            "savefail: savefail_ours 2 savefail_game 1 savefail_unknown 0 (session: ours 2 game 1 unknown 0)"
+          ],
+          "noMatch": [
+            "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+            "ts3fixes: savefail_ours 0 savefail_game 0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-savematrix-v036rc5-steam",
+      "note": "[est 12 min] Full save matrix in release mode on Baseline-BP-Spring (save-path diff: SaveStackHooks.cs), both reload loads run by queue.ts. Pass: every case passes, 0 crashes, no new script error, version and settings read back.",
+      "asi": "game-copy/ts3native.asi.v036rc5-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc5-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc5-steam167",
+      "pinReason": "v0.3.6 rc5 interim, set v036rc5-steam167 (merge/v036rc5-1220 f976232868): ts3native.asi / ini, ts3fixes, ts3agent .v036rc5-steam167 (docs/data/builds.json), clouding off, Born=0, RecordSkip=0, kMoveFlagKeep and savestackmap off",
+      "releaseDefaults": true,
+      "agentArm": "sim_gone_load",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "srm3-sf-rc5-steam",
+      "note": "[est 25 min] same steps as srm3-fixarm-1220 (30 saves SvFail-fix-NN, repro srm3-savefail-fix), set v036rc5-steam167. Compare: rc4b 18/30, fix arm 1/30, no mods 3/30. Scan: node tools/harness/srm3-scan.ts --prefix SvFail-fix- ; detector: one `savefail: savefail_ours N savefail_game M savefail_unknown K` line per save (30 required), compare the per-save counts with the scan rows save by save.",
+      "asi": "game-copy/ts3native.asi.v036rc5-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc5-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc5-steam167",
+      "pinReason": "v0.3.6 rc5 interim, set v036rc5-steam167 (merge/v036rc5-1220 f976232868): ts3native.asi / ini, ts3fixes, ts3agent .v036rc5-steam167 (docs/data/builds.json), clouding off, Born=0, RecordSkip=0, kMoveFlagKeep and savestackmap off",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "timeoutMin": 42,
+      "scriptErrorsMax": 0,
+      "run": {
+        "repro": "srm3-savefail-fix"
+      },
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "^ts3fixes: settings on: .*kBuffGridTick(, |$)": 1,
+        "^ts3fixes: settings on: .*kBuffGridReuse(, |$)": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 30
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0,
+        "savefail_ours [1-9]": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: .*kBuffGridTick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridInPlace, kBuffGridTick, kBuffGridReuse, kZ",
+            "ts3fixes: settings on: kBuffGridTick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridInPlace, kZ",
+            "ts3fixes: settings off: kBuffGridTick",
+            "ts3fixes: settings on: kBuffGridTickX"
+          ]
+        },
+        "^ts3fixes: settings on: .*kBuffGridReuse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kBuffGridReuse, kZ",
+            "ts3fixes: settings on: kBuffGridReuse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridInPlace, kZ",
+            "ts3fixes: settings off: kBuffGridReuse",
+            "ts3fixes: settings on: kBuffGridReuseX"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFlagKeep, kZ",
+            "ts3fixes: settings on: kMoveFlagKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kMoveFlagKeepX, kZ",
+            "ts3fixes: settings off: kMoveFlagKeep"
+          ]
+        },
+        "savefail_ours [1-9]": {
+          "match": [
+            "savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0)",
+            "savefail: savefail_ours 12 savefail_game 3 savefail_unknown 0 (session: ours 12 game 3 unknown 0)"
+          ],
+          "noMatch": [
+            "savefail: savefail_ours 0 savefail_game 4 savefail_unknown 0 (session: ours 0 game 4 unknown 0)",
+            "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+            "savefail: savefail_ours 0 savefail_game 1 savefail_unknown 0 (session: ours 10 game 1 unknown 0)"
+          ]
+        },
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": {
+          "match": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+            "savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+            "savefail: savefail_ours 2 savefail_game 1 savefail_unknown 0 (session: ours 2 game 1 unknown 0)"
+          ],
+          "noMatch": [
+            "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+            "ts3fixes: savefail_ours 0 savefail_game 0"
+          ]
+        }
+      }
+    }
+  ]
+}
