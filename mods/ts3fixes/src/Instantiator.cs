@@ -1254,7 +1254,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kCompositionNull = true;    // compositionnull (B12 §16, docs/590 A7, 591 C8): singing and band composition imports skip missing keys and unknown compositions
         [Tunable] public static bool kPetDreamTimer = true;    // petdreamtimer (B12 §17, docs/590 A10): a sleeping pet's dream balloon timer resets after a dream of its human too
         [Tunable] public static bool kAwkwardScience = true;    // awkwardscience (B12 §18, docs/591 C1): the Socially Awkward science gain bonus applies to Science only
-        [Tunable] public static bool kBrainDeadInfluence = true;  // ON by default (restores EA intent); braindeadinfluence (BrainDeadInfluence.cs, docs/2950 section 7): the Brain Dead debuff divides social group influence gain by its kInfluenceSkillDropMultiplier (1.15) instead of adding it to the gain sum (2.15x); stateless
         [Tunable] public static bool kChessDefeated = true;    // chessdefeated (B12 §19, docs/591 C2): the highest-ranking defeated chess opponent is the strongest one, stored with its rank
         [Tunable] public static bool kPrivacyOthers = true;    // privacyothers (B12 §20, docs/591 C4): a Sim who left a private room's lot gets a new room check when it comes back
         [Tunable] public static bool kGigMaster = true;    // gigmaster (B12 §21, docs/591 C5): Gig Master completes at the number of gigs its text names

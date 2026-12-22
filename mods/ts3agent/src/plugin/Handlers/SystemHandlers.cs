@@ -9,7 +9,6 @@ namespace Ts3Agent
         {
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
-            RegisterForceBrainDead(); // ForceBrainDeadHandlers.cs, repro braindeadinfluence-force (docs/2950 section 7)
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
             RegisterSims();

@@ -70,8 +70,10 @@ Adjust|Modify...Modifier|Mod|Bonus|Delta|Offset|Adder` call, or `+=` / `-=` onto
 
 - the five buffs above (60 call sites), all covered by this switch;
 - `BuffProCerebralBoost` (2): correct, passes `multiplier - 1f` to the category modifier;
-- `BuffBrainDead` (6): the debuff adds `kInfluenceSkillDropMultiplier` (1.15) to the three influence skills, so Brain
-  Dead raises influence gain to 2.15x. Fixed by its own switch `braindeadinfluence`, section 7.
+- `BuffBrainDead` (6): not a bug in the shipped game. The debuff adds `kInfluenceSkillDropMultiplier` ("Skill drop multiplier for
+  influence to social groups") to the three influence skills. The 1.15 in the code is only the default; the shipped XML has 0, as
+  it has for the buff's other two multipliers, so EA switched the effect off. A fix for it (`braindeadinfluence`) was built on
+  2026-12-22 from the code default and taken out again the same day.
 
 No hit in motive, mood, relationship or career adders.
 
@@ -91,43 +93,3 @@ must be back after removal, errors 0. Midnight Mud Buzz, Genius IQ, the mind aur
 same hook path and are judged by the counters in normal play.
 
 On a 4x or streamed world: no world scan, no cache; the work is per skill gain of one Sim.
-
-## 7. braindeadinfluence: Brain Dead slows influence gain (added 2026-12-22)
-
-Switch `braindeadinfluence` (tuning `kBrainDeadInfluence`), default ON (restores EA's intended behavior). Source
-`mods/ts3fixes/src/BrainDeadInfluence.cs`, check `BrainDeadInfluenceChecks.cs`, counters 45420-45429 (block
-`fixes-45420`, picked by hand and checked unused on every origin and upstream branch).
-
-Cause [verified, decompiled]: `BuffBrainDead` (University brain enhancer failure) adds `kInfluenceSkillDropMultiplier`
-(1.15, tunable comment "Skill drop multiplier for influence to social groups") to the Nerd, Rebel and Socialite gain
-sums on addition and subtracts it on removal. `ComputeSkillGainMod` is `1 + sum`, so the debuff gives 2.15x, the same
-as a gain buff. `SocialCallback`'s six `Add*Influence` callbacks also multiply the influence by the stored sum when it
-is above 1 (x 1.15). The buff's performance getters have no callers: the influence modifier is its only effect, and it
-has the wrong sign.
-
-Which drop: the name and comment say the gain drops by a multiplier of 1.15; read as a divisor (x 1/1.15 = 0.87), the
-mirror of the gain multipliers above (Genius IQ x 1.35). Section 4's earlier note called this undecided; the lead
-(socialgroups 1222 A3) and the tunable's wording settle it on the divisor. No tuning value changes.
-
-Fix (stateless, the saved sums are never written):
-
-- hook on `Skill.ComputeSkillGainMod` (stacked with `skillgainmult` and `awkwardscience`; each takes a fixed amount off
-  the same floored result, order-free): for an influence skill of a Sim holding Brain Dead, EA's +k is taken back and
-  x 1/k applied: `max(0, r - k - (1 - 1/k))`;
-- hook on the 5-argument `SocialCallback.ModulateInfluence` (called only by the `Add*Influence` callbacks, with the
-  amount already times the stored sum): Brain Dead's k is taken out of that factor (`max(1, stored - k) / max(1,
-  stored)`), so the drop is applied once, by `AddPoints`. Genius IQ's factor there is left as EA reads it (section 3).
-- Guard: only while the stored sum still holds k (`stored >= k`), else EA's value and counter [45424].
-- All Sims (EA's buff effect). A Sim holding the buff when the fix is installed is covered too (stateless).
-
-Gameplay change, stated plainly: a Brain Dead Sim gains social group influence at about 0.87x instead of 2.15x
-(social callbacks 0.87x instead of 2.47x).
-
-Counters: [45420] skill gains corrected, [45421] influence callback amounts corrected, [45422] would (runtime switch
-off), [45423] errors, [45424] guard; 45425-45429 spare.
-
-Proof status: not run in game yet. Forced repro `braindeadinfluence-force` (queue
-`tools/harness/queues/force-braindeadinfluence-1222.json`, agent step `braindead_force`): EA's AddElement(BrainDead)
-on a Sim without the influence buffs, Nerd influence `ComputeSkillGainMod` before / with / after, and one EA
-`AddNerdInfluence` with the buff held. Off: the gain rises by k (`verdict: BROKEN`, would 45422 up). On: it falls to
-`before - (1 - 1/k)` (`verdict: FIXED`, 45420 and 45421 up). Errors 0.
