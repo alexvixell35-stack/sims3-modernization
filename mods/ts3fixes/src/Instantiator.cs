@@ -1691,6 +1691,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWait = true;           // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); boxstallwait (docs/987 §5): a Sim waiting by a box stall for its horse's Enter / Exit stops after kBoxStallWaitMinutes, and a horse gone mid-wait ends it (no NullReferenceException) (NPCs; the horse-gone guard for everyone)
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
+        [Tunable] public static bool kWoohooPost = true;  // ON by default; woohoopost (docs/5005): after EA's cave WooHoo (master, Run true) and hover-train WooHoo (EA's own WooHoo block condition), EA's SocialCallback.RunPostWoohoo runs once: kWooHooed for both, first WooHoo, the WooHoo LTR bit, cheating events, Stride of Pride, Incredible Time
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";

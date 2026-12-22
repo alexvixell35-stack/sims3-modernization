@@ -273863,5 +273863,188 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "woohoopost-force",
+    "bug": "UnderwaterCave.WoohooInCave.Run and HoverTrainStation.TravelToWith.Run (mIsWooHoo) never call SocialCallback.RunPostWoohoo, which every other WooHoo spot calls: no kWooHooed event, no first WooHoo, no WooHoo LTR bit, no cheating events (docs/5005)",
+    "fix": "ts3fixes WoohooPost.cs: woohoopost (default on), docs/5005",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's cave Run (master, returns true only after the WooHoo) and the train's WooHoo block end without SocialCallback.RunPostWoohoo. Baseline saves have neither object (EP11), so the step runs ts3fixes' after-step (the code both Run hooks run after EA's body) as for a finished cave WooHoo on an NPC couple whose LTR WooHoo bit was cleared; EA's RunPostWoohoo sets that bit.",
+    "expect": "off: 'verdict: BROKEN' (no WooHoo bit, would 43651 +1). on: 'verdict: FIXED' (WooHoo bit set, fixed 43650 +1). errors 43652 = 0.",
+    "switches": [
+      "woohoopost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopost": false
+        },
+        "mustMatch": "\"woohoopost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC couple, WooHoo bit cleared"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "trigger",
+          "kind": 0
+        },
+        "waitS": 1,
+        "note": "off arm: the after-step as for a finished cave WooHoo"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohooPostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopost": true
+        },
+        "mustMatch": "\"woohoopost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC couple, WooHoo bit cleared"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "trigger",
+          "kind": 0
+        },
+        "waitS": 1,
+        "note": "on arm: the after-step as for a finished cave WooHoo"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohooPostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoopost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoopost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "WooHoo / Kissed bits back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "woohoopost force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "woohoopost force (switch on): x; verdict: BROKEN",
+          "woohoopost force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "woohoopost force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "woohoopost force (switch off): x; verdict: FIXED",
+          "woohoopost force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"woohoopost\":false": {
+        "match": [
+          "{\"woohoopost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoopost\":true}"
+        ]
+      },
+      "\"woohoopost\":true": {
+        "match": [
+          "{\"woohoopost\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoopost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+        ],
+        "noMatch": [
+          "woohoopost result (switch on): would 43651=2, fixed 43650=1, errors 43652=0, cave 43653=1, train 43654=0",
+          "woohoopost result (switch off): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=0, cave 43653=1, train 43654=0"
+        ],
+        "noMatch": [
+          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0",
+          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=2, cave 43653=1, train 43654=0",
+          "woohoopost result (switch on): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+        ]
+      }
+    }
   }
 ]
