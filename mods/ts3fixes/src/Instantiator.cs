@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDancegainstop = true;  // ON by default (EA bug fix); dancegainstop (docs/8206): a dance partner stops learning when the dance is cut off
+        [Tunable] public static bool kDrillgnome = true;  // ON by default (EA typing error in an object name, no value changes); drillgnome (docs/8206): a drill hole can really give the Egyptian magic gnome
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
