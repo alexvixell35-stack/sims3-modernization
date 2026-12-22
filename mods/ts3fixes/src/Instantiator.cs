@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kShopStockOrphan = true;  // ON by default (EA bug fix); shopstockorphan (docs/6803): the elixir and bot shops' stock of earlier sessions is destroyed when the shop makes new stock (EA keeps the list in a static that is not saved, but the objects are)
+        [Tunable] public static bool kPotionFeeCut = true;  // ON by default (EA bug fix); potionfeecut (docs/6803): the consignment money challenge lowers the elixir shop's fee to 85%, as in the other shops (EA multiplies by a further 1.2 there, which makes the fee 2% higher)
+        [Tunable] public static bool kGathererRocks = false;  // off by default; gathererrocks (docs/6803): a Gatherer's analyzed space rock is worth EA's Gatherer factor more (EA uses the factor for the text of the notice only); off because the factor is 10
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

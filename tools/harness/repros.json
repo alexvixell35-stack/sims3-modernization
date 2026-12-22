@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "shopstockorphan-force",
+    "bug": "PotionShopConsignmentRegister.mObjectsForSale and BotShopRegister.mObjectsForSale are statics without PersistableStatic, so each load forgets the stock while its objects stay in the save (docs/6803)",
+    "fix": "ts3fixes ElixirShop.cs: shopstockorphan (default on, EA bug fix), docs/6803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: LotManager's load-time clean-up spares out-of-world objects whose interactions are off, which is how the shops keep their stock, so nothing else removes them. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57060 up). on: 'verdict: FIXED' (fixed 57061 up). errors 57062 = 0.",
+    "switches": [
+      "shopstockorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": false
+        },
+        "mustMatch": "\"shopstockorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: empties the elixir shop's stock of this session"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: lets EA's elixir shop make its stock, empties the list as a load does and uses the shop again"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShopStockOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "mustMatch": "\"shopstockorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: empties the elixir shop's stock of this session"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: lets EA's elixir shop make its stock, empties the list as a load does and uses the shop again"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShopStockOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shopstockorphan\":false": {
+        "match": [
+          "{\"shopstockorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shopstockorphan\":true}"
+        ]
+      },
+      "\"shopstockorphan\":true": {
+        "match": [
+          "{\"shopstockorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"shopstockorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shopstockorphan result (switch off): would 57060=1, fixed 57061=0, errors 57062=0"
+        ],
+        "noMatch": [
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=0",
+          "shopstockorphan result (switch off): would 57060=0, fixed 57061=0, errors 57062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=0"
+        ],
+        "noMatch": [
+          "shopstockorphan result (switch off): would 57060=1, fixed 57061=0, errors 57062=0",
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=2",
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=0, errors 57062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "potionfeecut-force",
+    "bug": "OnDailyAlarm multiplies the fee by kBonusForPotionsEtcMultiplier (1.2) inside the branch of the money challenge, after the 0.85 of the challenge (docs/6803)",
+    "fix": "ts3fixes ElixirShop.cs: potionfeecut (default on, EA bug fix), docs/6803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kBonusForPotionsEtcMultiplier has no other reader; ConsignmentRegister, BotShopRegister and FVShoppingRegister apply only the 0.85. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57063 up). on: 'verdict: FIXED' (fixed 57064 up). errors 57065 = 0.",
+    "switches": [
+      "potionfeecut"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionfeecut": false
+        },
+        "mustMatch": "\"potionfeecut\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets the money challenge done and ten elixirs in the shop"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: runs EA's daily sale until something sells"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionFeeCutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionfeecut": true
+        },
+        "mustMatch": "\"potionfeecut\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets the money challenge done and ten elixirs in the shop"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: runs EA's daily sale until something sells"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionFeeCutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionfeecut": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "potionfeecut": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "potionfeecut_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"potionfeecut force (switch off): sold for 900, fee 102, in percent of the plain fee 102; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionfeecut force (switch on): sold for 900, fee 102, in percent of the plain fee 102; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"potionfeecut force (switch off): sold for 900, fee 102, in percent of the plain fee 102; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"potionfeecut force (switch on): sold for 900, fee 102, in percent of the plain fee 102; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"potionfeecut force (switch off): sold for 900, fee 102, in percent of the plain fee 102; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"potionfeecut force (switch on): sold for 900, fee 102, in percent of the plain fee 102; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"potionfeecut\":false": {
+        "match": [
+          "{\"potionfeecut\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"potionfeecut\":true}"
+        ]
+      },
+      "\"potionfeecut\":true": {
+        "match": [
+          "{\"potionfeecut\":true}"
+        ],
+        "noMatch": [
+          "{\"potionfeecut\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "potionfeecut result (switch off): would 57063=1, fixed 57064=0, errors 57065=0"
+        ],
+        "noMatch": [
+          "potionfeecut result (switch on): would 57063=1, fixed 57064=1, errors 57065=0",
+          "potionfeecut result (switch off): would 57063=0, fixed 57064=0, errors 57065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "potionfeecut result (switch on): would 57063=1, fixed 57064=1, errors 57065=0"
+        ],
+        "noMatch": [
+          "potionfeecut result (switch off): would 57063=1, fixed 57064=0, errors 57065=0",
+          "potionfeecut result (switch on): would 57063=1, fixed 57064=1, errors 57065=2",
+          "potionfeecut result (switch on): would 57063=1, fixed 57064=0, errors 57065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gathererrocks-force",
+    "bug": "Rock.AnalyzeMe stores the value first and then multiplies a local by GathererTraitSpaceRocksAnalyzeBetter, which only picks the notice (docs/6803)",
+    "fix": "ts3fixes ElixirShop.cs: gathererrocks (default off), docs/6803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mStoredCost is written once, before the trait test; RockGemMetalBase.Cost and Value read that field. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57066 up). on: 'verdict: FIXED' (fixed 57067 up). errors 57068 = 0.",
+    "switches": [
+      "gathererrocks"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererrocks": false
+        },
+        "mustMatch": "\"gathererrocks\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC gets Gatherer and a space rock"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: the NPC analyzes the rock with EA's Analyze"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GathererRocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererrocks": true
+        },
+        "mustMatch": "\"gathererrocks\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC gets Gatherer and a space rock"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: the NPC analyzes the rock with EA's Analyze"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GathererRocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererrocks": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererrocks": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gathererrocks_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gathererrocks force (switch off): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gathererrocks force (switch on): rock analyzed by a Gatherer, value 40, cost times rock type 40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gathererrocks\":false": {
+        "match": [
+          "{\"gathererrocks\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gathererrocks\":true}"
+        ]
+      },
+      "\"gathererrocks\":true": {
+        "match": [
+          "{\"gathererrocks\":true}"
+        ],
+        "noMatch": [
+          "{\"gathererrocks\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gathererrocks result (switch off): would 57066=1, fixed 57067=0, errors 57068=0"
+        ],
+        "noMatch": [
+          "gathererrocks result (switch on): would 57066=1, fixed 57067=1, errors 57068=0",
+          "gathererrocks result (switch off): would 57066=0, fixed 57067=0, errors 57068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gathererrocks result (switch on): would 57066=1, fixed 57067=1, errors 57068=0"
+        ],
+        "noMatch": [
+          "gathererrocks result (switch off): would 57066=1, fixed 57067=0, errors 57068=0",
+          "gathererrocks result (switch on): would 57066=1, fixed 57067=1, errors 57068=2",
+          "gathererrocks result (switch on): would 57066=1, fixed 57067=0, errors 57068=0"
+        ]
+      }
+    }
   }
 ]
