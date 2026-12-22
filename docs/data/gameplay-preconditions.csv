@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+heirfamilyinv_force,ForceHeirFamilyInvHandlers,Live,"none: makes a throwaway household of two young adults, puts one in the world with three toy boats and calls EA's Sim.MoveInventoryItemsToAFamilyMember on it (the Grim Reaper's call); undo removes them (test set-up, docs/2183)",cheat,"an active Sim to stand next to; no real household or Sim is changed",handler,live
