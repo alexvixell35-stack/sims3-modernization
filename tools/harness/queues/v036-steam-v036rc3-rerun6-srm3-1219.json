@@ -1,0 +1,43 @@
+{
+  "note": "v036-steam-0.3.6 rerun6-srm3 (2026-12-19): rerun5 srm3 FAIL was a repro fault: the meal was read by @type:ServingContainerGroup (the one nearest the selected Sim), a different meal after the wait (0x4ded... before, 0xf1b5... after; the home-lot platter census kept 5615145368956178656 = 0x4ded00f676d010e0 both times). Repro now reads the meal by @obj:{{platter}} and reads sim_gone_load (failed stack types) right after the load. reset_household 1 at load in the fix arm (0 in the control) is judged as before and still decides if our mods leave something in the save. Same pins as rerun5.",
+  "independentJobs": true,
+  "gateBranch": "release/0.3.6",
+  "gateWaived": "Rodney 2026-12-19, v0.3.6 rc3/rc4 only: incremental selftest (145 PASS, 0 FAIL, selftest-v036rc3-c.log) accepted in place of the full stamp, no mutation records; row build+queues waived only for the 7 old queues with missing packages (ntt-1213b, offload-a2-kinds-correct-1118, offload-a2-route-diag-1118, offload-a2-kinds-time-1118, offload-a2-kinds4-correct-1118, offload-a2-kinds4-time-1118, routableasync-ab-1119; still needed, not archived). Cites gate run gate-v036rc3-b.out at abbe7e8826: only FAIL rows selftest, mutation, build+queues. Nothing else waived.",
+  "agentPackage": "game-copy/ts3agent.package.v036rc3pk2-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "srm3-day-fix-removed-steam",
+      "note": "[est 8 min] fixed save without our mod: nothing missing, nothing late",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-fix",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-day-van-steam",
+      "note": "[est 8 min] CONTROL for srm3-day-fix-removed-steam: save made without our mods, same day repro, no mods; if the platter census also reads [] here the expectation or census is wrong, not the fixed save",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-van",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    }
+  ]
+}
