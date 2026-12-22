@@ -20,7 +20,7 @@ using Sims3.UI;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/10501 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/10501 (one agent step per switch; ops setup|trigger|do|live|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // sellallkeep saves under a name of its own (SellAllKeep-Repro) and loads that save; the save of the test is not touched.
     public static partial class Handlers
@@ -48,7 +48,12 @@ namespace Ts3Agent
         static string sFbsWhat;
         static GameObject sFbsSold;
         static EventListener sFbsListen;
-        static int sFbsSales;
+        static int sFbsSales, sFbsFunds, sFbsPhones;
+        static bool sFbsSelling, sFbsSellDone, sFbsFoodSold;
+        static string sFbsSellError;
+        static GameObject sFbsFood;
+        static int[] sFbsHad;        // urns, their dead Sims, unsellable things in the family inventory before "Sell All"
+        static Household sFbsHouse;  // the household object of that world: a loaded save has another one
 
         static Inventory FbsFamily()
         {
@@ -83,33 +88,136 @@ namespace Ts3Agent
             return null;
         }
 
-        // op do: the steps inside buy, build or shop mode. what = sellall (starts the button's own task; answer its question with
-        // respond_dialog #2), sold (the family inventory after it), handsell (hand tool sale), build / buy (switch the mode),
-        // funds (count the listeners), shift (Shift + double click on the first row of the sell tab).
+        // What must survive "Sell All", counted in the family inventory: urns, dead Sims still valid in them, things EA does not sell.
+        static int[] FbsCount()
+        {
+            int[] n = new int[3];
+            foreach (GameObject o in FbsFamily().FindAll<GameObject>(false))
+            {
+                Urnstone u = o as Urnstone;
+                if (u != null) { n[0]++; if (u.DeadSimsDescription != null && u.DeadSimsDescription.IsValidDescription) n[1]++; }
+                else if (!o.CanBeSold()) n[2]++;
+            }
+            return n;
+        }
+
+        static int FbsPhones()
+        {
+            int n = 0;
+            foreach (GameObject o in FbsFamily().FindAll<GameObject>(false)) if (o is Sims3.Gameplay.Objects.Electronics.PhoneCell) n++;
+            return n;
+        }
+
+        static void FbsMode(params string[] ok)
+        {
+            string now = SubState();
+            if (Array.IndexOf(ok, now) < 0) throw new McpException("not available: " + now + " (" + string.Join(" or ", ok) + " only)");
+        }
+
+        // EA's own button task, with a real end signal. An error in it leaves its progress window open, so that is closed here.
+        static void FbsSellAll(Sims3.UI.Function sell)
+        {
+            try { sell(); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { sFbsSellError = DescribeError(e); ProgressDialog.Close(); }
+            finally { sFbsSelling = false; sFbsSellDone = true; }
+        }
+
+        // op live: one step on the way back to live mode; repeat it until live is true. A sale that is running is not interrupted.
+        static object FbsLive(Dictionary<string, object> r)
+        {
+            string now = SubState();
+            r["state"] = now;
+            r["live"] = now == "LiveModeState";
+            if (now == "LiveModeState" || !GameStates.IsInWorld()) return r;
+            WindowBase modal = UIManager.GetModalWindow();
+            ShoppingController shop = modal as ShoppingController;
+            if (shop != null)
+            {
+                RunAsync("close shop", delegate { ((FbsClickFn)FbsFn(typeof(FbsClickFn), shop, typeof(ShoppingController), "OnClose"))(shop, new UIButtonClickEventArgs()); });
+                return r;
+            }
+            if (modal != null)
+            {
+                Dictionary<string, object> no = Util.Obj();
+                no["button"] = "#3";
+                try { RespondDialog(new Args(no)); r["dialog"] = "cancelled"; return r; }
+                catch (McpException e) { r["dialog"] = e.Message; }
+            }
+            if (sFbsSelling) return r;
+            if (World.HandToolGetObjectHeld().IsValid) World.HandToolDetach();
+            RunAsync("back to live mode", delegate { GameStates.TransitionToLiveMode(); });
+            return r;
+        }
+
+        // op do: the steps inside buy, build or shop mode; each checks its own mode. sellall starts the button's own task (answer
+        // its question with respond_dialog #2), pick and handsell are the hand tool sale, build / buy switch the mode, funds counts
+        // the listeners, shift is Shift + double click on the first row of the sell tab. To be polled, safe to repeat: sold, loaded,
+        // pick, handsold, build, buy, shop.
         static object FbsDo(string what, Dictionary<string, object> r)
         {
             switch (what)
             {
                 case "sellall":
                 {
-                    BuyController c = typeof(BuyController).GetField("sController", kFbsAll).GetValue(null) as BuyController;
-                    if (c == null) throw new McpException("buy mode is not open");
-                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask((Sims3.UI.Function)FbsFn(typeof(Sims3.UI.Function), c, typeof(BuyController), "SellAllTask")));
+                    FbsMode("BuyModeState");
+                    BuyController c = BuyCtl() as BuyController;
+                    if (c == null || FbsGet(c, typeof(BuyController), "mFamilyInventory") == null) throw new McpException("buy mode has no family inventory yet");
+                    if (sFbsSelling) throw new McpException("Sell All is running already");
+                    Sims3.UI.Function sell = (Sims3.UI.Function)FbsFn(typeof(Sims3.UI.Function), c, typeof(BuyController), "SellAllTask");
+                    sFbsSelling = true; sFbsSellDone = false; sFbsSellError = null;
+                    sFbsFunds = Household.ActiveHousehold.FamilyFunds;
+                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { FbsSellAll(sell); }));
                     break;
                 }
                 case "sold":
-                    r["left"] = FbsFamily().InventoryItems.Count;
-                    r["done"] = UIManager.GetModalWindow() == null;
+                {
+                    FbsMode("BuyModeState");
+                    if (sFbsSellError != null) throw new McpException("Sell All failed: " + sFbsSellError);
+                    sFbsFoodSold = sFbsSellDone && sFbsFood != null && sFbsFood.HasBeenDestroyed && Household.ActiveHousehold.FamilyFunds > sFbsFunds;
+                    int[] n = FbsCount();
+                    r["asked"] = sFbsSelling && UIManager.GetModalWindow() != null;
+                    r["finished"] = sFbsSellDone;
+                    r["sold"] = sFbsFoodSold;
+                    r["urns"] = n[0]; r["dead"] = n[1]; r["unsellable"] = n[2];
+                    break;
+                }
+                case "loaded":
+                    r["loaded"] = SubState() == "LiveModeState" && Household.ActiveHousehold != null && Household.ActiveHousehold != sFbsHouse;
+                    break;
+                case "pick":
+                    FbsMode("BuyModeState");
+                    if (World.HandToolGetObjectHeld() != sFbsSold.ObjectId && !World.HandToolAttach(sFbsSold.ObjectId, false)) throw new McpException("the hand tool did not take the laptop");
+                    r["held"] = World.HandToolGetObjectHeld() == sFbsSold.ObjectId;
                     break;
                 case "handsell":
-                    if (!World.HandToolAttach(sFbsSold.ObjectId, false)) throw new McpException("the hand tool did not take the laptop");
+                    FbsMode("BuyModeState");
+                    if (World.HandToolGetObjectHeld() != sFbsSold.ObjectId) throw new McpException("the hand tool does not hold the laptop");
+                    sFbsFunds = Household.ActiveHousehold.FamilyFunds;
                     UserToolUtils.ToolInputGeneric(UserToolUtils.ToolInputID.DeleteHandToolObject, 0f, 0f, 0, 0);
-                    r["held"] = World.HandToolGetObjectHeld().ToString();
                     break;
-                case "build": GameStates.TransitionToBuildMode(Household.ActiveHousehold.LotHome, null); break;
-                case "buy": GameStates.TransitionToBuyMode(Household.ActiveHousehold.LotHome, null); break;
+                case "handsold":  // by the money, so a sale that is not reported to the seller shows too
+                    FbsMode("BuyModeState");
+                    r["reports"] = sFbsSales;
+                    r["sold"] = World.HandToolGetObjectHeld() != sFbsSold.ObjectId && Household.ActiveHousehold.FamilyFunds > sFbsFunds;
+                    break;
+                case "build":
+                    FbsMode("BuyModeState", "BuildModeState");
+                    r["there"] = BuildUp();
+                    if (SubState() != "BuildModeState") RunAsync("build mode", delegate { GameStates.TransitionToBuildMode(Household.ActiveHousehold.LotHome, null); });
+                    break;
+                case "buy":
+                    FbsMode("BuyModeState", "BuildModeState");
+                    r["there"] = BuyUp();
+                    if (SubState() != "BuyModeState") RunAsync("buy mode", delegate { GameStates.TransitionToBuyMode(Household.ActiveHousehold.LotHome, null); });
+                    break;
+                case "shop":
+                    r["rows"] = ((TableContainer)FbsGet(FbsShop(), typeof(ShoppingController), "mStoreTable")).NumberRows;
+                    r["selling"] = Convert.ToInt32(FbsGet(FbsShop(), typeof(ShoppingController), "mBuyType")) == 2;
+                    break;
                 case "funds":
                 {
+                    FbsMode("BuyModeState");
                     Delegate d = FbsGet(Sim.ActiveActor.Household, typeof(Household), "FamilyFundsChanged") as Delegate;
                     object m = Sims3.Gameplay.UI.Responder.Instance.BuildBuyModel;
                     int n = 0;
@@ -140,9 +248,13 @@ namespace Ts3Agent
 
         static object FbsRun(Args a, int part)
         {
-            RequireLive();
             string sw = kFbsSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
+            if (op == "live") return FbsLive(r);
+            if (op == "undo" && SubState() != "LiveModeState") { FbsLive(r); r["pending"] = true; return r; }
+            // the shop is a mode of its own: its trigger and read run while the window is open
+            if (sw == "shiftstack" && (op == "trigger" || op == "read")) FbsShop();
+            else if (op != "do") RequireLive();
             if (op == "setup") { FbsUndo(); sFbsSet = true; FbsSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFbsSet; FbsUndo(); return r; }
             if (!sFbsSet) throw new McpException(sw + "_force: run op setup first");
@@ -150,7 +262,7 @@ namespace Ts3Agent
             if (c == null || c.Length <= 92044) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFbsBase = (int[])c.Clone(); FbsTrigger(part, r); return r; }
             if (op == "do") return FbsDo(a.Str("what"), r);
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|live|read|undo");
             if (sFbsBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFbsWould[part];
             int would = c[ws] - sFbsBase[ws], fixd = c[ws + 1] - sFbsBase[ws + 1], err = c[ws + 2] - sFbsBase[ws + 2];
@@ -171,6 +283,7 @@ namespace Ts3Agent
                 case "sellallkeep":
                 {
                     Inventory fam = FbsFamily();
+                    sFbsPhones = FbsPhones();
                     SimDescription dead = Genetics.MakeSim(CASAgeGenderFlags.Elder, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
                     dead.FirstName = "Sellall"; dead.LastName = "Repro";
                     dead.SetDeathStyle(SimDescription.DeathType.OldAge, false);
@@ -179,8 +292,12 @@ namespace Ts3Agent
                     urn.SetDeadSimDescription(dead);
                     GameObject phone = GlobalFunctions.CreateObjectOutOfWorld("PhoneCell") as GameObject;
                     if (!fam.TryToAdd(urn) || phone == null || !fam.TryToAdd(phone)) throw new McpException("the family inventory refused the urn or the phone");
-                    fam.TryToAdd(FbsFood());
-                    r["sellable"] = FbsFood().CanBeSold();
+                    sFbsFood = FbsFood();
+                    if (!sFbsFood.CanBeSold() || !fam.TryToAdd(sFbsFood)) throw new McpException("no food to sell in the family inventory");
+                    sFbsHad = FbsCount();
+                    sFbsHouse = Household.ActiveHousehold;
+                    r["urns"] = sFbsHad[0]; r["dead"] = sFbsHad[1]; r["unsellable"] = sFbsHad[2];
+                    if (sFbsHad[0] < 1 || sFbsHad[1] < 1 || sFbsHad[2] < 1) throw new McpException("setup incomplete: urns " + sFbsHad[0] + ", dead Sims " + sFbsHad[1] + ", unsellable " + sFbsHad[2]);
                     break;
                 }
                 case "sellcountonce":
@@ -261,8 +378,11 @@ namespace Ts3Agent
         {
             if (kFbsSwitch[part] == "sellallkeep")
             {
-                sFbsBug = FbsUrn() == null;
-                sFbsWhat = "after Sell All, save and load the urn and its dead Sim are gone " + sFbsBug;
+                if (!sFbsFoodSold) throw new McpException("Sell All did not sell the food");
+                if (Household.ActiveHousehold == sFbsHouse) throw new McpException("the save is not loaded yet");
+                int[] n = FbsCount();
+                sFbsBug = FbsUrn() == null || n[0] < sFbsHad[0] || n[1] < sFbsHad[1] || n[2] < sFbsHad[2];
+                sFbsWhat = "after Sell All, save and load something is lost " + sFbsBug + ", urns " + sFbsHad[0] + " to " + n[0] + ", dead Sims " + sFbsHad[1] + " to " + n[1] + ", unsellable things " + sFbsHad[2] + " to " + n[2];
             }
             if (kFbsSwitch[part] == "sellcountonce")
             {
@@ -276,18 +396,24 @@ namespace Ts3Agent
         static void FbsUndo()
         {
             if (sFbsListen != null) { EventTracker.RemoveListener(sFbsListen); sFbsListen = null; }
-            ShoppingController open = typeof(ShoppingController).GetField("sController", kFbsAll).GetValue(null) as ShoppingController;
-            if (open != null) ((FbsClickFn)FbsFn(typeof(FbsClickFn), open, typeof(ShoppingController), "OnClose"))(open, new UIButtonClickEventArgs());
             if (Household.ActiveHousehold != null)
             {
                 Urnstone urn = FbsUrn();
                 if (urn != null) { FbsFamily().RemoveByForce(urn); urn.Destroy(); }
+                if (sFbsHad != null)
+                {
+                    int extra = FbsPhones() - sFbsPhones;
+                    foreach (GameObject o in new List<GameObject>(FbsFamily().FindAll<GameObject>(false))) if (extra > 0 && o is Sims3.Gameplay.Objects.Electronics.PhoneCell) { extra--; FbsFamily().RemoveByForce(o); o.Destroy(); }
+                }
             }
             if (sFbsSold != null && !sFbsSold.HasBeenDestroyed) sFbsSold.Destroy();
             foreach (GameObject g in sFbsMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFbsMade.Clear();
             sFbsSold = null; sFbsWhat = null; sFbsBug = false; sFbsSales = 0;
             sFbsSet = false; sFbsBase = null;
+            sFbsSelling = sFbsSellDone = sFbsFoodSold = false; sFbsSellError = null; sFbsHad = null; sFbsHouse = null;
+            if (sFbsFood != null && !sFbsFood.HasBeenDestroyed) sFbsFood.Destroy();
+            sFbsFood = null;
         }
     }
 }

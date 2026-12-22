@@ -6,7 +6,7 @@ otherwise.
 
 What was measured: nothing yet, the game has not been run. The repro of `fundslistenonce` counts the listeners after buy, build, buy (expected 3 without the switch, 1 with it); it does not measure time. The repro of `sellcountonce` counts how often one real hand tool sale reaches the seller.
 
-`sellallkeep` is about save data, so its repro uses a real save and a real load: urn with a dead Sim, phone and food go into the family inventory, the button's own task runs in buy mode and its question is answered with yes, the game is saved under a name of its own and that save is loaded. Only then the repro looks for the urn and its dead Sim.
+`sellallkeep` is about save data, so its repro uses a real save and a real load: urn with a dead Sim, phone and food go into the family inventory, the button's own task runs in buy mode and its question is answered with yes, the game is saved under a name of its own and that save is loaded. Urns, dead Sims still valid in them and things the game does not sell are counted before the sale and again in the loaded save; one missing is `BROKEN`. The repro stops when the food was not sold and paid, or when no other world was loaded.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -62,5 +62,7 @@ What was measured: nothing yet, the game has not been run. The repro of `fundsli
 
 ## Repros
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, do, live, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Each step inside buy, build or shop mode checks its own mode and is waited for. `live` closes an open question or shop, puts a held object down and goes back to live mode; it runs before every undo and first in the cleanup, so a failed run does not leave the game in buy mode. `sellallkeep-force` ends in the save it loaded (SellAllKeep-Repro): run it alone, last in a load.

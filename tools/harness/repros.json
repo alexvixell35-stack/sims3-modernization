@@ -273869,7 +273869,7 @@
     "bug": "the button first takes every stack out of the family inventory and only then asks what can be sold. What cannot be sold is in no inventory any more and is lost. An urn has no such rule at all: it is sold, and its end deletes the dead Sim (docs/10501)",
     "fix": "ts3fixes BuildBuyShop.cs: sellallkeep (default on, EA bug fix), docs/10501",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A family has moved with \"pack furniture\", so urns, lamps, diplomas or trophies lie in the family inventory, and the player presses \"Sell All\". The question on screen does not mention graves. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A family has moved with \"pack furniture\", so urns, lamps, diplomas or trophies lie in the family inventory, and the player presses \"Sell All\". The question on screen does not mention graves. Built 2026-12-22 from code, not yet run in game. It counts urns, their dead Sims and unsellable things before the sale and after save and load. At the end the game runs in the save SellAllKeep-Repro: run it alone, last in a load.",
     "expect": "off: 'verdict: BROKEN' (would 92030 up). on: 'verdict: FIXED' (fixed 92031 up). errors 92032 = 0.",
     "switches": [
       "sellallkeep"
@@ -273917,6 +273917,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -273929,6 +273933,30 @@
           "what": "sellall"
         },
         "waitS": 3
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sold"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the question is on screen"
       },
       {
         "cmd": "respond_dialog",
@@ -273953,13 +273981,18 @@
           },
           "all": [
             {
-              "path": "done",
+              "path": "finished",
+              "equals": true
+            },
+            {
+              "path": "sold",
               "equals": true
             }
           ],
           "everyS": 2,
-          "maxS": 60
-        }
+          "maxS": 120
+        },
+        "note": "the button's own task has ended, the food is sold and paid"
       },
       {
         "cmd": "buy_close",
@@ -274025,6 +274058,30 @@
       {
         "cmd": "sellallkeep_force",
         "args": {
+          "op": "do",
+          "what": "loaded"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "loaded"
+          },
+          "all": [
+            {
+              "path": "loaded",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "really another world, not the one before the load"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -274040,6 +274097,28 @@
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
       },
       {
         "cmd": "sellallkeep_force",
@@ -274082,6 +274161,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -274094,6 +274177,30 @@
           "what": "sellall"
         },
         "waitS": 3
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "do",
+          "what": "sold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "sold"
+          },
+          "all": [
+            {
+              "path": "asked",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the question is on screen"
       },
       {
         "cmd": "respond_dialog",
@@ -274118,13 +274225,18 @@
           },
           "all": [
             {
-              "path": "done",
+              "path": "finished",
+              "equals": true
+            },
+            {
+              "path": "sold",
               "equals": true
             }
           ],
           "everyS": 2,
-          "maxS": 60
-        }
+          "maxS": 120
+        },
+        "note": "the button's own task has ended, the food is sold and paid"
       },
       {
         "cmd": "buy_close",
@@ -274190,6 +274302,30 @@
       {
         "cmd": "sellallkeep_force",
         "args": {
+          "op": "do",
+          "what": "loaded"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "do",
+            "what": "loaded"
+          },
+          "all": [
+            {
+              "path": "loaded",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "really another world, not the one before the load"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
@@ -274209,6 +274345,28 @@
       {
         "cmd": "sellallkeep_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellallkeep_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -274220,9 +274378,30 @@
           "sellallkeep": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "sellallkeep_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -274236,25 +274415,29 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load the urn and its dead Sim are gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load the urn and its dead Sim are gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load the urn and its dead Sim are gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load the urn and its dead Sim are gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load the urn and its dead Sim are gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load the urn and its dead Sim are gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"sellallkeep force (switch off): after Sell All, save and load something is lost True, urns 1 to 0, dead Sims 1 to 0, unsellable things 1 to 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sellallkeep force (switch on): after Sell All, save and load something is lost False, urns 1 to 1, dead Sims 1 to 1, unsellable things 1 to 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"sellallkeep\":false": {
@@ -274290,6 +274473,14 @@
           "sellallkeep result (switch off): would 92030=1, fixed 92031=0, errors 92032=0",
           "sellallkeep result (switch on): would 92030=1, fixed 92031=1, errors 92032=2",
           "sellallkeep result (switch on): would 92030=1, fixed 92031=0, errors 92032=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
         ]
       }
     }
@@ -274347,6 +274538,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -274356,9 +274551,57 @@
         "cmd": "sellcountonce_force",
         "args": {
           "op": "do",
+          "what": "pick"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "pick"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        },
+        "note": "the hand tool holds the laptop"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
           "what": "handsell"
         },
-        "waitS": 5
+        "waitS": 1
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "handsold"
+          },
+          "all": [
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "it has left the hand and was paid"
       },
       {
         "cmd": "buy_close",
@@ -274392,6 +274635,28 @@
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
       },
       {
         "cmd": "sellcountonce_force",
@@ -274434,6 +274699,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -274443,9 +274712,57 @@
         "cmd": "sellcountonce_force",
         "args": {
           "op": "do",
+          "what": "pick"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "pick"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        },
+        "note": "the hand tool holds the laptop"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
           "what": "handsell"
         },
-        "waitS": 5
+        "waitS": 1
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "do",
+          "what": "handsold"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "do",
+            "what": "handsold"
+          },
+          "all": [
+            {
+              "path": "sold",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "it has left the hand and was paid"
       },
       {
         "cmd": "buy_close",
@@ -274483,6 +274800,28 @@
       {
         "cmd": "sellcountonce_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "sellcountonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -274494,9 +274833,30 @@
           "sellcountonce": false
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "sellcountonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -274510,6 +274870,10 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
       }
     ],
     "regexCases": {
@@ -274564,6 +274928,14 @@
           "sellcountonce result (switch off): would 92033=1, fixed 92034=0, errors 92035=0",
           "sellcountonce result (switch on): would 92033=1, fixed 92034=1, errors 92035=2",
           "sellcountonce result (switch on): would 92033=1, fixed 92034=0, errors 92035=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
         ]
       }
     }
@@ -274825,6 +275197,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -274838,13 +275214,18 @@
         },
         "waitS": 10,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "build"
+          },
           "all": [
             {
-              "path": "state",
-              "equals": "BuildModeState"
+              "path": "there",
+              "equals": true
             }
           ],
+          "everyS": 2,
           "maxS": 180
         }
       },
@@ -274856,13 +275237,18 @@
         },
         "waitS": 10,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "buy"
+          },
           "all": [
             {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
+          "everyS": 2,
           "maxS": 180
         }
       },
@@ -274910,6 +275296,28 @@
       {
         "cmd": "fundslistenonce_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -274948,6 +275356,10 @@
           "all": [
             {
               "path": "buy_catalog"
+            },
+            {
+              "path": "state",
+              "equals": "BuyModeState"
             }
           ],
           "maxS": 180
@@ -274961,13 +275373,18 @@
         },
         "waitS": 10,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "build"
+          },
           "all": [
             {
-              "path": "state",
-              "equals": "BuildModeState"
+              "path": "there",
+              "equals": true
             }
           ],
+          "everyS": 2,
           "maxS": 180
         }
       },
@@ -274979,13 +275396,18 @@
         },
         "waitS": 10,
         "until": {
-          "cmd": "cas_state",
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "do",
+            "what": "buy"
+          },
           "all": [
             {
-              "path": "state",
-              "equals": "BuyModeState"
+              "path": "there",
+              "equals": true
             }
           ],
+          "everyS": 2,
           "maxS": 180
         }
       },
@@ -275033,6 +275455,28 @@
       {
         "cmd": "fundslistenonce_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "fundslistenonce_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -275044,9 +275488,30 @@
           "fundslistenonce": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "fundslistenonce_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -275060,6 +275525,10 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
       }
     ],
     "regexCases": {
@@ -275115,6 +275584,14 @@
           "fundslistenonce result (switch on): would 92039=1, fixed 92040=1, errors 92041=2",
           "fundslistenonce result (switch on): would 92039=1, fixed 92040=0, errors 92041=0"
         ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
+        ]
       }
     }
   },
@@ -275152,16 +275629,60 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
+        "waitS": 2,
         "note": "off arm: a shop with three of the same thing to sell"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "ShoppingModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the shop is open"
       },
       {
         "cmd": "shiftstack_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
+        "waitS": 2,
         "note": "off arm: opens the sell tab"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shop"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "do",
+            "what": "shop"
+          },
+          "all": [
+            {
+              "path": "selling",
+              "equals": true
+            },
+            {
+              "path": "rows",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the sell tab is filled"
       },
       {
         "cmd": "shiftstack_force",
@@ -275193,6 +275714,28 @@
       {
         "cmd": "shiftstack_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 15,
@@ -275212,16 +275755,60 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
+        "waitS": 2,
         "note": "on arm: a shop with three of the same thing to sell"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "ShoppingModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the shop is open"
       },
       {
         "cmd": "shiftstack_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
+        "waitS": 2,
         "note": "on arm: opens the sell tab"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "do",
+          "what": "shop"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "do",
+            "what": "shop"
+          },
+          "all": [
+            {
+              "path": "selling",
+              "equals": true
+            },
+            {
+              "path": "rows",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "the sell tab is filled"
       },
       {
         "cmd": "shiftstack_force",
@@ -275253,6 +275840,28 @@
       {
         "cmd": "shiftstack_force",
         "args": {
+          "op": "live"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "shiftstack_force",
+          "args": {
+            "op": "live"
+          },
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "back in live mode, whatever is open"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 15,
@@ -275264,9 +275873,30 @@
           "shiftstack": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "cas_state",
+        "mustMatch": "\"state\":\"LiveModeState\"",
+        "note": "the game is back in live mode"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 20,
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "shiftstack_force",
+        "args": {
+          "op": "live"
+        },
+        "waitS": 10,
+        "note": "again, if a window was open the first time"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -275280,6 +275910,10 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "cas_state",
+        "note": "shows the mode the game is left in"
       }
     ],
     "regexCases": {
@@ -275334,6 +275968,14 @@
           "shiftstack result (switch off): would 92042=1, fixed 92043=0, errors 92044=0",
           "shiftstack result (switch on): would 92042=1, fixed 92043=1, errors 92044=2",
           "shiftstack result (switch on): would 92042=1, fixed 92043=0, errors 92044=0"
+        ]
+      },
+      "\"state\":\"LiveModeState\"": {
+        "match": [
+          "{\"state\":\"LiveModeState\",\"measuring\":false}"
+        ],
+        "noMatch": [
+          "{\"state\":\"BuyModeState\",\"measuring\":false}"
         ]
       }
     }
