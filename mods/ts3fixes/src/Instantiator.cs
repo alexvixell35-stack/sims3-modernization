@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBrewretry = true;  // ON by default (logic improvement); brewretry (docs/10802): a brew that failed is tried again with the same recipe
+        [Tunable] public static bool kPracticeon = true;  // ON by default (EA bug fix); practiceon (docs/10802): spell practice that the player ordered goes on after 60 minutes
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
