@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro shortnameguard-force (2026-12-22): shortnameguard off then on (runtime switch, default on): EA's GuessShortInteractionNameFromType on a top-level definition class; off = it throws (would 40013), on = it returns the short type name (fixed 40010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-shortnameguard",
+      "note": "[est 8 min] shortnameguard off then on (runtime switch, default on): EA's GuessShortInteractionNameFromType on a top-level definition class; off = it throws (would 40013), on = it returns the short type name (fixed 40010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "shortnameguard-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kShortNameGuard(, |$)": 1,
+        "^ts3fixes: shortnameguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: shortnameguard result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: shortnameguard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kShortNameGuard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kShortNameGuard, kZzz",
+            "ts3fixes: settings on: kShortNameGuard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kShortNameGuardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: shortnameguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shortnameguard result (switch off): would 40013=0, fixed 40010=0, fixed hh 40011=0, errors 40012=0",
+            "ts3fixes: shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
+            "shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+          ]
+        },
+        "^ts3fixes: shortnameguard result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
+            "ts3fixes: shortnameguard result (switch on): would 40013=0, fixed 40010=0, fixed hh 40011=3, errors 40012=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shortnameguard result (switch on): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0",
+            "ts3fixes: shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0",
+            "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0"
+          ]
+        },
+        "^ts3fixes: shortnameguard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=2"
+          ],
+          "noMatch": [
+            "ts3fixes: shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
+            "ts3fixes: shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
