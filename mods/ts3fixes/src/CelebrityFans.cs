@@ -21,8 +21,8 @@ namespace Ts3Fixes
     // That Sim then never reacts to the celebrity again (the list is saved with the Sim). Fix: when the Sim comes into the
     // celebrity's broadcaster again with nothing pending (CelebrityFansCore.WaitStale), it leaves the list through EA's
     // RemoveSimFromWaitingToReactList, and EA's OnEntered runs as usual (its 2-hour reaction memory still applies).
-    // Scope: celebwaitreact = every pair, household and selected Sims too (docs/1024 §1; celebwaitreacthh, once the
-    // household gate, is dead). Gone reactors are DeadRefs.cs's (docs/523).
+    // Scope: celebwaitreact = NPC pairs only: the list is saved, so a household, selected or unknown-scope reactor or celebrity is
+    // left alone (docs/1024; celebwaitreacthh stays dead). Gone reactors are DeadRefs.cs's (docs/523).
     //
     // autographfan / autographfanhh [verified, decompiled Sim.AskForAutograph]: the fan's individual ask
     // (Celebrity.OnSimReactedPositive -> Sim.PushAskForAutograph, which tests the autographer first) is queued through
@@ -58,10 +58,12 @@ namespace Ts3Fixes
 
         // One scope for both fixes (HhSharedCore.Scope): the base switch for every pair, household and selected Sims too
         // (docs/1024 §1; the hh switch is dead). Counts go / exempt / would in the slots given.
-        static bool CfGo(Sim a, Sim b, string sw, string swHh, int goSlot, int exemptSlot, int wouldSlot)
+        static bool CfGo(Sim a, Sim b, string sw, string swHh, int goSlot, int exemptSlot, int wouldSlot) { return CfGoScope(a, b, sw, goSlot, exemptSlot, wouldSlot, false); }
+
+        static bool CfGoScope(Sim a, Sim b, string sw, int goSlot, int exemptSlot, int wouldSlot, bool saveData)
         {
             bool on = ShortcutOn(sw);  // docs/1024 §1: EA bug fixes, household pairs too; swHh is dead
-            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, on);
+            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, CelebrityFansCore.HhGate(on, saveData));  // saveData: household pairs exempt
             int[] n = PatchCounters();
             if (scope == HhSharedCore.kGo) { n[goSlot]++; return true; }
             n[scope == HhSharedCore.kExempt ? exemptSlot : wouldSlot]++;
@@ -85,7 +87,7 @@ namespace Ts3Fixes
             if (owner == null) return false;
             bool queued = actor.InteractionQueue.HasInteractionOfType(ReactionInteraction.Singleton);
             if (!CelebrityFansCore.WaitStale(true, queued, !queued && CfOnCelebrity(actor, owner))) return false;
-            if (CfGo(owner, actor, "celebwaitreact", "celebwaitreacthh", 8280, 8281, 8282)) c.RemoveSimFromWaitingToReactList(actor);
+            if (CfGoScope(owner, actor, "celebwaitreact", 8280, 8281, 8282, true)) c.RemoveSimFromWaitingToReactList(actor);
             return true;
         }
 
