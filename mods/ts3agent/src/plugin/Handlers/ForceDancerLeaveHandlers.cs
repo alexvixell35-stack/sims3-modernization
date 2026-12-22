@@ -27,6 +27,7 @@ namespace Ts3Agent
         static string sDlfFacts, sDlfVerdict;
         static readonly List<DancerServiceSituation> sDlfMade = new List<DancerServiceSituation>();
 
+        delegate void DlfFailFn(Sim actor, float x);
         static object ForceDancerLeave(Args a)
         {
             RequireLive();
@@ -87,7 +88,7 @@ namespace Ts3Agent
             Situation perf = (Situation)Activator.CreateInstance(perfT, new object[] { sit });
             sit.SetState(perf);
             if (sit.GetLeaf() != perf) throw new McpException("Performing is not the leaf after SetState: no case");
-            fail.Invoke(perf, new object[] { sDlfDancer, 0f });
+            ((DlfFailFn)Delegate.CreateDelegate(typeof(DlfFailFn), perf, fail))(sDlfDancer, 0f);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
             Situation leaf = sit.GetLeaf();
             bool performing = leaf != null && leaf.GetType() == perfT;
             sDlfFacts = "dancer " + sDlfDancer.FullName + " on " + sDlfLot.Name + ", after EA's OnStereoTurnOnFailure: leaf "
