@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "faithfulliking-force",
+    "bug": "EA tuned a bonus of 1.5 on the liking gained with an Eternally Faithful Sim and a list of seven traits for it, but no code reads either of the two (docs/8705)",
+    "fix": "ts3fixes FaithfulLiking.cs: faithfulliking (default on, restores EA's intent; both values come from the game's tuning), docs/8705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim keeps to one partner until the reputation Eternally Faithful. Family-Oriented, Good, Easily Impressed, Flirty, Friendly, Hopeless Romantic and Neurotic Sims should warm to him faster; nothing happens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74150 up). on: 'verdict: FIXED' (fixed 74151 up). errors 74152 = 0.",
+    "switches": [
+      "faithfulliking"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "faithfulliking": false
+        },
+        "mustMatch": "\"faithfulliking\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one of them with the Good trait"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: compares a friendly talk before and after the other one is Eternally Faithful"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaithfullikingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "faithfulliking": true
+        },
+        "mustMatch": "\"faithfulliking\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one of them with the Good trait"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: compares a friendly talk before and after the other one is Eternally Faithful"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaithfullikingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "faithfulliking": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "faithfulliking": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "faithfulliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"faithfulliking force (switch off): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"faithfulliking force (switch on): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"faithfulliking force (switch off): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"faithfulliking force (switch on): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"faithfulliking force (switch off): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"faithfulliking force (switch on): a good Sim likes a friendly talk by 3.00, with an eternally faithful Sim by 3.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"faithfulliking\":false": {
+        "match": [
+          "{\"faithfulliking\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"faithfulliking\":true}"
+        ]
+      },
+      "\"faithfulliking\":true": {
+        "match": [
+          "{\"faithfulliking\":true}"
+        ],
+        "noMatch": [
+          "{\"faithfulliking\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "faithfulliking result (switch off): would 74150=1, fixed 74151=0, errors 74152=0"
+        ],
+        "noMatch": [
+          "faithfulliking result (switch on): would 74150=1, fixed 74151=1, errors 74152=0",
+          "faithfulliking result (switch off): would 74150=0, fixed 74151=0, errors 74152=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "faithfulliking result (switch on): would 74150=1, fixed 74151=1, errors 74152=0"
+        ],
+        "noMatch": [
+          "faithfulliking result (switch off): would 74150=1, fixed 74151=0, errors 74152=0",
+          "faithfulliking result (switch on): would 74150=1, fixed 74151=1, errors 74152=2",
+          "faithfulliking result (switch on): would 74150=1, fixed 74151=0, errors 74152=0"
+        ]
+      }
+    }
   }
 ]
