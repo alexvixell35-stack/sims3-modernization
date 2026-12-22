@@ -26,17 +26,17 @@ export function setupCommands(exe = EXE): string[] {
     `Register-ScheduledTask -TaskName '${TASK_OFF}' -Action ${act('Disable')} -RunLevel Highest -User $env:USERNAME`,
   ];
 }
-const ps = (cmd: string) => execFileSync('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8', timeout: 30000 }).trim();
+const ps = (cmd: string) => execFileSync('powershell.exe', ['-NoProfile', '-Command', cmd], { windowsHide: true, encoding: 'utf8', timeout: 30000 }).trim();
 export function status(): 'enabled' | 'disabled' | 'missing' {
   const s = ps(`$r = Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue; if (!$r) { 'missing' } elseif ($r.Enabled -eq 'True') { 'enabled' } else { 'disabled' }`);
   return s === 'enabled' || s === 'disabled' ? s : 'missing';
 }
 function run(task: string, want: 'enabled' | 'disabled') {
-  try { execFileSync('schtasks.exe', ['/run', '/tn', task], { stdio: 'ignore', timeout: 30000 }); }
+  try { execFileSync('schtasks.exe', ['/run', '/tn', task], { windowsHide: true, stdio: 'ignore', timeout: 30000 }); }
   catch { console.error(`net-block: task "${task}" missing or not runnable: run \`node tools/harness/net-block.ts setup\` once (elevated)`); process.exit(1); }
   for (let i = 0; i < 20; i++) {  // the task runs asynchronously: up to ~10 s
     if (status() === want) { console.log(`net-block: rule "${RULE}" ${want}`); return; }
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Start-Sleep -Milliseconds 500'], { timeout: 10000 });
+    execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Start-Sleep -Milliseconds 500'], { windowsHide: true, timeout: 10000 });
   }
   console.error(`net-block: rule "${RULE}" is not ${want} after the task ran (status ${status()})`);
   process.exit(1);

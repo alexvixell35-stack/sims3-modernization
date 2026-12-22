@@ -152,9 +152,9 @@ export function missing(d: Data): string[] {
 }
 
 function converter(): (svgFile: string, pngFile: string, w: number, h: number) => void {
-  const has = (cmd: string, args: string[]) => { try { execFileSync(cmd, args, { stdio: 'ignore', timeout: 60000 }); return true; } catch { return false; } };
-  if (has('inkscape', ['--version'])) return (s, p, w, h) => execFileSync('inkscape', [s, '--export-type=png', `--export-filename=${p}`, `--export-width=${w}`, `--export-height=${h}`], { stdio: 'ignore', timeout: 120000 });
-  if (has('rsvg-convert', ['--version'])) return (s, p, w, h) => execFileSync('rsvg-convert', ['-w', String(w), '-h', String(h), '-o', p, s], { stdio: 'ignore', timeout: 120000 });
+  const has = (cmd: string, args: string[]) => { try { execFileSync(cmd, args, { windowsHide: true, stdio: 'ignore', timeout: 60000 }); return true; } catch { return false; } };
+  if (has('inkscape', ['--version'])) return (s, p, w, h) => execFileSync('inkscape', [s, '--export-type=png', `--export-filename=${p}`, `--export-width=${w}`, `--export-height=${h}`], { windowsHide: true, stdio: 'ignore', timeout: 120000 });
+  if (has('rsvg-convert', ['--version'])) return (s, p, w, h) => execFileSync('rsvg-convert', ['-w', String(w), '-h', String(h), '-o', p, s], { windowsHide: true, stdio: 'ignore', timeout: 120000 });
   throw new Error('no SVG converter: install Inkscape 1.x or rsvg-convert (librsvg), or use --svg-only');
 }
 

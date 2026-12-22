@@ -9,6 +9,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Pools;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Routing;
 using Sims3.Gameplay.Utilities;
@@ -56,7 +57,7 @@ namespace Ts3Fixes
     //   stairs, not the standard): at once, at the obstacle event or at a wait that still starts, only when the walker
     //   or a Sim in its way is within kClipPortalNear of a portal lane (door, gate, stairs, ladder, elevator; on stairs
     //   counts). Anywhere else the game's wait begins and runs, and its first cycle after kClipGraceMinutes ends it the
-    //   same way.
+    //   same way. petrelax and clipwait keep the same rule with the same two tunables.
     // angleentry / angleentryhh
     //   [verified, decompiled + native] The stair walk sets the Sim's place and facing itself when it starts (0x8555E0:
     //   facing from the lane's two ends); the ladder climb up does the same in script. So neither needs the Sim to arrive
@@ -65,7 +66,7 @@ namespace Ts3Fixes
     //   is approached by that point plan instead of the plan to the slot with its facing. The climb down keeps the slot.
     //
     // Off = compare mode: the hooks count what each switch would do, and the lane waits (how many, how long) either way.
-    // lanewaitlog writes one line per lane wait. Counters 4364-4397. Check: ShareLanesCheck.
+    // lanewaitlog writes one line per lane wait. Counters 4364-4397. Check: ShareLanesCheck. The waits that still begin: ClipWait.cs (clipwait).
     public static partial class Fixes
     {
         const int kShlFails = 4364, kShlSharable = 4365, kShlShared = 4366, kShlErrors = 4367, kShlWould = 4368, kShlExempt = 4369,
@@ -116,7 +117,7 @@ namespace Ts3Fixes
             return r.Length > 0 ? " (" + r + "; last: " + sShlLastError + ")" : "";
         }
 
-        class ShlWait { public long Start; public string Holders; public int Kind; }
+        class ShlWait { public long Start; public string Holders; public int Kind; public string View; }  // View: docs/686 §37, seen / unseen at the refusal (lanewaitlog)
         static readonly Dictionary<ulong, ShlWait> sShlWaitOf = new Dictionary<ulong, ShlWait>();
 
         static void ApplyShareLanes()
@@ -151,7 +152,7 @@ namespace Ts3Fixes
             if (sShlMissing.Length > 0) AppliedLog().Add("sharelanes: not found: " + sShlMissing);
         }
 
-        static bool ShlScope(Sim s, bool hhOn) { return hhOn || !IsPlayerSim(s); }  // not HouseholdExempt: HouseholdToo never lifts lane skips, clip-through or path changes
+        static bool ShlScope(Sim s, bool hhOn) { return true; }  // docs/1024: relaxed routing applies to every Sim
 
         static string ShlWho(Sim s) { return s == PlumbBob.SelectedActor ? "selected" : s.IsInActiveHousehold ? "household" : "npc"; }
 
@@ -159,11 +160,12 @@ namespace Ts3Fixes
         static int ShlKind(PortalComponent pc)
         {
             Type t = pc.GetType();
-            if (t == typeof(Stairs.StairsPortalComponent)) return ShareLanesCore.kStairs;
-            if (t == typeof(Door.DoorPortalComponent)) return ShareLanesCore.kDoor;
-            if (t == typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent)) return ShareLanesCore.kGate;
-            if (t == typeof(Ladder.LadderPortalComponent)) return ShareLanesCore.kLadder;
-            if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) return ShareLanesCore.kSpiral;
+            if (TypeIsMod(t, typeof(Stairs.StairsPortalComponent), 5827)) return ShareLanesCore.kStairs;  // modsubclass: a mod subclass too (docs/948 §2.1)
+            if (TypeIsMod(t, typeof(Door.DoorPortalComponent), 5827)) return ShareLanesCore.kDoor;
+            if (TypeIsMod(t, typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent), 5827)) return ShareLanesCore.kGate;
+            if (TypeIsMod(t, typeof(Ladder.LadderPortalComponent), 5827)) return ShareLanesCore.kLadder;
+            if (TypeIsMod(t, typeof(StaircaseSpiral.StaircaseSpiralPortalComponent), 5827)) return ShareLanesCore.kSpiral;
+            if (t == typeof(PoolPortalComponent) && pc.Owner != null && TypeIsMod(pc.Owner.GetType(), typeof(PoolLadder), 5827)) return ShareLanesCore.kPoolLadder;  // poolshare (docs/686 §35)
             return ShareLanesCore.kOther;
         }
 
@@ -200,9 +202,12 @@ namespace Ts3Fixes
                 {
                     int kind = s == null || sShlLocked == null ? ShareLanesCore.kOther : ShlKind(this);
                     if (kind == ShareLanesCore.kOther) return false;
-                    bool spiral = kind == ShareLanesCore.kSpiral;  // own switch pair and counters, same search
-                    c[spiral ? kSpiFails : kShlFails]++;
-                    bool on = ShortcutOn(spiral ? "spiralshare" : "sharelanes"), hhOn = ShortcutOn(spiral ? "spiralsharehh" : "sharelaneshh");
+                    bool spiral = kind == ShareLanesCore.kSpiral, pool = kind == ShareLanesCore.kPoolLadder;  // own switch pairs and counters, same search
+                    int iFails = pool ? kPlsFails : spiral ? kSpiFails : kShlFails, iSharable = pool ? kPlsSharable : spiral ? kSpiSharable : kShlSharable,
+                        iShared = pool ? kPlsShared : spiral ? kSpiShared : kShlShared, iWould = pool ? kPlsWould : spiral ? kSpiWould : kShlWould,
+                        iExempt = pool ? kPlsExempt : spiral ? kSpiExempt : kShlExempt;
+                    c[iFails]++;
+                    bool on = ShortcutOn(pool ? "poolshare" : spiral ? "spiralshare" : "sharelanes"), hhOn = ShortcutOn(pool ? "poolsharehh" : spiral ? "spiralsharehh" : "sharelaneshh");
                     int n; string names;
                     ShareLanesCore.Holder[] h = ShlHolders(this, hhOn || !on, out n, out names);  // off: count what both switches would do
                     bool pref = true;
@@ -213,9 +218,9 @@ namespace Ts3Fixes
                             if (st != Slot.None && ShareLanesCore.Lane(h, n, GetLaneIndexFromSlot(st), (uint)st) == ShareLanesCore.kLaneOpposite) { sharable = true; break; }
                     int d = ShareLanesCore.Decide(on, ShlScope(s, hhOn), true, sharable);
                     if (d == ShareLanesCore.kNone) return false;  // refused for another reason (the portal's extra checks, an elevator lane)
-                    c[spiral ? kSpiSharable : kShlSharable]++;
-                    if (d == ShareLanesCore.kWould) { c[spiral ? kSpiWould : kShlWould]++; return false; }
-                    if (d == ShareLanesCore.kExempt) { c[spiral ? kSpiExempt : kShlExempt]++; return false; }
+                    c[iSharable]++;
+                    if (d == ShareLanesCore.kWould) { c[iWould]++; return false; }
+                    if (d == ShareLanesCore.kExempt) { c[iExempt]++; return false; }
 
                     List<Slot> list = new List<Slot>(starts.Count);
                     foreach (Slot st in starts) if (st != Slot.None) list.Add(st);
@@ -236,7 +241,7 @@ namespace Ts3Fixes
                         if (ShareLanesCore.Take(extraOk, free, li.NoLanesAvailableSkipsAdditionalLaneChecks, ref haveFallback, out isFallback))
                         {
                             laneInfo = li; preferredLaneSelected = pref;
-                            c[spiral ? kSpiShared : kShlShared]++;
+                            c[iShared]++;
                             return true;
                         }
                         if (isFallback) fallback = li;
@@ -245,7 +250,7 @@ namespace Ts3Fixes
                     if (haveFallback)
                     {
                         laneInfo = fallback; preferredLaneSelected = false;
-                        c[spiral ? kSpiShared : kShlShared]++;
+                        c[iShared]++;
                         return true;
                     }
                 }
@@ -260,7 +265,9 @@ namespace Ts3Fixes
             public bool WaitHook(Sim s, Route interruptedPath)
             {
                 ShlWaitBegin(this, s);
-                return WaitOrig(s, interruptedPath);
+                bool r = WaitOrig(s, interruptedPath);
+                LwsAfterWait(s);  // docs/686 §49 (LaneWaitSpot.cs): a waiting-spot walk with a failed plan is taken out, the Sim waits where it stands
+                return r;
             }
             public bool WaitOrig(Sim s, Route interruptedPath) { return true; }  // receives WaitForLaneAndPlantToItRouteInterruptCallback's original body
 
@@ -293,6 +300,7 @@ namespace Ts3Fixes
                 w.Kind = ShlKind(pc);
                 int n;
                 ShlHolders(pc, true, out n, out w.Holders);
+                if (ShortcutOn("lanewaitlog")) w.View = UnsViewNow(s, pc.Owner as IHasScriptProxy);  // docs/686 §37
                 sShlWaitOf[s.ObjectId.Value] = w;
             }
             catch (ResetException) { throw; }
@@ -315,7 +323,8 @@ namespace Ts3Fixes
                 if (!got) c[kShlWaitGaveUp]++;
                 sShlLast = "lanewait: " + s.FullName + " " + ShlWho(s) + ", " + SwfIa(s) + ": " + (portal == null ? "?" : portal.GetType().Name + " 0x" + portal.ObjectId.Value.ToString("X"))
                     + " (" + ShareLanesCore.kKindNames[w.Kind] + "), " + min.ToString("0.0") + " sim-min from the refusal, " + (got ? "got a lane" : "gave up")
-                    + ", held then by: " + (w.Holders.Length > 0 ? w.Holders : "nobody") + ", at " + V(s.Position);
+                    + ", held then by: " + (w.Holders.Length > 0 ? w.Holders : "nobody") + ", at " + V(s.Position)
+                    + (w.View == null ? "" : ", view " + w.View + ">" + UnsViewNow(s, portal));
                 if (ShortcutOn("lanewaitlog") && sShlCap.Take(System.Environment.TickCount)) DiagLine(sShlLast);
             }
             catch (ResetException) { throw; }
@@ -329,7 +338,13 @@ namespace Ts3Fixes
             {
                 RouteAction.ActionResult r = RouteAction.ActionResult.Terminate;
                 try { r = PerformOrig(); }
-                finally { ShlWaitEnd(sShlAcqSim.GetValue(this) as Sim, sShlAcqPortal.GetValue(this) as GameObject, r == RouteAction.ActionResult.Continue); }
+                finally
+                {
+                    Sim s = sShlAcqSim.GetValue(this) as Sim;
+                    bool got = r == RouteAction.ActionResult.Continue;
+                    ShlWaitEnd(s, sShlAcqPortal.GetValue(this) as GameObject, got);
+                    LwsWaitEnd(s, got);  // docs/686 §49 (LaneWaitSpot.cs)
+                }
                 return r;
             }
             public RouteAction.ActionResult PerformOrig() { return RouteAction.ActionResult.Terminate; }  // receives PerformAction's original body
@@ -347,7 +362,8 @@ namespace Ts3Fixes
 
         // ---- laddershare, spiralshare (the line) -----------------------------------------------------------------------
 
-        // `this` is the game's SimQueue.
+        // `this` is the game's SimQueue. Every line in the game comes through here: ladders and spiral stairs (below),
+        // servingshare's platters and linewaitlog (ObjShare.cs).
         public class LdsQueueHook : SimQueue
         {
             public bool WaitHook(InteractionInstance interaction, IGameObject target, WaitBehavior behavior, ExitReason exitReasons, float timeoutInMinutes)
@@ -358,24 +374,112 @@ namespace Ts3Fixes
                     Sim a = interaction == null ? null : interaction.InstanceActor;
                     Ladder ladder = a == null ? null : interaction.Target as Ladder;
                     StaircaseSpiral spiral = a == null || ladder != null ? null : interaction.Target as StaircaseSpiral;
-                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && interaction.GetType().Name == "PortalClimb";
+                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && IaNamedMod(interaction, "PortalClimb", 5827);
                     bool isSpiral = spiral != null && object.ReferenceEquals(spiral.SimLine, this) && interaction.GetType().Name == "UseInternal";  // not the railing slide
                     if (isLadder || isSpiral)
                     {
+                        SflLineAsk(a);  // docs/992 (StairFlow.cs): the walk to the lane start is over
                         bool on = ShortcutOn(isSpiral ? "spiralshare" : "laddershare"), hhOn = ShortcutOn(isSpiral ? "spiralsharehh" : "laddersharehh");
                         bool others = true;
                         List<Sim> line = SimsInQueue;  // null while nobody is in the line
-                        if (line != null)
-                            foreach (Sim o in line) if (o != null && o != a && !ShlScope(o, hhOn)) others = false;
+                        for (int li = 0; line != null && li < line.Count; li++)
+                        { Sim o = line[li]; if (o != null && o != a && !ShlScope(o, hhOn)) others = false; }
                         int d = ShareLanesCore.LadderLine(on, true, ShlScope(a, hhOn), others);
-                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; return true; }  // not entered in the line: the game's cleanup finds nothing to remove
+                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; SflLineGot(a); return true; }  // not entered in the line: the game's cleanup finds nothing to remove
                         if (d == ShareLanesCore.kWould && MemberCount() > 0) c[isSpiral ? kSpiLineWould : kLdsWould]++;  // off: a climb that finds somebody in the line
                         else if (d == ShareLanesCore.kExempt) c[isSpiral ? kSpiLineExempt : kLdsExempt]++;
                     }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { ShlError(4, e); }
-                return WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes);
+                // docs/686 §15 (ShowerShare.cs): a partner is let into a shower or an all-in-one bathroom without the line
+                if (interaction != null && ShsLine(interaction, this, behavior != WaitBehavior.NeverWait)) return true;
+                // docs/686 §14 (ObjShare.cs): servingshare skips a platter's and its surface's line; linewaitlog times the rest
+                if (sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && OjsServeLine(interaction.InstanceActor, this)) return true;
+                // docs/686 §19 (CrowdPort.cs): a crowded elevator's line is answered "timed out" (the game's teleport skip follows) or gets a short timeout
+                if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) return false;
+                FglBegin(interaction, this);
+                long start = SimClock.CurrentTicks;
+                int length = MemberCount();
+                // docs/686 §37 (UnseenSkip.cs): the view when the Sim asks a line with somebody in it (counters 4800-4801, linewaitlog)
+                bool unsStart = length > 0 && interaction != null && UnsUnseenRaw(interaction.InstanceActor, target as IHasScriptProxy);
+                string viewStart = ShortcutOn("linewaitlog") ? UnseenSkipCore.View(unsStart) : null;
+                long lsw = LswBeginHeld(this, interaction, target);  // docs/686 §25 (LineSwitch.cs): a free twin object is used after a while; the frame keeps only the SaveHold token
+                bool got;
+                try { got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes); }
+                finally { if (lsw != 0) LswEndHeld(interaction.InstanceActor, lsw); }
+                if (got && interaction != null) SflLineGot(interaction.InstanceActor);  // docs/992 (StairFlow.cs): no-op unless a ladder / spiral use waits
+                OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
+                // fridgeline (FridgeBusy.cs): after a soft fail made quiet, a clicked action pauses and asks the line again
+                while (!got && FglRetry(interaction, exitReasons))
+                {
+                    start = SimClock.CurrentTicks;
+                    length = MemberCount();
+                    got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes);
+                    OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
+                }
+                FglEnd(interaction, got);
+                if (got) LstGranted(this, interaction, target);  // docs/686 §29 (LineStale.cs): who holds the line and through which action
+                if (got && target is Sims3.Gameplay.Objects.Environment.JungleGym) UnsSlideGranted(this, interaction, target);  // docs/686 §37 (UnseenSkip.cs): slidehang
+                return got;
+            }
+            // frozen released v0.3.5 body, same text (hookbodies keeps a body by text): a Sim asleep in a line wait of a v0.3.5 save lands here by IL checksum (SsRemap, docs/1021); live code never calls it. The live WaitHook keeps a SaveHold token instead of the LswWait.
+            public bool WaitHook_v035(InteractionInstance interaction, IGameObject target, WaitBehavior behavior, ExitReason exitReasons, float timeoutInMinutes)
+            {
+                int[] c = PatchCounters();
+                try
+                {
+                    Sim a = interaction == null ? null : interaction.InstanceActor;
+                    Ladder ladder = a == null ? null : interaction.Target as Ladder;
+                    StaircaseSpiral spiral = a == null || ladder != null ? null : interaction.Target as StaircaseSpiral;
+                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && IaNamedMod(interaction, "PortalClimb", 5827);
+                    bool isSpiral = spiral != null && object.ReferenceEquals(spiral.SimLine, this) && interaction.GetType().Name == "UseInternal";  // not the railing slide
+                    if (isLadder || isSpiral)
+                    {
+                        SflLineAsk(a);  // docs/992 (StairFlow.cs): the walk to the lane start is over
+                        bool on = ShortcutOn(isSpiral ? "spiralshare" : "laddershare"), hhOn = ShortcutOn(isSpiral ? "spiralsharehh" : "laddersharehh");
+                        bool others = true;
+                        List<Sim> line = SimsInQueue;  // null while nobody is in the line
+                        if (line != null)
+                            foreach (Sim o in line) if (o != null && o != a && !ShlScope(o, hhOn)) others = false;
+                        int d = ShareLanesCore.LadderLine(on, true, ShlScope(a, hhOn), others);
+                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; SflLineGot(a); return true; }  // not entered in the line: the game's cleanup finds nothing to remove
+                        if (d == ShareLanesCore.kWould && MemberCount() > 0) c[isSpiral ? kSpiLineWould : kLdsWould]++;  // off: a climb that finds somebody in the line
+                        else if (d == ShareLanesCore.kExempt) c[isSpiral ? kSpiLineExempt : kLdsExempt]++;
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ShlError(4, e); }
+                // docs/686 §15 (ShowerShare.cs): a partner is let into a shower or an all-in-one bathroom without the line
+                if (interaction != null && ShsLine(interaction, this, behavior != WaitBehavior.NeverWait)) return true;
+                // docs/686 §14 (ObjShare.cs): servingshare skips a platter's and its surface's line; linewaitlog times the rest
+                if (sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && OjsServeLine(interaction.InstanceActor, this)) return true;
+                // docs/686 §19 (CrowdPort.cs): a crowded elevator's line is answered "timed out" (the game's teleport skip follows) or gets a short timeout
+                if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) return false;
+                FglBegin(interaction, this);
+                long start = SimClock.CurrentTicks;
+                int length = MemberCount();
+                // docs/686 §37 (UnseenSkip.cs): the view when the Sim asks a line with somebody in it (counters 4800-4801, linewaitlog)
+                bool unsStart = length > 0 && interaction != null && UnsUnseenRaw(interaction.InstanceActor, target as IHasScriptProxy);
+                string viewStart = ShortcutOn("linewaitlog") ? UnseenSkipCore.View(unsStart) : null;
+                LswWait lsw = LswBegin(this, interaction, target);  // docs/686 §25 (LineSwitch.cs): a free twin object is used after a while
+                bool got;
+                try { got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes); }
+                finally { if (lsw != null) LswEnd(interaction.InstanceActor, lsw); }
+                if (got && interaction != null) SflLineGot(interaction.InstanceActor);  // docs/992 (StairFlow.cs): no-op unless a ladder / spiral use waits
+                OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
+                // fridgeline (FridgeBusy.cs): after a soft fail made quiet, a clicked action pauses and asks the line again
+                while (!got && FglRetry(interaction, exitReasons))
+                {
+                    start = SimClock.CurrentTicks;
+                    length = MemberCount();
+                    got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes);
+                    OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
+                }
+                FglEnd(interaction, got);
+                if (got) LstGranted(this, interaction, target);  // docs/686 §29 (LineStale.cs): who holds the line and through which action
+                if (got && target is Sims3.Gameplay.Objects.Environment.JungleGym) UnsSlideGranted(this, interaction, target);  // docs/686 §37 (UnseenSkip.cs): slidehang
+                return got;
             }
             public bool WaitOrig(InteractionInstance interaction, IGameObject target, WaitBehavior behavior, ExitReason exitReasons, float timeoutInMinutes) { return false; }  // receives WaitForTurn's original body
         }
@@ -462,7 +566,7 @@ namespace Ts3Fixes
                 bool kept;
                 int d = ShareLanesCore.Pass(on, ShlScope(sim, scopeAll), sims, others, all, atDest, out kept);
                 bool atGrace = site == kSpsAtGrace;
-                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, Instantiator.kClipGraceMinutes);
+                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, HhGraceMin());
                 sSpsSeen.Clear();
                 if (d == ShareLanesCore.kDefer)
                 {
@@ -491,6 +595,32 @@ namespace Ts3Fixes
         {
             public bool ObstHook(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan)
             {
+                Sim sim = null;
+                FollowRouteAction fa = null;
+                try
+                {
+                    sim = sSpsSim.GetValue(this) as Sim;
+                    fa = sSpsAction.GetValue(this) as FollowRouteAction;
+                    if (sim != null && obstacles != null && obstacles.Count > 0 && sim.SimRoutingComponent != null && !sim.SimRoutingComponent.ShouldIgnoreAllObstacles)
+                    {
+                        Route route = fa == null ? null : fa.RouteToBeFollowed;
+                        bool counted = false;
+                        // stairstop / doorstop (StairStop.cs, docs/697, docs/737) first: the walk to a stair or door lane start
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))
+                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ShlError(6, e); }
+                bool r = ObstOrig(context, ref obstacles, bForceReplan);
+                StpDoorAfter(sim, fa, r);  // doorstop seen: the door stop the game's handler just queued
+                return r;
+            }
+
+            // SpsSteerHook.ObstHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool ObstHook_v034(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan)
+            {
                 try
                 {
                     Sim sim = sSpsSim.GetValue(this) as Sim;
@@ -499,7 +629,8 @@ namespace Ts3Fixes
                         FollowRouteAction fa = sSpsAction.GetValue(this) as FollowRouteAction;
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
+                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
                     }
                 }
                 catch (ResetException) { throw; }
@@ -518,7 +649,7 @@ namespace Ts3Fixes
                 if (sim == null || path == null || !path.PlanResult.Succeeded()) return false;
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 bool counted = false;
-                return obstacles != null && SpsPass(sim, path, obstacles, kSpsAtBegin, ref counted);
+                return obstacles != null && (PrxPass(sim, path, obstacles, true) || SpsPass(sim, path, obstacles, kSpsAtBegin, ref counted));
             }
             catch (ResetException) { throw; }
             catch (Exception e) { ShlError(7, e); return false; }
@@ -533,7 +664,7 @@ namespace Ts3Fixes
             {
                 if (sim == null || path == null || sSwfMissing.Length > 0 || !path.PlanResult.Succeeded()) return true;
                 SwfState st = SwfStateOf(sim, action);
-                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), Instantiator.kClipGraceMinutes)) return true;
+                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin())) return true;
                 if (st.SpsCounted && !ShortcutOn("simpass")) return true;  // compare mode: one judgement per wait
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 if (obstacles == null || !SpsPass(sim, path, obstacles, kSpsAtGrace, ref st.SpsCounted)) return true;
@@ -550,6 +681,11 @@ namespace Ts3Fixes
         // Stairs, before the game's portal step (PortalAdaptorLeak.cs's hook of PortalAnimateThroughAction.DoPortal): the
         // first path of the route, the planned approach to the lane's start, is replaced by the game's own "path to lane"
         // when that plan succeeds; a failed plan leaves the route as it was.
+        // Frame budget (issue #92, docs/130 §11: 63 interpreter frames): this plan runs where the stack is already deep
+        // (interaction, DoRoute, route action, DoPortal hook, then the plan hooks), and it overflowed there ("error at stairs
+        // approach: StackOverflowException", s605c/s606c; a depth limit, no recursion). GetPathToLane's body is run here
+        // for the exact stairs component (no override of ComponentCreateRoute or GetPathToLane): the same route, without
+        // the GetPathToLane frame and our PathToLaneHook + stub (2 frames; the hook only acts on ladders).
         internal static void AneStairs(Sim sim, Route route, GameObject portal, Vector3 portalStart, ref PortalComponent.LaneInfo laneInfo, bool preferredLaneSelected)
         {
             int[] c = PatchCounters();
@@ -561,7 +697,16 @@ namespace Ts3Fixes
                 if (d == ShareLanesCore.kWould) c[kAneWould]++;
                 else if (d == ShareLanesCore.kExempt) c[kAneKept]++;
                 if (d != ShareLanesCore.kGo) return;
-                Route approach = pc.GetPathToLane(sim, ref laneInfo);
+                // PortalComponent.GetPathToLane's body [verified], inline: a helper method would cost a frame again
+                GameObject owner = pc.Owner;
+                Route approach = pc.ComponentCreateRoute(sim);
+                if (approach != null)
+                {
+                    approach.SetOption(Route.RouteOption.CreateSubPaths, false);
+                    if (laneInfo.PortalPlanIgnoresPortalObject) approach.AddObjectToIgnoreForRoute(owner.ObjectId);
+                    if (laneInfo.PlanToSlotNotPosition) approach.PlanToSlot(owner, laneInfo.mLaneSlots[0], true);
+                    else approach.PlanToPoint(owner.GetPositionOfSlot(laneInfo.mLaneSlots[0], sim.SimDescription.AgeGenderSpecies, false));
+                }
                 if (approach == null || !approach.PlanResult.Succeeded()) { c[kAneKept]++; return; }
                 PathData data = new PathData();
                 data.ObjectId = portal.ObjectId;
@@ -606,7 +751,8 @@ namespace Ts3Fixes
                 + "; simpass: at the obstacle event (near a portal) " + c[kSpsEvents] + ", at the wait " + c[kSpsActions] + " (this session: after the grace " + sSpsGrace
                 + ", waits begun away from a portal and left to the grace " + sSpsDeferred + "), would " + c[kSpsWould] + ", exempt " + c[kSpsExempt] + ", kept (object or Sim at the route's end) " + c[kSpsKept]
                 + "; angleentry: stairs " + c[kAneStairs] + ", ladder " + c[kAneLadder] + ", would " + c[kAneWould] + ", kept " + c[kAneKept]
-                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "");
+                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "")
+                + "; " + LwsCheck();  // docs/686 §49
         }
 
         // ShareLanesCheck run: the rules with controls (read-only). Bug case: a Sim wants lane 0 of a one-lane door from the
@@ -634,7 +780,7 @@ namespace Ts3Fixes
                 && ShareLanesCore.Pass(true, true, 1, 0, true, true, out kept) == ShareLanesCore.kNone && ShareLanesCore.Pass(true, true, 1, 0, false, false, out kept) == ShareLanesCore.kExempt;
             bool ctlLadder = ShareLanesCore.AngleLadder(true, true, true, false, true) == ShareLanesCore.kNone && ShareLanesCore.AngleLadder(true, true, true, true, true) == ShareLanesCore.kGo
                 && ShareLanesCore.LadderLine(true, false, true, true) == ShareLanesCore.kNone;
-            float grace = Instantiator.kClipGraceMinutes;
+            float grace = HhGraceMin();
             bool ctlTimed = ShareLanesCore.Timed(ShareLanesCore.kGo, true, 0f, grace) == ShareLanesCore.kGo && ShareLanesCore.Timed(ShareLanesCore.kGo, false, 0f, 2.5f) == ShareLanesCore.kDefer
                 && ShareLanesCore.Timed(ShareLanesCore.kGo, false, 2.5f, 2.5f) == ShareLanesCore.kGo && ShareLanesCore.NearLane(1f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 2f, 1.5f)
                 && !ShareLanesCore.NearLane(2f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 2f, 1.5f) && !ShareLanesCore.NearLane(0f, 3f, 1f, 0f, 0f, 0f, 0f, 0f, 2f, 1.5f);

@@ -1,0 +1,50 @@
+{
+ "note": "boundcall-abba-1113 ip-bc-abba-on-1: stopped early, noisy machine (other CPU 10.8% >= 10%), NOT comparable = VOID, rerun | 2026-11-30: expectation changed, the row also has a real FAIL line (1 new script errors); noise must not hide it",
+ "queue": "boundcall-abba-1113",
+ "job": {
+  "id": "ip-bc-abba-on-1",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "minutes": 10,
+    "fixesOn": "legreplanskip,bouncerskip,idlememo,stuckcheckasync,errortrapspread",
+    "noSamplers": true
+   }
+  },
+  "nativeRequire": "@bcOn==3,@bcFills>=1,bcHits>=1000,@jitMethods>=1000,@jitDirect==2,@jitRegionKB==4096,jitMismatch<=0,jitFaults<=0"
+ },
+ "row": {
+  "job": "ip-bc-abba-on-1",
+  "pass": false,
+  "exitCode": 1,
+  "verdict": [
+   "FAIL: profile 10 min, seed 12345 (rng-compare.ts)",
+   "FAIL: noisy machine early: machine load: other CPU mean 10.8% max 15% (grep 12.4, claude 0.7, audiodg 0.2), TS3W 12.0%, clock 184% -> min 182% (3 samples): NOT comparable: other CPU 10.8% >= 10%; game CPUs 4-15: others 23.2%, rest CPUs 25.5% busy, TS3W pinned 3/3 samples; clock avg/min 4223/4201 MHz; GPU 3D 14.0% (others 0.7%), video decode 0.0%; noise: high (other apps 23.2% of game CPUs, NOT comparable (load or clock)); child stopped",
+   "FAIL: UNKNOWN: [RouteAsync] on but /native has no asyncStarted: run void",
+   "FAIL: UNKNOWN: [RouteGate] Enforce on but rgEntries missing from /native (asi without the counter): run void",
+   "FAIL: UNKNOWN: [Discourage] DeferFootprint on but usfDeferred missing from /native (asi without the counter): run void",
+   "FAIL: UNKNOWN: [RouteAsync] RefcountGuard on but rcDeferred+rcWould missing from /native (asi without the counter): run void",
+   "FAIL: UNKNOWN: ts3fixes stuckcheckasync on but stuckcheckasync_queued+stuckcheckasync_run missing from the patches reply (no answer): run void",
+   "FAIL: UNKNOWN: ts3fixes errortrapspread on but etspread_passes missing from the patches reply (no answer): run void",
+   "FAIL: events not fired: @bcOn missing; @bcFills missing; bcHits missing; @jitMethods missing; @jitDirect missing; @jitRegionKB missing; jitMismatch missing; jitFaults missing",
+   "PASS: no forbidden log lines",
+   "FAIL: 1 new script errors (max 0): ScriptError_<host>__11-14-2026__07-59-53__4735FD8B.xml"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "error": "noisy machine early: machine load: other CPU mean 10.8% max 15% (grep 12.4, claude 0.7, audiodg 0.2), TS3W 12.0%, clock 184% -> min 182% (3 samples): NOT comparable: other CPU 10.8% >= 10%; game CPUs 4-15: others 23.2%, rest CPUs 25.5% busy, TS3W pinned 3/3 samples; clock avg/min 4223/4201 MHz; GPU 3D 14.0% (others 0.7%), video decode 0.0%; noise: high (other apps 23.2% of game CPUs, NOT comparable (load or clock))",
+  "noise": "high",
+  "na": false,
+  "counters": {
+   "delta": {}
+  },
+  "fixActivity": {
+   "counters": {}
+  }
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}
