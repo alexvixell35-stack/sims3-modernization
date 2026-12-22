@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "simulonvload-force",
+    "bug": "SimulonVCollectable (ITF star dust / dark matter) adds Put in Inventory and the inventory Place only in OnCreation; mInteractions and InteractionsInventory are not saved and a loaded object runs OnStartup, not OnCreation: after the first save and load it has no Put in Inventory on the lot and no Place in the inventory (docs/2181)",
+    "fix": "ts3fixes SimulonVLoad.cs: simulonvload (default on, restores EA intent), docs/2181",
+    "save": "Baseline-BP-Spring (any world; needs Into the Future)",
+    "note": "Case trace: GameObject's init runs OnCreation for a new object and OnLoad for a loaded one, then OnStartup for both; SimulonVCollectable overrides only OnCreation (AddComponent ItemComponent, AddInteraction PutInInventory, AddInventoryInteraction IPlaceableObject_Place) and inherits AbstractArtObject.OnStartup, which adds neither; GameObject.mInteractions and ItemComponent.InteractionsInventory are [Persistable(false)], the component list itself is saved. The force step builds the after-load state without a save and load: a dark matter object created out of the world, both lists emptied, then EA's OnStartup. A real save and reload step is not used: it would add two full loads per arm and needs the object placed in the test save; the list state it produces is the same one. The off arm needs the hook installed, so the game must load with the default (on) and the arm turns the runtime switch off.",
+    "expect": "off: 'verdict: BROKEN' (0/2 interactions, would 29391 up by 2). on: 'verdict: FIXED' (2/2, fixed 29390 up by 2). errors 29392 = 0.",
+    "switches": [
+      "simulonvload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simulonvload": false
+        },
+        "mustMatch": "\"simulonvload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dark matter collectable is created out of the world; its interaction list and its inventory interaction list are emptied (both are not saved: the state after a load)"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OnStartup on it (the load-time call)"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimulonVLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simulonvload": true
+        },
+        "mustMatch": "\"simulonvload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dark matter collectable is created out of the world; its interaction list and its inventory interaction list are emptied (both are not saved: the state after a load)"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's OnStartup on it (the load-time call)"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimulonVLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simulonvload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simulonvload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simulonvload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the collectable"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simulonvload force (switch off): dark matter after EA's OnStartup with empty interaction lists: 0/2 interactions (Put in Inventory, Place); left missing 2, added again 0, errors 0; verdict: BROKEN\",\"would_29391\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simulonvload force (switch on): dark matter after EA's OnStartup with empty interaction lists: 2/2 interactions (Put in Inventory, Place); left missing 0, added again 2, errors 0; verdict: FIXED\",\"would_29391\":1}",
+          "{\"line\": \"simulonvload force (switch off): dark matter after EA's OnStartup with empty interaction lists: 0/2 interactions (Put in Inventory, Place); left missing 2, added again 0, errors 0; verdict: UNEXPECTED\",\"would_29391\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simulonvload force (switch on): dark matter after EA's OnStartup with empty interaction lists: 2/2 interactions (Put in Inventory, Place); left missing 0, added again 2, errors 0; verdict: FIXED\",\"would_29391\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simulonvload force (switch off): dark matter after EA's OnStartup with empty interaction lists: 0/2 interactions (Put in Inventory, Place); left missing 2, added again 0, errors 0; verdict: BROKEN\",\"would_29391\":1}",
+          "{\"line\": \"simulonvload force (switch on): dark matter after EA's OnStartup with empty interaction lists: 2/2 interactions (Put in Inventory, Place); left missing 0, added again 2, errors 0; verdict: UNEXPECTED\",\"would_29391\":1}"
+        ]
+      },
+      "\"simulonvload\":false": {
+        "match": [
+          "{\"simulonvload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simulonvload\":true}"
+        ]
+      },
+      "\"simulonvload\":true": {
+        "match": [
+          "{\"simulonvload\":true}"
+        ],
+        "noMatch": [
+          "{\"simulonvload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0"
+        ],
+        "noMatch": [
+          "simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0",
+          "simulonvload result (switch off): would 29391=0, fixed 29390=0, errors 29392=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0"
+        ],
+        "noMatch": [
+          "simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0",
+          "simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=3",
+          "simulonvload result (switch on): would 29391=2, fixed 29390=0, errors 29392=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

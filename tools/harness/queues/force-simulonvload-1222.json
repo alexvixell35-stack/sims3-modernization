@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro simulonvload-force (2026-12-22): simulonvload off then on (runtime switch, default on): a dark matter collectable with empty interaction lists as after a load, then EA's OnStartup; off = both interactions stay missing (would 29391), on = added again (fixed 29390). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simulonvload",
+      "note": "[est 8 min] simulonvload off then on (runtime switch, default on): a dark matter collectable with empty interaction lists as after a load, then EA's OnStartup; off = both interactions stay missing (would 29391), on = added again (fixed 29390).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "simulonvload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSimulonVLoad(, |$)": 1,
+        "^ts3fixes: simulonvload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simulonvload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simulonvload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSimulonVLoad(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSimulonVLoad, kZzz",
+            "ts3fixes: settings on: kSimulonVLoad"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSimulonVLoadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: simulonvload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simulonvload result (switch off): would 29391=0, fixed 29390=0, errors 29392=0",
+            "ts3fixes: simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0",
+            "simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0"
+          ]
+        },
+        "^ts3fixes: simulonvload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simulonvload result (switch on): would 29391=2, fixed 29390=0, errors 29392=0",
+            "ts3fixes: simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0",
+            "simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0"
+          ]
+        },
+        "^ts3fixes: simulonvload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=2"
+          ],
+          "noMatch": [
+            "ts3fixes: simulonvload result (switch on): would 29391=2, fixed 29390=2, errors 29392=0",
+            "ts3fixes: simulonvload result (switch off): would 29391=2, fixed 29390=0, errors 29392=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
