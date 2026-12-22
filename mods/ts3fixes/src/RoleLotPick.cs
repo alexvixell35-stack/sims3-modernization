@@ -13,11 +13,11 @@ namespace Ts3Fixes
 {
     // rolelotpick (tuning kRoleLotPick, ON by default, restores EA intent; docs/5901).
     //
-    // [verified, decompiled Sim.GoToLotThatSatisfiesMyRole.Run] An explorer rolls RoleExplorer.kChanceToGoToLandmarkTomb (0.6,
-    // "Chance go to landmark tomb"), a future hobo FutureHobo.kChanceToGoToWasteland (0.6), a time traveler
-    // TimeTravelerRole.kChanceToGoToWasteland (0.6) and kChanceToGoToRecreationPark (0.3). A passed roll only adds those lots
+    // [verified, decompiled Sim.GoToLotThatSatisfiesMyRole.Run] An explorer rolls RoleExplorer.kChanceToGoToLandmarkTomb (0.4,
+    // "Chance go to landmark tomb"), a future hobo FutureHobo.kChanceToGoToWasteland (0.5), a time traveler
+    // TimeTravelerRole.kChanceToGoToWasteland (0.4) and kChanceToGoToRecreationPark (0.3). A passed roll only adds those lots
     // to the list; the loop after it adds every public venue that serves one of the role's motives, and one lot of the whole
-    // list is picked with equal weight. The real chance is 0.6 x T / (T + V), far below the tuned one in a world with few
+    // list is picked with equal weight. The real chance is the tuned one x T / (T + V), far below the tuned one in a world with few
     // tombs and many venues.
     // Fix: after a passed roll the rolled lots are tried first, in EA's random order, and the venues only when none of them can
     // be pushed. A failed roll, the other roles, roles with a role object, the pushes and the tuning values are EA's.

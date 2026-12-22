@@ -529,7 +529,6 @@ namespace Ts3Fixes
             ApplyWildHorseLot();   // docs/587 EP4 §10.2
             ApplySpawnPop();  // docs/2043: npcanimalbigpark, occultpopdenom, mausoleumghostguard (default ON), EA spawn and population bugs, NPC only
             ApplyStrayCap();  // docs/2051: straycap (default ON), EA's stray and wild animal pool caps authoritative; trims ride strayleave's and wildlotskip's hooks
-            ApplyRoleLotPick();  // docs/5901: rolelotpick (default ON); hooks go in only when on at load
             ApplyHarvesterUnripe();   // docs/587 EP4 §10.3
             ApplyHotTubSeatPosture();   // docs/587 EP4 §10.4
             ApplyTeenPartyBreakUp();   // docs/587 EP4 §10.5
@@ -659,6 +658,7 @@ namespace Ts3Fixes
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
             ApplyVenueScore();
+            ApplyRoleLotPick();        // docs/5901 (RoleLotPick.cs): rolelotpick, ON; swaps GoToLotThatSatisfiesMyRole.Run only when on at load
             ApplyWakePark();
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();

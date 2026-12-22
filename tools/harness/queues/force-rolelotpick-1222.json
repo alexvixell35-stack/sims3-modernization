@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-rolelotpick",
-      "note": "[est 6 min] rolelotpick forced repro on Baseline-BP-Spring: off: 'verdict: BROKEN' (passed rolls ended at venues, would > 0). on: 'verdict: FIXED' (fixed > 0, would 0, about 60 % tomb). errors 0.",
+      "note": "[est 6 min] rolelotpick forced repro on Baseline-BP-Spring: off: 'verdict: BROKEN' (passed rolls ended at venues, would > 0). on: 'verdict: FIXED' (fixed > 0, would 0, about 40 % tomb). errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
