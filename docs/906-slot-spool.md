@@ -62,6 +62,17 @@ Results per job in its result dir: `firing-<n>-<arm>.txt` (full output), `fired.
 `PASS|FAIL|VOID <id> (<run>): <reason>`. VOID = the job did not run in full (load failed, game died, Bin pair differed);
 resubmit it.
 
+## 2b. A repro that hangs the game
+
+After each repro that failed, `drive` pings the agent until it answers, for up to 90 s (`SPOOL_HUNG_S`). Most steps without a reply are only slow: the
+agent's task waits inside EA's code while the game runs on, and until it is back every command fails at once. In r22-w1 (2026-12-22) that cost 18 repros in
+10 s, in r22-q7 four in 4 s. When the agent answers, the job goes on.
+
+No answer in that time, or no game: the repro is noted as `HUNG` and is never repeated, the place is kept in `taken/<run>/drive-state.json`, and `drive` ends
+with exit code 5. `spool-run.sh` ends the game, loads again (same packages, same world or save) and goes on with the repros that are left, at most twice per run
+(`SPOOL_RESTARTS`, 0 = never). What no restart is left for is noted as `NOT RUN`. The verdict line names both; a `fix` job with a hung repro is VOID.
+`taken/<run>/phase-dirs.txt` lists the logs of all loads (`mustLog` / `mustNotLog` read them all), `phase-dir.txt` the last one.
+
 ## 3. Packing rules
 
 Oldest job first seeds the load; each later job joins when it clashes with none of the jobs already in and the minutes still

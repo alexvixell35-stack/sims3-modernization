@@ -4,6 +4,8 @@
 //   node tools/harness/spool.ts take --run sNNNN           pick the next load, move its jobs to spool/taken/sNNNN/, write
 //                                                          plan.json there, print the load settings as shell assignments
 //   node tools/harness/spool.ts drive <plan.json>          in the live game: every job's firings in turn, one result dir each
+//                                                          exit 5 = the game hung and repros are left: end the game, load again, drive again
+//   node tools/harness/spool.ts close <plan.json>          after a failed restart: keeps what the loads before it found
 //   node tools/harness/spool.ts finish <plan.json> [--void <reason>]  verdict per job, its .done marker, the load timings
 //   node tools/harness/spool.ts --self-check
 // The runner around it is tools/harness/spool-run.sh (game.lock, Bin pair check, install, phasesoakr load, restore).
@@ -200,14 +202,16 @@ export function judge(j: Job, fired: { arm: string; pass: boolean; out: string }
   // a repro firing that crashed before printing its verdict line ("<id>: <verdict> (expected: ...)") tested nothing:
   // VOID, never PASS under the report rule (s1540: ENOENT on probe-out/ before any game step was reported PASS)
   const unfinished = j.repros?.length ? fired.filter(f => /\$ node \S*repro\.ts run/.test(f.out) && !/\(expected: /.test(f.out)).length : 0;
-  if (unfinished) return { verdict: 'VOID', reason: `${unfinished} firing(s) ended before a repro verdict (${per})` };
+  const lost = [...new Set([...all.matchAll(/^(HUNG|NOT RUN) (\S+?):/gm)].map(m => `${m[1].toLowerCase()} ${m[2]}`))].join(', ');
+  if (unfinished) return { verdict: 'VOID', reason: `${unfinished} firing(s) ended before a repro verdict (${per})${lost ? `; ${lost}` : ''}` };
   if (miss.length || bad.length) return { verdict: 'FAIL', reason: `${per}; ${miss.length ? `missing /${miss.join('/, /')}/ ` : ''}${bad.length ? `found /${bad.join('/, /')}/` : ''}`.trim() };
-  if (v.rule === 'report') return { verdict: 'PASS', reason: `report: ${per}` };
+  if (v.rule === 'report') return { verdict: 'PASS', reason: `report: ${per}${lost ? `; ${lost}` : ''}` };
   if (v.rule === 'fix') {
+    if (lost) return { verdict: 'VOID', reason: `${per}; ${lost}` };
     const [off, on] = j.arms!.map(a => fired.filter(x => x.arm === a.name));
     return off.every(x => !x.pass) && on.every(x => x.pass) ? { verdict: 'PASS', reason: `fix shown: ${per}` } : { verdict: 'FAIL', reason: `fix not shown: ${per}` };
   }
-  return fired.every(f => f.pass) ? { verdict: 'PASS', reason: per } : { verdict: 'FAIL', reason: per };
+  return fired.every(f => f.pass) ? { verdict: 'PASS', reason: per } : { verdict: 'FAIL', reason: `${per}${lost ? `; ${lost}` : ''}` };
 }
 
 function readSpool(): { jobs: Job[]; bad: [string, string][] } {
@@ -235,35 +239,84 @@ const sh = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const agent = async (cmd: string, args?: object): Promise<any> => {
   const q = new URLSearchParams({ cmd, timeout: '10000' }); if (args) q.set('args', JSON.stringify(args));
-  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(30000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
+  try { return await (await fetch(`${process.env.TS3_PROBE_URL ?? 'http://127.0.0.1:47891'}/agent?${q}`, { signal: AbortSignal.timeout(30000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
 };
 
-async function drive(planFile: string) {
+// ---- a hang costs one repro, not the load ----
+// A step that gets no reply is often only slow: the agent's task waits inside EA's code (an outfit switch, a route plan) while the game runs on
+// (r22-q7: 4 repros lost in 4 s, the 5th worked; r22-w1: 18 lost in 10 s). So after a repro that failed the drive pings until the agent answers.
+// No answer for HUNG_S seconds: the repro is noted as HUNG and never repeated, the place is kept in drive-state.json, and drive ends with 5:
+// spool-run.sh ends the game, loads again and drives again, at most SPOOL_RESTARTS (2) times. A game that closed itself goes the same way.
+const HUNG_S = +(process.env.SPOOL_HUNG_S ?? 90);
+export type Progress = { job: number; firing: number; repro: number; out: string; pass: boolean; fired: any[]; hung: string[]; spentMs: number };
+export const FRESH: Progress = { job: 0, firing: 0, repro: 0, out: '', pass: true, fired: [], hung: [], spentMs: 0 };
+
+export async function answersAgain(ping: () => Promise<{ ok?: boolean }>, limitS: number, wait: (ms: number) => Promise<unknown>, now: () => number = Date.now): Promise<number> {
+  const t0 = now();
+  for (;;) {
+    if ((await ping())?.ok) return (now() - t0) / 1000;
+    if (now() - t0 >= limitS * 1000) return -1;
+    await wait(2000);
+  }
+}
+
+// One firing's repros from p.repro on. 'hung' = the game must be loaded again, p says where to go on.
+export async function runRepros(repros: string[], p: Progress, run: (id: string) => { status: number | null; text: string }, answers: () => Promise<number>, tl: (m: string) => void): Promise<'done' | 'hung'> {
+  while (p.repro < repros.length) {
+    const id = repros[p.repro];
+    if (p.hung.includes(id)) { p.out += `NOT RUN ${id}: it hung the game in an earlier firing\n`; p.pass = false; p.repro++; continue; }
+    const r = run(id);
+    p.out += r.text; p.pass &&= r.status === 0; p.repro++;
+    if (r.status === 0) continue;
+    const s = await answers();
+    if (s >= 0) { if (s > 2) { p.out += `the agent answered again after ${s.toFixed(0)} s\n`; tl(`${id}: the agent answered again after ${s.toFixed(0)} s, going on`); } continue; }
+    p.out += `HUNG ${id}: no answer to a ping for ${HUNG_S} s after this repro\n`; p.hung.push(id);
+    tl(`${id}: HUNG, no answer to a ping for ${HUNG_S} s`);
+    return 'hung';
+  }
+  return 'done';
+}
+
+async function drive(planFile: string): Promise<number> {
   const plan = JSON.parse(readFileSync(planFile, 'utf8')) as Load & { run: string };
   const tl = (m: string) => { const l = `[${new Date().toISOString().slice(11, 19)}] ${m}`; console.log(l); appendFileSync(join(planFile, '..', 'drive.log'), l + '\n'); };
   const t = { driveStart: Date.now(), saveLoaded: 0, jobs: {} as Record<string, number> };
+  const stateFile = join(planFile, '..', 'drive-state.json'), restarts = +(process.env.SPOOL_RESTARTS_LEFT ?? 0);
+  const st: Progress = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : structuredClone(FRESH);
+  if (st.hung.length) tl(`going on after a hang (${st.hung.join(', ')}): job ${st.job + 1}, firing ${st.firing + 1}, repro ${st.repro + 1}`);
   if (plan.save !== ANY) {
     // one save load for the whole pack (repro.ts run would load it once per repro)
     const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${plan.save}.sims3`], { encoding: 'utf8', timeout: 1200_000, windowsHide: true });
     tl(`save ${plan.save} load exit ${r.status}`);
-    if (r.status !== 0) { tl('save load failed: every job VOID'); writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t)); return; }
+    if (r.status !== 0) { tl('save load failed: every job VOID'); writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t)); return 0; }
     t.saveLoaded = Date.now();
   }
-  for (const j of plan.jobs) {
+  for (const [jn, j] of plan.jobs.entries()) {
+    if (jn < st.job) continue;
     mkdirSync(j.resultDir!, { recursive: true });
-    const t0 = Date.now(), fs = firings(j), cap = Math.max(120, Math.round(j.minutes * 60 / fs.length * 1.5)), fired: any[] = [];
+    const t0 = Date.now() - st.spentMs, fs = firings(j), cap = Math.max(120, Math.round(j.minutes * 60 / fs.length * 1.5)), fired = st.fired;
     for (const [n, arm] of fs.entries()) {
+      if (n < st.firing) continue;
       if (Date.now() - t0 > j.minutes * 60_000 * 1.5) { tl(`${j.id}: over its minutes, firings stop`); break; }
       if (!(await agent('ping')).ok) { tl(`${j.id}: agent not answering, firings stop`); break; }
-      let out = '', pass = true;
+      let out = '', pass = true, end = 'done';
       const set = Object.entries(arm.set ?? {});
       if (j.repros) {
-        for (const id of j.repros) {
+        end = await runRepros(j.repros, st, id => {
           const a = ['tools/harness/repro.ts', 'run', id, '--no-load', ...(set.length ? ['--set', set.map(([k, v]) => `${k}=${v}`).join(',')] : [])];
           const r = spawnSync(process.execPath, a, { cwd: j.repo, encoding: 'utf8', timeout: cap * 1000, windowsHide: true });
-          out += `$ node ${a.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status ?? 'timeout'}\n`;
-          pass &&= r.status === 0;
+          return { status: r.status, text: `$ node ${a.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status ?? 'timeout'}\n` };
+        }, () => answersAgain(() => agent('ping'), HUNG_S, sleep), tl);
+        const left = st.repro < j.repros.length || n + 1 < fs.length || jn + 1 < plan.jobs.length;
+        if (end === 'hung' && restarts > 0 && left) {
+          st.job = jn; st.firing = n; st.spentMs = Date.now() - t0;
+          writeFileSync(stateFile, JSON.stringify(st));
+          writeFileSync(join(j.resultDir!, `firing-${n + 1}-${arm.name}.txt`), st.out);
+          return 5;
         }
+        if (end === 'hung') { for (const id of j.repros.slice(st.repro)) st.out += `NOT RUN ${id}: the game hung and no restart is left\n`; if (left) tl(`${j.id}: no restart left, the rest is not run`); }
+        out = st.out; pass = st.pass;
+        st.repro = 0; st.out = ''; st.pass = true;
       } else {
         if (set.length) { const r = await agent('patches', Object.fromEntries(set)); out += `patches ${JSON.stringify(Object.fromEntries(set))}: ${r.ok ? 'ok' : 'ERROR ' + r.error}\n`; pass &&= !!r.ok; }
         for (const s of j.steps!) {
@@ -276,12 +329,31 @@ async function drive(planFile: string) {
       writeFileSync(join(j.resultDir!, `firing-${n + 1}-${arm.name}.txt`), out);
       fired.push({ arm: arm.name, pass, out });
       tl(`${j.id} firing ${n + 1}/${fs.length} arm ${arm.name}: ${pass ? 'pass' : 'fail'}`);
+      if (end === 'hung') break;
     }
     writeFileSync(join(j.resultDir!, 'fired.json'), JSON.stringify(fired.map(f => ({ arm: f.arm, pass: f.pass }))));
     writeFileSync(join(j.resultDir!, 'fired-out.json'), JSON.stringify(fired));
     t.jobs[j.id] = (Date.now() - t0) / 60000;
+    Object.assign(st, { job: jn + 1, firing: 0, repro: 0, out: '', pass: true, fired: [], spentMs: 0 });  // hung stays: another job may name the same repro
   }
+  rmSync(stateFile, { force: true });
   writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t));
+  return 0;
+}
+
+// after a failed restart: what the loads before it found is kept, the rest is NOT RUN
+function close(planFile: string) {
+  const plan = JSON.parse(readFileSync(planFile, 'utf8')) as Load, f = join(planFile, '..', 'drive-state.json');
+  const st = JSON.parse(readFileSync(f, 'utf8')) as Progress, j = plan.jobs[st.job];
+  for (const l of plan.jobs.slice(st.job + 1)) rmSync(join(l.resultDir!, 'fired-out.json'), { force: true });  // an older run's file is not this run's result
+  if (j) {
+    for (const id of j.repros!.slice(st.repro)) st.out += `NOT RUN ${id}: the load after the hang failed\n`;
+    const arm = firings(j)[st.firing].name, fired = [...st.fired, { arm, pass: false, out: st.out }];
+    writeFileSync(join(j.resultDir!, `firing-${st.firing + 1}-${arm}.txt`), st.out);
+    writeFileSync(join(j.resultDir!, 'fired.json'), JSON.stringify(fired.map(x => ({ arm: x.arm, pass: x.pass }))));
+    writeFileSync(join(j.resultDir!, 'fired-out.json'), JSON.stringify(fired));
+  }
+  rmSync(f, { force: true });
 }
 
 function finish(planFile: string, voidWhy?: string) {
@@ -296,8 +368,9 @@ function finish(planFile: string, voidWhy?: string) {
   const n = plan.jobs.length, saved = Number.isFinite(ov) ? ov * (n - 1) : NaN;
   const lines: string[] = [];
   // the load's ts3native-full.log (spool-run.sh copies it into the phase dir named by phase-dir.txt) for mustLog / mustNotLog
-  const pd = join(dir, 'phase-dir.txt'), lf = existsSync(pd) ? join(readFileSync(pd, 'utf8').trim(), 'ts3native-full.log') : '';
-  const fullLog = lf && existsSync(lf) ? readFileSync(lf, 'utf8') : undefined;
+  // one line per load: a restart after a hang adds one, and its log counts too
+  const pd = [join(dir, 'phase-dirs.txt'), join(dir, 'phase-dir.txt')].find(f => existsSync(f)) ?? '', lfs = pd ? readFileSync(pd, 'utf8').split('\n').filter(Boolean).map(p => join(p.trim(), 'ts3native-full.log')).filter(f => existsSync(f)) : [];
+  const fullLog = lfs.length ? lfs.map(f => readFileSync(f, 'utf8')).join('\n') : undefined;
   for (const j of plan.jobs) {
     let r: { verdict: string; reason: string };
     const f = join(j.resultDir!, 'fired-out.json');
@@ -313,7 +386,7 @@ function finish(planFile: string, voidWhy?: string) {
   writeFileSync(join(dir, 'summary.txt'), sum); process.stdout.write(sum);
 }
 
-function selfCheck() {
+async function selfCheck() {
   saveExists = (sv: string) => sv !== 'Gone';   // fixtures: every save but 'Gone' is installed
   const realCmds = agentCmds;
   agentCmds = () => (c: string) => c !== 'native_set';   // fixtures: the agent has every command but native_set
@@ -386,6 +459,29 @@ function selfCheck() {
     console.assert(t('ping') && t('strand_box_end') && !t('strand_box') && !t('native_set'), 'package user strings: exact names only');
   } catch { console.assert(false, 'package command table fixture'); }
   finally { try { rmSync(tmp); } catch { } }
+  // hangs, with a fake game: which repros run, and where a second load goes on
+  {
+    let clock = 0;
+    const wait = async (ms: number) => { clock += ms; }, now = () => clock;
+    const answersAt = (s: number) => answersAgain(async () => ({ ok: clock >= s * 1000 }), 90, wait, now);
+    console.assert(await answersAt(0) === 0 && await answersAt(12) === 12, 'a slow agent is waited for');
+    clock = 0; console.assert(await answersAt(500) === -1 && clock === 90_000, 'no answer for 90 s = hung');
+    const ran: string[] = [], say: string[] = [], p = structuredClone(FRESH), list = ['a', 'slow', 'b', 'hang', 'c', 'd'];
+    let up = true, late = false;
+    const run = (id: string) => { ran.push(id); if (id === 'hang') up = false; late = id === 'slow'; return { status: id === 'slow' || id === 'hang' ? 1 : 0, text: `$ node tools/harness/repro.ts run ${id} --no-load\n${id}: x (expected: y)\n` }; };
+    const answers = async () => up ? (late ? 14 : 0) : -1;
+    const first = await runRepros(list, p, run, answers, m => say.push(m));
+    console.assert(first === 'hung' && ran.join() === 'a,slow,b,hang' && p.repro === 4 && p.hung.join() === 'hang', 'stops at the hang');
+    up = true;
+    const q = JSON.parse(JSON.stringify(p)) as Progress, second = await runRepros(list, q, run, answers, m => say.push(m));
+    console.assert(second === 'done' && ran.join() === 'a,slow,b,hang,c,d' && !q.pass, 'the second load runs the rest, not the hung one');
+    const hj = { ...one, repros: list, verdict: { rule: 'report' as const } };
+    console.assert(/hung hang$/.test(judge(hj, [F('def', false, q.out)]).reason) && judge(hj, [F('def', false, q.out)]).verdict === 'PASS', 'the verdict names the hung repro');
+    Object.assign(q, { repro: 0, out: '' });
+    await runRepros(list, q, run, answers, () => {});
+    console.assert(ran.filter(x => x === 'hang').length === 1 && /^NOT RUN hang:/m.test(q.out), 'not repeated in a later firing');
+    console.assert(say.some(m => /slow: the agent answered again after 14 s/.test(m)), 'a slow answer is logged');
+  }
   // the repo's own library loads and every repro there that a job could name has a save
   console.assert(lib(ROOT).length > 0, 'repros.json readable');
   console.log('spool self-check done');
@@ -393,7 +489,7 @@ function selfCheck() {
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'self-check': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, run: { type: 'string' }, 'max-min': { type: 'string', default: process.env.SPOOL_MAX_MIN ?? '25' }, void: { type: 'string' } } });
 const maxMin = +values['max-min']!;
-if (values['self-check']) selfCheck();
+if (values['self-check']) await selfCheck();
 else if (positionals[0] === 'plan') { const { jobs, bad } = readSpool(); const p = pack(jobs, maxMin); if (!jobs.length) console.log(`spool ${SPOOL}: no jobs`); printPlan(p.loads, p.why, bad); }
 else if (positionals[0] === 'take') {
   if (!values.run || !/^[\w.-]+$/.test(values.run)) { console.error('take --run <name>'); process.exit(2); }
@@ -408,6 +504,7 @@ else if (positionals[0] === 'take') {
   // shell assignments for spool-run.sh (eval)
   console.log(`#ENV PLAN=${sh(join(dir, 'plan.json'))} WORLD=${sh(l.save === ANY ? l.world : DEF.world)} NAT=${sh(l.native)} FIXP=${sh(l.fixes)} AGP=${sh(l.agent)} EF=${sh(l.earlyfix.join(' '))} JOBMIN=${Math.ceil(l.minutes)} SAVE=${sh(l.save)}`);
 }
-else if (positionals[0] === 'drive' && positionals[1]) await drive(positionals[1]);
+else if (positionals[0] === 'drive' && positionals[1]) process.exitCode = await drive(positionals[1]);
+else if (positionals[0] === 'close' && positionals[1]) close(positionals[1]);
 else if (positionals[0] === 'finish' && positionals[1]) finish(positionals[1], values.void);
 else { console.error('usage: spool.ts plan [--dry-run] | take --run <name> | drive <plan.json> | finish <plan.json> [--void why] | --self-check'); process.exit(2); }

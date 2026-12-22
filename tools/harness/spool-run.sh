@@ -42,28 +42,48 @@ trap restore EXIT
 cp "$NAT/ts3native.asi" "$NAT/ts3native.ini" "$B/"
 log "spool $RUN: world $WORLD save $SAVE, asi $(sha256sum "$B/ts3native.asi" | cut -c1-12), fixes $FIXP, agent $AGP, earlyfix \"$EF\", $JOBMIN job min"
 IDLE=$((JOBMIN * 3 / 2 + 10))
-before=$(ls -dt phase-* 2>/dev/null | head -1)
+RESTARTS=${SPOOL_RESTARTS:-2}   # game loads added after a hang (spool.ts drive exit 5), per run
 kscreen-doctor --dpms on >/dev/null 2>&1
-echo "start $(date +%s)" > "$TT"
-EARLYFIX="$EF" NOSNAP=1 REPO="$WT" WORLD="$WORLD" FIXPKG="$FIXP" AGENTPKG="$AGP" \
-  kde-inhibit --power --screenSaver ./phasesoakr.sh "$IDLE" "idle:$IDLE" > "phasesoak-$RUN.out" 2>&1 < /dev/null & PS=$!
-S=; for i in $(seq 120); do S=$(ls -dt phase-* 2>/dev/null | head -1); [ -n "$S" ] && [ "$S" != "$before" ] && break; S=; sleep 2; done
-[ -n "$S" ] || { log "no phase dir"; VOID="phasesoakr made no phase dir"; kill $PS; wait $PS; exit 1; }
-S=$RUNS/$S; log "phase dir $S"; echo "$S" > "$D/phase-dir.txt"
-until grep -qE '\] phase idle' "$S/phase.txt" 2>/dev/null; do kill -0 $PS 2>/dev/null || { VOID="game load failed (phasesoakr ended before idle, $S)"; log "$VOID"; break; }; sleep 5; done
-if [ -z "$VOID" ]; then
-  echo "idle $(date +%s)" >> "$TT"
-  ( cd "$WT" && timeout $((IDLE * 60)) node tools/harness/spool.ts drive "$PLAN" ) >> "$RUNS/$RUN.log" 2>&1; log "drive exit $?"
-  echo "driveEnd $(date +%s)" >> "$TT"
-fi
-cp "$B/ts3native.log" "$S/ts3native-full.log" 2>/dev/null
-touch "$RUNS/QUIT"; ( cd "$WT" && timeout 30 node tools/harness/ag.mjs quit_game ) >/dev/null 2>&1
-for i in $(seq 12); do pgrep -f '[T]S3W.exe' >/dev/null || break; sleep 5; done
-for c in $(pgrep -P $PS); do pkill -P $c 2>/dev/null; kill $c 2>/dev/null; done; kill $PS 2>/dev/null; wait $PS 2>/dev/null
-for i in $(seq 6); do pgrep -f '[T]S3W.exe' >/dev/null || break; sleep 5; done
-if pgrep -f '[T]S3W.exe' >/dev/null; then
-  log "exit hang (EA/Wine shutdown), wineserver -k"
-  WINEPREFIX="$HOME/Documents/The Sims 3 Collection/game/prefix" "$HOME/Documents/The Sims 3 Collection/game/wine/bin/wineserver" -k; sleep 10
-fi
-echo "gone $(date +%s)" >> "$TT"
+: > "$D/phase-dirs.txt"   # every load of this run; phase-dir.txt names the last one
+# one game load: start, wait for the idle phase, drive, keep the log, end the game. Sets VOID and DRC (drive's exit code).
+one_load() {
+  local n=$1 before S= i c PS
+  DRC=0
+  before=$(ls -dt phase-* 2>/dev/null | head -1)
+  [ "$n" = 0 ] && echo "start $(date +%s)" > "$TT"
+  EARLYFIX="$EF" NOSNAP=1 REPO="$WT" WORLD="$WORLD" FIXPKG="$FIXP" AGENTPKG="$AGP" \
+    kde-inhibit --power --screenSaver ./phasesoakr.sh "$IDLE" "idle:$IDLE" >> "phasesoak-$RUN.out" 2>&1 < /dev/null & PS=$!
+  for i in $(seq 120); do S=$(ls -dt phase-* 2>/dev/null | head -1); [ -n "$S" ] && [ "$S" != "$before" ] && break; S=; sleep 2; done
+  [ -n "$S" ] || { log "no phase dir"; VOID="phasesoakr made no phase dir"; kill $PS; wait $PS; return; }
+  S=$RUNS/$S; log "phase dir $S"; echo "$S" > "$D/phase-dir.txt"; echo "$S" >> "$D/phase-dirs.txt"
+  until grep -qE '\] phase idle' "$S/phase.txt" 2>/dev/null; do kill -0 $PS 2>/dev/null || { VOID="game load failed (phasesoakr ended before idle, $S)"; log "$VOID"; break; }; sleep 5; done
+  if [ -z "$VOID" ]; then
+    [ "$n" = 0 ] && echo "idle $(date +%s)" >> "$TT"
+    ( cd "$WT" && SPOOL_RESTARTS_LEFT=$((RESTARTS - n)) timeout $((IDLE * 60)) node tools/harness/spool.ts drive "$PLAN" ) >> "$RUNS/$RUN.log" 2>&1; DRC=$?; log "drive exit $DRC"
+    echo "driveEnd $(date +%s)" >> "$TT"
+  fi
+  cp "$B/ts3native.log" "$S/ts3native-full.log" 2>/dev/null
+  touch "$RUNS/QUIT"
+  if [ $DRC != 5 ]; then   # a hung game takes no quit command and no wait
+    ( cd "$WT" && timeout 30 node tools/harness/ag.mjs quit_game ) >/dev/null 2>&1
+    for i in $(seq 12); do pgrep -f '[T]S3W.exe' >/dev/null || break; sleep 5; done
+  fi
+  for c in $(pgrep -P $PS); do pkill -P $c 2>/dev/null; kill $c 2>/dev/null; done; kill $PS 2>/dev/null; wait $PS 2>/dev/null
+  [ $DRC != 5 ] && for i in $(seq 6); do pgrep -f '[T]S3W.exe' >/dev/null || break; sleep 5; done
+  if pgrep -f '[T]S3W.exe' >/dev/null; then
+    if [ $DRC = 5 ]; then log "the game hung, wineserver -k"; else log "exit hang (EA/Wine shutdown), wineserver -k"; fi
+    WINEPREFIX="$HOME/Documents/The Sims 3 Collection/game/prefix" "$HOME/Documents/The Sims 3 Collection/game/wine/bin/wineserver" -k; sleep 10
+  fi
+  echo "gone $(date +%s)" >> "$TT"
+}
+for n in $(seq 0 "$RESTARTS"); do
+  one_load "$n"
+  [ $DRC = 5 ] && [ "$n" -lt "$RESTARTS" ] || break
+  log "restart $((n + 1)) of $RESTARTS: a new load for the repros that are left"
+  for i in $(seq 24); do pgrep -f '[T]S3W.exe' >/dev/null || pgrep -f "^/bin/bash $RUNS/autotest.sh" >/dev/null || pgrep -f '[p]hasesoakr.sh' >/dev/null || break; sleep 5; done
+  # an old phasesoakr puts the player's package back when it ends: it must be gone before the next one installs ours
+  if pgrep -f '[p]hasesoakr.sh' >/dev/null; then log "the last load's phasesoakr is still there, no restart"; VOID="no clean restart after a hang"; break; fi
+  sleep "${SPOOL_GAP_S:-60}"   # phase dirs are named by the minute
+done
+[ $DRC = 5 ] || [ -n "$VOID" ] && [ -s "$D/drive-state.json" ] && SPOOL_RESTARTS_LEFT=0 node "$WT/tools/harness/spool.ts" close "$PLAN" >> "$RUNS/$RUN.log" 2>&1 && VOID=
 log "load done"
