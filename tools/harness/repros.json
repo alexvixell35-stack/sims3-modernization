@@ -273863,5 +273863,170 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "homecountmemo-force",
+    "bug": "Autonomy.ScoreInteractionsForMetaAutonomy recounts every Sim at home or going home (an O(Sims) loop with an IC per Sim) on every meta search (docs/59 A5, docs/04a #10)",
+    "fix": "ts3fixes HomeCountMemo.cs: homecountmemo (default on, performance), docs/4304",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: CalculateNumSimsAtHomeOrGoingHome has no cache and one writer of its static; each meta search calls it first [verified, decompiled]. The step calls it 5 times in one synchronous agent call (searches inside one sim-minute) and compares EA's static with a fresh count of the same rule. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (5 full counts, would 39441 up by 4). on: 'verdict: FIXED' (fixed 39440 up by 4, value equal to a fresh count). errors 39442 = 0.",
+    "switches": [
+      "homecountmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homecountmemo": false
+        },
+        "mustMatch": "\"homecountmemo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homecountmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CalculateNumSimsAtHomeOrGoingHome x5 in one call"
+      },
+      {
+        "cmd": "homecountmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeCountMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homecountmemo": true
+        },
+        "mustMatch": "\"homecountmemo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homecountmemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CalculateNumSimsAtHomeOrGoingHome x5 in one call"
+      },
+      {
+        "cmd": "homecountmemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeCountMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homecountmemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homecountmemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"homecountmemo force (switch off): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"homecountmemo force (switch on): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"homecountmemo force (switch off): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"homecountmemo force (switch on): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"homecountmemo force (switch off): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"homecountmemo force (switch on): 5 searches' counts, at home or going home 14 (fresh loop 14, same); would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"homecountmemo\":false": {
+        "match": [
+          "{\"homecountmemo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homecountmemo\":true}"
+        ]
+      },
+      "\"homecountmemo\":true": {
+        "match": [
+          "{\"homecountmemo\":true}"
+        ],
+        "noMatch": [
+          "{\"homecountmemo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0"
+        ],
+        "noMatch": [
+          "homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0",
+          "homecountmemo result (switch off): would 39441=0, fixed 39440=0, errors 39442=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0"
+        ],
+        "noMatch": [
+          "homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0",
+          "homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=2",
+          "homecountmemo result (switch on): would 39441=1, fixed 39440=0, errors 39442=0"
+        ]
+      }
+    }
   }
 ]

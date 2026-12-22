@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro homecountmemo-force (2026-12-22): homecountmemo off then on (runtime switch, default on): EA's CalculateNumSimsAtHomeOrGoingHome 5 times inside one sim-minute; off = 5 full counts (would 39441), on = 1 count reused 4 times (fixed 39440), same value as a fresh count. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-homecountmemo",
+      "note": "[est 8 min] homecountmemo off then on: EA's at-home count 5 times inside one sim-minute; off = would 39441, on = fixed 39440 with the same value.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "homecountmemo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHomeCountMemo(, |$)": 1,
+        "^ts3fixes: homecountmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: homecountmemo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: homecountmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHomeCountMemo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHomeCountMemo, kZzz",
+            "ts3fixes: settings on: kHomeCountMemo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHomeCountMemoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: homecountmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homecountmemo result (switch off): would 39441=0, fixed 39440=0, errors 39442=0",
+            "ts3fixes: homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0",
+            "homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0"
+          ]
+        },
+        "^ts3fixes: homecountmemo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homecountmemo result (switch on): would 39441=1, fixed 39440=0, errors 39442=0",
+            "ts3fixes: homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0",
+            "homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0"
+          ]
+        },
+        "^ts3fixes: homecountmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=2"
+          ],
+          "noMatch": [
+            "ts3fixes: homecountmemo result (switch on): would 39441=1, fixed 39440=1, errors 39442=0",
+            "ts3fixes: homecountmemo result (switch off): would 39441=1, fixed 39440=0, errors 39442=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
