@@ -22,11 +22,16 @@ import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { timingHits } from './selftest-lock.ts';
+import { carrySelect, timingHits } from './selftest-lock.ts';
 
 export const CACHE_VERSION = 1;   // bump when selftest-all.ts changes what PASS means
 const MUT = process.env.SELFTEST_CACHE_MUTANT ?? '';   // self-check mutants only
-export const MUTANTS = ['key-skips-unit', 'reuse-fail', 'never-ignored'];
+export const MUTANTS = ['key-skips-unit', 'reuse-fail', 'never-ignored', 'trace-ignores-unit', 'trace-ignores-code'];
+// mutant: ["key-skips-unit","if (MUT === 'key-skips-unit')","if (true)"]
+// mutant: ["reuse-fail","(e.status === 'PASS' || MUT === 'reuse-fail')","true"]
+// mutant: ["never-ignored","fx.never.find(w => !(MUT === 'never-ignored' && /^(clock|machine)/.test(w)))","fx.never.find(w => !/^(clock|machine)/.test(w))"]
+// mutant: ["trace-ignores-unit","if (e.unit !== hashOf(ix, unitOf(f))","if (false"]
+// mutant: ["trace-ignores-code","Object.entries(e.reads).every(","[].every("]
 // known flaky (Windows counters, process toys, timing builds): always run
 export const FLAKY = new Set(['tools/harness/machine-load.ts', 'tools/harness/night-run.ts', 'tools/harness/rewind-census.ts', 'tools/harness/rewind-smoke.ts', 'tools/selftest/kitbench/run.ts', 'tools/proctree.ts']);
 const CODE = /\.(ts|mts|cts|js|mjs|cjs|cs)$/, NODE = /\.(ts|mts|cts|js|mjs|cjs)$/;
@@ -57,10 +62,10 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // the hash of a path in the index ('' = not in git); a dir hashes as its tree, tools/ (the net) as its non-churn files
 const hashOf = (ix: TreeIdx, p: string) => ix.blob.get(p) ?? ix.trees.get(p.replace(/\/$/, '')) ?? '';
 
-export type Plan = { never?: string; inputs: [string, string][] };   // [path, hash], sorted
+export type Plan = { never?: string; inputs: [string, string][]; traced?: boolean };   // [path, hash], sorted; traced = inputs are a read trace
 type Facts = { never: string[]; adds: [string, boolean][]; churn: string[] };
 // per-file facts depend only on the file and the index, so they are shared by every check of a run
-const memo = new WeakMap<TreeIdx, { facts: Map<string, Facts>; dirs: Map<string, string[]>; tops: string[]; bare: [string, RegExp][]; tokens: RegExp }>();
+const memo = new WeakMap<TreeIdx, { facts: Map<string, Facts>; dirs: Map<string, string[]>; tops: string[]; bare: [string, RegExp][]; tokens: RegExp; traced?: Record<string, TraceEntry> | null }>();
 function view(ix: TreeIdx) {
   let v = memo.get(ix);
   if (!v) {
@@ -128,14 +133,36 @@ function factsOf(root: string, p: string, ix: TreeIdx, read: (p: string) => stri
   }
   return fx;
 }
-// Inputs of one check. unit = the files that are the check itself (tools/selftest/<n>/ = the dir)
-export function planInputs(root: string, f: string, ix: TreeIdx, read = (p: string) => { try { return readFileSync(join(root, p), 'utf8'); } catch { return undefined; } }): Plan {
+// unit = the files that are the check itself (tools/selftest/<n>/ = the dir)
+export const unitOf = (f: string) => /^(tools\/selftest\/[^/]+)\/run\.ts$/.exec(f)?.[1] ?? f;
+// Traced inputs (docs/1015 §12, tools/selftest-trace.ts): a check with a valid trace entry has as inputs exactly the repo paths its traced
+// PASS run read (fs, module loads, git/csc arguments; mapped to the longest git prefix) plus its unit, in place of the import-chain inputs.
+// Valid = the unit hash and the hash of every code file it read are the ones recorded at trace time (an edited import may read new
+// files: stale until retraced, fail closed to the static inputs). Data reads are listed without a hash: their change reruns the check.
+export const INPUTS_FILE = 'tools/selftest-inputs.json';
+export type TraceEntry = { unit: string; reads: Record<string, string> };   // path -> blob hash at trace time (code files), '' (data)
+export const CODE_READ = CODE;
+export function traceValid(e: TraceEntry | undefined, f: string, ix: TreeIdx): e is TraceEntry {
+  if (!e || typeof e.reads !== 'object') return false;
+  if (e.unit !== hashOf(ix, unitOf(f)) && MUT !== 'trace-ignores-unit') return false;
+  return MUT === 'trace-ignores-code' || Object.entries(e.reads).every(([p, h]) => !h || hashOf(ix, p) === h);
+}
+function traceOf(f: string, ix: TreeIdx, read: (p: string) => string | undefined): TraceEntry | undefined {
+  const v = view(ix);
+  if (v.traced === undefined) { try { v.traced = JSON.parse(read(INPUTS_FILE) ?? 'null'); } catch { v.traced = null; } }
+  const e = v.traced?.[f];
+  return traceValid(e, f, ix) ? e : undefined;
+}
+// Inputs of one check. traced = false: the static inputs only (selftest-trace.ts reads which top-level dirs to narrow)
+export function planInputs(root: string, f: string, ix: TreeIdx, read = (p: string) => { try { return readFileSync(join(root, p), 'utf8'); } catch { return undefined; } }, traced = true): Plan {
   const m = /^(tools\/selftest\/[^/]+)\/run\.ts$/.exec(f), v = view(ix);
-  const inc = new Set<string>(), churn = new Set<string>(), queue: string[] = [], scanned = new Set<string>();
+  const inc = new Set<string>(), churn = new Set<string>(), queue: string[] = [], scanned = new Set<string>(), scanReq = new Set<string>();
   let never: string | undefined = FLAKY.has(f) ? 'known flaky' : undefined;
   const addPath = (p: string, scan: boolean) => {
-    if (inc.has(p)) return; inc.add(p);
+    if (scanReq.has(p) || (!scan && inc.has(p))) return;   // a path first added unscanned still scans on a later scanning add
+    inc.add(p);
     if (!scan) return;
+    scanReq.add(p);
     if (ix.blob.has(p)) queue.push(p);
     // shortcut: a whole dir scans only its node scripts (could be spawned), not its C# or data; named files are scanned whole
     else if (ix.trees.has(p)) {
@@ -153,6 +180,12 @@ export function planInputs(root: string, f: string, ix: TreeIdx, read = (p: stri
   }
   // the inputs are listed even for a never-cache check: selftest-all.ts --carry reruns it only when one of them changed (docs/1015 F1)
   const inputs: [string, string][] = [...inc].map(p => [p, hashOf(ix, p)] as [string, string]);
+  // a valid trace replaces the static inputs; the static never-cache reason stays (carrySelect still reruns an unlistable check)
+  const tr = traced ? traceOf(f, ix, read) : undefined;
+  if (tr) {
+    const u = m ? m[1] : f, t = [...new Set([u, ...Object.keys(tr.reads)])].map(p => [p, hashOf(ix, p)] as [string, string]);
+    return { ...(never ? { never } : {}), inputs: t.sort((a, b) => a[0] < b[0] ? -1 : 1), traced: true };
+  }
   if (never) return { never, inputs: inputs.sort((a, b) => a[0] < b[0] ? -1 : 1) };
   if (MUT === 'key-skips-unit') return { inputs: inputs.filter(([p]) => p !== f && p !== m?.[1]).sort() };
   return { inputs: inputs.sort((a, b) => a[0] < b[0] ? -1 : 1) };
@@ -255,6 +288,29 @@ async function selfCheck() {
     ok(!readdirSync(dir).some(n => n.endsWith('.tmp')), 'no temp file left');
     writeFileSync(join(dir, `.${k4}.999.tmp`), '{"check":"tools/a.ts"'); writeFileSync(join(dir, `${k3}.json`), '{"check":"tools/a.ts","key":"');
     ok(!lookup(dir, 'tools/a.ts', k4) && !lookup(dir, 'tools/a.ts', k3), 'a half-written (killed) entry is never reused');
+    // traced inputs (docs/1015 §12): a valid trace = exactly the read paths + the unit; unit or a code read edited -> static inputs again
+    const nSrc = "import './b.ts';\nconst all = 'docs';\nconst x = /mods\\//;\n", has = (f: string, q: string) => plan(f).inputs.some(([p]) => p === q);
+    w('tools/n.ts', nSrc);
+    ok(has('tools/n.ts', 'docs') && has('tools/n.ts', 'mods') && !plan('tools/n.ts').traced, 'n: bare docs + mods = whole dirs without a trace entry');
+    const ixn = treeIndex(tmp);
+    w(INPUTS_FILE, JSON.stringify({ 'tools/n.ts': { unit: ixn.blob.get('tools/n.ts'), reads: { 'tools/b.ts': ixn.blob.get('tools/b.ts'), 'docs/other.md': '', 'mods/m/src/Core.cs': '' } } }));
+    const pn = plan('tools/n.ts');
+    ok(pn.traced === true && JSON.stringify(pn.inputs.map(([p]) => p)) === JSON.stringify(['docs/other.md', 'mods/m/src/Core.cs', 'tools/b.ts', 'tools/n.ts']), `n: traced reads + unit replace the static inputs: ${JSON.stringify(pn)}`);
+    ok(planInputs(tmp, 'tools/n.ts', treeIndex(tmp), undefined, false).inputs.some(([p]) => p === 'docs'), 'traced=false: static inputs only');
+    ok(plan('tools/dyn.ts').never && !plan('tools/dyn.ts').traced, 'dyn: no entry, never reason kept');
+    w('tools/n.ts', nSrc + '// edit\n');
+    ok(has('tools/n.ts', 'docs') && has('tools/n.ts', 'mods') && !plan('tools/n.ts').traced, 'n: unit edited since the trace -> static inputs again');
+    w('tools/n.ts', nSrc); w('docs/other.md', 'text 3');
+    ok(plan('tools/n.ts').traced === true, 'n: a data read edited -> trace still valid (the diff reruns the check)');
+    w('tools/b.ts', 'export const b = 3;\n');
+    ok(has('tools/n.ts', 'docs') && !plan('tools/n.ts').traced, 'n: a code read edited since the trace -> static inputs again');
+    w(INPUTS_FILE, '{ broken'); ok(has('tools/n.ts', 'docs'), 'n: unreadable inputs file -> whole dirs');
+    // carry selection: a traced check reruns only on a changed read, not on a changed file its source merely names
+    { const plans: Record<string, { inputs: string[]; traced?: boolean }> = { 'tools/t1.ts': { inputs: ['tools/t1.ts', 'docs/r.md'], traced: true }, 'tools/s1.ts': { inputs: ['tools/s1.ts'] } };
+      const src = () => "import x from './harness/queue.ts'; 'docs/x-long-name.md'";
+      ok(carrySelect(Object.keys(plans), ['docs/x-long-name.md'], src, f => plans[f]).join() === 'tools/s1.ts', 'carrySelect: traced check not picked by a name in its source');
+      ok(carrySelect(Object.keys(plans), ['docs/r.md'], src, f => plans[f]).join() === 'tools/t1.ts', 'carrySelect: traced check picked by a changed read');
+      ok(carrySelect(['tools/harness/queue.ts'], [], src, () => ({ inputs: [], traced: true })).join() === 'tools/harness/queue.ts', 'carrySelect: a CORE check still always reruns'); }
   } finally { rmSync(tmp, { recursive: true, force: true }); }
   console.log('selftest-cache self-check ok');
 }

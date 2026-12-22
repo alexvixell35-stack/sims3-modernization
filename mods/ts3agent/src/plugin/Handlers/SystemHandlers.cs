@@ -22,9 +22,12 @@ namespace Ts3Agent
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
             RegisterSaveCensus(); // SaveCensusHandlers.cs, docs/1016
+            RegisterPreSaveDump(); // PreSaveDump.cs, srm3 save-fail series
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
+            RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForceDogDigWeight(); // ForceDogDigWeightHandlers.cs, repro dogdigweight-force (docs/2066)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
@@ -46,6 +49,7 @@ namespace Ts3Agent
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
+            RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
         }
 
         static object Ping(Args a)

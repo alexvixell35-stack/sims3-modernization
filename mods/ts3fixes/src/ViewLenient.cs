@@ -42,8 +42,8 @@ namespace Ts3Fixes
     // Never socials, Go Here or any other interaction; never a route to routing slots (blockeduse's case), a route
     // the game shows no balloon for (its caller has its own answer), an aborted plan, pets, riders.
     //
-    // Scope: viewlenient = Sims the player does not control, viewlenienthh = household and selected Sims; each stands
-    // alone. Off = compare mode: counted, nothing done. viewlenientlog writes one line per act. Counters 4510-4525.
+    // Scope: viewlenient = every Sim, household and selected too (docs/1024; viewlenienthh no longer read).
+    // Off = compare mode: counted, nothing done. viewlenientlog writes one line per act. Counters 4510-4525.
     // Check: ViewLenientCheck. No swap of its own.
     public static partial class Fixes
     {
@@ -171,7 +171,7 @@ namespace Ts3Fixes
 
             c[kVlTries]++;
             if (afterWalk) c[kVlAfterWalk]++;
-            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("viewlenient"), ShortcutOn("viewlenienthh"));
+            int d = BlockedUseCore.Decide(true, false, ShortcutOn("viewlenient"), false);  // docs/1024: relaxed routing, every Sim (viewlenienthh unused)
             if (d == BlockedUseCore.kWould) { c[kVlWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kVlExempt]++; return null; }
 
