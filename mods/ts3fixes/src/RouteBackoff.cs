@@ -869,9 +869,53 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { return false; }  // on any doubt the Sim plans as usual
             }
+
+            // IaAnswer as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            bool IaAnswer_v036(int kind, Vector3 from, out RoutePlanResult res)
+            {
+                res = default(RoutePlanResult);
+                if (!ShortcutOn("iafailmemo") || sIaMemo.Count == 0) return false;
+                try
+                {
+                    Vector3 start, goal;
+                    Sims3.Gameplay.Actors.Sim sim = IaSim(kind, from, out start, out goal);
+                    if (sim == null || !sIaMemo.HasSim(sim.ObjectId.Value)) return false;
+                    string ia = IaName(sim);
+                    object o;
+                    int ms;
+                    if (!sIaMemo.Answer(sim.ObjectId.Value, ia, IaLot(start), IaLot(goal), IaOpts(this), System.Environment.TickCount, out o, out ms)) return false;
+                    int[] c = PatchCounters();
+                    c[4081]++;
+                    c[4082] += ms;
+                    res = FailFast((RoutePlanResult)o);
+                    IaLog("answered", ia, sim, kind, start, goal, ms, res);
+                    return true;
+                }
+                catch (Exception) { return false; }  // on any doubt the Sim plans as usual
+            }
             void IaNote(int kind, Vector3 from, RoutePlanResult r, uint t0)
             {
                 DgNote(kind, from, r, t0);  // deadgoal (DeadGoal.cs)
+                if (r.mType == RoutePlanResultType.Succeeded || !ShortcutOn("iafailmemo")) return;
+                try
+                {
+                    Vector3 start, goal;
+                    Sims3.Gameplay.Actors.Sim sim = IaSim(kind, from, out start, out goal);
+                    if (sim == null) return;
+                    string ia = IaName(sim);
+                    ulong gl = IaLot(goal);
+                    if (!IaFailMemo.Remembers(true, r.mDistanceTotal, ia, gl)) return;
+                    int ms = unchecked((int)((SrcNowUs() - t0) / 1000));
+                    sIaMemo.Remember(sim.ObjectId.Value, ia, IaLot(start), gl, IaOpts(this), System.Environment.TickCount, ms, r);
+                    PatchCounters()[4080]++;
+                    IaLog("remembered", ia, sim, kind, start, goal, ms, r);
+                }
+                catch (Exception) { }
+            }
+
+            // IaNote as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            void IaNote_v036(int kind, Vector3 from, RoutePlanResult r, uint t0)
+            {
                 if (r.mType == RoutePlanResultType.Succeeded || !ShortcutOn("iafailmemo")) return;
                 try
                 {
