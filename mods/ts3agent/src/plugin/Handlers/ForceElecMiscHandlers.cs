@@ -33,6 +33,7 @@ namespace Ts3Agent
     // undo restores every field, trait, tuning value and object state changed for the test and cancels the Sim's queue.
     public static partial class Handlers
     {
+        delegate void EmfPostFn();
         static void RegisterForceElecMisc()
         {
             Dispatcher.Register("tvromancecry_force", delegate (Args a) { return ForceEm(a, 0); });
@@ -173,8 +174,8 @@ namespace Ts3Agent
                     InteractionInstance ii = TV.WatchTV.Singleton.CreateInstance(sEmfObj, sEmfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     MethodInfo post = typeof(TV.WatchTV).GetMethod("PostLoopTraitAndBuffSpecificStuff", kEmfAll, null, Type.EmptyTypes, null);
                     if (post == null) throw new McpException("tvromancecry_force: WatchTV.PostLoopTraitAndBuffSpecificStuff not found");
-                    try { post.Invoke(ii, null); t["threw"] = false; }
-                    catch (TargetInvocationException e) { t["threw"] = e.InnerException != null ? e.InnerException.GetType().Name : "?"; }
+                    try { ((EmfPostFn)Delegate.CreateDelegate(typeof(EmfPostFn), ii, post))(); t["threw"] = false; }  // bind-ok: EA's concrete WatchTV method (hooked by a fix: MethodInfo.Invoke throws TargetException)
+                    catch (Exception e) { t["threw"] = e.GetType().Name; }
                 }
                 else if (part == 1)
                 {
