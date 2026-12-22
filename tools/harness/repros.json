@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "spbedfit-force",
+    "bug": "MoveToLargerHouse.IsInLittleHouse counts babies and toddlers against bed spots (cribs are not IBed), so a birth alone makes a family move; MoveToSmallerHouse.IsInBigHouse calls one spare spot a big house, so the two actions can trade a household back and forth (docs/4003)",
+    "fix": "ts3fixes SpBedFit.cs: spbedfit (default on, logic fix), docs/4003",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: Lot.GetLotMetrics sums IBed.NumberOfSpots (a crib is not an IBed); IsInLittleHouse tests BedCount < SimDescriptions.Count (babies and toddlers included), IsInBigHouse BedCount > Count. The force step sets the home lot's cached metrics (mLotMetrics, Dirty false) to the exact bed counts that separate EA's rule from the fixed one and calls EA's own predicates by reflection, then marks the cache dirty so EA recounts. The little-house case needs an NPC household with a baby or toddler (most towns have one); with simler90's core mod loaded the big-house method is the mod's, so only the little case is judged. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's answers true). on: 'verdict: FIXED' (fixed answers false). errors 0. Counters: off would 37630 up; on fixed 37631 / 37632 up; errors 37633 = 0.",
+    "switches": [
+      "spbedfit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spbedfit": false
+        },
+        "mustMatch": "\"spbedfit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC household on a house lot, one with a baby or toddler when there is one"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the home lot's cached bed count set to the bed sleepers, then to members + 1, and EA's IsInLittleHouse / IsInBigHouse called (lot metrics marked dirty after)"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpBedFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: lot metrics marked dirty (EA recounts the real beds)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spbedfit": true
+        },
+        "mustMatch": "\"spbedfit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC household on a house lot, one with a baby or toddler when there is one"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the home lot's cached bed count set to the bed sleepers, then to members + 1, and EA's IsInLittleHouse / IsInBigHouse called (lot metrics marked dirty after)"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpBedFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: lot metrics marked dirty (EA recounts the real beds)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spbedfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpBedFitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spbedfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spbedfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "lot metrics marked dirty (EA recounts the real beds)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 2, fixed little 0, fixed big 0, errors 0; verdict: BROKEN\",\"would_37630\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = False, big house at 5 spots = False; would 0, fixed little 1, fixed big 1, errors 0; verdict: FIXED\",\"would_37630\":0}",
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 0, fixed little 0, fixed big 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+        ],
+        "noMatch": [
+          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed",
+          "spbedfit result (switch off): would 37630=0, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = False, big house at 5 spots = False; would 0, fixed little 1, fixed big 1, errors 0; verdict: FIXED\",\"would_37630\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 2, fixed little 0, fixed big 0, errors 0; verdict: BROKEN\",\"would_37630\":2}",
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 0, fixed little 0, fixed big 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed"
+        ],
+        "noMatch": [
+          "spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed",
+          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=2; big-house rule fixed",
+          "spbedfit result (switch on): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "spbedfit check (switch on): rows=True, big-house rule fixed; live: 40 NPC households on house lots, 3 with a different little-house answer, 5 with a different big-house answer; verdict: FIXED; would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0"
+        ],
+        "noMatch": [
+          "spbedfit check (switch on): rows=False, big-house rule fixed; live: 40 NPC households on house lots, 3 with a different little-house answer, 5 with a different big-house answer; verdict: UNEXPECTED; would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0"
+        ]
+      },
+      "\"spbedfit\":false": {
+        "match": [
+          "{\"spbedfit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spbedfit\":true}"
+        ]
+      },
+      "\"spbedfit\":true": {
+        "match": [
+          "{\"spbedfit\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spbedfit\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
