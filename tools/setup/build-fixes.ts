@@ -27,6 +27,17 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kCarryonfire value="True" />
+    <kCarryonghost value="True" />
+    <kCarryonpi value="True" />
+    <kCarrychild value="True" />
+    <kCarrygnome value="True" />
+    <kCarrybanish value="True" />
+    <kCarryspirit value="True" />
+    <kCarrysnoop value="True" />
+    <kCarrydust value="True" />
+    <kCarryreport value="True" />
+    <kCarryonlog value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

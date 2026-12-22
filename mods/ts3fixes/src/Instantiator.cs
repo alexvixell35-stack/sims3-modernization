@@ -10,6 +10,17 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCarryonfire = true;  // ON by default (player decision 12-22: less clicking); carryonfire (docs/9103): firefighters carry on with the next open task of the emergency
+        [Tunable] public static bool kCarryonghost = true;  // ON by default (player decision 12-22: less clicking); carryonghost (docs/9103): ghost hunters carry on with the next ghost or spirit
+        [Tunable] public static bool kCarryonpi = true;  // ON by default (player decision 12-22: less clicking); carryonpi (docs/9103): private investigators carry on with the next open part of the case step, and with the next report
+        [Tunable] public static bool kCarrychild = true;  // ON by default (player decision 12-22: less clicking); carrychild (docs/9103): a firefighter at a fire carries the next trapped child or toddler out
+        [Tunable] public static bool kCarrygnome = true;  // ON by default (player decision 12-22: less clicking); carrygnome (docs/9103): a firefighter grabs the next angry gnome
+        [Tunable] public static bool kCarrybanish = true;  // ON by default (player decision 12-22: less clicking); carrybanish (docs/9103): a ghost hunter banishes the next ghost, also after a scan that revealed some
+        [Tunable] public static bool kCarryspirit = true;  // ON by default (player decision 12-22: less clicking); carryspirit (docs/9103): a ghost hunter captures the spirits that a scan revealed
+        [Tunable] public static bool kCarrysnoop = true;  // ON by default (player decision 12-22: less clicking); carrysnoop (docs/9103): an investigator looks for clues at the next marked place
+        [Tunable] public static bool kCarrydust = true;  // ON by default (player decision 12-22: less clicking); carrydust (docs/9103): an investigator dusts the next marked object
+        [Tunable] public static bool kCarryreport = true;  // ON by default (player decision 12-22: less clicking); carryreport (docs/9103): an investigator writes the next stakeout report
+        [Tunable] public static bool kCarryonlog = false;  // off by default; carryonlog (docs/9103): writes one line for every finished job action: ordered, by itself or carried on, and the minutes idle
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

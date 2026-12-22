@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro carryreport-force (2026-12-22): carryreport off then on (runtime switch, default on): orders the first task and finishes it; off = BROKEN (would 78132), on = FIXED (fixed 78133). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-carryreport",
+      "note": "[est 8 min] carryreport off then on (runtime switch, default on): orders the first task and finishes it; off = BROKEN (would 78132), on = FIXED (fixed 78133).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "carryreport-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCarryreport(, |$)": 1,
+        "^ts3fixes: carryreport result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: carryreport result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: carryreport result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCarryreport(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCarryreport, kZzz",
+            "ts3fixes: settings on: kCarryreport"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCarryreportX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: carryreport result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carryreport result (switch off): would 78132=0, fixed 78133=0, errors 78134=0",
+            "ts3fixes: carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0",
+            "carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0"
+          ]
+        },
+        "^ts3fixes: carryreport result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carryreport result (switch on): would 78132=1, fixed 78133=0, errors 78134=0",
+            "ts3fixes: carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0",
+            "carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0"
+          ]
+        },
+        "^ts3fixes: carryreport result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=2"
+          ],
+          "noMatch": [
+            "ts3fixes: carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0",
+            "ts3fixes: carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
