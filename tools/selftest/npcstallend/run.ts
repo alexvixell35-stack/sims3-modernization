@@ -10,5 +10,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'npcstallend-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'NpcStallEndTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'NpcStallEndCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'NpcStallEndTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'NpcStallEndCore.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'PlayerScopeCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
