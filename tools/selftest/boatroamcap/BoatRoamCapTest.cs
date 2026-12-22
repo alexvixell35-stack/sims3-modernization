@@ -23,6 +23,7 @@ static class BoatRoamCapTest
         BoatRoamCapCore.Entry e;
 
         // night window, wrapping midnight
+        Check(!BoatRoamCapCore.Cuttable(true) && BoatRoamCapCore.Cuttable(false), "a player-ordered run is never cut, an autonomous one is");
         Check(BoatRoamCapCore.Night(23, 23, 6) && BoatRoamCapCore.Night(0, 23, 6) && BoatRoamCapCore.Night(5, 23, 6), "23..6: 23, 0, 5 are night");
         Check(!BoatRoamCapCore.Night(6, 23, 6) && !BoatRoamCapCore.Night(22, 23, 6) && !BoatRoamCapCore.Night(12, 23, 6), "23..6: 6, 22, 12 are day");
         Check(BoatRoamCapCore.Night(2, 1, 4) && !BoatRoamCapCore.Night(4, 1, 4), "1..4 without wrap");
