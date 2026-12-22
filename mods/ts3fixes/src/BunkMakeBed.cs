@@ -106,10 +106,69 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Same walk with the case in SaveHold (docs/1016 section 20): the sleeping frame keeps a token and game objects only. A token lost to a load: the walk is over, the Route ends false.
+        static bool BkRouteT(long t)
+        {
+            Sim sim; GameObject to; Slot[] slots;
+            if (!BkWalkArgs(t, out sim, out to, out slots)) return false;
+            int i;
+            bool ok = sim.RouteToSlotList(to, slots, out i);
+            return BkWalked(t, ok, i);
+        }
+
+        static bool BkWalkArgs(long t, out Sim sim, out GameObject to, out Slot[] slots)
+        {
+            BkCase k = SaveHold.Get<BkCase>(t);
+            sim = k == null ? null : k.Sim; to = k == null ? null : k.To; slots = k == null ? null : k.Slots.ToArray();
+            return k != null;
+        }
+
+        static bool BkWalked(long t, bool ok, int i)
+        {
+            BkCase k = SaveHold.Get<BkCase>(t);
+            if (k == null) return false;
+            int[] c = PatchCounters();
+            if (!ok) { c[kBkWalkFailed]++; sBkLast += "; the walk failed"; return false; }
+            BedData part = i >= 0 && i < k.Slots.Count ? k.Bed.GetPartWithSlot(k.Slots[i]) : null;
+            if (!BunkMakeBedCore.Take(part != null, part != null && part.InUse) || !k.Bed.SetContainedObject(part, k.Sim))
+            {
+                c[kBkTaken]++;
+                sBkLast += "; the part was taken";
+                k.Sim.AddExitReason(ExitReason.FailedToStart);
+                return false;
+            }
+            c[kBkRouted]++;
+            sBkSim = k.Sim.ObjectId;
+            sBkSlotY = k.Sim.Position.y;
+            sBkLast += "; in the " + part.Area + " part";
+            return true;
+        }
+
         // `this` is the game's BedMakeBed.
         public class BkRouteHook
         {
             public bool RouteHook()
+            {
+                long t = 0;
+                try
+                {
+                    InteractionInstance ia = (object)this as InteractionInstance;
+                    if (ia != null) t = SaveHold.Put(BkBegin(ia.InstanceActor as Sim, ia.Target as Bed));
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e)
+                {
+                    PatchCounters()[kBkErrors]++;
+                    if (sBkLastError.Length == 0) DiagLine("bunkmakebed: error " + e.GetType().Name + ": " + e.Message + " (EA's walk; first of this session)");
+                    sBkLastError = e.GetType().Name + ": " + e.Message;
+                    t = 0;
+                }
+                if (t == 0) return RouteOrig();
+                try { return BkRouteT(t); } finally { SaveHold.Drop(t); }
+            }
+
+            // RouteHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RouteHook_v035()
             {
                 BkCase k = null;
                 try
