@@ -48,6 +48,14 @@ namespace Ts3Fixes
             return right > 0f && right != eaRead;
         }
 
+        // Which column does an installed GetIntensity body read (docs/11500)? markA / markB: two different values in the two fields.
+        public const int kBodyWrong = 1, kBodyRight = 2, kBodyOther = 3;
+        public static int BodyReads(bool downtown, float markA, float markB, float got)
+        {
+            if (got == (downtown ? markB : markA)) return kBodyRight;
+            return got == (downtown ? markA : markB) ? kBodyWrong : kBodyOther;
+        }
+
         // visitwalkfinish pass: why a tracked walker past the 60 sim-minute mark was not interrupted. Slot = kVwfBase + code.
         public const int kVwfBase = 4220;
         public const int kVwfDue = 0, kVwfNotRouting = 1, kVwfResortDive = 2, kVwfPets = 3, kVwfGroup = 4, kVwfLotOther = 5,

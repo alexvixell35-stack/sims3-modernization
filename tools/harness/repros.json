@@ -169749,18 +169749,19 @@
   {
     "id": "venueintensity-check",
     "bug": "docs/661 §3.2: MetaAutonomyTuning.GetIntensity reads IsDowntownWorld() ? Intensity : Intensity_Downtown [IL IL_0072-IL_0088], the columns swapped: every venue, park, pool, graveyard, rabbit hole and pond is weighted for NPCs with the other world's value wherever the Venues XML columns differ",
-    "fix": "ts3fixes venueintensity (VenueIntensity.cs): for a non-exempt NPC the two fields are swapped around EA's own GetIntensity body when the right column is set and differs (LotGameplayCore.ShouldSwap); each venue type's columns logged once; 4236 types logged, 4237 swapped, 4238 exempt, 4239 errors",
+    "fix": "ts3fixes venueintensity (VenueIntensity.cs, default on, docs/661 3.2 and docs/11500): the installed body is asked once which column it reads (102000 wrong, 102001 right, 102002 neither); only for the wrong one the two fields are swapped around the call when this world's column is set and differs; 4236 types logged, 4237 swapped, 4239 errors",
     "save": "any world (Bridgeport = downtown, Isla Paradiso / Sunset Valley = not)",
-    "note": "Forced. VenueIntensityCheck run compares the hooked GetIntensity(null, npc) with EA's body for the columns as loaded and swapped, for each venue type whose columns differ. No such type = N/A (the Venues XML agrees with itself in this install): the fix then never changes anything. Run in one downtown and one non-downtown world.",
-    "expect": "off: 'verdict: BROKEN' (hook == ea != right) or N/A. on: 'verdict: FIXED' (hook == right), 'venueintensity: <type> Intensity a, Intensity_Downtown b' lines; no new exceptions",
+    "note": "Forced. VenueIntensityCheck run compares the pull of every venue type whose columns differ with the value this world's column gives (the body with that column in both fields). Before docs/11500 it called right whatever came out of a swap, and said FIXED for the wrong value with a core mod that corrects the same line. Run it with and without that core mod, in one downtown and one other world.",
+    "expect": "without a core mod: off 'verdict: BROKEN', on 'verdict: FIXED'. With simler90's core: 'verdict: RIGHT ALREADY' in both arms. Never BROKEN with the switch on; errors 4239 = 0. The Restaurant line shows 300 x the Sim's own factors in every right arm outside Bridgeport.",
     "steps": [
       {
         "cmd": "patches",
         "args": {
           "venueintensity": false
         },
+        "mustMatch": "\"venueintensity\":false",
         "waitS": 1,
-        "note": "off first"
+        "note": "arm off"
       },
       {
         "cmd": "reflect_call",
@@ -169770,8 +169771,9 @@
             "run"
           ]
         },
-        "waitS": 2,
-        "note": "off: EA's path"
+        "waitS": 1,
+        "note": "off arm: the installed body alone",
+        "mustMatch": "verdict: (BROKEN|RIGHT ALREADY) \\("
       },
       {
         "cmd": "reflect_call",
@@ -169780,15 +169782,19 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "waitS": 1,
+        "note": "off arm counters",
+        "mustMatch": "4239 errors 0,"
       },
       {
         "cmd": "patches",
         "args": {
           "venueintensity": true
         },
+        "mustMatch": "\"venueintensity\":true",
         "waitS": 1,
-        "note": "on"
+        "note": "arm on"
       },
       {
         "cmd": "reflect_call",
@@ -169798,8 +169804,9 @@
             "run"
           ]
         },
-        "waitS": 2,
-        "note": "on: the fix"
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "verdict: (FIXED|RIGHT ALREADY) \\("
       },
       {
         "cmd": "reflect_call",
@@ -169808,24 +169815,69 @@
           "args": [
             "result"
           ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "venueintensity": false
         },
-        "note": "back to the default"
+        "waitS": 1,
+        "note": "on arm counters",
+        "mustMatch": "4239 errors 0,"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "venueintensity": false
-        }
+          "venueintensity": true
+        },
+        "note": "back to the default"
       }
-    ]
+    ],
+    "switches": [
+      "venueintensity"
+    ],
+    "regexCases": {
+      "verdict: (BROKEN|RIGHT ALREADY) \\(": {
+        "match": [
+          "switch off\\nverdict: BROKEN (25 venue types with the other world's pull)",
+          "switch off\\nverdict: RIGHT ALREADY (25 venue types)"
+        ],
+        "noMatch": [
+          "switch off\\nverdict: N/A (no NPC instantiated)",
+          "switch on\\nverdict: FIXED (25 venue types)"
+        ]
+      },
+      "verdict: (FIXED|RIGHT ALREADY) \\(": {
+        "match": [
+          "switch on\\nverdict: FIXED (25 venue types)",
+          "switch on\\nverdict: RIGHT ALREADY (25 venue types)"
+        ],
+        "noMatch": [
+          "switch on\\nverdict: BROKEN (25 venue types with the other world's pull)"
+        ]
+      },
+      "4239 errors 0,": {
+        "match": [
+          "4236 types logged 9, 4237 swapped 12, 4239 errors 0, body wrong 102000=1, right 102001=0, other 102002=0"
+        ],
+        "noMatch": [
+          "4236 types logged 9, 4237 swapped 12, 4239 errors 3, body wrong 102000=1, right 102001=0, other 102002=0"
+        ]
+      },
+      "\"venueintensity\":false": {
+        "match": [
+          "{\"venueintensity\":false}"
+        ],
+        "noMatch": [
+          "{\"venueintensity\":true}"
+        ]
+      },
+      "\"venueintensity\":true": {
+        "match": [
+          "{\"venueintensity\":true}"
+        ],
+        "noMatch": [
+          "{\"venueintensity\":false}"
+        ]
+      }
+    }
   },
   {
     "id": "dish-pile-census",

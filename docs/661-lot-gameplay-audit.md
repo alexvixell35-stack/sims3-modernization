@@ -137,6 +137,9 @@ the active-Sim 2000 stay EA's. Exempt Sims get EA's value. The first call per ve
 names every venue the bug touches. Counters 4236 types logged, 4237 swapped, 4238 exempt, 4239 errors. Repro
 `venueintensity-check` (hook vs EA's body with the columns as loaded and swapped; N/A when no column pair differs).
 
+Corrected 2026-12-22 (docs/11500): the swap is made only when the installed body reads the wrong column. simler90's core mod corrects
+the same line, and the swap brought EA's bug back there.
+
 ## 4. Diagnostic: `visitwalkfinish` reason counters (docs/659 §2 follow-up)
 
 docs/659 left ~25 unseen street "Visit" walkers past 4 h that `visitwalkfinish` never interrupted. `VwfPass`

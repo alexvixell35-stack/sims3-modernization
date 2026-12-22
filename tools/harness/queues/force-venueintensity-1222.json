@@ -1,0 +1,161 @@
+{
+  "note": "venueintensity (docs/11500), the same repro in two loads. Job 1: simler90's core mod in Mods/Packages, both arms RIGHT ALREADY. Job 2: WITHOUT that core mod (take its package out by hand, last load of the day), off BROKEN and on FIXED. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "force-venueintensity-core",
+      "note": "[est 8 min] with simler90's core mod: the body already reads this world's column; nothing may be swapped in either arm.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venueintensity-check"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueIntensity(, |$)": 1,
+        "^ts3fixes: venueintensity check \\(switch off, [^)]*\\): .*verdict: RIGHT ALREADY \\(": 1,
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: RIGHT ALREADY \\(": 1,
+        "^ts3fixes: venueintensity: the installed GetIntensity reads this world's column": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: BROKEN": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueIntensity(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueIntensity, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueIntensityX"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch off, [^)]*\\): .*verdict: RIGHT ALREADY \\(": {
+          "match": [
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)",
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: FIXED (25 venue types)"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: RIGHT ALREADY \\(": {
+          "match": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)",
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: FIXED (25 venue types)"
+          ]
+        },
+        "^ts3fixes: venueintensity: the installed GetIntensity reads this world's column": {
+          "match": [
+            "ts3fixes: venueintensity: the installed GetIntensity reads this world's column: nothing to correct"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity: the installed GetIntensity reads neither column: left alone"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 450, right 300; verdict: BROKEN (25 venue types with the other world's pull)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-venueintensity-nocore",
+      "note": "[est 8 min] WITHOUT the core mod (its package out of Mods/Packages): EA's body reads the other world's column; the switch corrects it.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venueintensity-check"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueIntensity(, |$)": 1,
+        "^ts3fixes: venueintensity check \\(switch off, [^)]*\\): .*verdict: BROKEN \\(": 1,
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: FIXED \\(": 1,
+        "^ts3fixes: venueintensity: the installed GetIntensity reads the other world's column": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: BROKEN": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueIntensity(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueIntensity, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueIntensityX"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch off, [^)]*\\): .*verdict: BROKEN \\(": {
+          "match": [
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 450, right 300; verdict: BROKEN (25 venue types with the other world's pull)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: FIXED (25 venue types)",
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: FIXED \\(": {
+          "match": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: FIXED (25 venue types)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch off, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 450, right 300; verdict: BROKEN (25 venue types with the other world's pull)",
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: RIGHT ALREADY (25 venue types)"
+          ]
+        },
+        "^ts3fixes: venueintensity: the installed GetIntensity reads the other world's column": {
+          "match": [
+            "ts3fixes: venueintensity: the installed GetIntensity reads the other world's column: corrected while the switch is on"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity: the installed GetIntensity reads neither column: left alone"
+          ]
+        },
+        "^ts3fixes: venueintensity check \\(switch on, [^)]*\\): .*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 450, right 300; verdict: BROKEN (25 venue types with the other world's pull)"
+          ],
+          "noMatch": [
+            "ts3fixes: venueintensity check (switch on, not a downtown world): Restaurant: Intensity 300, Intensity_Downtown 450 -> pull 300, right 300; verdict: FIXED (25 venue types)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}

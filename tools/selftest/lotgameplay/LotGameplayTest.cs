@@ -38,6 +38,15 @@ static class LotGameplayTest
         Check(LotGameplayCore.ShouldSwap(true, 1f, 2f), "downtown, differ: swap");
         Check(!LotGameplayCore.ShouldSwap(true, 1f, 0f), "downtown, Downtown column unset: EA's Intensity kept");
 
+        // docs/11500: EA's body and a corrected one, asked with markers 1 (Intensity) and 2 (Intensity_Downtown)
+        foreach (bool dt in new bool[] { false, true })
+        {
+            float ea = dt ? 1f : 2f, corrected = dt ? 2f : 1f;
+            Check(LotGameplayCore.BodyReads(dt, 1f, 2f, ea) == LotGameplayCore.kBodyWrong, "EA's body: wrong column, downtown " + dt);
+            Check(LotGameplayCore.BodyReads(dt, 1f, 2f, corrected) == LotGameplayCore.kBodyRight, "corrected body: right column, downtown " + dt);
+            Check(LotGameplayCore.BodyReads(dt, 1f, 2f, 0f) == LotGameplayCore.kBodyOther, "neither, downtown " + dt);
+        }
+
         // visitwalkfinish reasons
         Check(LotGameplayCore.VwfLotReason(true, true, true, true) == LotGameplayCore.kVwfLotOther, "lot first");
         Check(LotGameplayCore.VwfLotReason(false, true, true, false) == LotGameplayCore.kVwfResortDive, "resort / dive");
