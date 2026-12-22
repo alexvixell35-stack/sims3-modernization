@@ -84,7 +84,8 @@ namespace Ts3Agent
                 string before = RbpfData(m);
                 sRbpfCalls = 0;
                 sRbpfBase = (int[])RbpfCounters().Clone();
-                for (int i = 0; i < times; i++) { cb.Invoke(m, null); sRbpfCalls++; }
+                Sims3.Gameplay.Function call = (Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), m, cb);  // bind-ok: concrete; hooked, so Invoke would throw
+                for (int i = 0; i < times; i++) { call(); sRbpfCalls++; }
                 sRbpfAfter = (int[])RbpfCounters().Clone();
                 sRbpfDataSame = before == RbpfData(m);
                 Dictionary<string, object> t = Util.Obj(); t["lot"] = sRbpfLot.Name; t["calls"] = sRbpfCalls; t["resort_data_same"] = sRbpfDataSame; return t;
