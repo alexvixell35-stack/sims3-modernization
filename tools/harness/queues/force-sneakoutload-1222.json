@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sneakoutload-force (2026-12-22): sneakoutload off then on (runtime switch, default on): a snuck-out NPC's come-home listener is dead as after a load, then EA's Punishment.OnStartup runs; off = it stays dead (would 29381), on = registered again (fixed 29380). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sneakoutload",
+      "note": "[est 8 min] sneakoutload off then on (runtime switch, default on): a snuck-out NPC's come-home listener is dead as after a load, then EA's Punishment.OnStartup runs; off = it stays dead (would 29381), on = registered again (fixed 29380).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sneakoutload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSneakOutLoad(, |$)": 1,
+        "^ts3fixes: sneakoutload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sneakoutload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sneakoutload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSneakOutLoad(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSneakOutLoad, kZzz",
+            "ts3fixes: settings on: kSneakOutLoad"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSneakOutLoadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sneakoutload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sneakoutload result (switch off): would 29381=0, fixed 29380=0, errors 29382=0",
+            "ts3fixes: sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0",
+            "sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0"
+          ]
+        },
+        "^ts3fixes: sneakoutload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sneakoutload result (switch on): would 29381=2, fixed 29380=0, errors 29382=0",
+            "ts3fixes: sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0",
+            "sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0"
+          ]
+        },
+        "^ts3fixes: sneakoutload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0",
+            "ts3fixes: sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

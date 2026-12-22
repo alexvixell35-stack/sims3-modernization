@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "sneakoutload-force",
+    "bug": "After a save is loaded, Punishment's saved sneak-out listeners are not in the new EventTracker and EA's Punishment.OnStartup registers only mSimsChangedLotsListener again: a Sim who snuck out is never seen coming home (Snuck Out stays, the misbehavior is never counted), and a Sim saved mid-sneak can never complete a sneak-out again (docs/2180)",
+    "fix": "ts3fixes SneakOutLoad.cs: sneakoutload (default on, restores EA intent), docs/2180",
+    "save": "Baseline-BP-Spring (any world with an uncontrolled child or teen NPC; needs Generations)",
+    "note": "Case trace: Punishment.ApplySnuckOutMoodlets sets mSneakingOnHomeLotListener = EventTracker.AddListener(kEventSimMovedToLot, ReturnHomeFromSneakOut, mOwner); the field is saved; EventTracker.PreWorldStartup starts empty at every world load; Punishment.OnStartup (called from Sim's startup when CanBePunished) calls AddListener only for mSimsChangedLotsListener and makes sSimMissedWorkListener when it is null. Nothing else registers the two sneak-out listeners. The force step builds the after-load state without a save and load: EA's own ApplySnuckOutMoodlets on a child or teen NPC, then EA's EventTracker.RemoveListener takes the come-home listener (and mSimsChangedLotsListener, which EA registers again itself) out of the tracker while the fields keep the objects, then EA's Punishment.OnStartup runs for that Sim. A real save and reload step is not used: it would add two full loads per arm and the listener state it produces is the same one. The mid-sneak listener and the static missed-work listener go through the same loop but are not forced (the first needs a Sim routing off the lot at save time, the second a world change by travel). The off arm needs the hook installed, so the game must load with the default (on) and the arm turns the runtime switch off.",
+    "expect": "off: 'verdict: BROKEN' (come-home listener dead, would 29381 up). on: 'verdict: FIXED' (registered, fixed 29380 up). errors 29382 = 0.",
+    "switches": [
+      "sneakoutload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakoutload": false
+        },
+        "mustMatch": "\"sneakoutload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child or teen NPC gets EA's snuck-out state (Punishment.ApplySnuckOutMoodlets); the come-home listener is taken out of the tracker, the field keeps it (the state after a load)"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Punishment.OnStartup for that Sim (the load-time call)"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakOutLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakoutload": true
+        },
+        "mustMatch": "\"sneakoutload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child or teen NPC gets EA's snuck-out state (Punishment.ApplySnuckOutMoodlets); the come-home listener is taken out of the tracker, the field keeps it (the state after a load)"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Punishment.OnStartup for that Sim (the load-time call)"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SneakOutLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakoutload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sneakoutload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sneakoutload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the come-home listener and remove the moodlets the setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sneakoutload force (switch off): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener dead; left dead 1, registered again 0, errors 0; verdict: BROKEN\",\"would_29381\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakoutload force (switch on): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener registered; left dead 0, registered again 1, errors 0; verdict: FIXED\",\"would_29381\":1}",
+          "{\"line\": \"sneakoutload force (switch off): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener dead; left dead 1, registered again 0, errors 0; verdict: UNEXPECTED\",\"would_29381\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sneakoutload force (switch on): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener registered; left dead 0, registered again 1, errors 0; verdict: FIXED\",\"would_29381\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sneakoutload force (switch off): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener dead; left dead 1, registered again 0, errors 0; verdict: BROKEN\",\"would_29381\":1}",
+          "{\"line\": \"sneakoutload force (switch on): Ann Lee, snuck out, after EA's Punishment.OnStartup: come-home listener registered; left dead 0, registered again 1, errors 0; verdict: UNEXPECTED\",\"would_29381\":1}"
+        ]
+      },
+      "\"sneakoutload\":false": {
+        "match": [
+          "{\"sneakoutload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakoutload\":true}"
+        ]
+      },
+      "\"sneakoutload\":true": {
+        "match": [
+          "{\"sneakoutload\":true}"
+        ],
+        "noMatch": [
+          "{\"sneakoutload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0"
+        ],
+        "noMatch": [
+          "sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0",
+          "sneakoutload result (switch off): would 29381=0, fixed 29380=0, errors 29382=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=0"
+        ],
+        "noMatch": [
+          "sneakoutload result (switch off): would 29381=2, fixed 29380=0, errors 29382=0",
+          "sneakoutload result (switch on): would 29381=2, fixed 29380=2, errors 29382=3",
+          "sneakoutload result (switch on): would 29381=2, fixed 29380=0, errors 29382=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
