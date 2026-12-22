@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mermaidnodrown-force",
+    "bug": "PoolPortalComponent, BuffExhausted and BuffFatigued add Drowning to any swimming Sim, and BuffDrowning and BuffFatigued kill it when they time out (docs/7003)",
+    "fix": "ts3fixes MermaidRescue.cs: mermaidnodrown (default on, EA bug fix), docs/7003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffDrowning.ShouldAdd only asks whether the moodlet is there already. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59060 up). on: 'verdict: FIXED' (fixed 59061 up). errors 59062 = 0.",
+    "switches": [
+      "mermaidnodrown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidnodrown": false
+        },
+        "mustMatch": "\"mermaidnodrown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidNoDrownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidnodrown": true
+        },
+        "mustMatch": "\"mermaidnodrown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidNoDrownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidnodrown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidnodrown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidnodrown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidnodrown\":false": {
+        "match": [
+          "{\"mermaidnodrown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidnodrown\":true}"
+        ]
+      },
+      "\"mermaidnodrown\":true": {
+        "match": [
+          "{\"mermaidnodrown\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidnodrown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidnodrown result (switch off): would 59060=1, fixed 59061=0, errors 59062=0"
+        ],
+        "noMatch": [
+          "mermaidnodrown result (switch on): would 59060=1, fixed 59061=1, errors 59062=0",
+          "mermaidnodrown result (switch off): would 59060=0, fixed 59061=0, errors 59062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidnodrown result (switch on): would 59060=1, fixed 59061=1, errors 59062=0"
+        ],
+        "noMatch": [
+          "mermaidnodrown result (switch off): would 59060=1, fixed 59061=0, errors 59062=0",
+          "mermaidnodrown result (switch on): would 59060=1, fixed 59061=1, errors 59062=2",
+          "mermaidnodrown result (switch on): would 59060=1, fixed 59061=0, errors 59062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rehydrateflag-force",
+    "bug": "OccultMermaid.Rehydrate sets IsBeingRehydrated before its animation and nothing clears it when the helper is reset or deleted (docs/7003)",
+    "fix": "ts3fixes MermaidRescue.cs: rehydrateflag (default on, EA bug fix), docs/7003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IsDehydrated is false while the mark is set, so Rehydrate's test refuses everybody, and DieFromDehydration skips her. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59063 up). on: 'verdict: FIXED' (fixed 59064 up). errors 59065 = 0.",
+    "switches": [
+      "rehydrateflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rehydrateflag": false
+        },
+        "mustMatch": "\"rehydrateflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one pass of EA's dehydration loop with the being-helped mark set and no helper"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RehydrateFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rehydrateflag": true
+        },
+        "mustMatch": "\"rehydrateflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one pass of EA's dehydration loop with the being-helped mark set and no helper"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RehydrateFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rehydrateflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rehydrateflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rehydrateflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rehydrateflag force (switch off): marked as being helped with nobody there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rehydrateflag force (switch on): marked as being helped with nobody there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rehydrateflag force (switch off): marked as being helped with nobody there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rehydrateflag force (switch on): marked as being helped with nobody there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rehydrateflag force (switch off): marked as being helped with nobody there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rehydrateflag force (switch on): marked as being helped with nobody there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rehydrateflag\":false": {
+        "match": [
+          "{\"rehydrateflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rehydrateflag\":true}"
+        ]
+      },
+      "\"rehydrateflag\":true": {
+        "match": [
+          "{\"rehydrateflag\":true}"
+        ],
+        "noMatch": [
+          "{\"rehydrateflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rehydrateflag result (switch off): would 59063=1, fixed 59064=0, errors 59065=0"
+        ],
+        "noMatch": [
+          "rehydrateflag result (switch on): would 59063=1, fixed 59064=1, errors 59065=0",
+          "rehydrateflag result (switch off): would 59063=0, fixed 59064=0, errors 59065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rehydrateflag result (switch on): would 59063=1, fixed 59064=1, errors 59065=0"
+        ],
+        "noMatch": [
+          "rehydrateflag result (switch off): would 59063=1, fixed 59064=0, errors 59065=0",
+          "rehydrateflag result (switch on): would 59063=1, fixed 59064=1, errors 59065=2",
+          "rehydrateflag result (switch on): would 59063=1, fixed 59064=0, errors 59065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skiswimstate-force",
+    "bug": "Boat.GetSimIntoWaterskiingPosition stops the swimming updates and disables the tail, and only a successful Board Boat ends that posture (docs/7003)",
+    "fix": "ts3fixes MermaidRescue.cs: skiswimstate (default on, EA bug fix), docs/7003",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: StartSwimmingUpdates is not called again for the posture, and mMermaidTailDisabled is never cleared. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59066 up). on: 'verdict: FIXED' (fixed 59067 up). errors 59068 = 0.",
+    "switches": [
+      "skiswimstate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skiswimstate": false
+        },
+        "mustMatch": "\"skiswimstate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid, in a world with a sea"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts the NPC in EA's sea posture as waterskiing leaves it and runs the step after a failed Board Boat"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkiSwimStateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skiswimstate": true
+        },
+        "mustMatch": "\"skiswimstate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid, in a world with a sea"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts the NPC in EA's sea posture as waterskiing leaves it and runs the step after a failed Board Boat"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkiSwimStateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skiswimstate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skiswimstate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skiswimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skiswimstate force (switch off): left in the sea with swimming switched off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skiswimstate force (switch on): left in the sea with swimming switched off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skiswimstate force (switch off): left in the sea with swimming switched off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skiswimstate force (switch on): left in the sea with swimming switched off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skiswimstate force (switch off): left in the sea with swimming switched off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skiswimstate force (switch on): left in the sea with swimming switched off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skiswimstate\":false": {
+        "match": [
+          "{\"skiswimstate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skiswimstate\":true}"
+        ]
+      },
+      "\"skiswimstate\":true": {
+        "match": [
+          "{\"skiswimstate\":true}"
+        ],
+        "noMatch": [
+          "{\"skiswimstate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skiswimstate result (switch off): would 59066=1, fixed 59067=0, errors 59068=0"
+        ],
+        "noMatch": [
+          "skiswimstate result (switch on): would 59066=1, fixed 59067=1, errors 59068=0",
+          "skiswimstate result (switch off): would 59066=0, fixed 59067=0, errors 59068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skiswimstate result (switch on): would 59066=1, fixed 59067=1, errors 59068=0"
+        ],
+        "noMatch": [
+          "skiswimstate result (switch off): would 59066=1, fixed 59067=0, errors 59068=0",
+          "skiswimstate result (switch on): would 59066=1, fixed 59067=1, errors 59068=2",
+          "skiswimstate result (switch on): would 59066=1, fixed 59067=0, errors 59068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "signalmermaidhome-force",
+    "bug": "OccultMermaid.SignalMermaid.Run instantiates her before it looks for a spot and a route, and its failure returns do not send her home (docs/7003)",
+    "fix": "ts3fixes MermaidRescue.cs: signalmermaidhome (default on, EA bug fix), docs/7003",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: InstantiateOffScreen comes first; no spot, a failed route and a refused queue entry all end with her standing there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59069 up). on: 'verdict: FIXED' (fixed 59070 up). errors 59071 = 0.",
+    "switches": [
+      "signalmermaidhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "signalmermaidhome": false
+        },
+        "mustMatch": "\"signalmermaidhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step after a failed Signal Mermaid"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SignalMermaidHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "signalmermaidhome": true
+        },
+        "mustMatch": "\"signalmermaidhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step after a failed Signal Mermaid"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SignalMermaidHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "signalmermaidhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "signalmermaidhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "signalmermaidhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"signalmermaidhome force (switch off): called mermaid left with nothing to do True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"signalmermaidhome force (switch on): called mermaid left with nothing to do True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"signalmermaidhome force (switch off): called mermaid left with nothing to do True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"signalmermaidhome force (switch on): called mermaid left with nothing to do True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"signalmermaidhome force (switch off): called mermaid left with nothing to do True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"signalmermaidhome force (switch on): called mermaid left with nothing to do True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"signalmermaidhome\":false": {
+        "match": [
+          "{\"signalmermaidhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"signalmermaidhome\":true}"
+        ]
+      },
+      "\"signalmermaidhome\":true": {
+        "match": [
+          "{\"signalmermaidhome\":true}"
+        ],
+        "noMatch": [
+          "{\"signalmermaidhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "signalmermaidhome result (switch off): would 59069=1, fixed 59070=0, errors 59071=0"
+        ],
+        "noMatch": [
+          "signalmermaidhome result (switch on): would 59069=1, fixed 59070=1, errors 59071=0",
+          "signalmermaidhome result (switch off): would 59069=0, fixed 59070=0, errors 59071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "signalmermaidhome result (switch on): would 59069=1, fixed 59070=1, errors 59071=0"
+        ],
+        "noMatch": [
+          "signalmermaidhome result (switch off): would 59069=1, fixed 59070=0, errors 59071=0",
+          "signalmermaidhome result (switch on): would 59069=1, fixed 59070=1, errors 59071=2",
+          "signalmermaidhome result (switch on): would 59069=1, fixed 59070=0, errors 59071=0"
+        ]
+      }
+    }
   }
 ]

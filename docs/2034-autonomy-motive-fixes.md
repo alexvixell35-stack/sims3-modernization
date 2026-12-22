@@ -85,7 +85,7 @@ autonomy this often with no visible symptom needs an in-game case first.
 
 - Buffs that freeze in `OnAddition` (`Motives.FreezeDecay`): `BuffPristine` Hygiene, `BuffStuffed` Hunger,
   `BuffSanguineSnack` VampireThirst, `BuffShortOut` Hunger, Bladder, Energy, Social, Fun, `BuffFairyAuraFailure`
-  AuraPower. Each restores in `OnRemoval`.
+  AuraPower, and (added 2026-12-22, docs/7003) `BuffSoaked` MermaidDermalHydration for mermaids. Each restores in `OnRemoval`.
 - `Motive` has one decay bool. `Motives.SetDecay(c, true)`, `RestoreDecay(c)` and `RestoreDecays()` set it whatever
   froze it: leaving a pool ends Pristine's freeze, `RestoreDecays` in cleanups (`RabbitHole` GetCaught and others)
   ends all of them, an interaction's own freeze and restore ends Stuffed's.

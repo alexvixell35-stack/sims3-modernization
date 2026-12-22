@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMermaidNoDrown = true;  // ON by default (EA bug fix); mermaidnodrown (docs/7003): an exhausted or fatigued mermaid does not drown while swimming
+        [Tunable] public static bool kRehydrateFlag = true;  // ON by default (EA bug fix); rehydrateflag (docs/7003): a dehydrated mermaid or a frozen Sim can be helped again when the helper was interrupted
+        [Tunable] public static bool kSkiSwimState = true;  // ON by default (EA bug fix); skiswimstate (docs/7003): a Sim who cannot board the boat after waterskiing swims normally, mermaids with their tail
+        [Tunable] public static bool kSignalMermaidHome = true;  // ON by default (EA bug fix); signalmermaidhome (docs/7003): a mermaid brought into the world by Signal Mermaid goes home when the call fails
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

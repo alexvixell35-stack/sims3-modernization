@@ -40,7 +40,7 @@ namespace Ts3Fixes
     //    same condition applies the same rate through EA's Motives.SetValue, with the freeze lifted for that one write.
     // 4. decayfreezerestore: Motives.SetDecay(c, true), RestoreDecay(c) and RestoreDecays() turn decay on whatever froze
     //    it, so a swim, a rabbit-hole cleanup or an interaction's restore ends Pristine's, Stuffed's, Sanguine Snack's,
-    //    Short Out's or Fairy Aura Failure's freeze while the buff stays. After EA's method, a motive whose freezing
+    //    Short Out's, Fairy Aura Failure's or (mermaids) Soaked's freeze while the buff stays. After EA's method, a motive whose freezing
     //    buff is still on the Sim is frozen again (EA's FreezeDecay, value kept). A buff's own OnRemoval runs after the
     //    buff left the manager (GenericManager.RemoveElement), so it still restores.
     // Observe-only counters for the A/B (counted with the switches on or off): fun-quick-exits (autonomous FunExit
@@ -62,13 +62,14 @@ namespace Ts3Fixes
         static float[] sAfxTun;  // null until read
 
         // the buffs whose OnAddition freezes decay, and the motives each one freezes (Motives.FreezeDecay) [verified, decompiled]
-        static readonly Type[] kAfxFreezeBuffs = { typeof(BuffPristine), typeof(BuffStuffed), typeof(BuffSanguineSnack), typeof(BuffShortOut), typeof(BuffFairyAuraFailure) };
+        static readonly Type[] kAfxFreezeBuffs = { typeof(BuffPristine), typeof(BuffStuffed), typeof(BuffSanguineSnack), typeof(BuffShortOut), typeof(BuffFairyAuraFailure), typeof(BuffSoaked) };
         static readonly CommodityKind[][] kAfxFreezeKinds = {
             new CommodityKind[] { CommodityKind.Hygiene },
             new CommodityKind[] { CommodityKind.Hunger },
             new CommodityKind[] { CommodityKind.VampireThirst },
             new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Energy, CommodityKind.Social, CommodityKind.Fun },
-            new CommodityKind[] { CommodityKind.AuraPower } };
+            new CommodityKind[] { CommodityKind.AuraPower },
+            new CommodityKind[] { CommodityKind.MermaidDermalHydration } };  // Soaked holds a mermaid's hydration at its maximum (docs/7003)
         const int kAfxPristineRow = 0;
         static ulong[][] sAfxFreezeGuids;  // per row, the guids of the buffs of that class (BuffManager.BuffDictionary), once
 
