@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "famappreciate-force",
+    "bug": "GameObject.AppreciationDepreciationCallback (daily) updates home-lot objects and each Sim's inventory of the active household, never the family inventory, so items there keep their value",
+    "fix": "ts3fixes: famappreciate (default OFF), docs/5104",
+    "save": "Baseline-BP",
+    "note": "Default OFF (user decision: performance, economy unchanged); the job uses a ts3fixes package built with --on famappreciate so the hook is in. The check runs only the family-inventory part of one daily pass (not EA's whole pass, so the lot is not depreciated an extra day): off = skipped as in EA, on = EA's AppreciateDepreciateInventoryItems on the active household's family inventory; one item's value is read before and after.",
+    "expect": "off: 'verdict: BROKEN' (skipped, would 44241 up). on: 'verdict: FIXED' (fixed 44240 up). errors 44242 = 0.",
+    "switches": [
+      "famappreciate"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "famappreciate": false
+        },
+        "mustMatch": "\"famappreciate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamAppreciateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamAppreciateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "famappreciate": true
+        },
+        "mustMatch": "\"famappreciate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamAppreciateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamAppreciateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "famappreciate": false
+        },
+        "note": "switch back to the default (off)"
+      }
+    ],
+    "regexCases": {
+      "\"famappreciate\":false": {
+        "match": [
+          "{\"famappreciate\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"famappreciate\":true}",
+          "{\"famappreciatex\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "famappreciate force (switch off): Goth family inventory, 0 items updated, probe Painting value 120 -> 120; would +1, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "famappreciate force (switch on): Goth family inventory, 0 items updated, probe Painting value 120 -> 120; would +1, fixed +0, errors +0; verdict: BROKEN",
+          "famappreciate force (switch off): Goth family inventory, 0 items updated, probe Painting value 120 -> 120; would +1, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "famappreciate result (switch off): would 44241=1, fixed 44240=0, items 44243=0, errors 44242=0"
+        ],
+        "noMatch": [
+          "famappreciate result (switch on): would 44241=1, fixed 44240=0, items 44243=0, errors 44242=0",
+          "famappreciate result (switch off): would 44241=0, fixed 44240=0, items 44243=0, errors 44242=0"
+        ]
+      },
+      "\"famappreciate\":true": {
+        "match": [
+          "{\"famappreciate\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"famappreciate\":false}",
+          "{\"famappreciatex\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "famappreciate force (switch on): Goth family inventory, 14 items updated, probe Painting value 120 -> 124; would +0, fixed +1, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "famappreciate force (switch off): Goth family inventory, 14 items updated, probe Painting value 120 -> 124; would +0, fixed +1, errors +0; verdict: FIXED",
+          "famappreciate force (switch on): Goth family inventory, 14 items updated, probe Painting value 120 -> 124; would +0, fixed +1, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "famappreciate result (switch on): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=0"
+        ],
+        "noMatch": [
+          "famappreciate result (switch off): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=0",
+          "famappreciate result (switch on): would 44241=0, fixed 44240=0, items 44243=14, errors 44242=0",
+          "famappreciate result (switch on): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=3"
+        ]
+      }
+    }
   }
 ]
