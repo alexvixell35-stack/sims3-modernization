@@ -52,12 +52,20 @@ namespace Ts3Agent
             return f;
         }
 
+        delegate string EncDnpFn(ActiveDreamNode node);
+        delegate string EncChFn(ChallengeNode node, Sim owner);
         static string EncCall(Type t, Type[] sig, object[] args)
         {
             MethodInfo m = t.GetMethod("HaveNEnemiesCountFunction", kEncAll, null, sig, null);
             if (m == null) throw new McpException("enemiescount_force: " + t.Name + ".HaveNEnemiesCountFunction not found");
-            try { return "text \"" + m.Invoke(null, args) + "\""; }
-            catch (TargetInvocationException e) { Exception i = e.InnerException ?? e; return "threw " + i.GetType().Name; }
+            try
+            {
+                // typed delegates: MethodInfo.Invoke on the hooked method throws TargetException
+                string text = sig.Length == 1 ? ((EncDnpFn)Delegate.CreateDelegate(typeof(EncDnpFn), m))((ActiveDreamNode)args[0])
+                    : ((EncChFn)Delegate.CreateDelegate(typeof(EncChFn), m))((ChallengeNode)args[0], (Sim)args[1]);
+                return "text \"" + text + "\"";
+            }
+            catch (Exception e) { return "threw " + e.GetType().Name; }
         }
 
         static object ForceEnemiesCount(Args a)
