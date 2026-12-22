@@ -253,6 +253,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNextPlanHh value="True" />
     <kNextPlanLog value="False" />
     <kSinkFree value="True" />
+    <kSnackBowlFunds value="True" />
     <kSinkFreeHh value="False" />
     <kSinkFreeLog value="False" />
     <kNextPlanNpcPerTick value="1" />

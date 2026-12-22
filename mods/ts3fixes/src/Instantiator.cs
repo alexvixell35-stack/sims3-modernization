@@ -982,6 +982,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNextPlanHh = true;  // nextplanhh: household and selected Sims too; a non-active household Sim also skips EA's 5 sim-min delay after a player's action (the active Sim keeps it)
         [Tunable] public static bool kNextPlanLog = false;  // nextplanlog: one ts3native.log line per pass (capped)
         [Tunable] public static bool kSinkFree = true;  // sinkfree (docs/686 §40, ON for NPCs since the 2026-11-28 import): an NPC's dish cleanup whose EA sink is in use or has a line washes at the nearest free sink of the lot
+        [Tunable] public static bool kSnackBowlFunds = true;  // ON by default (restores EA's intended behavior); snackbowlfunds (docs/2141): Put out snack bowl on a professional bar is greyed out with EA's NotEnoughMoney tooltip when the household cannot pay for it; the hook goes in only when on at load
         [Tunable] public static bool kSinkFreeHh = false;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); sinkfreehh: the same for household and selected Sims (with sinkfree)
         [Tunable] public static bool kSinkFreeLog = false;  // sinkfreelog: one ts3native.log line per busy pick (switched / would / none free)
         [Tunable] public static int kNextPlanNpcPerTick = 1;  // nextplan: NPC passes per sim tick at most (household Sims are not counted)
