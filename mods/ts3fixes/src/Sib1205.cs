@@ -73,7 +73,7 @@ namespace Ts3Fixes
 
         static bool SibActs(bool on, Sim a)
         {
-            return Sib1205Core.Acts(on, ShortcutOn("sibstalehh"), IsPlayerSim(a));
+            return Sib1205Core.Acts(on, true, false);  // docs/1024: EA bug fix for every Sim
         }
 
         // Takes `a` off `list` when the switch (on) acts for it; counts removed / left. Only list work: safe in a Cleanup that

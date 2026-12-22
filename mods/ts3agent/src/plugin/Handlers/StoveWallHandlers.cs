@@ -75,14 +75,17 @@ namespace Ts3Agent
         // shortcut: "savecleanup: " has its own 50000-line cap in every asi, household3 has no "stove-wall:" tag and cut these at the shared 40 lines; drop the prefix once the job's asi has that tag
         static void SwLine(string line) { DiagLine("savecleanup: " + line); }
 
+        // tile centre in build_layout's frame (TileCorner, as LayAt): GetWorldPosition alone is not always the tile's corner, and
+        // on 18 Maywood Lane (s2843) the plant for tile 6,6 stood on the closet's wall line, room 0, reachable from outside
         static Vector3 SwTile(Lot lot, List<object> t, int level)
         {
             int x = Convert.ToInt32(t[0], CultureInfo.InvariantCulture), z = Convert.ToInt32(t[1], CultureInfo.InvariantCulture);
-            Vector3 a = Vector3.Zero, b = Vector3.Zero, c = Vector3.Zero;
+            Vector3 c = TileCorner(lot, x, z);
+            Vector3 p = Plus(Plus(c, Minus(TileCorner(lot, x + 1, z), c), 0.5f), Minus(TileCorner(lot, x, z + 1), c), 0.5f);
+            Vector3 a = Vector3.Zero;
             World.GetWorldPosition(lot.LotId, new LotLocation(x, z, (sbyte)level, 0), ref a);
-            World.GetWorldPosition(lot.LotId, new LotLocation(x + 1, z, (sbyte)level, 0), ref b);
-            World.GetWorldPosition(lot.LotId, new LotLocation(x, z + 1, (sbyte)level, 0), ref c);
-            return a + (b - a) * 0.5f + (c - a) * 0.5f;
+            p.y = a.y;
+            return p;
         }
 
         // Straight piece (Section.Base) of each base-game counter suite: Mission, Modern, Traditional, Country, Contemporary, group 0.
