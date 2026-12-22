@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "fixes-4040",
+      "id": "fixes-108000",
       "kind": "fixes",
-      "from": 4040,
-      "to": 4043,
+      "from": 108000,
+      "to": 108003,
       "by": "Dalexlol",
       "what": "boatexitbusy (BoatExitBusy.cs), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-03T14:58:45.000Z"
