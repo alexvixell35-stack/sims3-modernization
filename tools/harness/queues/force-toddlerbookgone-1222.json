@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro toddlerbookgone-force (2026-12-22): toddlerbookgone off then on (runtime switch, default on): orders to read that book; off = BROKEN (would 91012), on = FIXED (fixed 91013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-toddlerbookgone",
+      "note": "[est 8 min] toddlerbookgone off then on (runtime switch, default on): orders to read that book; off = BROKEN (would 91012), on = FIXED (fixed 91013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "toddlerbookgone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kToddlerbookgone(, |$)": 1,
+        "^ts3fixes: toddlerbookgone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: toddlerbookgone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: toddlerbookgone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kToddlerbookgone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kToddlerbookgone, kZzz",
+            "ts3fixes: settings on: kToddlerbookgone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kToddlerbookgoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: toddlerbookgone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlerbookgone result (switch off): would 91012=0, fixed 91013=0, errors 91014=0",
+            "ts3fixes: toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0",
+            "toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0"
+          ]
+        },
+        "^ts3fixes: toddlerbookgone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlerbookgone result (switch on): would 91012=1, fixed 91013=0, errors 91014=0",
+            "ts3fixes: toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0",
+            "toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0"
+          ]
+        },
+        "^ts3fixes: toddlerbookgone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0",
+            "ts3fixes: toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

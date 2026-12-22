@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kInfantexitfair = true;  // ON by default (EA bug fix); infantexitfair (docs/10400): a baby or toddler ends what an adult chose himself only when that adult can do something for it now
+        [Tunable] public static bool kLetthemsleep = true;  // ON by default (EA bug fix); letthemsleep (docs/10400): nobody plays with, teaches or reads to a sleeping baby or toddler by free will
+        [Tunable] public static bool kServefoodhungry = true;  // ON by default (EA bug fix); servefoodhungry (docs/10400): food is served at the high chair by how hungry the toddler is
+        [Tunable] public static bool kCribchoice = true;  // ON by default (EA bug fix); cribchoice (docs/10400): the crib or high chair: a free one nobody is heading for first, the same floor first, and the next one when the way fails
+        [Tunable] public static bool kToddlerbookgone = true;  // ON by default (EA bug fix); toddlerbookgone (docs/10400): reading to a toddler ends when somebody else took the book
+        [Tunable] public static bool kNokidsfast = true;  // ON by default (same answers, less work); nokidsfast (docs/10400): a Sim without small children is told so without building a list
         [Tunable] public static bool kBabyneedfirst = true;  // ON by default (EA bug fix); babyneedfirst (docs/9600): a hungry, dirty or lonely baby on the floor is cared for first, the crib comes after
         [Tunable] public static bool kBabyoneclaim = true;  // ON by default (EA bug fix); babyoneclaim (docs/9600): while one teen or adult takes care of a baby or toddler, the others neither go there on their own nor stop what they chose themselves because of it
         [Tunable] public static bool kBabywalkone = true;  // ON by default (EA bug fix); babywalkone (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken
