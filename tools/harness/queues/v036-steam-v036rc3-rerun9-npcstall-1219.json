@@ -1,0 +1,114 @@
+{
+  "note": "[rerun9 npcstall 2026-12-19] only v036-npcstall-venue-steam: the fix (player-directed visit, hour 13, shorter stay, strict let_through guard) was not on the sound-pass branch that ran rerun7sh. v036-steam-0.3.6 rerun7 sh (2026-12-19 night): the sound-pass jobs on rc3 pins + agent v036rc3sh. showerpeeplan on/off and stairhold (rerun6sh), smoke with the moodlet grid read and kBuffGridInPlace, stairlanding (off arm = stairwaitend off, errors 3449=0), npcstall (npcloopexit let_through>=1). showerpeeplan-off proves only \"no plan line\" until kShpPlanWould (4761) is in ShowerShareCheck (rc4). The EA privacyshoo job is not here (Lenovo, rc4 EA kit). srm3 jobs are not here (own triage).",
+  "independentJobs": true,
+  "gateBranch": "bugfix/npcstall-venue-forced-1219",
+  "agentPackage": "game-copy/ts3agent.package.v036rc3sh-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "v036-npcstall-venue-steam",
+      "note": "[est 14 min] npcstallend + npcloopexit on Baseline-BP: hour 13, the active Sim visits a run-time-picked community lot (player-directed), stays ~5 sim-h at 3x, goes home, 150 s at 3x. Pass: repro steps ok, npcloopexit_let_through >= 1 and npcloopexit_errors 0 (stall case happened and the fix acted), 0 FAIL lines, 0 script errors, shipped switches read back.",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "profile": {
+          "minutes": 14,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "npcloopexit-venue"
+        }
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": 1,
+        "^ts3fixes: settings on: (.*, )?kNpcStallEnd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNpcLoopExit(, |$)": 1
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kNpcStallEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kNpcStallEnd, kZ",
+            "ts3fixes: settings on: kNpcStallEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcStallEndHours",
+            "ts3fixes: settings off: kNpcStallEnd"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kNpcLoopExit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kNpcLoopExit, kZ",
+            "ts3fixes: settings on: kNpcLoopExit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcLoopExitX",
+            "ts3fixes: settings off: kNpcLoopExit"
+          ]
+        }
+      },
+      "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc3-steam167",
+      "pinReason": "v0.3.6 release candidate, set v036rc3-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc3-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "scriptErrorsMax": 0
+    }
+  ]
+}
