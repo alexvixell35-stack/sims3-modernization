@@ -273866,8 +273866,8 @@
   },
   {
     "id": "steadygignull-force",
-    "bug": "PerformanceCareer.GetSteadyGigProprietors throws (MiniSimDescription.Find(id).UnpackSim() on null) when a steady gig's proprietor no longer exists; it is called from the Test of the phone's steady-gig call (docs/1065)",
-    "fix": "ts3fixes SteadyGigNull.cs: steadygignull (default on), docs/1065",
+    "bug": "PerformanceCareer.GetSteadyGigProprietors throws (MiniSimDescription.Find(id).UnpackSim() on null) when a steady gig's proprietor no longer exists; it is called from the Test of the phone's steady-gig call (docs/2757)",
+    "fix": "ts3fixes SteadyGigNull.cs: steadygignull (default on), docs/2757",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: for a gig EA tries Venue.mProprietor, then SimDescription.Find(ProprietorId), then MiniSimDescription.Find(ProprietorId).UnpackSim(); there is no further fallback and no null test on the last one, so a gig that fails all three throws. The force step builds exactly that on a throw-away object: a SingerCareer made without running a constructor (no owner, never attached to a Sim, not in Occupation.sLoadedOccupations), one SteadyGig whose Venue is the first lot of the world with no proprietor and whose ProprietorId belongs to no SimDescription and no MiniSim, then EA's own (hooked) GetSteadyGigProprietors, synchronously. Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28872 up; on fixed 28873 up; errors 28874 = 0.",

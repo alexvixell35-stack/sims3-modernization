@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1065",
+      "id": "doc-2757",
       "kind": "doc",
-      "from": 1065,
-      "to": 1065,
+      "from": 2757,
+      "to": 2757,
       "by": "save-transit-1222",
       "what": "steadygignull (fix/steadygignull)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28872,
       "to": 28879,
       "by": "save-transit-1222",
-      "what": "steadygignull (fix/steadygignull, docs/1065): 28872 would (switch off: a steady-gig proprietor lookup with an unresolvable gig, left to EA), 28873 fixed (answered without the unresolvable gigs), 28874 errors; 28875-28879 spare; written by hand under the registry lock",
+      "what": "steadygignull (fix/steadygignull, docs/2757): 28872 would (switch off: a steady-gig proprietor lookup with an unresolvable gig, left to EA), 28873 fixed (answered without the unresolvable gigs), 28874 errors; 28875-28879 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

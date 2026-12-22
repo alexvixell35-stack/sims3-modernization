@@ -10,7 +10,7 @@ using Sims3.Gameplay.Core;
 
 namespace Ts3Fixes
 {
-    // steadygignull (tuning kSteadyGigNull, ON by default, crash guard; docs/1065).
+    // steadygignull (tuning kSteadyGigNull, ON by default, crash guard; docs/2757).
     //
     // [verified, decompiled PerformanceCareer, Phone] PerformanceCareer.GetSteadyGigProprietors walks the Sim's steady gigs.
     // For a gig whose venue has no proprietor Sim right now it looks the proprietor up by id: SimDescription.Find, and
@@ -78,7 +78,7 @@ namespace Ts3Fixes
             public List<Sim> ListOrig() { return null; } // receives PerformanceCareer.GetSteadyGigProprietors
         }
 
-        // SteadyGigNullCheck (harness, docs/1065).
+        // SteadyGigNullCheck (harness, docs/2757).
         //   force   forced repro, any world: a throw-away SingerCareer (no constructor run, no owner, never attached to a Sim)
         //           gets one steady gig whose venue is a lot of this world without a proprietor and whose proprietor id
         //           belongs to no Sim and no MiniSim; then EA's GetSteadyGigProprietors runs on it. One line

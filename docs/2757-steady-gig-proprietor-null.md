@@ -1,4 +1,4 @@
-# 1065. Steady gig proprietor lookup: a gig whose proprietor is gone no longer throws (steadygignull, 2026-12-22)
+# 2757. Steady gig proprietor lookup: a gig whose proprietor is gone no longer throws (steadygignull, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `steadygignull` (tuning `kSteadyGigNull`), default ON because it is a crash guard. Source: `mods/ts3fixes/src/SteadyGigNull.cs`. Counters 28872-28879.
 
@@ -41,7 +41,7 @@ The repro builds the state on a throw-away object: a `SingerCareer` made without
 
 ## Siblings checked
 
-`MiniSimDescription.Find(id).Unpack*` with no null test: `CauseEffectService.RequestTimeTravelerSimDesc` (docs/1062, `timetravelermini`). The other unpack sites listed in the transit sweep test the MiniSim or come from a MiniSim list.
+`MiniSimDescription.Find(id).Unpack*` with no null test: `CauseEffectService.RequestTimeTravelerSimDesc` (docs/2754, `timetravelermini`). The other unpack sites listed in the transit sweep test the MiniSim or come from a MiniSim list.
 
 ## Overlap
 
