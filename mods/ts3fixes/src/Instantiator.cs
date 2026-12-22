@@ -1164,6 +1164,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDigSiteEmptyPick = true;    // digsiteemptypick (docs/582 B5 §4): an empty dig keeps the dig site treasure (household-visible)
         [Tunable] public static bool kOppChainWorld = true;    // oppchainworld (docs/582 B5 §5): opportunity chain history cleared from the world change when only the source needs another world (household-visible)
         [Tunable] public static bool kTeleportCommunityLot = true;    // teleportcommunitylot (docs/582 B5 §6): teleport to community lot not offered when no valid lot exists (household-visible, menu)
+        [Tunable] public static bool kGaspSurface = true;    // gaspsurface (docs/2159): a Sim out of air (GaspingForAir / MauledByShark) skips EndScubaDive's idle and surfaces at once
         [Tunable] public static bool kPhotoSubjectStars = true;    // photosubjectstars (docs/582 B5 §7): photography journal subject stars use float division (UI)
         [Tunable] public static bool kResidentSpawnSlot = true;    // residentspawnslot (docs/582 B5 §8): apartment resident spawn slot judged with the resident's door permissions, not the selected Sim's
         [Tunable] public static bool kTalkOccupationChance = true;    // talkoccupationchance (docs/582 B5 §9): talk-about-occupation Unemployment chance 1/(count+1) as a float, not integer division

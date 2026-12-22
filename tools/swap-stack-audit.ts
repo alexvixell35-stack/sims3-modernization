@@ -74,6 +74,7 @@ const TARGET_VARS: Record<string, string> = {
   'EpBatch2Logic.cs:sBaRide': 'Sims3.Gameplay.Objects.HobbiesSkills.MagicBroomArena+RideBroomArena',
   'EpBatch3Logic.cs:sSbSnack': 'Sims3.Gameplay.Objects.Miscellaneous.SnackBowl+HaveSomeSnack',
   'EpBatch3Logic.cs:sMdType': 'Sims3.Gameplay.ActorSystems.OccultMermaid+Dehydrate',
+  'GaspSurface.cs:sGsType': 'Sims3.Gameplay.Scuba.EndScubaDive',
   'EpBatch3Logic.cs:sDcHelper': 'Sims3.Gameplay.ActiveCareer.ActiveCareers.DaycareWorkdaySituation+RemoveChildHelper',
   'EpBatch3Logic.cs:sBsShape': 'Sims3.Gameplay.Objects.Rewards.BodySculptor+ChangeShape',
   'EpBatch3Logic.cs:sNvData': 'Sims3.Gameplay.Objects.Register.ConsignmentRegister+ConsignmentRegisterData',
