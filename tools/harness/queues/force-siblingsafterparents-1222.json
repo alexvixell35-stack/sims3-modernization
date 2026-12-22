@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro siblingsafterparents-force (2026-12-22): siblingsafterparents off then on (runtime switch, default on): deletes the family ties of both parents, as the clipboard of Edit Town does; off = BROKEN (would 103090), on = FIXED (fixed 103091). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-siblingsafterparents",
+      "note": "[est 8 min] siblingsafterparents off then on (runtime switch, default on): deletes the family ties of both parents, as the clipboard of Edit Town does; off = BROKEN (would 103090), on = FIXED (fixed 103091).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "siblingsafterparents-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSiblingsafterparents(, |$)": 1,
+        "^ts3fixes: siblingsafterparents result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: siblingsafterparents result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: siblingsafterparents result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSiblingsafterparents(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSiblingsafterparents, kZzz",
+            "ts3fixes: settings on: kSiblingsafterparents"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSiblingsafterparentsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: siblingsafterparents result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: siblingsafterparents result (switch off): would 103090=0, fixed 103091=0, errors 103092=0",
+            "ts3fixes: siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0",
+            "siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0"
+          ]
+        },
+        "^ts3fixes: siblingsafterparents result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: siblingsafterparents result (switch on): would 103090=1, fixed 103091=0, errors 103092=0",
+            "ts3fixes: siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0",
+            "siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0"
+          ]
+        },
+        "^ts3fixes: siblingsafterparents result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=2"
+          ],
+          "noMatch": [
+            "ts3fixes: siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0",
+            "ts3fixes: siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

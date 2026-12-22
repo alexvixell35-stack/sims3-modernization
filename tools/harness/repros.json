@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "siblingsafterparents-force",
+    "bug": "siblings are worked out from the parents and kept only as a copy. Deleting the first parent throws the copy away, and after the second one there is nothing left to work it out from (docs/11603)",
+    "fix": "ts3fixes TiesAndPools.cs: siblingsafterparents (default on, EA bug fix), docs/11603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The parents' household is deleted in Edit Town while the grown children live elsewhere. They are no longer family and may flirt, and each stands alone in the family tree. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103090 up). on: 'verdict: FIXED' (fixed 103091 up). errors 103092 = 0.",
+    "switches": [
+      "siblingsafterparents"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingsafterparents": false
+        },
+        "mustMatch": "\"siblingsafterparents\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two made parents with two children"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: deletes the family ties of both parents, as the clipboard of Edit Town does"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingsafterparentsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingsafterparents": true
+        },
+        "mustMatch": "\"siblingsafterparents\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two made parents with two children"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: deletes the family ties of both parents, as the clipboard of Edit Town does"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingsafterparentsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingsafterparents": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingsafterparents": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "siblingsafterparents_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"siblingsafterparents force (switch off): both parents were deleted; brother and sister are strangers now True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"siblingsafterparents force (switch on): both parents were deleted; brother and sister are strangers now True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"siblingsafterparents force (switch off): both parents were deleted; brother and sister are strangers now True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"siblingsafterparents force (switch on): both parents were deleted; brother and sister are strangers now True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"siblingsafterparents force (switch off): both parents were deleted; brother and sister are strangers now True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"siblingsafterparents force (switch on): both parents were deleted; brother and sister are strangers now True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"siblingsafterparents\":false": {
+        "match": [
+          "{\"siblingsafterparents\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"siblingsafterparents\":true}"
+        ]
+      },
+      "\"siblingsafterparents\":true": {
+        "match": [
+          "{\"siblingsafterparents\":true}"
+        ],
+        "noMatch": [
+          "{\"siblingsafterparents\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0"
+        ],
+        "noMatch": [
+          "siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0",
+          "siblingsafterparents result (switch off): would 103090=0, fixed 103091=0, errors 103092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=0"
+        ],
+        "noMatch": [
+          "siblingsafterparents result (switch off): would 103090=1, fixed 103091=0, errors 103092=0",
+          "siblingsafterparents result (switch on): would 103090=1, fixed 103091=1, errors 103092=2",
+          "siblingsafterparents result (switch on): would 103090=1, fixed 103091=0, errors 103092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stepfamilyrules-force",
+    "bug": "three rules ask for blood relatives only. Everywhere else (`Sim.IsRelated`, the family hug, all rules for romance) step family is family (docs/11603)",
+    "fix": "ts3fixes TiesAndPools.cs: stepfamilyrules (default on, one family rule everywhere), docs/11603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A step-parent who lives apart: a grandparent may invite the child over, he may not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103093 up). on: 'verdict: FIXED' (fixed 103094 up). errors 103095 = 0.",
+    "switches": [
+      "stepfamilyrules"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stepfamilyrules": false
+        },
+        "mustMatch": "\"stepfamilyrules\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two strangers in town are made stepmother and child"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the rule for bedtime, homework and school"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StepfamilyrulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stepfamilyrules": true
+        },
+        "mustMatch": "\"stepfamilyrules\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two strangers in town are made stepmother and child"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the rule for bedtime, homework and school"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StepfamilyrulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stepfamilyrules": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stepfamilyrules": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stepfamilyrules_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stepfamilyrules force (switch off): a stepmother who lives elsewhere; she may not send the child to bed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stepfamilyrules force (switch on): a stepmother who lives elsewhere; she may not send the child to bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stepfamilyrules force (switch off): a stepmother who lives elsewhere; she may not send the child to bed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stepfamilyrules force (switch on): a stepmother who lives elsewhere; she may not send the child to bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stepfamilyrules force (switch off): a stepmother who lives elsewhere; she may not send the child to bed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stepfamilyrules force (switch on): a stepmother who lives elsewhere; she may not send the child to bed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stepfamilyrules\":false": {
+        "match": [
+          "{\"stepfamilyrules\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stepfamilyrules\":true}"
+        ]
+      },
+      "\"stepfamilyrules\":true": {
+        "match": [
+          "{\"stepfamilyrules\":true}"
+        ],
+        "noMatch": [
+          "{\"stepfamilyrules\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stepfamilyrules result (switch off): would 103093=1, fixed 103094=0, errors 103095=0"
+        ],
+        "noMatch": [
+          "stepfamilyrules result (switch on): would 103093=1, fixed 103094=1, errors 103095=0",
+          "stepfamilyrules result (switch off): would 103093=0, fixed 103094=0, errors 103095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stepfamilyrules result (switch on): would 103093=1, fixed 103094=1, errors 103095=0"
+        ],
+        "noMatch": [
+          "stepfamilyrules result (switch off): would 103093=1, fixed 103094=0, errors 103095=0",
+          "stepfamilyrules result (switch on): would 103093=1, fixed 103094=1, errors 103095=2",
+          "stepfamilyrules result (switch on): would 103093=1, fixed 103094=0, errors 103095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dipperlistnull-force",
+    "bug": "a dipper who is deleted in the water stays on the pool's list, and the next question for his posture has no Sim to ask (docs/11603)",
+    "fix": "ts3fixes TiesAndPools.cs: dipperlistnull (default on, EA bug fix), docs/11603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From then on every child or teen who comes to the lot causes a script error, and everything else that waits for his arrival is skipped. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103096 up). on: 'verdict: FIXED' (fixed 103097 up). errors 103098 = 0.",
+    "switches": [
+      "dipperlistnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipperlistnull": false
+        },
+        "mustMatch": "\"dipperlistnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a made Sim who is not in town"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: tells the pool that a teen comes by, with this Sim on the list of dippers"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipperlistnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipperlistnull": true
+        },
+        "mustMatch": "\"dipperlistnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a made Sim who is not in town"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: tells the pool that a teen comes by, with this Sim on the list of dippers"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipperlistnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipperlistnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dipperlistnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dipperlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dipperlistnull force (switch off): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dipperlistnull force (switch on): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dipperlistnull force (switch off): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dipperlistnull force (switch on): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dipperlistnull force (switch off): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dipperlistnull force (switch on): a skinny dipper is gone and a teen comes by; the pool throws an error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dipperlistnull\":false": {
+        "match": [
+          "{\"dipperlistnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dipperlistnull\":true}"
+        ]
+      },
+      "\"dipperlistnull\":true": {
+        "match": [
+          "{\"dipperlistnull\":true}"
+        ],
+        "noMatch": [
+          "{\"dipperlistnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dipperlistnull result (switch off): would 103096=1, fixed 103097=0, errors 103098=0"
+        ],
+        "noMatch": [
+          "dipperlistnull result (switch on): would 103096=1, fixed 103097=1, errors 103098=0",
+          "dipperlistnull result (switch off): would 103096=0, fixed 103097=0, errors 103098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dipperlistnull result (switch on): would 103096=1, fixed 103097=1, errors 103098=0"
+        ],
+        "noMatch": [
+          "dipperlistnull result (switch off): would 103096=1, fixed 103097=0, errors 103098=0",
+          "dipperlistnull result (switch on): would 103096=1, fixed 103097=1, errors 103098=2",
+          "dipperlistnull result (switch on): would 103096=1, fixed 103097=0, errors 103098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "breathown-force",
+    "bug": "the count of rounds looks at the traits of the Sim it is made for, but at the moodlet of the one who asked (docs/11603)",
+    "fix": "ts3fixes TiesAndPools.cs: breathown (default on, EA bug fix), docs/11603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A buzzed Sim asks for a breath contest: both get the ten extra rounds. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103099 up). on: 'verdict: FIXED' (fixed 103100 up). errors 103101 = 0.",
+    "switches": [
+      "breathown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breathown": false
+        },
+        "mustMatch": "\"breathown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, the one who asks has the moodlet \"buzzed\""
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: counts the rounds of the other one"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breathown": true
+        },
+        "mustMatch": "\"breathown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, the one who asks has the moodlet \"buzzed\""
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: counts the rounds of the other one"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breathown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "breathown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "breathown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"breathown force (switch off): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breathown force (switch on): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"breathown force (switch off): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"breathown force (switch on): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breathown force (switch off): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"breathown force (switch on): the one who asks is buzzed, the other one is not; rounds 13 instead of 3; the other one gets his extra rounds True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"breathown\":false": {
+        "match": [
+          "{\"breathown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"breathown\":true}"
+        ]
+      },
+      "\"breathown\":true": {
+        "match": [
+          "{\"breathown\":true}"
+        ],
+        "noMatch": [
+          "{\"breathown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0"
+        ],
+        "noMatch": [
+          "breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0",
+          "breathown result (switch off): would 103099=0, fixed 103100=0, errors 103101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0"
+        ],
+        "noMatch": [
+          "breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0",
+          "breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=2",
+          "breathown result (switch on): would 103099=1, fixed 103100=0, errors 103101=0"
+        ]
+      }
+    }
   }
 ]

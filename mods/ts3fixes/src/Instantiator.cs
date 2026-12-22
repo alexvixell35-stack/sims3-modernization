@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSiblingsafterparents = true;  // ON by default (EA bug fix); siblingsafterparents (docs/11603): brothers and sisters stay family when their parents are deleted from the town
+        [Tunable] public static bool kStepfamilyrules = true;  // ON by default (one family rule everywhere); stepfamilyrules (docs/11603): a step-parent may invite the child over and send it to bed or to its homework, and nobody runs down a step family as "your family"
+        [Tunable] public static bool kDipperlistnull = true;  // ON by default (EA bug fix); dipperlistnull (docs/11603): a skinny dipper who is gone leaves the pool's list, and a missing one stops nobody
+        [Tunable] public static bool kBreathown = true;  // ON by default (EA bug fix); breathown (docs/11603): in the breath contest each Sim's own state counts
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

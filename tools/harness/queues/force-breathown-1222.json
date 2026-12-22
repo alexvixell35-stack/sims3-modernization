@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro breathown-force (2026-12-22): breathown off then on (runtime switch, default on): counts the rounds of the other one; off = BROKEN (would 103099), on = FIXED (fixed 103100). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-breathown",
+      "note": "[est 8 min] breathown off then on (runtime switch, default on): counts the rounds of the other one; off = BROKEN (would 103099), on = FIXED (fixed 103100).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "breathown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBreathown(, |$)": 1,
+        "^ts3fixes: breathown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: breathown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: breathown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBreathown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBreathown, kZzz",
+            "ts3fixes: settings on: kBreathown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBreathownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: breathown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0"
+          ],
+          "noMatch": [
+            "ts3fixes: breathown result (switch off): would 103099=0, fixed 103100=0, errors 103101=0",
+            "ts3fixes: breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0",
+            "breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0"
+          ]
+        },
+        "^ts3fixes: breathown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0"
+          ],
+          "noMatch": [
+            "ts3fixes: breathown result (switch on): would 103099=1, fixed 103100=0, errors 103101=0",
+            "ts3fixes: breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0",
+            "breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0"
+          ]
+        },
+        "^ts3fixes: breathown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=2"
+          ],
+          "noMatch": [
+            "ts3fixes: breathown result (switch on): would 103099=1, fixed 103100=1, errors 103101=0",
+            "ts3fixes: breathown result (switch off): would 103099=1, fixed 103100=0, errors 103101=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
