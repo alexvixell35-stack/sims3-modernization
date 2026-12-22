@@ -27,6 +27,8 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kBoardnext value="True" />
+    <kTreasuresweep value="True" />
     <kEarlybuffkeep value="True" />
     <kDropoutclean value="True" />
     <kEarlyonlyhome value="True" />

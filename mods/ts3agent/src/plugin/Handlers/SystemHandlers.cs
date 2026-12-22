@@ -27,6 +27,7 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceTripHome(); // ForceTripHomeHandlers.cs, repros earlybuffkeep-force, dropoutclean-force, earlyonlyhome-force, tripclockstamp-force, earlycutoff-force (docs/10702)
+            RegisterForceTripQuest(); // ForceTripQuestHandlers.cs, repros boardnext-force, treasuresweep-force (docs/10704)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

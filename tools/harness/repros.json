@@ -275455,5 +275455,643 @@
         ]
       }
     }
+  },
+  {
+    "id": "boardnext-force",
+    "bug": "the board shows one offer per order. After a \"no\" the Sim steps back and the player has to click on the board again for the next one (docs/10704)",
+    "fix": "ts3fixes TripQuest.cs: boardnext (default on, less clicking, the player still chooses), docs/10704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A player who looks for a certain kind of adventure. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94120 up). on: 'verdict: FIXED' (fixed 94121 up). errors 94122 = 0.",
+    "switches": [
+      "boardnext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 5,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardnext": false
+        },
+        "mustMatch": "\"boardnext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a fresh board at the base camp"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim reads the board"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boardnext_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the first offer is on the screen"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#3"
+        },
+        "waitS": 4,
+        "note": "no"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 3,
+        "note": "is there a second offer?"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardnext": true
+        },
+        "mustMatch": "\"boardnext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a fresh board at the base camp"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim reads the board"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boardnext_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the first offer is on the screen"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#3"
+        },
+        "waitS": 4,
+        "note": "no"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 3,
+        "note": "is there a second offer?"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardnext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardnext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardnext force (switch off): the first offer was refused; the board shows no other one True, offers so far 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardnext force (switch on): the first offer was refused; the board shows no other one True, offers so far 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boardnext force (switch off): the first offer was refused; the board shows no other one True, offers so far 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardnext force (switch on): the first offer was refused; the board shows no other one True, offers so far 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardnext force (switch off): the first offer was refused; the board shows no other one True, offers so far 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boardnext force (switch on): the first offer was refused; the board shows no other one True, offers so far 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boardnext\":false": {
+        "match": [
+          "{\"boardnext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardnext\":true}"
+        ]
+      },
+      "\"boardnext\":true": {
+        "match": [
+          "{\"boardnext\":true}"
+        ],
+        "noMatch": [
+          "{\"boardnext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boardnext result (switch off): would 94120=1, fixed 94121=0, errors 94122=0"
+        ],
+        "noMatch": [
+          "boardnext result (switch on): would 94120=1, fixed 94121=1, errors 94122=0",
+          "boardnext result (switch off): would 94120=0, fixed 94121=0, errors 94122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boardnext result (switch on): would 94120=1, fixed 94121=1, errors 94122=0"
+        ],
+        "noMatch": [
+          "boardnext result (switch off): would 94120=1, fixed 94121=0, errors 94122=0",
+          "boardnext result (switch on): would 94120=1, fixed 94121=1, errors 94122=2",
+          "boardnext result (switch on): would 94120=1, fixed 94121=0, errors 94122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "treasuresweep-force",
+    "bug": "every pile of coins and every treasure on a pedestal needs a click of its own (docs/10704)",
+    "fix": "ts3fixes TripQuest.cs: treasuresweep (default on, less clicking, the same orders), docs/10704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every tomb: rooms hold several piles. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94123 up). on: 'verdict: FIXED' (fixed 94124 up). errors 94125 = 0.",
+    "switches": [
+      "treasuresweep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 5,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treasuresweep": false
+        },
+        "mustMatch": "\"treasuresweep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three piles of coins in a tomb room without a trap"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: orders the played Sim to collect one of them"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreasuresweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treasuresweep": true
+        },
+        "mustMatch": "\"treasuresweep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three piles of coins in a tomb room without a trap"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: orders the played Sim to collect one of them"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreasuresweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treasuresweep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treasuresweep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treasuresweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treasuresweep force (switch off): one order to collect in a room with three piles of coins; 2 are still there; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treasuresweep force (switch on): one order to collect in a room with three piles of coins; 2 are still there; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treasuresweep force (switch off): one order to collect in a room with three piles of coins; 2 are still there; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treasuresweep force (switch on): one order to collect in a room with three piles of coins; 2 are still there; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treasuresweep force (switch off): one order to collect in a room with three piles of coins; 2 are still there; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treasuresweep force (switch on): one order to collect in a room with three piles of coins; 2 are still there; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treasuresweep\":false": {
+        "match": [
+          "{\"treasuresweep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treasuresweep\":true}"
+        ]
+      },
+      "\"treasuresweep\":true": {
+        "match": [
+          "{\"treasuresweep\":true}"
+        ],
+        "noMatch": [
+          "{\"treasuresweep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treasuresweep result (switch off): would 94123=1, fixed 94124=0, errors 94125=0"
+        ],
+        "noMatch": [
+          "treasuresweep result (switch on): would 94123=1, fixed 94124=1, errors 94125=0",
+          "treasuresweep result (switch off): would 94123=0, fixed 94124=0, errors 94125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treasuresweep result (switch on): would 94123=1, fixed 94124=1, errors 94125=0"
+        ],
+        "noMatch": [
+          "treasuresweep result (switch off): would 94123=1, fixed 94124=0, errors 94125=0",
+          "treasuresweep result (switch on): would 94123=1, fixed 94124=1, errors 94125=2",
+          "treasuresweep result (switch on): would 94123=1, fixed 94124=0, errors 94125=0"
+        ]
+      }
+    }
   }
 ]

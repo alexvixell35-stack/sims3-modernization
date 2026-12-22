@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBoardnext = true;  // ON by default (less clicking, the player still chooses); boardnext (docs/10704): after a refused offer the adventure board (and the board at university) shows the next one at once, up to the day's number; closing the window ends it
+        [Tunable] public static bool kTreasuresweep = true;  // ON by default (less clicking, the same orders); treasuresweep (docs/10704): after a player's Collect in a tomb room the Sim also takes the other loose coins and treasure of that room
         [Tunable] public static bool kEarlybuffkeep = true;  // ON by default (EA bug fix); earlybuffkeep (docs/10702): a Sim sent home early keeps the moodlets that travel (the Mummy's Curse, a vampire bite, mourning, a broken heart ...), with the time that was left
         [Tunable] public static bool kDropoutclean = true;  // ON by default (EA bug fix); dropoutclean (docs/10702): a student who leaves university early keeps the promised wishes and does not stay on the lot unseen
         [Tunable] public static bool kEarlyonlyhome = true;  // ON by default (EA bug fix); earlyonlyhome (docs/10702): if only Sims who left early come home from a trip, they are placed at home and the family's needs are set
