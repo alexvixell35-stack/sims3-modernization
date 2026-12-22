@@ -12,8 +12,13 @@ namespace Ts3Fixes
             return on ? 1 : 2;
         }
 
-        // killroommatebot: KillRoommate.CanKillSim refuses a plumbot, as KillSim.CanKillSim does. Only an EA yes is turned.
-        public static bool RefuseBot(bool on, bool eaSays, bool isBot) { return on && eaSays && isBot; }
+        // killroommatebot: what to do with the Sim KillRoommate.SelectTarget drew. 0 = keep (nobody drawn, or EA's own
+        // KillSim.CanKillSim allows it), 1 = draw again among the allowed ones, 2 = would (switch off).
+        public static int Redraw(bool on, bool drawn, bool allowed)
+        {
+            if (!drawn || allowed) return 0;
+            return on ? 1 : 2;
+        }
 
         // stipendfuturehh: the self-employed weekly stipend skips the future world unless the career is available there,
         // as ActiveCareer's stipend does. 0 = EA, 1 = skip, 2 = would skip (switch off).

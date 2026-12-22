@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.ShelvesStorage;
+using Sims3.Gameplay.StoryProgression;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -19,9 +22,13 @@ namespace Ts3Fixes
     //   persistent HideSim handler (101) can hide it again. Fix: after B's Run returns false with mIsInWardrobe still set
     //   (only that branch), the Sim is made visible. Counters [12810] shown, [12811] would show (off). NRaas Woohooer
     //   replaces these interactions with its own; there this hook never runs.
-    // killroommatebot (kKillRoommateBot): StoryProgression KillRoommate.CanKillSim lacks KillSim.CanKillSim's
-    //   !IsEP11Bot test, so story progression can kill a plumbot roommate. Fix: an EA yes for a plumbot becomes no.
-    //   Counter [12812]; would refuse with the switch off [16353] (repro-1221); errors of the hook's own test [16042].
+    // killroommatebot (kKillRoommateBot): StoryProgression KillRoommate.SelectTarget draws any Sim of a random apartment or
+    //   dorm household. EA wrote KillRoommate.CanKillSim for the draw (no ghost, boss, coworker, pregnant Sim) but nothing calls
+    //   it; KillSim and KillElderSim do ask KillSim.CanKillSim, which also leaves out plumbots. Fix: when the drawn Sim fails
+    //   KillSim.CanKillSim, draw again among those of the same household who pass; nobody passes = nobody dies this time.
+    //   (The first version hooked KillRoommate.CanKillSim, which never runs.) A widely used gameplay core mod (simler90's) has
+    //   its own rule in SelectTarget: only EA's body is patched (BodyOwner.cs, docs/11900).
+    //   Counter [12812]; would draw again with the switch off [16353]; errors of the hook's own test [16042].
     // stipendfuturehh (kStipendFutureHh): SkillBasedCareer.WeeklyStipendAlarmCallback skips only vacation worlds;
     //   ActiveCareer's stipend also skips the future world unless the career is AvailableInFutureWorld. Fix: the same test.
     //   The stipend is paid only to the active household, so the switch is the household variant. Counters [12813]
@@ -32,12 +39,22 @@ namespace Ts3Fixes
         static readonly FieldInfo sEmInWardrobe = sEmWardrobeB == null ? null : sEmWardrobeB.GetField("mIsInWardrobe", kInstAll);
         static readonly Type sEmKillRoommate = typeof(SkillBasedCareer).Assembly.GetType("Sims3.Gameplay.StoryProgression.KillRoommate");
 
+        delegate bool EmCanKillFn(SimDescription candidateSim);
+        static EmCanKillFn sEmCanKill;  // EA's KillSim.CanKillSim
+
         static void ApplyEaMisc1221()
         {
             if (Instantiator.kWardrobeWooHooShow && sEmInWardrobe != null)
                 Patch(sEmWardrobeB, "Run", Type.EmptyTypes, typeof(EmWardrobeHook), "RunHook", "RunOrig");
             if (Instantiator.kKillRoommateBot && sEmKillRoommate != null)
-                Patch(sEmKillRoommate, "CanKillSim", new Type[] { typeof(SimDescription) }, typeof(EmRoommateHook), "CanHook", "CanOrig");
+            {
+                Type[] args = new Type[] { typeof(StoryProgressionService.StoryActionCreationParams) };
+                MethodInfo can = typeof(SkillBasedCareer).Assembly.GetType("Sims3.Gameplay.StoryProgression.KillSim").GetMethod("CanKillSim", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(SimDescription) }, null);
+                sEmCanKill = can == null ? null : Bind(typeof(EmCanKillFn), null, can) as EmCanKillFn;
+                BodyOf body = BodyOwner(sEmKillRoommate, "SelectTarget", args);
+                if (body != BodyOf.Ea || sEmCanKill == null) AppliedLog().Add("killroommatebot: stood down: " + (sEmCanKill == null ? "KillSim.CanKillSim not found" : "KillRoommate.SelectTarget is not EA's (" + BodyWord(body) + ")"));
+                else Patch(sEmKillRoommate, "SelectTarget", args, typeof(EmRoommateHook), "SelectHook", "SelectOrig");
+            }
             if (Instantiator.kStipendFutureHh)
                 Patch(typeof(SkillBasedCareer), "WeeklyStipendAlarmCallback", Type.EmptyTypes, typeof(EmStipendHook), "StipendHook", "StipendOrig");
         }
@@ -64,25 +81,24 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; } // Wardrobe+WooHooInWardrobeB.Run
         }
 
-        public static class EmRoommateHook
+        public class EmRoommateHook
         {
-            public static bool CanHook(SimDescription candidateSim)
+            public SimDescription SelectHook(StoryProgressionService.StoryActionCreationParams actionParams)
             {
-                bool ea = CanOrig(candidateSim);
+                SimDescription drawn = SelectOrig(actionParams);
                 try
                 {
-                    bool bot = candidateSim != null && candidateSim.IsEP11Bot;
-                    if (!EaMisc1221Core.RefuseBot(ea && ShortcutOn("killroommatebot"), ea, bot))
-                    {
-                        if (EaMisc1221Core.RefuseBot(ea, ea, bot)) PatchCounters()[16353]++;  // would-fix (switch off): EA lets the plumbot be killed
-                        return ea;
-                    }
+                    int d = EaMisc1221Core.Redraw(ShortcutOn("killroommatebot"), drawn != null, drawn != null && sEmCanKill(drawn));
+                    if (d == 2) PatchCounters()[16353]++;  // would (switch off): EA's draw stays
+                    if (d != 1) return drawn;
+                    List<SimDescription> ok = new List<SimDescription>();
+                    if (drawn.Household != null) foreach (SimDescription s in drawn.Household.SimDescriptions) if (s != null && sEmCanKill(s)) ok.Add(s);
                     PatchCounters()[12812]++;
-                    return false;
+                    return ok.Count > 0 ? RandomUtil.GetRandomObjectFromList(ok) : null;
                 }
-                catch (Exception) { PatchCounters()[16042]++; return ea; }  // errors of the hook's own test: EA's answer kept
+                catch (Exception) { PatchCounters()[16042]++; return drawn; }  // errors of the hook's own test: EA's draw kept
             }
-            public static bool CanOrig(SimDescription candidateSim) { return false; } // StoryProgression KillRoommate.CanKillSim
+            public SimDescription SelectOrig(StoryProgressionService.StoryActionCreationParams actionParams) { return null; } // StoryProgression KillRoommate.SelectTarget
         }
 
         public class EmStipendHook

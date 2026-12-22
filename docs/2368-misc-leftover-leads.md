@@ -17,9 +17,19 @@ unchanged. Counters [12810] shown, [12811] would show (off). NRaas Woohooer repl
 
 ## killroommatebot
 
-Story progression's `KillRoommate.CanKillSim` tests ghost, killable-on-job, boss, coworker and pregnancy; its sibling
-`KillSim.CanKillSim` also tests `!IsEP11Bot`. A plumbot roommate can be picked. Fix: an EA yes for a plumbot becomes no.
-Counter [12812]. Rare: EA does not generate bot roommates.
+Story progression's `KillRoommate` action (off-screen death of an apartment or dorm Sim) picks its victim in `SelectTarget`: a
+random household, then any Sim in it. EA wrote `KillRoommate.CanKillSim` for that pick (no ghost, boss, coworker or pregnant
+Sim), but **nothing calls it**. The siblings `KillSim` and `KillElderSim` do ask `KillSim.CanKillSim`, the same rule plus
+`!IsEP11Bot`. So this action alone can kill a pregnant roommate, the player's boss or coworker, a playable ghost or a Plumbot.
+`IsValid` stops only Sims who may not be killed on the job.
+
+**Corrected 2026-12-22.** The first version of this fix hooked `KillRoommate.CanKillSim`, which never runs, so it did nothing.
+Now `SelectTarget` is hooked: when the drawn Sim fails EA's `KillSim.CanKillSim`, the draw is repeated among those of the same
+household who pass. When nobody passes, no one is picked and `IsValid` drops the action, as EA does for an empty household.
+Counters [12812] drawn again, [16353] would (switch off), [16042] errors. The switch keeps its name.
+
+A widely used gameplay core mod (simler90's Gameplay Core Mod) replaces `SelectTarget` with its own rule. The hook goes in on
+EA's body only (`BodyOwner.cs`, docs/11900); otherwise it stands down with one log line. The repro needs a load without it.
 
 ## stipendfuturehh
 

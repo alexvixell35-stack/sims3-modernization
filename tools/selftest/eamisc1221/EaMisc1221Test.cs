@@ -14,10 +14,10 @@ static class EaMisc1221Test
         Check(EaMisc1221Core.WardrobeShow(true, true, false) == 0, "full woohoo: EA");
         Check(EaMisc1221Core.WardrobeShow(true, false, false) == 0, "early return before entering: EA");
         Check(EaMisc1221Core.WardrobeShow(true, true, true) == 0, "returned true: EA");
-        Check(EaMisc1221Core.RefuseBot(true, true, true), "plumbot roommate: refused");
-        Check(!EaMisc1221Core.RefuseBot(true, true, false), "human roommate: EA");
-        Check(!EaMisc1221Core.RefuseBot(true, false, true), "EA already says no: unchanged");
-        Check(!EaMisc1221Core.RefuseBot(false, true, true), "off: EA");
+        Check(EaMisc1221Core.Redraw(true, true, false) == 1, "a roommate EA's kill rule leaves out: drawn again");
+        Check(EaMisc1221Core.Redraw(true, true, true) == 0, "an allowed roommate: EA's draw");
+        Check(EaMisc1221Core.Redraw(true, false, false) == 0, "nobody drawn: unchanged");
+        Check(EaMisc1221Core.Redraw(false, true, false) == 2, "off: EA's draw, counted");
         Check(EaMisc1221Core.StipendFuture(true, true, false) == 1, "future world, career not there: skipped");
         Check(EaMisc1221Core.StipendFuture(false, true, false) == 2, "off: would skip");
         Check(EaMisc1221Core.StipendFuture(true, true, true) == 0, "career available in the future: EA");

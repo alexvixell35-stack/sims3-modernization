@@ -47,8 +47,8 @@ const mutants: [string, string, string][] = [
   ['wardrobe full path', 'if (result || !inWardrobe) return 0;', 'if (!inWardrobe) return 0;'],
   ['wardrobe early return', 'if (result || !inWardrobe) return 0;', 'if (result) return 0;'],
   ['wardrobe off acts', 'return on ? 1 : 2;\n        }\n\n        // killroommatebot', 'return 1;\n        }\n\n        // killroommatebot'],
-  ['bot any Sim', 'return on && eaSays && isBot;', 'return on && eaSays;'],
-  ['bot off', 'return on && eaSays && isBot;', 'return eaSays && isBot;'],
+  ['roommate any Sim', 'if (!drawn || allowed) return 0;', 'if (!drawn) return 0;'],
+  ['roommate off', 'if (!drawn || allowed) return 0;\n            return on ? 1 : 2;', 'if (!drawn || allowed) return 0;\n            return 1;'],
   ['stipend home world', 'if (!futureWorld || availableInFuture) return 0;', 'if (availableInFuture) return 0;'],
   ['stipend available', 'if (!futureWorld || availableInFuture) return 0;', 'if (!futureWorld) return 0;'],
 ];
