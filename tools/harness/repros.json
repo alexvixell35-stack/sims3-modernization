@@ -273863,5 +273863,1148 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "careeroutfitflag-force",
+    "bug": "the mark \"the player made this work outfit\" is one static value for all outfits of all Sims (`SimOutfit.mCareerUserFlag`), and false after every start of the game (docs/11601)",
+    "fix": "ts3fixes LookKeeper.cs: careeroutfitflag (default on, EA bug fix), docs/11601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"Put on uniform\" at a dresser, a graduation, the fairy house or a school uniform: every work outfit after the first is deleted. If one was edited in Create-a-Sim before, the opposite: no tried uniform is ever removed and each one goes into the save. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103030 up). on: 'verdict: FIXED' (fixed 103031 up). errors 103032 = 0.",
+    "switches": [
+      "careeroutfitflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitflag": false
+        },
+        "mustMatch": "\"careeroutfitflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with a second work outfit of his own"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts on a uniform with the method of the dresser and the graduation"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeroutfitflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitflag": true
+        },
+        "mustMatch": "\"careeroutfitflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with a second work outfit of his own"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts on a uniform with the method of the dresser and the graduation"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeroutfitflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careeroutfitflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careeroutfitflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careeroutfitflag force (switch off): a uniform was tried on; the work outfit the player made is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeroutfitflag force (switch on): a uniform was tried on; the work outfit the player made is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careeroutfitflag force (switch off): a uniform was tried on; the work outfit the player made is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"careeroutfitflag force (switch on): a uniform was tried on; the work outfit the player made is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeroutfitflag force (switch off): a uniform was tried on; the work outfit the player made is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careeroutfitflag force (switch on): a uniform was tried on; the work outfit the player made is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"careeroutfitflag\":false": {
+        "match": [
+          "{\"careeroutfitflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careeroutfitflag\":true}"
+        ]
+      },
+      "\"careeroutfitflag\":true": {
+        "match": [
+          "{\"careeroutfitflag\":true}"
+        ],
+        "noMatch": [
+          "{\"careeroutfitflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careeroutfitflag result (switch off): would 103030=1, fixed 103031=0, errors 103032=0"
+        ],
+        "noMatch": [
+          "careeroutfitflag result (switch on): would 103030=1, fixed 103031=1, errors 103032=0",
+          "careeroutfitflag result (switch off): would 103030=0, fixed 103031=0, errors 103032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careeroutfitflag result (switch on): would 103030=1, fixed 103031=1, errors 103032=0"
+        ],
+        "noMatch": [
+          "careeroutfitflag result (switch off): would 103030=1, fixed 103031=0, errors 103032=0",
+          "careeroutfitflag result (switch on): would 103030=1, fixed 103031=1, errors 103032=2",
+          "careeroutfitflag result (switch on): would 103030=1, fixed 103031=0, errors 103032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "surgeryoutfit-force",
+    "bug": "the hospital knows five kinds of clothes. For any other it shows the text of the cheat \"Edit Sim in CAS\" and gives up. The cheat itself knows coats since Seasons, the hospital does not (docs/11601)",
+    "fix": "ts3fixes LookKeeper.cs: surgeryoutfit (default on, EA bug fix), docs/11601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In winter, or straight after work: the Sim goes in, waits, gets an odd window and the money back. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103033 up). on: 'verdict: FIXED' (fixed 103034 up). errors 103035 = 0.",
+    "switches": [
+      "surgeryoutfit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryoutfit": false
+        },
+        "mustMatch": "\"surgeryoutfit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: the played Sim in a coat"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: asks for the cheap face surgery"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 1,
+        "note": "the window or Create-a-Sim?"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#1"
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "close the window (off arm)"
+      },
+      {
+        "cmd": "enter_live_mode",
+        "args": {},
+        "optional": true,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "back to live mode (on arm)"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SurgeryoutfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryoutfit": true
+        },
+        "mustMatch": "\"surgeryoutfit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: the played Sim in a coat"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: asks for the cheap face surgery"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 1,
+        "note": "the window or Create-a-Sim?"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#1"
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "close the window (off arm)"
+      },
+      {
+        "cmd": "enter_live_mode",
+        "args": {},
+        "optional": true,
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "back to live mode (on arm)"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SurgeryoutfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryoutfit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryoutfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "surgeryoutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"surgeryoutfit force (switch off): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryoutfit force (switch on): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"surgeryoutfit force (switch off): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"surgeryoutfit force (switch on): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryoutfit force (switch off): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"surgeryoutfit force (switch on): surgery in a coat; the window of a cheat instead of Create-a-Sim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"surgeryoutfit\":false": {
+        "match": [
+          "{\"surgeryoutfit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryoutfit\":true}"
+        ]
+      },
+      "\"surgeryoutfit\":true": {
+        "match": [
+          "{\"surgeryoutfit\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryoutfit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "surgeryoutfit result (switch off): would 103033=1, fixed 103034=0, errors 103035=0"
+        ],
+        "noMatch": [
+          "surgeryoutfit result (switch on): would 103033=1, fixed 103034=1, errors 103035=0",
+          "surgeryoutfit result (switch off): would 103033=0, fixed 103034=0, errors 103035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "surgeryoutfit result (switch on): would 103033=1, fixed 103034=1, errors 103035=0"
+        ],
+        "noMatch": [
+          "surgeryoutfit result (switch off): would 103033=1, fixed 103034=0, errors 103035=0",
+          "surgeryoutfit result (switch on): would 103033=1, fixed 103034=1, errors 103035=2",
+          "surgeryoutfit result (switch on): would 103033=1, fixed 103034=0, errors 103035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occulttan-force",
+    "bug": "the colour is faded in, and right after it the skin of the occult is set, whatever the colour is. Only one of the two can be active. EA wanted the tan: aliens have seven colour tables of their own, a load shows it, and a tanned vampire is left alone there (docs/11601)",
+    "fix": "ts3fixes LookKeeper.cs: occulttan (default on, EA bug fix), docs/11601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every tan, sunburn, frostbite and spray tan of these Sims: the moodlet comes, the skin does not change. And when a tan is taken away at once, an alien, werewolf or genie looks like an ordinary Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103036 up). on: 'verdict: FIXED' (fixed 103037 up). errors 103038 = 0.",
+    "switches": [
+      "occulttan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occulttan": false
+        },
+        "mustMatch": "\"occulttan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC counted as an alien"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: gives the Sim a sunburn that fades in"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OcculttanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occulttan": true
+        },
+        "mustMatch": "\"occulttan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC counted as an alien"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: gives the Sim a sunburn that fades in"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OcculttanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occulttan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occulttan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occulttan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occulttan force (switch off): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occulttan force (switch on): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occulttan force (switch off): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occulttan force (switch on): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occulttan force (switch off): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occulttan force (switch on): an alien got a sunburn (SunBurnt); the alien skin lies on top of it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occulttan\":false": {
+        "match": [
+          "{\"occulttan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occulttan\":true}"
+        ]
+      },
+      "\"occulttan\":true": {
+        "match": [
+          "{\"occulttan\":true}"
+        ],
+        "noMatch": [
+          "{\"occulttan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occulttan result (switch off): would 103036=1, fixed 103037=0, errors 103038=0"
+        ],
+        "noMatch": [
+          "occulttan result (switch on): would 103036=1, fixed 103037=1, errors 103038=0",
+          "occulttan result (switch off): would 103036=0, fixed 103037=0, errors 103038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occulttan result (switch on): would 103036=1, fixed 103037=1, errors 103038=0"
+        ],
+        "noMatch": [
+          "occulttan result (switch off): would 103036=1, fixed 103037=0, errors 103038=0",
+          "occulttan result (switch on): would 103036=1, fixed 103037=1, errors 103038=2",
+          "occulttan result (switch on): would 103036=1, fixed 103037=0, errors 103038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giface-force",
+    "bug": "Create-a-Sim gives a new face or hair to eight kinds of outfits, and the martial arts suit is not one of them (docs/11601)",
+    "fix": "ts3fixes LookKeeper.cs: giface (default on, EA bug fix), docs/11601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a mirror, a haircut or surgery, a Sim who trains has his old face and hair back until he changes again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103039 up). on: 'verdict: FIXED' (fixed 103040 up). errors 103041 = 0.",
+    "switches": [
+      "giface"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giface": false
+        },
+        "mustMatch": "\"giface\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: an NPC with a martial arts suit, then a new face in his everyday outfit"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: the Sim puts on the suit"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giface": true
+        },
+        "mustMatch": "\"giface\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: an NPC with a martial arts suit, then a new face in his everyday outfit"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: the Sim puts on the suit"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giface": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giface": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giface_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giface force (switch off): a new face, then training; the suit shows the old face True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giface force (switch on): a new face, then training; the suit shows the old face True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giface force (switch off): a new face, then training; the suit shows the old face True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giface force (switch on): a new face, then training; the suit shows the old face True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giface force (switch off): a new face, then training; the suit shows the old face True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giface force (switch on): a new face, then training; the suit shows the old face True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giface\":false": {
+        "match": [
+          "{\"giface\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giface\":true}"
+        ]
+      },
+      "\"giface\":true": {
+        "match": [
+          "{\"giface\":true}"
+        ],
+        "noMatch": [
+          "{\"giface\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0"
+        ],
+        "noMatch": [
+          "giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0",
+          "giface result (switch off): would 103039=0, fixed 103040=0, errors 103041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0"
+        ],
+        "noMatch": [
+          "giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0",
+          "giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=2",
+          "giface result (switch on): would 103039=1, fixed 103040=0, errors 103041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "blankname-force",
+    "bug": "the method that takes the blanks out throws its four results away and gives back the name as it was (docs/11601)",
+    "fix": "ts3fixes LookKeeper.cs: blankname (default on, EA bug fix), docs/11601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Create-a-Sim: only blanks typed as a name are accepted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103042 up). on: 'verdict: FIXED' (fixed 103043 up). errors 103044 = 0.",
+    "switches": [
+      "blankname"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blankname": false
+        },
+        "mustMatch": "\"blankname\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks Create-a-Sim whether two blanks are a valid name"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlanknameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blankname": true
+        },
+        "mustMatch": "\"blankname\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks Create-a-Sim whether two blanks are a valid name"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlanknameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blankname": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blankname": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "blankname_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"blankname force (switch off): a Sim with blanks for a name; the game takes it for a name True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blankname force (switch on): a Sim with blanks for a name; the game takes it for a name True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"blankname force (switch off): a Sim with blanks for a name; the game takes it for a name True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"blankname force (switch on): a Sim with blanks for a name; the game takes it for a name True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blankname force (switch off): a Sim with blanks for a name; the game takes it for a name True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"blankname force (switch on): a Sim with blanks for a name; the game takes it for a name True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"blankname\":false": {
+        "match": [
+          "{\"blankname\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"blankname\":true}"
+        ]
+      },
+      "\"blankname\":true": {
+        "match": [
+          "{\"blankname\":true}"
+        ],
+        "noMatch": [
+          "{\"blankname\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "blankname result (switch off): would 103042=1, fixed 103043=0, errors 103044=0"
+        ],
+        "noMatch": [
+          "blankname result (switch on): would 103042=1, fixed 103043=1, errors 103044=0",
+          "blankname result (switch off): would 103042=0, fixed 103043=0, errors 103044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blankname result (switch on): would 103042=1, fixed 103043=1, errors 103044=0"
+        ],
+        "noMatch": [
+          "blankname result (switch off): would 103042=1, fixed 103043=0, errors 103044=0",
+          "blankname result (switch on): would 103042=1, fixed 103043=1, errors 103044=2",
+          "blankname result (switch on): would 103042=1, fixed 103043=0, errors 103044=0"
+        ]
+      }
+    }
   }
 ]

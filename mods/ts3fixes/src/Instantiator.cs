@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCareeroutfitflag = true;  // ON by default (EA bug fix); careeroutfitflag (docs/11601): trying on a uniform deletes only uniforms tried on before, never a work outfit the player made
+        [Tunable] public static bool kSurgeryoutfit = true;  // ON by default (EA bug fix); surgeryoutfit (docs/11601): plastic surgery also works in a coat, in work clothes or in a costume
+        [Tunable] public static bool kOcculttan = true;  // ON by default (EA bug fix); occulttan (docs/11601): vampires, werewolves, genies and aliens show a tan, a sunburn or frostbite while playing, not only after a load
+        [Tunable] public static bool kGiface = true;  // ON by default (EA bug fix); giface (docs/11601): the martial arts suit gets the new face, hair and skin after Create-a-Sim
+        [Tunable] public static bool kBlankname = true;  // ON by default (EA bug fix); blankname (docs/11601): a first name, last name or family name of blanks only is no name
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

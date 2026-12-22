@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro giface-force (2026-12-22): giface off then on (runtime switch, default on): the Sim puts on the suit; off = BROKEN (would 103039), on = FIXED (fixed 103040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-giface",
+      "note": "[est 8 min] giface off then on (runtime switch, default on): the Sim puts on the suit; off = BROKEN (would 103039), on = FIXED (fixed 103040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "giface-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGiface(, |$)": 1,
+        "^ts3fixes: giface result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giface result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giface result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGiface(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGiface, kZzz",
+            "ts3fixes: settings on: kGiface"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGifaceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: giface result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giface result (switch off): would 103039=0, fixed 103040=0, errors 103041=0",
+            "ts3fixes: giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0",
+            "giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0"
+          ]
+        },
+        "^ts3fixes: giface result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giface result (switch on): would 103039=1, fixed 103040=0, errors 103041=0",
+            "ts3fixes: giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0",
+            "giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0"
+          ]
+        },
+        "^ts3fixes: giface result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giface result (switch on): would 103039=1, fixed 103040=1, errors 103041=0",
+            "ts3fixes: giface result (switch off): would 103039=1, fixed 103040=0, errors 103041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
