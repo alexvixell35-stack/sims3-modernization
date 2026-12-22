@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro occultltwkeep-force (2026-12-22): occultltwkeep off then on (runtime switch, default on): writes its occult data with EA's export, reads it into the second NPC and lets EA make the vampire, as a town move does; off = BROKEN (would 55043), on = FIXED (fixed 55044). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-occultltwkeep",
+      "note": "[est 8 min] occultltwkeep off then on (runtime switch, default on): writes its occult data with EA's export, reads it into the second NPC and lets EA make the vampire, as a town move does; off = BROKEN (would 55043), on = FIXED (fixed 55044).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "occultltwkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOccultLtwKeep(, |$)": 1,
+        "^ts3fixes: occultltwkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: occultltwkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: occultltwkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOccultLtwKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOccultLtwKeep, kZzz",
+            "ts3fixes: settings on: kOccultLtwKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOccultLtwKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: occultltwkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: occultltwkeep result (switch off): would 55043=0, fixed 55044=0, errors 55045=0",
+            "ts3fixes: occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0",
+            "occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0"
+          ]
+        },
+        "^ts3fixes: occultltwkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: occultltwkeep result (switch on): would 55043=1, fixed 55044=0, errors 55045=0",
+            "ts3fixes: occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0",
+            "occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0"
+          ]
+        },
+        "^ts3fixes: occultltwkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=2"
+          ],
+          "noMatch": [
+            "ts3fixes: occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0",
+            "ts3fixes: occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

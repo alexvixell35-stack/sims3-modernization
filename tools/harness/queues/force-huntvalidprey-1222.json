@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro huntvalidprey-force (2026-12-22): huntvalidprey off then on (runtime switch, default on): asks EA's Hunt test while the prey is dead (its death style is set for one call); off = BROKEN (would 55046), on = FIXED (fixed 55047). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-huntvalidprey",
+      "note": "[est 8 min] huntvalidprey off then on (runtime switch, default on): asks EA's Hunt test while the prey is dead (its death style is set for one call); off = BROKEN (would 55046), on = FIXED (fixed 55047).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "huntvalidprey-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHuntValidPrey(, |$)": 1,
+        "^ts3fixes: huntvalidprey result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: huntvalidprey result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: huntvalidprey result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHuntValidPrey(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHuntValidPrey, kZzz",
+            "ts3fixes: settings on: kHuntValidPrey"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHuntValidPreyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: huntvalidprey result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: huntvalidprey result (switch off): would 55046=0, fixed 55047=0, errors 55048=0",
+            "ts3fixes: huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0",
+            "huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0"
+          ]
+        },
+        "^ts3fixes: huntvalidprey result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: huntvalidprey result (switch on): would 55046=1, fixed 55047=0, errors 55048=0",
+            "ts3fixes: huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0",
+            "huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0"
+          ]
+        },
+        "^ts3fixes: huntvalidprey result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=2"
+          ],
+          "noMatch": [
+            "ts3fixes: huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0",
+            "ts3fixes: huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

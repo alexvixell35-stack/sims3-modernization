@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "asktoturnself-force",
+    "bug": "SocialTest.TestAskToTurn tests target (the vampire) instead of actor for genie and PlantSim (docs/6602)",
+    "fix": "ts3fixes VampSocial.cs: asktoturnself (default on, EA bug fix), docs/6602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OccultVampire.CanBecomeVampire does not list PlantSim, the bite moodlet names no disallowed occult, and BuffVampireBite.OnRemoval turns only a Sim without an occult. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55040 up). on: 'verdict: FIXED' (fixed 55041 up). errors 55042 = 0.",
+    "switches": [
+      "asktoturnself"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "asktoturnself": false
+        },
+        "mustMatch": "\"asktoturnself\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's TestAskToTurn with the first NPC as a PlantSim and the second as a vampire, for one call"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskToTurnSelfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "asktoturnself": true
+        },
+        "mustMatch": "\"asktoturnself\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's TestAskToTurn with the first NPC as a PlantSim and the second as a vampire, for one call"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskToTurnSelfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "asktoturnself": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "asktoturnself": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "asktoturnself_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"asktoturnself force (switch off): a PlantSim may ask a vampire to turn it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"asktoturnself force (switch on): a PlantSim may ask a vampire to turn it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"asktoturnself force (switch off): a PlantSim may ask a vampire to turn it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"asktoturnself force (switch on): a PlantSim may ask a vampire to turn it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"asktoturnself force (switch off): a PlantSim may ask a vampire to turn it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"asktoturnself force (switch on): a PlantSim may ask a vampire to turn it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"asktoturnself\":false": {
+        "match": [
+          "{\"asktoturnself\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"asktoturnself\":true}"
+        ]
+      },
+      "\"asktoturnself\":true": {
+        "match": [
+          "{\"asktoturnself\":true}"
+        ],
+        "noMatch": [
+          "{\"asktoturnself\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "asktoturnself result (switch off): would 55040=1, fixed 55041=0, errors 55042=0"
+        ],
+        "noMatch": [
+          "asktoturnself result (switch on): would 55040=1, fixed 55041=1, errors 55042=0",
+          "asktoturnself result (switch off): would 55040=0, fixed 55041=0, errors 55042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "asktoturnself result (switch on): would 55040=1, fixed 55041=1, errors 55042=0"
+        ],
+        "noMatch": [
+          "asktoturnself result (switch off): would 55040=1, fixed 55041=0, errors 55042=0",
+          "asktoturnself result (switch on): would 55040=1, fixed 55041=1, errors 55042=2",
+          "asktoturnself result (switch on): would 55040=1, fixed 55041=0, errors 55042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occultltwkeep-force",
+    "bug": "OccultManager.ExportContent writes only the occult flags, but the lifetime wishes count in OccultVampire.mSimsDrunkFrom / mSimsTurned and OccultWerewolf.mConvertedSims (docs/6602)",
+    "fix": "ts3fixes VampSocial.cs: occultltwkeep (default on, EA bug fix), docs/6602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RestoreOccults makes a new occult object from the flag; MergeOccults compares only the flags; the wish node's own count is exported (ActiveDreamExport), so EA meant the progress to travel. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55043 up). on: 'verdict: FIXED' (fixed 55044 up). errors 55045 = 0.",
+    "switches": [
+      "occultltwkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultltwkeep": false
+        },
+        "mustMatch": "\"occultltwkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire that drank from 5 Sims and turned 3"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: writes its occult data with EA's export, reads it into the second NPC and lets EA make the vampire, as a town move does"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultLtwKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultltwkeep": true
+        },
+        "mustMatch": "\"occultltwkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire that drank from 5 Sims and turned 3"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: writes its occult data with EA's export, reads it into the second NPC and lets EA make the vampire, as a town move does"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultLtwKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultltwkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultltwkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultltwkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultltwkeep force (switch off): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultltwkeep force (switch on): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultltwkeep force (switch off): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultltwkeep force (switch on): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultltwkeep force (switch off): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultltwkeep force (switch on): vampire made from the export: drunk from 0 of 5, turned 0 of 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultltwkeep\":false": {
+        "match": [
+          "{\"occultltwkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultltwkeep\":true}"
+        ]
+      },
+      "\"occultltwkeep\":true": {
+        "match": [
+          "{\"occultltwkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"occultltwkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0"
+        ],
+        "noMatch": [
+          "occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0",
+          "occultltwkeep result (switch off): would 55043=0, fixed 55044=0, errors 55045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=0"
+        ],
+        "noMatch": [
+          "occultltwkeep result (switch off): would 55043=1, fixed 55044=0, errors 55045=0",
+          "occultltwkeep result (switch on): would 55043=1, fixed 55044=1, errors 55045=2",
+          "occultltwkeep result (switch on): would 55043=1, fixed 55044=0, errors 55045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "huntvalidprey-force",
+    "bug": "VampireHunt.Definition.Test accepts any Sim with plasma, its Run skips household members, bartenders, genies and more; mHuntedSimDescription is cleared only at sunrise or when the prey becomes a vampire (docs/6602)",
+    "fix": "ts3fixes VampSocial.cs: huntvalidprey (default on, EA bug fix), docs/6602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: LoopDel sends kHunt and Run sends kVampireHunted also when nobody was found; SocialCallback and the wishes only read the hunted Sim after a drink. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55046 up). on: 'verdict: FIXED' (fixed 55047 up). errors 55048 = 0.",
+    "switches": [
+      "huntvalidprey"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntvalidprey": false
+        },
+        "mustMatch": "\"huntvalidprey\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire and a second NPC as its prey"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's Hunt test while the prey is dead (its death style is set for one call)"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntValidPreyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntvalidprey": true
+        },
+        "mustMatch": "\"huntvalidprey\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire and a second NPC as its prey"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's Hunt test while the prey is dead (its death style is set for one call)"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntValidPreyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntvalidprey": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "huntvalidprey": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "huntvalidprey_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"huntvalidprey force (switch off): the dead prey still blocks the next hunt True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"huntvalidprey force (switch on): the dead prey still blocks the next hunt True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"huntvalidprey force (switch off): the dead prey still blocks the next hunt True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"huntvalidprey force (switch on): the dead prey still blocks the next hunt True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"huntvalidprey force (switch off): the dead prey still blocks the next hunt True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"huntvalidprey force (switch on): the dead prey still blocks the next hunt True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"huntvalidprey\":false": {
+        "match": [
+          "{\"huntvalidprey\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"huntvalidprey\":true}"
+        ]
+      },
+      "\"huntvalidprey\":true": {
+        "match": [
+          "{\"huntvalidprey\":true}"
+        ],
+        "noMatch": [
+          "{\"huntvalidprey\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0"
+        ],
+        "noMatch": [
+          "huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0",
+          "huntvalidprey result (switch off): would 55046=0, fixed 55047=0, errors 55048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=0"
+        ],
+        "noMatch": [
+          "huntvalidprey result (switch off): would 55046=1, fixed 55047=0, errors 55048=0",
+          "huntvalidprey result (switch on): would 55046=1, fixed 55047=1, errors 55048=2",
+          "huntvalidprey result (switch on): would 55046=1, fixed 55047=0, errors 55048=0"
+        ]
+      }
+    }
   }
 ]

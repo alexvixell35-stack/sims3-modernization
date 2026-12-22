@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAskToTurnSelf = true;  // ON by default (EA bug fix); asktoturnself (docs/6602): Ask to Turn tests the Sim that asks: a PlantSim or genie can no longer ask, be bitten and stay as it is
+        [Tunable] public static bool kOccultLtwKeep = true;  // ON by default (EA bug fix); occultltwkeep (docs/6602): the vampire's and the werewolf's lifetime wish keep their progress over a move to another town and a trip
+        [Tunable] public static bool kHuntValidPrey = true;  // ON by default (EA bug fix); huntvalidprey (docs/6602): Hunt is offered only where it can find someone, and a dead or vanished prey no longer blocks the next hunt until sunrise
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
