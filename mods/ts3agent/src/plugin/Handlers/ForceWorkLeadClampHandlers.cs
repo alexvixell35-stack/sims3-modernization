@@ -108,7 +108,7 @@ namespace Ts3Agent
                 MethodInfo create = typeof(Occupation).GetMethod("CreateGoToWorkHandle", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (create == null) throw new McpException("workleadclamp_force: Occupation.CreateGoToWorkHandle not found");
                 sWlcBase = (int[])WlcCounters().Clone();
-                create.Invoke(sWlcCareer, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWlcCareer, create))();  // bind-ok: concrete; hooked, so Invoke would throw
                 float onLead = sWlcCareer.NumHoursEarlyCanShowUpForWork - 5f / 60f;
                 sWlcUntil = SimClock.CurrentTime();
                 sWlcUntil.Ticks += SimClock.ConvertToTicks(Math.Max(0f, sWlcHoursUntil - onLead) + 0.25f, TimeUnit.Hours);
