@@ -91,7 +91,9 @@ CommonCleanup` (the bug path) is what removes it; the repro's spawn/reset step p
   `OnAddToInventoryEvent` there is added once per load (not persisted), so no double coins.
 - `PerformEarlyDepartureToHomeWorld` adds the last Sim to `mEarlyDepartures` while still in the household;
   `Household.AddSim` is guarded, so no duplicate member.
-- `VisaManager.MergeVisaData` skips `mLastTimeOnVacation`, but it has no callers.
+- `VisaManager.MergeVisaData` skips `mLastTimeOnVacation`. Corrected 2026-12-14: it has a caller,
+  `SimDescription.MergeTravelInformation` (every returning traveller), and `UpdateDaysSpentInWorld` never sets the
+  field in a World Adventures world either; fixed by `lasttriptime` (docs/2052 §5).
 - `TreasureChest` / `TreasureComponent` subscribe `GameStates.TravelComplete` in `OnStartup`; `ClearTravelStatics`
   nulls the event on each world change, so no growth.
 - Dig-site spawners: `ParseData` and `SpawnObject` are fine; the empty-pick bug is docs/582 `digsiteemptypick`.
