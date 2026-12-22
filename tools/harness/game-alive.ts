@@ -6,7 +6,7 @@
 //   node tools/harness/game-alive.ts --self-check
 // A hang (heartbeat frozen, or a stall guard's "nothing moved" with the game and probe up) is captured before the FAIL line,
 // so the game is still alive for it: captureHang below (docs/172 §6).
-// Long blocking steps (docs/67 crash Q): while the last ts3agent mem mark in ts3native.log is an open -ph-import/-ph-place/
+// Long blocking steps (docs/67 crash Q): while a save is open (save: start #N, no end yet) or the last ts3agent mem mark in ts3native.log is an open -ph-import/-ph-place/
 // -ph-bulldoze (no later mark), a frozen heartbeat is excused while the game progresses (ts3native.log size, probe /memory
 // commit MB, TS3W.exe working set); 2 GUARD_MS windows without progress, or PHASE_GRACE_MS in all, fail (graceStep).
 import { execFile, execFileSync } from 'node:child_process';
@@ -37,13 +37,17 @@ export function deadReason(s: { running: boolean; now: number; lastBeatAt: numbe
 
 function lastTriage(): string {
   try {
-    const out = execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])]).toString().trim();
+    const out = execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])], { windowsHide: true }).toString().trim();
     return out.split(/\n\s*\n/).at(-1) ?? out;
   } catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
 }
 
-// the open long step: last mem mark tag in a ts3native.log tail when it is -ph-import/-ph-place/-ph-bulldoze, else null (pure)
+// the open long step: a save (last "save: start #N" with no "save: end #N" after it: WN2 4096 world saves ran 70-83 s,
+// past the 60 s heartbeat limit, and the watchdog killed finished saves, atlas-poc-gate-wn2-1128), or the last mem mark tag
+// in a ts3native.log tail when it is -ph-import/-ph-place/-ph-bulldoze, else null (pure)
 export function openPhase(logTail: string): string | null {
+  const save = [...logTail.matchAll(/^save: start #(\d+)/gm)].at(-1);
+  if (save && !new RegExp(`^save: end #${save[1]} `, 'm').test(logTail.slice(save.index))) return `save #${save[1]}`;
   const last = [...logTail.matchAll(/ mark ev=([A-Za-z0-9_-]+)/g)].at(-1)?.[1];
   return last && /-ph-(import|place|bulldoze)$/.test(last) ? last : null;
 }
@@ -90,7 +94,7 @@ async function progressMark(): Promise<string> {
   let log = 0, ws = '';
   try { log = statSync(join(BIN, 'ts3native.log')).size; } catch { /* no plugin */ }
   const m = await fetch('http://127.0.0.1:47891/memory', { signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => null);
-  try { ws = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString().split('","').at(-1)?.replace(/\D/g, '') ?? ''; } catch { /* no verdict */ }
+  try { ws = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString().split('","').at(-1)?.replace(/\D/g, '') ?? ''; } catch { /* no verdict */ }
   return [log, typeof m?.commitMB === 'number' ? Math.round(m.commitMB) : '', ws].join('|');
 }
 
@@ -365,10 +369,10 @@ export function dumpPlan(o: { pid: number | null; freeBytes: number; existing: s
 
 const findProcdump = (): string | null => {
   if (process.env.TS3_PROCDUMP) return existsSync(process.env.TS3_PROCDUMP) ? process.env.TS3_PROCDUMP : null;
-  try { return execFileSync('where', ['procdump'], { timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim() || null; } catch { return null; }
+  try { return execFileSync('where', ['procdump'], { windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim() || null; } catch { return null; }
 };
 const gamePid = (image: string): number | null => {
-  try { return Number(/^"[^"]+","(\d+)"/m.exec(execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${image}`], { timeout: 15000 }).toString())?.[1]) || null; } catch { return null; }
+  try { return Number(/^"[^"]+","(\d+)"/m.exec(execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${image}`], { windowsHide: true, timeout: 15000 }).toString())?.[1]) || null; } catch { return null; }
 };
 
 export function dumpHungGame(reason: string, o: { pid?: number; image?: string; dir?: string; timeoutMs?: number } = {}): string {
@@ -406,7 +410,18 @@ export function lockWaits(file: string, read: typeof analyzeDump = analyzeDump):
 
 // clock-stuck trip that gets a hang capture (pure, covered by --self-check): clock not natively paused and no dialog open
 // (rc1111d bookcarry 2026-11-11: native_paused false, pause_bits 0, one core busy, no stacks). No reply counts as running.
-export const stuckRunning = (cs: { native_paused?: boolean } | null, pd: { open?: boolean } | null) => cs?.native_paused !== true && pd?.open !== true;
+// A paused trip with no in-world sub-state (a world switch that never reached live mode: lc7 EA travel 2026-11-24, Pause, no
+// dialog, memory flat for 60 s after the home load) is captured too: the stacks show what LiveModeState.Startup waits on.
+export const stuckRunning = (cs: { native_paused?: boolean | null } | null, pd: { open?: boolean } | null, transit = false) =>
+  pd?.open !== true && (cs?.native_paused !== true || transit);
+
+// device pause fail-fast (pure, covered by --self-check), one clock_state reply per clock-guard check (30 s apart): pause bit 4
+// (device +0x8D: lost D3D device or minimized window, docs/41 §2.1, I-85-6) set on 2 checks in a row = '' -> why. The agent
+// cannot clear it (MainLoop sets it every frame while the device says so), so waiting out the timeout gains nothing.
+export function devicePauseStep(st: { misses: number }, cs: { device_pause?: boolean; window?: { iconic?: boolean; foreground?: boolean } } | null): string {
+  st.misses = cs?.device_pause === true ? st.misses + 1 : 0;
+  return st.misses < 2 ? '' : `device pause (clock bit 4: lost D3D device or minimized window) held for ~60 s (window iconic ${cs!.window?.iconic ?? '?'}, foreground ${cs!.window?.foreground ?? '?'}); the agent cannot clear it`;
+}
 
 if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-check')) {
   const assert = (await import('node:assert')).strict;
@@ -414,6 +429,14 @@ if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-
   assert.equal(stuckRunning({ native_paused: true }, { open: false }), false); // paused: old behaviour
   assert.equal(stuckRunning({ native_paused: false }, { open: true }), false); // dialog holds the clock
   assert.equal(stuckRunning(null, null), true); // no reply: capture
+  assert.equal(stuckRunning({ native_paused: true }, { open: false }, true), true); // paused mid world switch: capture
+  assert.equal(stuckRunning({ native_paused: true }, { open: true }, true), false); // a dialog still explains it
+  assert.equal(stuckRunning({ native_paused: null }, { open: false }), true); // unreadable clock (unknown exe): capture
+  const dps = { misses: 0 }, win = { iconic: false, foreground: false };
+  assert.equal(devicePauseStep(dps, { device_pause: true, window: win }), '');
+  assert.match(devicePauseStep(dps, { device_pause: true, window: win }), /^device pause \(clock bit 4.*held for ~60 s \(window iconic false, foreground false\)/);
+  assert.equal(devicePauseStep(dps, { device_pause: false }), ''); assert.equal(dps.misses, 0);
+  assert.equal(devicePauseStep(dps, { device_pause: true }), ''); assert.equal(devicePauseStep(dps, null), ''); assert.equal(dps.misses, 0, 'no reply resets');
   const st = { last: null as string | null, misses: 0 }, smp = (mark: string, running = true, answering = true) => ({ running, answering, mark });
   assert.equal(stallStep(st, smp('1|true|900|10|')), ''); // first sample is progress
   assert.equal(stallStep(st, smp('1|true|900|10|')), ''); // one miss
@@ -452,6 +475,11 @@ if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-
   assert.equal(openPhase(tail('etcc-ph-place', 'etcc-ph-placed')), null, 'placed closes the step');
   assert.equal(openPhase(tail('etcc-ph-bulldoze', 'etcc-empty')), null, 'any later mark closes it');
   assert.equal(openPhase(''), null);
+  assert.equal(openPhase('save: start #1, traveling\nsave: > write (package) (+0 ms)\n'), 'save #1', 'open save');
+  assert.equal(openPhase('save: start #1, x\nsave: end #1 result 0 after 69750 ms\n'), null, 'save end closes it');
+  assert.equal(openPhase('save: start #1, x\nsave: end #1 result 0 after 9 ms\nsave: start #2, x\n'), 'save #2', 'next save open');
+  assert.equal(openPhase('save: start #1, x\nsave: end #1 result 0 after 9 ms\n' + tail('etcc-ph-place')), 'etcc-ph-place', 'closed save, open mark');
+  assert.equal(openPhase('save: start #1, x\r\nsave: end #1 result 0 after 9 ms\r\n'), null, 'CRLF log');
   const gs: GraceState = { since: null, mark: null, movedAt: 0 };
   assert.deepEqual(graceStep(gs, { now: 0, phase: null, mark: 'a' }), { excused: false, why: '' }, 'no open step: heartbeat verdict stands');
   assert.equal(graceStep(gs, { now: 60000, phase: 'etcc-ph-place', mark: 'a' }).excused, true);
