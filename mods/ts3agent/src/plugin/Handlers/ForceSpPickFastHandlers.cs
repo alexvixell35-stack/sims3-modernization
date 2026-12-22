@@ -22,6 +22,24 @@ namespace Ts3Agent
     {
         static void RegisterForceSpPickFast() { Dispatcher.Register("sppickfast_force", ForceSpPickFast); }
 
+        // StoryAction's selectors and their predicate delegates are protected: bind from a subclass that never runs.
+        abstract class PqPick : StoryAction
+        {
+            PqPick() : base(null) { }
+            protected delegate Household HhFn(HouseholdPredicate predicate, StoryProgressionService.StoryActionCreationParams actionParams);
+            protected delegate SimDescription SimFn(SimDescriptionPredicate predicate, StoryProgressionService.StoryActionCreationParams actionParams, bool useAllSimDescriptions);
+            internal static Household RunHh(StoryAction act, MethodInfo m, StoryProgressionService.StoryActionCreationParams p)
+            {
+                // bind-ok: EA's concrete StoryAction.SelectRandomHousehold (hooked: Invoke threw TargetException in the 12-22 load)
+                return ((HhFn)Delegate.CreateDelegate(typeof(HhFn), act, m))(null, p);
+            }
+            internal static SimDescription RunSim(StoryAction act, MethodInfo m, StoryProgressionService.StoryActionCreationParams p)
+            {
+                // bind-ok: EA's concrete StoryAction.SelectRandomSimDescription (hooked: Invoke threw TargetException in the 12-22 load)
+                return ((SimFn)Delegate.CreateDelegate(typeof(SimFn), act, m))(null, p, false);
+            }
+        }
+
         static StoryAction sPqAct;
         static int[] sPqBase, sPqAfter;
         static int sPqBad, sPqHhDistinct, sPqSimDistinct, sPqNulls;
@@ -72,9 +90,9 @@ namespace Ts3Agent
                 int t0 = Environment.TickCount;
                 for (int i = 0; i < kPqTries; i++)
                 {
-                    Household h = hh.Invoke(sPqAct, new object[] { null, p }) as Household;
+                    Household h = PqPick.RunHh(sPqAct, hh, p);
                     if (h == null) sPqNulls++; else { if (PqBadHh(h)) sPqBad++; seenHh[h.HouseholdId] = true; }
-                    SimDescription sd = sim.Invoke(sPqAct, new object[] { null, p, false }) as SimDescription;
+                    SimDescription sd = PqPick.RunSim(sPqAct, sim, p);
                     if (sd == null) sPqNulls++; else { if (PqBadHh(sd.Household)) sPqBad++; seenSim[sd.SimDescriptionId] = true; }
                 }
                 sPqMs = Environment.TickCount - t0;
