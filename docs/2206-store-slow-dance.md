@@ -2,7 +2,7 @@
 
 Status: built from code, NOT RUN in game. Switch `storeslowdance` (tuning `kStoreSlowDance`), default ON because it
 restores EA's intended behavior; improvement switch `storeslowdanceromance` (tuning `kStoreSlowDanceRomance`), default
-OFF because it goes beyond what EA's code shows. Source `mods/ts3fixes/src/StoreSlowDance.cs`, check
+ON because it is a clear improvement (it goes beyond what EA's code shows). Source `mods/ts3fixes/src/StoreSlowDance.cs`, check
 `Fixes.StoreSlowDanceCheck run|result` (`StoreSlowDanceChecks.cs`). Counters 29656-29663.
 
 ## 1. What EA's code does
@@ -34,13 +34,13 @@ No EA tuning changes. No player order is touched: a partner the player picked ne
 every Sim (who is picked to dance is not a route, teleport, fake or save change). With the runtime switch off after load
 the hook only counts the case (29656) and returns EA's pick.
 
-## 3. Improvement (`storeslowdanceromance`, OFF)
+## 3. Improvement (`storeslowdanceromance`, ON)
 
 EA's candidate list has no age-band, kin or on-duty test, so a teen can be paired with an adult, a Sim with a relative, or
 a dancer with a working NPC. With this switch on (and `storeslowdance` on at load) the filter also needs EA's
 `SimDescription.CanHaveRomanceWith` (teen with teen, young adult or older with young adult or older, not ruled out by
-genealogy, no time traveller or descendant pairs) and a candidate with no `Service` and no `AssignedRole`. Off by default:
-EA's code does not show this rule for the dance floor. With it off, 29661 counts the picks it would have replaced.
+genealogy, no time traveller or descendant pairs) and a candidate with no `Service` and no `AssignedRole`. On by default
+as a clear improvement, though EA's code does not show this rule for the dance floor. With it off, 29661 counts the picks it would have replaced.
 
 ## Counters
 

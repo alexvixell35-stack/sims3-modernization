@@ -9,7 +9,7 @@ using Sims3.Store.Objects;
 namespace Ts3Fixes
 {
     // storeslowdance (tuning kStoreSlowDance, ON by default, restores EA intent; docs/2206) and storeslowdanceromance
-    // (tuning kStoreSlowDanceRomance, OFF by default, goes beyond EA's code; docs/2206 sec 3).
+    // (tuning kStoreSlowDanceRomance, ON by default, a clear improvement beyond EA's code; docs/2206 sec 3).
     //
     // [verified, decompiled Sims3.Store.Objects.DanceFloorStore] GetBestSlowDancePartner (a Sim with no partner on the lot)
     // takes EA's candidates (GetSimsAvailableForSlowDance: human, teen or older, not a zombie, any actor on the lot), keeps
@@ -19,7 +19,7 @@ namespace Ts3Fixes
     // Fix: after EA's method, a pick outside that gender filter is replaced by a random Sim of the filtered list, or nobody
     // when it is empty (EA's own answer for an empty list; the caller then dances alone). A pick that passes is kept, so
     // the pick stays uniform over the filtered list. The partner branch (actor.Partner set) is EA's answer, untouched.
-    // Improvement (storeslowdanceromance, off): the filter also asks EA's SimDescription.CanHaveRomanceWith (teen with
+    // Improvement (storeslowdanceromance, on): the filter also asks EA's SimDescription.CanHaveRomanceWith (teen with
     // teen, adult with young adult or older, not closely related) and leaves out Sims with a service or a role (on duty).
     // Only read when storeslowdance's hook is in.
     //

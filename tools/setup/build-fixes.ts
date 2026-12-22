@@ -1541,7 +1541,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
     <kStoreSlowDance value="True" />
-    <kStoreSlowDanceRomance value="False" />
+    <kStoreSlowDanceRomance value="True" />
     <kHudSelectKeep value="True" />
     <kStaleLevel value="False" />
     <kStaleLevelHh value="False" />

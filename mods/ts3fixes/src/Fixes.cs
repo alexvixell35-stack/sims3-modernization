@@ -744,7 +744,7 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplyStoreSlowDance();     // StoreSlowDance.cs (docs/2206): storeslowdance, on (storeslowdanceromance off rides on it); swaps DanceFloorStore.GetBestSlowDancePartner only when on at load
+            ApplyStoreSlowDance();     // StoreSlowDance.cs (docs/2206): storeslowdance, on (storeslowdanceromance, on, rides on it); swaps DanceFloorStore.GetBestSlowDancePartner only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -3346,7 +3346,7 @@ namespace Ts3Fixes
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "storeslowdance": return Instantiator.kStoreSlowDance;  // StoreSlowDance.cs (docs/2206): store dance floor slow-dance partner honours EA's own gender filter, ON (restores EA intent)
-                case "storeslowdanceromance": return Instantiator.kStoreSlowDanceRomance;  // off (StoreSlowDance.cs, docs/2206 sec 3): also EA's romance eligibility and not on duty; needs storeslowdance
+                case "storeslowdanceromance": return Instantiator.kStoreSlowDanceRomance;  // ON, a clear improvement (StoreSlowDance.cs, docs/2206 sec 3): also EA's romance eligibility and not on duty; needs storeslowdance
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
                 case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)
