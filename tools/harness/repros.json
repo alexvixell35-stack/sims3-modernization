@@ -255766,12 +255766,10 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
+        "cmd": "autonomy",
         "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
+          "enabled": false,
+          "sim": "household"
         },
         "note": "selected Sim on its home lot, queue empty, autonomy off",
         "waitS": 3,
