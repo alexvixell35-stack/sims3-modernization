@@ -40,7 +40,8 @@ otherwise.
 ## Overlap
 
 - `krakenfriendsailor` wraps `KrakenAttackOneShot`; this branch does not touch that method. simler90's core mod changes `KrakenManager.KrakenAttackEndAlarmCallback`, `UnderwaterCave.TentacleWaveCallback` and `TentacleWaveUpdate` (docs/data/mod-method-diff.csv), none of which is swapped here.
-- `cavetentacle` (#1221) deals with a declined trip, `cavesurfaceshow` (#1220) with a Sim who stays hidden, `gaspsurface` (#1369) shortens the wait before the way up. They work together with these.
+- `cavetentacle` (#1221) also swaps `AttemptToWarpDestinations`; the two swaps stack. It deals with a declined trip (true, no far end), this one with a blocked tunnel (false, far end kept).
+- `cavesurfaceshow` (#1220) deals with a Sim who stays hidden, `gaspsurface` (#1369) shortens the wait before the way up. They work together with these.
 
 ## Looked at and left alone
 
