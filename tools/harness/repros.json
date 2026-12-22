@@ -270679,6 +270679,160 @@
     ]
   },
   {
+    "id": "bcastorder-force",
+    "bug": "ReactionBroadcaster.GetInRadiusSims runs the line-of-sight and could-see raycasts for every Sim in range before the cheap rejects (self, room-only, CanReact, vehicle, distance) and copies SpeciesToEffect into a new List every pulse; docs/3208",
+    "fix": "ts3fixes BcastOrder.cs: bcastorder (default on), docs/3208",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Forced: a temporary base-class broadcaster on the active Sim (radius 30, room only, line of sight and could-see on, no-op callback, disposed after), GetInRadiusSims 20 times with EA's body and 20 times with ours, timed, sets compared in order. The off arm shows the in-game path is EA's (would counter climbs during play); the on arm FIXED needs the same set and order and skips counted. Same answer in both arms.",
+    "expect": "off: 'same set and order True ... verdict: BROKEN' and would 32882 climbs in play. on: 'same set and order True ... verdict: FIXED' (ours 32880, skipped 32881). errors 32884 = 0.",
+    "switches": [
+      "bcastorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastorder": false
+        },
+        "mustMatch": "\"bcastorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BcastOrderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: temporary broadcaster on the active Sim, EA body vs ours, timed and compared",
+        "mustMatch": "bcastorder check \\(switch off\\):.*same set and order True.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BcastOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastorder": true
+        },
+        "mustMatch": "\"bcastorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BcastOrderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: temporary broadcaster on the active Sim, EA body vs ours, timed and compared",
+        "mustMatch": "bcastorder check \\(switch on\\):.*same set and order True.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BcastOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): ours \\d+=[1-9]\\d*, skipped \\d+=[1-9].*errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastorder": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bcastorder": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"bcastorder\":false": {
+        "match": [
+          "{\"bcastorder\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"bcastorder\":true,\"counters\":{}}"
+        ]
+      },
+      "\"bcastorder\":true": {
+        "match": [
+          "{\"bcastorder\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"bcastorder\":false,\"counters\":{}}"
+        ]
+      },
+      "bcastorder check \\(switch off\\):.*same set and order True.*verdict: BROKEN": {
+        "match": [
+          "bcastorder check (switch off): sims 6, same set and order True, raycast pairs skipped +40, us EA 900 ours 400; ours +20, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bcastorder check (switch on): sims 6, same set and order True, raycast pairs skipped +40, us EA 900 ours 400; ours +20, errors +0; verdict: FIXED",
+          "bcastorder check (switch on): no active Sim; verdict: NOCASE"
+        ]
+      },
+      "bcastorder check \\(switch on\\):.*same set and order True.*verdict: FIXED": {
+        "match": [
+          "bcastorder check (switch on): sims 6, same set and order True, raycast pairs skipped +40, us EA 900 ours 400; ours +20, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bcastorder check (switch off): sims 6, same set and order True, raycast pairs skipped +40, us EA 900 ours 400; ours +20, errors +0; verdict: BROKEN",
+          "bcastorder check (switch on): sims 6, same set and order False, raycast pairs skipped +40, us EA 900 ours 400; ours +20, errors +0; verdict: UNEXPECTED",
+          "bcastorder check (switch on): no active Sim; verdict: NOCASE"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "bcastorder result (switch off): ours 32880=20, skipped 32881=40, would 32882=35, chained 32883=0, errors 32884=0"
+        ],
+        "noMatch": [
+          "bcastorder result (switch off): ours 32880=20, skipped 32881=40, would 32882=0, chained 32883=0, errors 32884=0"
+        ]
+      },
+      "\\(switch on\\): ours \\d+=[1-9]\\d*, skipped \\d+=[1-9].*errors \\d+=0$": {
+        "match": [
+          "bcastorder result (switch on): ours 32880=60, skipped 32881=150, would 32882=35, chained 32883=0, errors 32884=0"
+        ],
+        "noMatch": [
+          "bcastorder result (switch on): ours 32880=60, skipped 32881=150, would 32882=35, chained 32883=0, errors 32884=1",
+          "bcastorder result (switch on): ours 32880=0, skipped 32881=150, would 32882=35, chained 32883=0, errors 32884=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

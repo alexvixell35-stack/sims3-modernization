@@ -59,6 +59,7 @@ namespace Ts3Fixes
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
+                case "bcastorder": return EpLive(typeof(BoHook), 1);
                 case "bedtimeenergydesire": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "bedtimeenergydesirehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "beehivealarm": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
