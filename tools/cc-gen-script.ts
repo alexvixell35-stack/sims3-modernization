@@ -228,7 +228,7 @@ export function fixFloats(il: string): string {
 export function ilasm(il: string, out: string): string | undefined { // error text, or undefined when built
   const src = out.replace(/\.dll$/, '.il');
   writeFileSync(src, fixFloats(il));
-  try { execFileSync(ILASM, ['-dll', '-quiet', '-nologo', `-output=${out}`, src], { stdio: 'pipe', timeout: 120_000 }); return undefined; }
+  try { execFileSync(ILASM, ['-dll', '-quiet', '-nologo', `-output=${out}`, src], { windowsHide: true, stdio: 'pipe', timeout: 120_000 }); return undefined; }
   catch (e: any) { return `${e.stdout ?? ''}${e.stderr ?? ''}`.split(/\r?\n/).filter(l => /error/i.test(l)).slice(0, 3).join(' | ') || String(e.message).slice(0, 200); }
 }
 
@@ -477,7 +477,7 @@ export function loadIl(asm: string): IlModule {
   if (!existsSync(il)) {
     if (!existsSync(dll)) throw new Error(`missing ${dll}: run tools/extract-assemblies.ts first`);
     mkdirSync(IL_DIR, { recursive: true });
-    execFileSync(ildasmPath(), ['-nobar', '-utf8', `-out=${il}`, dll], { stdio: 'pipe', timeout: 300_000 });
+    execFileSync(ildasmPath(), ['-nobar', '-utf8', `-out=${il}`, dll], { windowsHide: true, stdio: 'pipe', timeout: 300_000 });
   }
   return parseIl(readFileSync(il, 'utf8'), asm);
 }

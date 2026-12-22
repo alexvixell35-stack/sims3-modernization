@@ -139,5 +139,5 @@ static void InstallA10(const wchar_t* ini) {
     g_afUnseenKinds = fukinds & ~fkinds & k.arReady;  // a kind in ForeignKinds already starts for every scope
     Log("route async A10: Kinds=%d KindsMode=%ld ForeignKinds=%d ForeignKindsMode=%ld, hooked mask %ld, WatchdogKind2=%d, own gate %s, "
         "ForeignKindsUnseen=%d (docs/670 section 24)", kinds, k.arMode, fkinds, k.afMode, k.arReady, g_arWdKind2,
-        g_arOwnGate ? "unseen routes only, Mode 1 needs H2Ic + RefcountGuard" : "none (Kinds=0)", g_afUnseenKinds);
+        g_arOwnGate ? "Mode 1 needs H2Ic + RefcountGuard" : "none (Kinds=0)", g_afUnseenKinds);
 }

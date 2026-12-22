@@ -99,7 +99,7 @@ function report(ws: string[]) {
   let detail = '';
   try { // profile-compare.mjs reads <repo>/probe-out only
     detail = execFileSync(process.execPath, [join(ROOT, 'tools', 'probe', 'profile-compare.mjs'),
-      ...ws.flatMap(w => [...Array.from({ length: runs }, (_, i) => `${w}-${label}-${i + 1}`), w])]).toString();
+      ...ws.flatMap(w => [...Array.from({ length: runs }, (_, i) => `${w}-${label}-${i + 1}`), w])], { windowsHide: true }).toString();
   } catch (e) { detail = `profile-compare.mjs failed: ${String(e).split('\n')[0]}`; }
   const date = new Date().toISOString().slice(0, 10), out = join(ROOT, 'docs', 'data', `milestone-${label}-${date}.md`);
   mkdirSync(join(ROOT, 'docs', 'data'), { recursive: true });
@@ -129,7 +129,7 @@ const node = (script: string, args: string[], timeoutS: number) => {
   const cmd = [join(ROOT, 'tools', 'harness', script), ...args];
   log(`node tools/harness/${script} ${args.join(' ')}`);
   if (values['dry-run']) return;
-  try { execFileSync(process.execPath, cmd, { stdio: 'inherit', timeout: timeoutS * 1000 }); } catch (e: any) {
+  try { execFileSync(process.execPath, cmd, { windowsHide: true, stdio: 'inherit', timeout: timeoutS * 1000 }); } catch (e: any) {
     log(`FAIL: ${script} ${e.signal ? `timed out after ${timeoutS} s` : `exited ${e.status}`}; batch stopped (see the FAIL / crash-ledger triage lines above)`);
     process.exit(1);
   }
@@ -144,7 +144,7 @@ else {
   mkdirSync(PROBE, { recursive: true });
   const fd = openSync(join(PROBE, 'serve-milestone.log'), 'w');
   // detached: the probe server must outlive this script (cycle.ts header)
-  spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch'], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd] }).unref();
+  spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch'], { windowsHide: true, cwd: ROOT, detached: true, stdio: ['ignore', fd, fd] }).unref();
   log('probe server started (python tools/probe/ts3probe.py serve --launch, log probe-out/serve-milestone.log)');
 }
 for (const w of worlds) {

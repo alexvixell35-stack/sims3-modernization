@@ -4,7 +4,7 @@
 
 2026-11-15, static (decompiled EA scripts plus semgrep `tools/static/ea-gameplay-logic.semgrep.yml` /
 `ea-script-logic.semgrep.yml` over 377 files: school/homework/carpool, cooking/fridge/serving, beds, bathroom and privacy,
-maid/repairman/repo man, bills, phone/visits; then reads of the state machines). Built, proven in game (status above). Off by default; EA bug
+maid/repairman/repo man, bills, phone/visits; then reads of the state machines). Built, proven in game (status above). `serviceleave` is on by default since the import (code and package tuning, shipped on in v0.3.0; docs/357 §5); EA bug
 fixes on service NPCs only.
 
 | § | Switch | Counters | Check | Repro |
@@ -98,3 +98,14 @@ no-op states left; errors in 2521.
   found. Phone "invite over" (`VisitSituation`) not read further.
 - Not reached in this pass: school/homework/carpool beyond docs/560, beds, fridge/leftover spoilage, group meals,
   autonomy idle picks of unreachable/reserved objects, phone invite-over arrival.
+
+## 2026-12-11: the reset hook moved to `SituationComponent.OnReset`
+
+`Situation.OnReset` is empty and inlined at its call sites, so the docs/293 guard refused its swap (shape 1) from
+2026-11-19: §1 and §2's re-arm after a reset never ran in any build since, including v0.3.0-v0.3.4 where `serviceleave`
+ships on (the repo-man parts, on `Init` methods, kept working). The hook is now on the one caller,
+`SituationComponent.OnReset()` (a loop over the Sim's situations), and runs after EA's loop, so each situation's own
+`OnReset` (the repo man's re-arm, the firefighter's state change) has run and a timeout it armed again is live and left
+alone ([1832]). Proof, `refused-hooks-1211` on Baseline-BP (`service-leave-reset`, first live run of its repairman
+arms): new build PASS, street arm re-armed `WaitToRoute` ([2517] +1), lot arm left the live `Fixing` timeout alone;
+the v0.3.4-era build (swap refused) FAILed as expected: after the reset the worker's alarm was gone and nothing re-armed it.

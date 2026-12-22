@@ -118,6 +118,12 @@ namespace Ts3Fixes
 
         // ---- hiddenroomnpc ----
 
+        // owresethidden: Sims that NRaas Overwatch's reset put back in a hidden room and EA's placement could not get out
+        // (OverwatchNotice.cs). Such a re-trap is a new entry by another path, not a snap loop, so hiddenroomnpc's two tries
+        // a sim-day start over once for it. [5141] counts those restarts.
+        static readonly Dictionary<ulong, bool> sHrOwRetrap = new Dictionary<ulong, bool>();
+        internal static void HrOwRetrapped(ulong id) { if (sHrOwRetrap.Count > 256) sHrOwRetrap.Clear(); sHrOwRetrap[id] = true; }
+
         static void HrPass()
         {
             try
@@ -151,6 +157,11 @@ namespace Ts3Fixes
                     RouteFails rf;
                     bool failed = sRouteFails.TryGetValue(s.ObjectId.Value, out rf) && rf.Count > 0;  // it tried to leave and could not
                     bool due = second || failed;
+                    if (t.Tries >= 2 && sHrOwRetrap.Remove(id))
+                    {
+                        t.Tries = 0; c[5141]++;
+                        ShortcutLog(s.FullName + " -> hiddenroomnpc: put back in hidden room " + s.RoomId + " on " + lot.Name + " by NRaas Overwatch's reset, tries start over");
+                    }
                     if (due && t.Tries < 2) HrMoveOut(s, lot, ref t, c);
                     else if (due && t.Tries == 2) { t.Tries = 3; c[2382]++; ShortcutLog(s.FullName + " -> hiddenroomnpc: still in hidden room " + s.RoomId + " on " + lot.Name + " after two tries, left"); }
                     sHrTraps[id] = t;
@@ -173,6 +184,7 @@ namespace Ts3Fixes
         static void HrMoveOut(Sim s, Lot lot, ref HrTrap t, int[] c)
         {
             t.Tries++;
+            int fromRoom = s.RoomId;  // before the move: AttemptToPutInSafeLocation moves at once, so s.RoomId after it is the new room
             string how;
             if (t.Tries == 1)
             {
@@ -187,7 +199,7 @@ namespace Ts3Fixes
                 if (home != null && home != lot) { s.SetToResetAndSendHome(); how = "reset and sent home"; }
                 else { s.SetObjectToReset(); how = "reset again"; }
             }
-            string what = "hiddenroomnpc: " + how + " from hidden room " + s.RoomId + " on " + lot.Name;
+            string what = "hiddenroomnpc: " + how + " from hidden room " + fromRoom + " on " + lot.Name;
             ShortcutLog(s.FullName + " -> " + what);
             ulong id = s.SimDescription.SimDescriptionId;
             if (sHrMovedBy.Count > 256) { sHrMovedBy.Clear(); sHrMovedAt.Clear(); }
