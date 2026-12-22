@@ -67,8 +67,8 @@ namespace Ts3Agent
                 if (sFdcCase == "death")
                 {
                     sFdcHeir = null;
-                    foreach (Sim s in active.Sims) { if (s != null && !s.HasBeenDestroyed && s.Inventory != null) { sFdcHeir = s; break; } }
-                    if (sFdcHeir == null) { FdcUndo(); throw new McpException("deathcar_force setup: no household Sim to hold the car"); }
+                    foreach (Sim s in active.Sims) { if (s != null && !s.HasBeenDestroyed && s.Inventory != null && s.SimDescription != null && s.SimDescription.TeenOrAbove) { sFdcHeir = s; break; } }  // CarOwnable.CanAddToInventory: teen or above
+                    if (sFdcHeir == null) { FdcUndo(); throw new McpException("deathcar_force setup: no household Sim of teen age or above to hold the car"); }
                     sFdcCar.SetOwnerLot(active.LotHome);
                     sFdcCar.LotHome = active.LotHome;
                     if (!sFdcHeir.Inventory.TryToAdd(sFdcCar)) { FdcUndo(); throw new McpException("deathcar_force setup: the car did not go into the inventory"); }
