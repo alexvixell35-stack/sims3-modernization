@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lemonstock-force",
+    "bug": "LemonadeStand.Stock.Run moves each stocked ingredient with stand.Inventory.TryToAdd then sim.Inventory.TryToRemove: the removal clears the item's InInventory flag and InventoryParent while it stays in the stand's stack list (half-removed); a full stand drops the item into the scene",
+    "fix": "ts3fixes: lemonstock (default ON), docs/5100",
+    "save": "Baseline-BP",
+    "note": "The check gives a Sim (active Sim, else any human) one stand ingredient made with Ingredient.Create and moves it as Stock does: off = EA's add-then-remove, on = the fix's TryToMove. Target: a Lemonade Stand in the world, else the Sim household's fridge inventory as a stand-in (same Inventory code). The item is removed and destroyed after. The full Stock interaction (route, animations) is not forced; counters 44200/44201 show it in natural play.",
+    "expect": "off: 'verdict: BROKEN' (would 44201 up: item in the target list with no parent). on: 'verdict: FIXED' (fixed 44200 up). errors 44202 = 0.",
+    "switches": [
+      "lemonstock"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lemonstock": false
+        },
+        "mustMatch": "\"lemonstock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LemonStockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LemonStockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lemonstock": true
+        },
+        "mustMatch": "\"lemonstock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LemonStockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LemonStockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lemonstock": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"lemonstock\":false": {
+        "match": [
+          "{\"lemonstock\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"lemonstock\":true}",
+          "{\"lemonstockx\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lemonstock force (switch off): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target False, InInventory flag False, still with the Sim False; would +1, fixed +0, kept +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lemonstock force (switch on): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target False, InInventory flag False, still with the Sim False; would +1, fixed +0, kept +0, errors +0; verdict: BROKEN",
+          "lemonstock force (switch off): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target False, InInventory flag False, still with the Sim False; would +1, fixed +0, kept +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lemonstock result (switch off): would 44201=1, fixed 44200=0, kept 44203=0, tests 44204=0, errors 44202=0"
+        ],
+        "noMatch": [
+          "lemonstock result (switch on): would 44201=1, fixed 44200=0, kept 44203=0, tests 44204=0, errors 44202=0",
+          "lemonstock result (switch off): would 44201=0, fixed 44200=0, kept 44203=0, tests 44204=0, errors 44202=0"
+        ]
+      },
+      "\"lemonstock\":true": {
+        "match": [
+          "{\"lemonstock\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"lemonstock\":false}",
+          "{\"lemonstockx\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lemonstock force (switch on): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target True, InInventory flag True, still with the Sim False; would +0, fixed +1, kept +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lemonstock force (switch off): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target True, InInventory flag True, still with the Sim False; would +0, fixed +1, kept +0, errors +0; verdict: FIXED",
+          "lemonstock force (switch on): Ann Lee, Lemon -> lemonade stand: in target list True, parent is target True, InInventory flag True, still with the Sim False; would +0, fixed +1, kept +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lemonstock result (switch on): would 44201=1, fixed 44200=1, kept 44203=0, tests 44204=0, errors 44202=0"
+        ],
+        "noMatch": [
+          "lemonstock result (switch off): would 44201=1, fixed 44200=1, kept 44203=0, tests 44204=0, errors 44202=0",
+          "lemonstock result (switch on): would 44201=0, fixed 44200=0, kept 44203=0, tests 44204=0, errors 44202=0",
+          "lemonstock result (switch on): would 44201=1, fixed 44200=1, kept 44203=0, tests 44204=0, errors 44202=3"
+        ]
+      }
+    }
   }
 ]
