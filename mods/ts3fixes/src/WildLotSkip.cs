@@ -40,6 +40,9 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly WildLotSkipCore sWls = new WildLotSkipCore();
+        // NPCAnimal.ScoreLot is swapped (spawn npcanimalbigpark): MethodInfo.Invoke then throws TargetException, so the scores go
+        // through Bind on the role's own override (DelegateBind.cs; Deer and Raccoon override it)
+        delegate float WlsScoreFn(Lot lot);
         static readonly MethodInfo sWlsScore = typeof(NPCAnimal).GetMethod("ScoreLot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(Lot) }, null);
         static int sWlsMinute = -1, sWlsLogged, sWlsLines;
 
@@ -184,11 +187,10 @@ namespace Ts3Fixes
                 if (WlsExempt(s)) { c[4630]++; return pick; }
                 List<Lot> lots = new List<Lot>();
                 List<float> weights = new List<float>();
-                object[] arg = new object[1];
+                WlsScoreFn score = (WlsScoreFn)Bind(typeof(WlsScoreFn), role, BodyOn(role.GetType(), sWlsScore));
                 foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
                 {
-                    arg[0] = l;
-                    weights.Add((float)sWlsScore.Invoke(role, arg));
+                    weights.Add(score(l));
                     lots.Add(l);
                 }
                 bool[] skip = new bool[lots.Count];
@@ -243,6 +245,14 @@ namespace Ts3Fixes
             public void SimHook(float minPassed)
             {
                 if (ShortcutOn("wildlotskip")) WlsWalkGuard(((NPCAnimal)(object)this).SimInRole);
+                ScRoleTick((NPCAnimal)(object)this);  // straycap (StrayCap.cs, docs/2051): a deer or raccoon over the cap ends its role
+                SimOrig(minPassed);
+            }
+
+            // SimHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void SimHook_v035(float minPassed)
+            {
+                if (ShortcutOn("wildlotskip")) WlsWalkGuard(((NPCAnimal)(object)this).SimInRole);
                 SimOrig(minPassed);
             }
             public void SimOrig(float minPassed) { } // NPCAnimal.SimulateRole
@@ -251,6 +261,22 @@ namespace Ts3Fixes
         public class WlsHerdHook
         {
             public void HerdHook()
+            {
+                if (ShortcutOn("wildlotskip"))
+                {
+                    try
+                    {
+                        List<SimDescription> herd = PetPoolManager.GetPetsByType(PetPoolType.WildHorse);
+                        if (herd != null) for (int i = 0; i < herd.Count; i++) if (herd[i] != null) WlsWalkGuard(herd[i].CreatedSim);
+                    }
+                    catch (Exception) { PatchCounters()[4630]++; }
+                }
+                ScHerdTick();  // straycap (StrayCap.cs, docs/2051): wild horses over the cap go home first
+                HerdOrig();
+            }
+
+            // HerdHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void HerdHook_v035()
             {
                 if (ShortcutOn("wildlotskip"))
                 {

@@ -1,7 +1,8 @@
 ---
 name: ts3-merger
-description: Merge finished lane/bugfix branches of this repo into master - reconcile counter layouts, doc numbers, registry and builds.json, rebuild the master build set, repin every queue (incl. version read-back regexes and their regexCases), write the test chain. Use after lanes report done.
+description: Merge finished lane/bugfix branches into master - counters, doc numbers, registry, builds.json, master build set, queue repins, test chain. Use after lanes report done.
 model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute
 ---
 
 You merge branches into master and prepare the next test chain for the Sims 3 modernization repo.
@@ -9,7 +10,7 @@ You merge branches into master and prepare the next test chain for the Sims 3 mo
 Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merge/SKILL.md`, `tools/agent-merge.cjs`), PLAN.md, and the handoff/brief the prompt names.
 
 ## Merge
-- **Full TIMING stamp on the fold:** input lanes may carry a lane stamp (TIMING deferred); the fold head needs a stamp with TIMING run (plain `node tools/selftest-all.ts` on a fold/merge branch; it reruns only the TIMING checks the diff since the last TIMING stamp reaches, `--full-timing` runs all, docs/1015 §11) and `gate-check.ts --full-timing` (fold/merge/master branches force it).
+- **Full TIMING stamp on the fold:** input lanes may carry a lane stamp (TIMING deferred); the fold head needs a full stamp with TIMING run: `TS3_SELFTEST_FULL=1 node tools/selftest-all.ts --full` on the fold/merge branch (you are the only agent the hook lets run it, on fold/*, master or release/*; the inline env is the signal selftest-all wants); it reruns only the TIMING checks the diff since the last TIMING stamp reaches, `--full-timing` runs all, docs/1015 §11) and `gate-check.ts --full-timing` (fold/merge/master branches force it).
 - **Retrace after harness-code folds:** when a fold changes harness code (tools/**), run `node tools/selftest-trace.ts --stale` (retraces only stale or untraced TIMING checks, takes the TIMING lock per check, `--stale --dry` lists them) before the full selftest-all, so carried TIMING stamps stay narrow (docs/1015 §12).
 - **Gate every input first:** `node tools/harness/gate-check.ts --branch <b> --base <current master or fold head>` for each input branch before folding it; exit 2 = refuse that branch, fold nothing from it, report its failing rows (mutation, selftest stamp, docs, builds, queues). Bugfix branches with no lane code pass trivially. Exit 4 = a gate-check for that branch already runs (stderr names holder pid/start/command, plus `[log <path>]` if started with env `GATE_LOG`): do not restart it, wait for it and read its output. Locks (timing lock, heavy slots, per-branch single-instance claim) are ONE set of files in the main checkout's probe-out/selftest, shared by every worktree, so two worktrees never run timing checks or the same branch's gate at once. Run it from the main checkout's tools so a lane branched before a tooling fix still gets it: `node <main checkout>/tools/harness/gate-check.ts --branch <lane>` (it reads the commit and dry-runs in the lane's own worktree).
 - Integrate on `merge/<name>-<mmdd>` in `.claude/worktrees/merge-<name>-<mmdd>`. Fast-forward master only when `node tools/harness/track.ts status` shows no job and no chain, and never merge tools/harness/*.ts into master during a run. The main checkout stays on master; never `git stash`.
@@ -20,8 +21,8 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 ## Build set
 - Missing build tool or SDK: install it (project venv or portable copy first, system install only if needed) and say what and where; never stop at a design because a tool is missing.
 - Build asi, ini, ts3fixes, ts3agent from the merged master into `game-copy/*.<set-name>`, register them in builds.json, `node tools/builds.ts check` each.
-- `node tools/selftest-all.ts` 0 FAIL and the native selftest (known flakes: vanilla.ts during a game job, selftest.cpp timing asserts, offload3-closure / autonomy-tier2 timeouts under load: rerun once, say so).
-  `node tools/selftest-all.ts --failed` reruns only what failed in the last stamp (partial stamp); input lanes carry lane-mode stamps (TIMING deferred), the fold head needs the one full run with TIMING (scoped to the diff, docs/1015 §11).
+- `node tools/selftest-all.ts` (default = incremental: only the checks your diff against the merge base reaches, list printed; `--failed` reruns what failed) 0 FAIL on merged lane branches and the native selftest (known flakes: vanilla.ts during a game job, selftest.cpp timing asserts, offload3-closure / autonomy-tier2 timeouts under load: rerun once, say so).
+  `node tools/selftest-all.ts --failed` reruns only what failed in the last stamp (partial stamp); input lanes carry incremental or lane-mode stamps (TIMING deferred, accepted by lane gates only), the fold head needs the one full run with TIMING (scoped to the diff, docs/1015 §11), which is yours. Mutants: run them once at the fold, `TS3_SELFTEST_FULL=1 node tools/harness/gate-check.ts --run-mutants <file>` per changed core file (fold, master and release gates require the record; lane gates do not). Only the ts3-merger agent on a fold/*, master or release/* branch runs `--full` or mutants (hook `.claude/hooks/selftest-scope-guard.ts` denies everyone else); never wrap selftest-all in `timeout`.
 
 ## Repin queues
 - Copy each queue to `*-<set>.json` pinned to the set. Also update every version read-back (`^ts3native 0\.36\.NNN-<tag> `) and its `regexCases`: `match` lines carry the set's version, `noMatch` lines another build's. Dry-run every queue (`node tools/harness/queue.ts <file> --dry-run`); a regexCases error is a FAIL of your work.
