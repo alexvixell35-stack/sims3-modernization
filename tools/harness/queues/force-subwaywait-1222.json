@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro subwaywait-force (2026-12-22): subwaywait off then on (runtime switch, default on): one waiting step of the first traveller after 200 minutes; off = BROKEN (would 66029), on = FIXED (fixed 66030). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-subwaywait",
+      "note": "[est 8 min] subwaywait off then on (runtime switch, default on): one waiting step of the first traveller after 200 minutes; off = BROKEN (would 66029), on = FIXED (fixed 66030).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "subwaywait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSubwayWait(, |$)": 1,
+        "^ts3fixes: subwaywait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: subwaywait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: subwaywait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSubwayWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSubwayWait, kZzz",
+            "ts3fixes: settings on: kSubwayWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSubwayWaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: subwaywait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: subwaywait result (switch off): would 66029=0, fixed 66030=0, errors 66031=0",
+            "ts3fixes: subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0",
+            "subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0"
+          ]
+        },
+        "^ts3fixes: subwaywait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: subwaywait result (switch on): would 66029=1, fixed 66030=0, errors 66031=0",
+            "ts3fixes: subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0",
+            "subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0"
+          ]
+        },
+        "^ts3fixes: subwaywait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=2"
+          ],
+          "noMatch": [
+            "ts3fixes: subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0",
+            "ts3fixes: subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

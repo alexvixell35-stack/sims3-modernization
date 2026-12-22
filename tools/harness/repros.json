@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "subwaydestgone-force",
+    "bug": "SubwayPortalComponent.OnPortalStop reads the position of a destination that GetDestinationSubwayForSimWithPlannedRoute did not find (docs/7701)",
+    "fix": "ts3fixes StationFixes.cs: subwaydestgone (default on, EA bug fix), docs/7701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A station sold while the Sim walks to the other one stays in the planned route; GetObject returns null. EA handles only a station destroyed during the ride. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66020 up). on: 'verdict: FIXED' (fixed 66021 up). errors 66022 = 0.",
+    "switches": [
+      "subwaydestgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaydestgone": false
+        },
+        "mustMatch": "\"subwaydestgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a subway station"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the station where a Sim whose far station is gone will go"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SubwayDestGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaydestgone": true
+        },
+        "mustMatch": "\"subwaydestgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a subway station"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the station where a Sim whose far station is gone will go"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SubwayDestGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaydestgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaydestgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "subwaydestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"subwaydestgone force (switch off): far station gone, the ride goes nowhere; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"subwaydestgone force (switch on): far station gone, the ride goes nowhere; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"subwaydestgone force (switch off): far station gone, the ride goes nowhere; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"subwaydestgone force (switch on): far station gone, the ride goes nowhere; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"subwaydestgone force (switch off): far station gone, the ride goes nowhere; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"subwaydestgone force (switch on): far station gone, the ride goes nowhere; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"subwaydestgone\":false": {
+        "match": [
+          "{\"subwaydestgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"subwaydestgone\":true}"
+        ]
+      },
+      "\"subwaydestgone\":true": {
+        "match": [
+          "{\"subwaydestgone\":true}"
+        ],
+        "noMatch": [
+          "{\"subwaydestgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "subwaydestgone result (switch off): would 66020=1, fixed 66021=0, errors 66022=0"
+        ],
+        "noMatch": [
+          "subwaydestgone result (switch on): would 66020=1, fixed 66021=1, errors 66022=0",
+          "subwaydestgone result (switch off): would 66020=0, fixed 66021=0, errors 66022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "subwaydestgone result (switch on): would 66020=1, fixed 66021=1, errors 66022=0"
+        ],
+        "noMatch": [
+          "subwaydestgone result (switch off): would 66020=1, fixed 66021=0, errors 66022=0",
+          "subwaydestgone result (switch on): would 66020=1, fixed 66021=1, errors 66022=2",
+          "subwaydestgone result (switch on): would 66020=1, fixed 66021=0, errors 66022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stationunsub-force",
+    "bug": "OnSubwayApproachCancelledAndFinished and its hover train twin unsubscribe the exit handler instead of themselves (docs/7701)",
+    "fix": "ts3fixes StationFixes.cs: stationunsub (default on, EA bug fix), docs/7701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetStartSlotsForApproachingSim subscribes, OnPortalStart unsubscribes; a cancelled approach never gets there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66023 up). on: 'verdict: FIXED' (fixed 66024 up). errors 66025 = 0.",
+    "switches": [
+      "stationunsub"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationunsub": false
+        },
+        "mustMatch": "\"stationunsub\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a subway station"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the end of a failed walk to the station"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StationUnsubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationunsub": true
+        },
+        "mustMatch": "\"stationunsub\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a subway station"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the end of a failed walk to the station"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StationUnsubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationunsub": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stationunsub": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stationunsub_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stationunsub force (switch off): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stationunsub force (switch on): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stationunsub force (switch off): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stationunsub force (switch on): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stationunsub force (switch off): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stationunsub force (switch on): handlers of the station on the Sim: 1 before the failed walk, 1 after; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stationunsub\":false": {
+        "match": [
+          "{\"stationunsub\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stationunsub\":true}"
+        ]
+      },
+      "\"stationunsub\":true": {
+        "match": [
+          "{\"stationunsub\":true}"
+        ],
+        "noMatch": [
+          "{\"stationunsub\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stationunsub result (switch off): would 66023=1, fixed 66024=0, errors 66025=0"
+        ],
+        "noMatch": [
+          "stationunsub result (switch on): would 66023=1, fixed 66024=1, errors 66025=0",
+          "stationunsub result (switch off): would 66023=0, fixed 66024=0, errors 66025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stationunsub result (switch on): would 66023=1, fixed 66024=1, errors 66025=0"
+        ],
+        "noMatch": [
+          "stationunsub result (switch off): would 66023=1, fixed 66024=0, errors 66025=0",
+          "stationunsub result (switch on): would 66023=1, fixed 66024=1, errors 66025=2",
+          "stationunsub result (switch on): would 66023=1, fixed 66024=0, errors 66025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "subwaywait-force",
+    "bug": "TravelTo.WaitForFellowTravellersLoop ends only when every follower has come or has left the list (docs/7701)",
+    "fix": "ts3fixes StationFixes.cs: subwaywait (default on, better vehicle logic), docs/7701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A follower first finishes what he does. A cancelled one leaves the list in Cleanup, so the wait is long, not endless. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66029 up). on: 'verdict: FIXED' (fixed 66030 up). errors 66031 = 0.",
+    "switches": [
+      "subwaywait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaywait": false
+        },
+        "mustMatch": "\"subwaywait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who travel together"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one waiting step of the first traveller after 200 minutes"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SubwayWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaywait": true
+        },
+        "mustMatch": "\"subwaywait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who travel together"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one waiting step of the first traveller after 200 minutes"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SubwayWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaywait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "subwaywait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "subwaywait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"subwaywait force (switch off): 200 minutes without the second traveller, ride still waits; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"subwaywait force (switch on): 200 minutes without the second traveller, ride still waits; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"subwaywait force (switch off): 200 minutes without the second traveller, ride still waits; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"subwaywait force (switch on): 200 minutes without the second traveller, ride still waits; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"subwaywait force (switch off): 200 minutes without the second traveller, ride still waits; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"subwaywait force (switch on): 200 minutes without the second traveller, ride still waits; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"subwaywait\":false": {
+        "match": [
+          "{\"subwaywait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"subwaywait\":true}"
+        ]
+      },
+      "\"subwaywait\":true": {
+        "match": [
+          "{\"subwaywait\":true}"
+        ],
+        "noMatch": [
+          "{\"subwaywait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0"
+        ],
+        "noMatch": [
+          "subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0",
+          "subwaywait result (switch off): would 66029=0, fixed 66030=0, errors 66031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=0"
+        ],
+        "noMatch": [
+          "subwaywait result (switch off): would 66029=1, fixed 66030=0, errors 66031=0",
+          "subwaywait result (switch on): would 66029=1, fixed 66030=1, errors 66031=2",
+          "subwaywait result (switch on): would 66029=1, fixed 66030=0, errors 66031=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stationcheckfast-force",
+    "bug": "CheckAndUpdateRouteForStations looks up the car before the NPC chance, the lot test and the station list (docs/7701)",
+    "fix": "ts3fixes StationFixes.cs: stationcheckfast (default on, exact speedup), docs/7701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kNPCSubwayUseChance is 0 in EA XML, so for an NPC the lookup is always wasted; for the household it is wasted on every walk within one lot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66032 up). on: 'verdict: FIXED' (fixed 66033 up). errors 66034 = 0.",
+    "switches": [
+      "stationcheckfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationcheckfast": false
+        },
+        "mustMatch": "\"stationcheckfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's station check 200 times on a walk within one lot"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StationCheckFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationcheckfast": true
+        },
+        "mustMatch": "\"stationcheckfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's station check 200 times on a walk within one lot"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StationCheckFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stationcheckfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stationcheckfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stationcheckfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stationcheckfast force (switch off): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stationcheckfast force (switch on): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stationcheckfast force (switch off): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stationcheckfast force (switch on): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stationcheckfast force (switch off): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stationcheckfast force (switch on): 200 checks of a walk on one lot: 41 ms, route unchanged True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stationcheckfast\":false": {
+        "match": [
+          "{\"stationcheckfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stationcheckfast\":true}"
+        ]
+      },
+      "\"stationcheckfast\":true": {
+        "match": [
+          "{\"stationcheckfast\":true}"
+        ],
+        "noMatch": [
+          "{\"stationcheckfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0"
+        ],
+        "noMatch": [
+          "stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0",
+          "stationcheckfast result (switch off): would 66032=0, fixed 66033=0, errors 66034=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0"
+        ],
+        "noMatch": [
+          "stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0",
+          "stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=2",
+          "stationcheckfast result (switch on): would 66032=1, fixed 66033=0, errors 66034=0"
+        ]
+      }
+    }
   }
 ]

@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSubwayDestGone = true;  // ON by default (EA bug fix); subwaydestgone (docs/7701): a subway ride whose far station is gone at boarding ends where it began, without a script error
+        [Tunable] public static bool kStationUnsub = true;  // ON by default (EA bug fix); stationunsub (docs/7701): the approach handler of a subway or hover train station takes itself off the Sim after a failed walk
+        [Tunable] public static bool kSubwayCarry = true;  // ON by default (better vehicle logic); subwaycarry (docs/7701): a household Sim with a child in the arms can take the subway although the family has a car, which such a Sim never drives
+        [Tunable] public static bool kSubwayWait = true;  // ON by default (better vehicle logic); subwaywait (docs/7701): a subway trip with others leaves without NPCs who are not there after EA's time limit for groups on foot
+        [Tunable] public static bool kStationCheckFast = true;  // ON by default (exact speedup); stationcheckfast (docs/7701): EA's station check after every planned walk does its cheap tests before the car lookup, with the same outcome
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

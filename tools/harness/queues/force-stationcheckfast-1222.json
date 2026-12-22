@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stationcheckfast-force (2026-12-22): stationcheckfast off then on (runtime switch, default on): runs EA's station check 200 times on a walk within one lot; off = BROKEN (would 66032), on = FIXED (fixed 66033). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stationcheckfast",
+      "note": "[est 8 min] stationcheckfast off then on (runtime switch, default on): runs EA's station check 200 times on a walk within one lot; off = BROKEN (would 66032), on = FIXED (fixed 66033).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stationcheckfast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStationCheckFast(, |$)": 1,
+        "^ts3fixes: stationcheckfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stationcheckfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stationcheckfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStationCheckFast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStationCheckFast, kZzz",
+            "ts3fixes: settings on: kStationCheckFast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStationCheckFastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stationcheckfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stationcheckfast result (switch off): would 66032=0, fixed 66033=0, errors 66034=0",
+            "ts3fixes: stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0",
+            "stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0"
+          ]
+        },
+        "^ts3fixes: stationcheckfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stationcheckfast result (switch on): would 66032=1, fixed 66033=0, errors 66034=0",
+            "ts3fixes: stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0",
+            "stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0"
+          ]
+        },
+        "^ts3fixes: stationcheckfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stationcheckfast result (switch on): would 66032=1, fixed 66033=1, errors 66034=0",
+            "ts3fixes: stationcheckfast result (switch off): would 66032=1, fixed 66033=0, errors 66034=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

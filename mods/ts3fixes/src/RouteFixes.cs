@@ -44,7 +44,11 @@ namespace Ts3Fixes
                         return;
                     }
                 }
-                CheckStationsOrig(r);
+                Sim who = r.Follower != null ? r.Follower.Target as Sim : null;
+                if (StnCheckEnds(r, who)) return;  // stationcheckfast (StationFixes.cs, docs/7701)
+                sStnHideFor = StnCarries(who) ? who : null;  // subwaycarry (the same)
+                try { CheckStationsOrig(r); }
+                finally { sStnHideFor = null; }
             }
             public static void CheckStationsOrig(Route r) { } // receives CheckAndUpdateRouteForStations' original header
         }
