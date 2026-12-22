@@ -61,3 +61,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`ageswapyield` has none (exempt in fix-repro-check): the off arm stops the game for good, so it cannot be run; the would and fixed counters show in normal play each time a birthday meets this case.
