@@ -77,6 +77,7 @@ namespace Ts3Fixes
             bool any = false;
             foreach (string sw in new string[] { "cleanround", "laundryfollow", "leftoversaway", "emptypotty", "emptybin" }) any |= ShortcutOn(sw);
             if (!any) return;
+            // for cleanround and the other four, which all start from the end of an action
             Patch(typeof(InteractionQueue), "DeQueue", new Type[] { typeof(bool) }, typeof(ChfEndHook), "EndHook", "EndOrig");
             if (ShortcutOn("emptybin"))
                 Patch(typeof(Trashcan), "FindBestTrashCan", new Type[] { typeof(Sim), typeof(List<Trashcan>) }, typeof(ChfBinHook), "FindHook", "FindOrig");
