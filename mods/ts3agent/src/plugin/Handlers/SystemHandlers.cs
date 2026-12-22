@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterForceJobBase(); // ForceJobBaseHandlers.cs, repros jobtagoffhours-force, jobshiftend-force, jobreselect-force, jobontheway-force, jobendnote-force, jobtaskpay-force, jobcooldown-force, jobxpzero-force, jobpension-force, jobnoticeall-force, jobmusic-force, jobbutton-force (docs/9200)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

@@ -10,6 +10,19 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kJobtagoffhours = true;  // ON by default (restores EA's intent); jobtagoffhours (docs/9200): jobs the data shows outside working hours stay on the map at the end of the shift
+        [Tunable] public static bool kJobshiftend = true;  // ON by default (EA bug fix); jobshiftend (docs/9200): the end of the shift does not take away the job the Sim is working on
+        [Tunable] public static bool kJobreselect = true;  // ON by default (EA bug fix); jobreselect (docs/9200): back in a household, its jobs are on the map again in working hours
+        [Tunable] public static bool kJobontheway = true;  // ON by default (EA bug fix); jobontheway (docs/9200): a job does not run out while the Sim is on the way to it
+        [Tunable] public static bool kJobendnote = true;  // ON by default (improvement: a missing message); jobendnote (docs/9200): a job that was started and is lost says so
+        [Tunable] public static bool kJobtaskpay = true;  // ON by default (EA bug fix); jobtaskpay (docs/9200): a task done by a Sim without a job does not break the pay of the worker
+        [Tunable] public static bool kJobcooldown = true;  // ON by default (EA bug fix); jobcooldown (docs/9200): the waiting times between jobs hold again after the offers of the day are made
+        [Tunable] public static bool kJobstars = true;  // ON by default (EA bug fix); jobstars (docs/9200): a badly done job shows one star, not five
+        [Tunable] public static bool kJobxpzero = true;  // ON by default (EA bug fix); jobxpzero (docs/9200): the experience bar is drawn again when experience falls to zero
+        [Tunable] public static bool kJobpension = true;  // ON by default (EA bug fix); jobpension (docs/9200): the pension after a return to an old career counts the days of both times
+        [Tunable] public static bool kJobnoticeall = true;  // ON by default (improvement: a missing message); jobnoticeall (docs/9200): a second and third job of the day are announced, too
+        [Tunable] public static bool kJobmusic = true;  // ON by default (EA bug fix); jobmusic (docs/9200): job music stops in map view after a load, and does not come back in another game
+        [Tunable] public static bool kJobbutton = true;  // ON by default (crash guard); jobbutton (docs/9200): the button of an offer that cannot be done now does nothing instead of an error
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-9200",
+      "kind": "doc",
+      "from": 9200,
+      "to": 9200,
+      "by": "ambdeep2-build-1222",
+      "what": "jobtagoffhours, jobshiftend, jobreselect, jobontheway, jobendnote, jobtaskpay, jobcooldown, jobstars, jobxpzero, jobpension, jobnoticeall, jobmusic, jobbutton",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-79000",
+      "kind": "fixes",
+      "from": 79000,
+      "to": 79059,
+      "by": "ambdeep2-build-1222",
+      "what": "jobtagoffhours 79000-79002, jobshiftend 79003-79005, jobreselect 79006-79008, jobontheway 79009-79011, jobendnote 79012-79014, jobtaskpay 79015-79017, jobcooldown 79018-79020, jobstars 79021-79023, jobxpzero 79024-79026, jobpension 79027-79029, jobnoticeall 79030-79032, jobmusic 79033-79035, jobbutton 79036-79038, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

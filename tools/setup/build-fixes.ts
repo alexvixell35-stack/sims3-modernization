@@ -27,6 +27,19 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kJobtagoffhours value="True" />
+    <kJobshiftend value="True" />
+    <kJobreselect value="True" />
+    <kJobontheway value="True" />
+    <kJobendnote value="True" />
+    <kJobtaskpay value="True" />
+    <kJobcooldown value="True" />
+    <kJobstars value="True" />
+    <kJobxpzero value="True" />
+    <kJobpension value="True" />
+    <kJobnoticeall value="True" />
+    <kJobmusic value="True" />
+    <kJobbutton value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

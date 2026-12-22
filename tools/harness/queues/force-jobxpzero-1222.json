@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jobxpzero-force (2026-12-22): jobxpzero off then on (runtime switch, default on): takes away more experience than there is; off = BROKEN (would 79024), on = FIXED (fixed 79025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jobxpzero",
+      "note": "[est 8 min] jobxpzero off then on (runtime switch, default on): takes away more experience than there is; off = BROKEN (would 79024), on = FIXED (fixed 79025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jobxpzero-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJobxpzero(, |$)": 1,
+        "^ts3fixes: jobxpzero result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jobxpzero result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jobxpzero result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJobxpzero(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJobxpzero, kZzz",
+            "ts3fixes: settings on: kJobxpzero"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJobxpzeroX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jobxpzero result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobxpzero result (switch off): would 79024=0, fixed 79025=0, errors 79026=0",
+            "ts3fixes: jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0",
+            "jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0"
+          ]
+        },
+        "^ts3fixes: jobxpzero result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobxpzero result (switch on): would 79024=1, fixed 79025=0, errors 79026=0",
+            "ts3fixes: jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0",
+            "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0"
+          ]
+        },
+        "^ts3fixes: jobxpzero result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0",
+            "ts3fixes: jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
