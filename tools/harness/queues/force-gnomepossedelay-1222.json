@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-gnomepossedelay",
-      "note": "[est 6 min] gnomepossedelay forced repro on Baseline-BP-Spring: off arm PosseUp re-arms within 0.6 days (would 28826), on arm at the cooldown (fixed 28827), errors 0",
+      "note": "[est 6 min] gnomepossedelay forced repro on Baseline-BP-Spring: off arm PosseUp re-arms within 0.6 days (would 47036), on arm at the cooldown (fixed 47037), errors 0",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,29 +39,29 @@
         },
         "^ts3fixes: gnomepossedelay result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomepossedelay result (switch off): would 28826=1, fixed 28827=0, errors 28828=0"
+            "ts3fixes: gnomepossedelay result (switch off): would 47036=1, fixed 47037=0, errors 47038=0"
           ],
           "noMatch": [
-            "ts3fixes: gnomepossedelay result (switch off): would 28826=0, fixed 28827=0, errors 28828=0",
-            "ts3fixes: gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=0"
+            "ts3fixes: gnomepossedelay result (switch off): would 47036=0, fixed 47037=0, errors 47038=0",
+            "ts3fixes: gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=0"
           ]
         },
         "^ts3fixes: gnomepossedelay result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=0"
+            "ts3fixes: gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=0"
           ],
           "noMatch": [
-            "ts3fixes: gnomepossedelay result (switch on): would 28826=1, fixed 28827=0, errors 28828=0",
-            "ts3fixes: gnomepossedelay result (switch off): would 28826=1, fixed 28827=0, errors 28828=0"
+            "ts3fixes: gnomepossedelay result (switch on): would 47036=1, fixed 47037=0, errors 47038=0",
+            "ts3fixes: gnomepossedelay result (switch off): would 47036=1, fixed 47037=0, errors 47038=0"
           ]
         },
         "^ts3fixes: gnomepossedelay result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=2"
+            "ts3fixes: gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=2"
           ],
           "noMatch": [
-            "ts3fixes: gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=0",
-            "ts3fixes: gnomepossedelay result (switch off): would 28826=1, fixed 28827=0, errors 28828=0"
+            "ts3fixes: gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=0",
+            "ts3fixes: gnomepossedelay result (switch off): would 47036=1, fixed 47037=0, errors 47038=0"
           ]
         },
         "^FAIL\\b": {

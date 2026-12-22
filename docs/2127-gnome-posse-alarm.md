@@ -33,14 +33,14 @@ Nothing new is saved. On a 4x or streamed world the load step is one pass over t
 
 | Slot | Meaning |
 |------|---------|
-| 28820 | gnomeposse would: switch off, extra or unlinked chain at load, or static set at quit |
-| 28821 | load steps that put the chain in step |
-| 28822 | extra chains removed |
-| 28823 | static reset at quit |
-| 28824 | gnomeposse errors |
-| 28826 | gnomepossedelay would: switch off, re-armed with the chance as the delay |
-| 28827 | re-arms moved to the cooldown |
-| 28828 | gnomepossedelay errors |
+| 47030 | gnomeposse would: switch off, extra or unlinked chain at load, or static set at quit |
+| 47031 | load steps that put the chain in step |
+| 47032 | extra chains removed |
+| 47033 | static reset at quit |
+| 47034 | gnomeposse errors |
+| 47036 | gnomepossedelay would: switch off, re-armed with the chance as the delay |
+| 47037 | re-arms moved to the cooldown |
+| 47038 | gnomepossedelay errors |
 
 The slots were picked by hand above every reservation: `tools/registry.ts` has no free contributor block left, so they
 are not in `registry-reservations.json` and may need renumbering at import.

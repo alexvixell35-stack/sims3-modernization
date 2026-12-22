@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-gnomeposse",
-      "note": "[est 6 min] gnomeposse forced repro on Baseline-BP-Spring: off arm two PosseUp chains stay (would 28820), on arm one is kept (fixed 28821), errors 0",
+      "note": "[est 6 min] gnomeposse forced repro on Baseline-BP-Spring: off arm two PosseUp chains stay (would 47030), on arm one is kept (fixed 47031), errors 0",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,29 +39,29 @@
         },
         "^ts3fixes: gnomeposse result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomeposse result (switch off): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0"
+            "ts3fixes: gnomeposse result (switch off): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0"
           ],
           "noMatch": [
-            "ts3fixes: gnomeposse result (switch off): would 28820=0, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0",
-            "ts3fixes: gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=0"
+            "ts3fixes: gnomeposse result (switch off): would 47030=0, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0",
+            "ts3fixes: gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=0"
           ]
         },
         "^ts3fixes: gnomeposse result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=0"
+            "ts3fixes: gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=0"
           ],
           "noMatch": [
-            "ts3fixes: gnomeposse result (switch on): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0",
-            "ts3fixes: gnomeposse result (switch off): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0"
+            "ts3fixes: gnomeposse result (switch on): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0",
+            "ts3fixes: gnomeposse result (switch off): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0"
           ]
         },
         "^ts3fixes: gnomeposse result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=2"
+            "ts3fixes: gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=2"
           ],
           "noMatch": [
-            "ts3fixes: gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=0",
-            "ts3fixes: gnomeposse result (switch off): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0"
+            "ts3fixes: gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=0",
+            "ts3fixes: gnomeposse result (switch off): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0"
           ]
         },
         "^FAIL\\b": {

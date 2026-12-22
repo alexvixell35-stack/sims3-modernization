@@ -25,13 +25,13 @@ namespace Ts3Fixes
     //     of 0.5 to 1.5. Fix: after EA's PosseUp, the new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days, so
     //     the delay is kPosseUpCooldown plus EA's own random part. No tuning value is changed.
     //
-    // Counters: [28820] gnomeposse would, [28821] load steps that put the chain in step, [28822] extra chains removed,
-    // [28823] static reset at quit, [28824] errors; [28826] gnomepossedelay would, [28827] re-arms moved to the cooldown,
-    // [28828] errors.
+    // Counters: [47030] gnomeposse would, [47031] load steps that put the chain in step, [47032] extra chains removed,
+    // [47033] static reset at quit, [47034] errors; [47036] gnomepossedelay would, [47037] re-arms moved to the cooldown,
+    // [47038] errors.
     public static partial class Fixes
     {
-        const int kGpWould = 28820, kGpSynced = 28821, kGpRemoved = 28822, kGpQuit = 28823, kGpErrors = 28824;
-        const int kGpdWould = 28826, kGpdMoved = 28827, kGpdErrors = 28828;
+        const int kGpWould = 47030, kGpSynced = 47031, kGpRemoved = 47032, kGpQuit = 47033, kGpErrors = 47034;
+        const int kGpdWould = 47036, kGpdMoved = 47037, kGpdErrors = 47038;
         static readonly FieldInfo sGpAlarm = typeof(MagicGnome).GetField("sPosseUpAlarm", kStaticAll);
         static readonly FieldInfo sGpCooldown = typeof(MagicGnome).GetField("kPosseUpCooldown", kStaticAll);
         static readonly FieldInfo sGpChance = typeof(MagicGnome).GetField("kChancePosseUp", kStaticAll);
@@ -212,8 +212,8 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool on = ShortcutOn("gnomeposse");
             string sw = "switch " + (on ? "on" : "off");
-            string counters = "would 28820=" + c[kGpWould] + ", fixed 28821=" + c[kGpSynced] + ", removed 28822=" + c[kGpRemoved] + ", quit 28823=" + c[kGpQuit]
-                + ", errors 28824=" + c[kGpErrors];
+            string counters = "would 47030=" + c[kGpWould] + ", fixed 47031=" + c[kGpSynced] + ", removed 47032=" + c[kGpRemoved] + ", quit 47033=" + c[kGpQuit]
+                + ", errors 47034=" + c[kGpErrors];
             try
             {
                 if (what == "result")
@@ -257,7 +257,7 @@ namespace Ts3Fixes
                     int would = c[kGpWould] - sGpC0[kGpWould], synced = c[kGpSynced] - sGpC0[kGpSynced], err = c[kGpErrors] - sGpC0[kGpErrors];
                     string verdict = n > 1 ? "BROKEN" : on && n == 1 && synced > 0 ? "FIXED" : "NOBUG";
                     GpForceEnd();
-                    return "gnomeposse force (" + sw + "): PosseUp chains " + n + "; deltas would 28820=" + would + ", fixed 28821=" + synced + ", errors 28824=" + err
+                    return "gnomeposse force (" + sw + "): PosseUp chains " + n + "; deltas would 47030=" + would + ", fixed 47031=" + synced + ", errors 47034=" + err
                         + "; verdict: " + verdict;
                 }
             }
@@ -275,7 +275,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool on = ShortcutOn("gnomepossedelay");
             string sw = "switch " + (on ? "on" : "off");
-            string counters = "would 28826=" + c[kGpdWould] + ", fixed 28827=" + c[kGpdMoved] + ", errors 28828=" + c[kGpdErrors];
+            string counters = "would 47036=" + c[kGpdWould] + ", fixed 47037=" + c[kGpdMoved] + ", errors 47038=" + c[kGpdErrors];
             try
             {
                 if (what == "result")
@@ -318,8 +318,8 @@ namespace Ts3Fixes
                     if (m != null) m.RemoveAlarm(h);
                     sGpAlarm.SetValue(null, sGpdBefore);
                     sGpdStage = 0;
-                    return "gnomepossedelay force (" + sw + "): next PosseUp in " + days.ToString("0.00") + " days; deltas would 28826=" + would + ", fixed 28827=" + moved
-                        + ", errors 28828=" + err + "; verdict: " + verdict;
+                    return "gnomepossedelay force (" + sw + "): next PosseUp in " + days.ToString("0.00") + " days; deltas would 47036=" + would + ", fixed 47037=" + moved
+                        + ", errors 47038=" + err + "; verdict: " + verdict;
                 }
             }
             catch (ResetException) { throw; }

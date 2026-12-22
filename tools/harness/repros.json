@@ -273867,10 +273867,10 @@
   {
     "id": "gnomeposse-force",
     "bug": "MagicGnome.OnStartup arms the PosseUp alarm when the static handle is invalid; the handle is not saved but the AlwaysPersisted, self-renewing alarm is, so every game restart adds one more permanent chain",
-    "fix": "ts3fixes GnomePosse.cs (switch gnomeposse, default on, docs/2127): at world load one PosseUp chain is kept (its handle stored) and the rest are removed; the static is reset at world quit; counters 28820 would, 28821 fixed, 28824 errors",
+    "fix": "ts3fixes GnomePosse.cs (switch gnomeposse, default on, docs/2127): at world load one PosseUp chain is kept (its handle stored) and the rest are removed; the static is reset at world quit; counters 47030 would, 47031 fixed, 47034 errors",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: OnStartup adds the alarm only when sPosseUpAlarm is invalid; PosseUp always re-arms itself; no code removes a chain. The step adds PosseUp alarms through the alarm manager with the callback, name, delay and type OnStartup uses, until two chains are live, and clears the static (after a restart plus one gnome's OnStartup). The load step then keeps one (on) or leaves both (off). The added alarms are removed at read. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28820 >= 1. on: fixed 28821 >= 1. off: 2 or more PosseUp chains. on: 1.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 47030 >= 1. on: fixed 47031 >= 1. off: 2 or more PosseUp chains. on: 1.",
     "switches": [
       "gnomeposse"
     ],
@@ -274055,39 +274055,39 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "gnomeposse force (switch off): PosseUp chains 2; deltas would 28820=1, fixed 28821=0, errors 28824=0; verdict: BROKEN"
+          "gnomeposse force (switch off): PosseUp chains 2; deltas would 47030=1, fixed 47031=0, errors 47034=0; verdict: BROKEN"
         ],
         "noMatch": [
-          "gnomeposse force (switch on): PosseUp chains 1; deltas would 28820=0, fixed 28821=1, errors 28824=0; verdict: FIXED",
-          "gnomeposse force (switch off): PosseUp chains 2; deltas would 28820=1, fixed 28821=0, errors 28824=0; verdict: NOBUG"
+          "gnomeposse force (switch on): PosseUp chains 1; deltas would 47030=0, fixed 47031=1, errors 47034=0; verdict: FIXED",
+          "gnomeposse force (switch off): PosseUp chains 2; deltas would 47030=1, fixed 47031=0, errors 47034=0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "gnomeposse force (switch on): PosseUp chains 1; deltas would 28820=0, fixed 28821=1, errors 28824=0; verdict: FIXED"
+          "gnomeposse force (switch on): PosseUp chains 1; deltas would 47030=0, fixed 47031=1, errors 47034=0; verdict: FIXED"
         ],
         "noMatch": [
-          "gnomeposse force (switch off): PosseUp chains 2; deltas would 28820=1, fixed 28821=0, errors 28824=0; verdict: BROKEN",
-          "gnomeposse force (switch on): PosseUp chains 1; deltas would 28820=0, fixed 28821=1, errors 28824=0; verdict: NOBUG"
+          "gnomeposse force (switch off): PosseUp chains 2; deltas would 47030=1, fixed 47031=0, errors 47034=0; verdict: BROKEN",
+          "gnomeposse force (switch on): PosseUp chains 1; deltas would 47030=0, fixed 47031=1, errors 47034=0; verdict: NOBUG"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "gnomeposse result (switch off): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0"
+          "gnomeposse result (switch off): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0"
         ],
         "noMatch": [
-          "gnomeposse result (switch off): would 28820=0, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0",
-          "gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=0"
+          "gnomeposse result (switch off): would 47030=0, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0",
+          "gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=0"
+          "gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=0"
         ],
         "noMatch": [
-          "gnomeposse result (switch on): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0",
-          "gnomeposse result (switch on): would 28820=1, fixed 28821=1, removed 28822=0, quit 28823=0, errors 28824=2",
-          "gnomeposse result (switch off): would 28820=1, fixed 28821=0, removed 28822=0, quit 28823=0, errors 28824=0"
+          "gnomeposse result (switch on): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0",
+          "gnomeposse result (switch on): would 47030=1, fixed 47031=1, removed 47032=0, quit 47033=0, errors 47034=2",
+          "gnomeposse result (switch off): would 47030=1, fixed 47031=0, removed 47032=0, quit 47033=0, errors 47034=0"
         ]
       }
     }
@@ -274095,10 +274095,10 @@
   {
     "id": "gnomepossedelay-force",
     "bug": "MagicGnome.PosseUp re-arms with kChancePosseUp + rnd(-0.5, 0.5) days (0.1 is the roll chance) where OnStartup uses kPosseUpCooldown + rnd (1 day, 'Number of days until we should try to posse up again'), so the roll runs every -0.4 to 0.6 days",
-    "fix": "ts3fixes GnomePosse.cs (switch gnomepossedelay, default on, docs/2127): after EA's PosseUp its new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days; counters 28826 would, 28827 fixed, 28828 errors",
+    "fix": "ts3fixes GnomePosse.cs (switch gnomepossedelay, default on, docs/2127): after EA's PosseUp its new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days; counters 47036 would, 47037 fixed, 47038 errors",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: PosseUp's last statement arms the next PosseUp with kChancePosseUp as the base delay; the 10 % roll inside only moves gnomes on the active home lot (none on the baseline save, so nothing moves). The step calls EA's PosseUp (the swapped method) once by reflection and reads the days left on the alarm it armed; that alarm is removed and the static put back at read. Needs the switch on at load (the hook is a swap). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28826 >= 1. on: fixed 28827 >= 1. off: next PosseUp in under 0.61 days. on: 0.49 days or more.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 47036 >= 1. on: fixed 47037 >= 1. off: next PosseUp in under 0.61 days. on: 0.49 days or more.",
     "switches": [
       "gnomepossedelay"
     ],
@@ -274273,39 +274273,39 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 28826=1, fixed 28827=0, errors 28828=0; verdict: BROKEN"
+          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 47036=1, fixed 47037=0, errors 47038=0; verdict: BROKEN"
         ],
         "noMatch": [
-          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 28826=0, fixed 28827=1, errors 28828=0; verdict: FIXED",
-          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 28826=1, fixed 28827=0, errors 28828=0; verdict: NOBUG"
+          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 47036=0, fixed 47037=1, errors 47038=0; verdict: FIXED",
+          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 47036=1, fixed 47037=0, errors 47038=0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 28826=0, fixed 28827=1, errors 28828=0; verdict: FIXED"
+          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 47036=0, fixed 47037=1, errors 47038=0; verdict: FIXED"
         ],
         "noMatch": [
-          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 28826=1, fixed 28827=0, errors 28828=0; verdict: BROKEN",
-          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 28826=0, fixed 28827=1, errors 28828=0; verdict: NOBUG"
+          "gnomepossedelay force (switch off): next PosseUp in 0.23 days; deltas would 47036=1, fixed 47037=0, errors 47038=0; verdict: BROKEN",
+          "gnomepossedelay force (switch on): next PosseUp in 1.13 days; deltas would 47036=0, fixed 47037=1, errors 47038=0; verdict: NOBUG"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "gnomepossedelay result (switch off): would 28826=1, fixed 28827=0, errors 28828=0"
+          "gnomepossedelay result (switch off): would 47036=1, fixed 47037=0, errors 47038=0"
         ],
         "noMatch": [
-          "gnomepossedelay result (switch off): would 28826=0, fixed 28827=0, errors 28828=0",
-          "gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=0"
+          "gnomepossedelay result (switch off): would 47036=0, fixed 47037=0, errors 47038=0",
+          "gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=0"
+          "gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=0"
         ],
         "noMatch": [
-          "gnomepossedelay result (switch on): would 28826=1, fixed 28827=0, errors 28828=0",
-          "gnomepossedelay result (switch on): would 28826=1, fixed 28827=1, errors 28828=2",
-          "gnomepossedelay result (switch off): would 28826=1, fixed 28827=0, errors 28828=0"
+          "gnomepossedelay result (switch on): would 47036=1, fixed 47037=0, errors 47038=0",
+          "gnomepossedelay result (switch on): would 47036=1, fixed 47037=1, errors 47038=2",
+          "gnomepossedelay result (switch off): would 47036=1, fixed 47037=0, errors 47038=0"
         ]
       }
     }
