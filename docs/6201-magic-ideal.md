@@ -29,7 +29,7 @@ tuning value changes. With Make Needs Static a household witch now stays at full
 ## Every other motive
 
 All 536 rows of the shipped Motives XML were read by script. A motive is suspect when its desire curve is lower at the top than
-somewhere below, or when a moodlet starts at 60 or more.
+somewhere below, or when a moodlet applies at 60 or more.
 
 | Motive | Top of the range | Ideal value |
 |---|---|---|
@@ -41,7 +41,7 @@ somewhere below, or when a moodlet starts at 60 or more.
 | `AcademicPerformance` | Dean's List | `Max`, right; EA's static needs list exempts it |
 | `ServobotAfraidOfHumans` | Humans Are Gone | `Max`, right |
 
-All other motives rise to the top and have no moodlet there, so `Max` is right for them.
+All other motives rise to the top and have no moodlet at 60 or more, so `Max` is right for them.
 
 `BuffBathedInSunlight` and the `Value++` loops add to every motive without this method. The Sunlight Charm half is `sunlightmagic`,
 built separately.
