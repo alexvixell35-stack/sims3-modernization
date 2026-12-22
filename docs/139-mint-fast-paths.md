@@ -8,7 +8,7 @@ Sources: capstone over the Steam 1.67 `TS3W.exe` (copy under `game-copy/`), docs
 
 | Rank | Option | Expected gain in game | Hours (Claude + agents) | Game runs | State |
 |---|---|---|---|---|---|
-| 1 | **Sub-run fusion** of the existing 22 superops (§4): fuse a descriptor wherever it occurs inside a run, not only when the whole run equals it | **~2-8 ms/s** [inferred], overlapping compiled bodies after S1 [inferred, §4.5]; offline: -0.7% to -11.8% dispatches, **-7.1%** time on the bench | done | `mintfuse-verify` queue (1 load); 2 loads + clean night only for a gain number (transform-time: no in-load A/B) | **built** (ts3native `[MintFuse] Sub`, next version, counters v164, off, §4.6), not run in game; the one host failure is a timing bound in the test, not fusion (§4.4) |
+| 1 | **Sub-run fusion** of the existing 22 superops (§4): fuse a descriptor wherever it occurs inside a run, not only when the whole run equals it | **~2-8 ms/s** [inferred], overlapping compiled bodies after S1 [inferred, §4.5]; offline: -0.7% to -11.8% dispatches, **-7.1%** time on the bench | done | `mintfuse-verify` queue (1 load); 2 loads + clean night only for a gain number (transform-time: no in-load A/B) | **ON on master** since a56f0221 (2026-11-13, ts3native 0.36.254, §4.7); `mintfuse-verify` PASS in game 2026-11-06 / 11-08 (BP) and 11-10 (IP, SV); in every JIT bundle ON arm since (jit-bundle-ab-1113, jit-bundle-ab2-1114) [verified 2026-11-18: git, ini, results]; the one host failure is a timing bound in the test, not fusion (§4.4) |
 | 2 | **Call/return fast path** (§5, §8): own handlers for `call`/`callvirt`/`ret*` through the jump table, falling back to EA's handler before any state change | design said ~15-30 ms/s; **as built ~5-10 ms/s** [inferred from host benches, §8.5]: a bit-exact frame keeps nearly all of EA's stores (209-233 -> 191-201 instructions) | done | verify queue + A/B **in one load** (`--ab mintcall`) | **built** (ts3native 0.36.127 `[MonoFast] CallPath`, off), host-verified 0 mismatches over 19-21 M calls, not run in game |
 | 3 | New superinstructions for frequent pairs (§3) on top of rank 1 | ~1-4 ms/s [inferred] | 4-8 h, after G-I1 picks the pairs | 2 loads | design only |
 | 4 | Threaded (replicated) dispatch, G-I10 (§2) | **≤ ~2-3 ms/s** of a 16 ms/s ceiling; offline -1.7%, at the noise floor | done offline; port 1 h | not worth one | **built in monohost**, not recommended |
@@ -66,7 +66,7 @@ Findings:
 
 - **No pair dominates**, and the top pairs change with the workload (the m13 top five come from one loop: equal shares). The three phases share only field-access pairs (`ldthis+ldfld.*`, `ldloc.o+ldfld.o`, `ldfld.o+ldlen`, `ldfld.o+ldloc.i4`) and argument-setup pairs before calls. The game's own per-handler self samples (docs/130 csv: `callvirt` 25.7%, `call` 8.7%, `ldfld.i4` 6.5%, `stinarg.i4` 5.2%, `isinst` 4.3%, `ldthis` 3.3%) point the same way: field loads and call setup.
 - **The two most frequent field pairs already have superops** (`0x1AB` `ldthis+ldfld.o`, `0x1AD` `ldthis+ldfld.i4`), and still show up unfused at 5.7% and 4.6% of the bench: the whole-run rule (§4) keeps them out. Fixing the rule comes before adding any new superop.
-- New superops after that: candidates `ldloc.o+ldfld.o`, `ldfld.o+ldlen`, `ldfld.o+ldfld.i4`, `ldarg.o+ldfld.*`, `stinarg.*+stinarg.*` (call setup). Each fused pair saves one dispatch plus one eval-stack store/load. Pick them from G-I1's hot methods, not from these phases. Building them needs new handlers in our DLL, a bigger jump table (patch `cmp 0x1C0` at `0xE544DB` and the table disp32 at `0xE544EA` to our own copy; table entries `0x1C1`+ point to our handlers) and our own descriptor list in the §4 matcher. Gain on top of §4: ~1-4 ms/s [inferred], 4-8 h.
+- New superops after that: candidates `ldloc.o+ldfld.o`, `ldfld.o+ldlen`, `ldfld.o+ldfld.i4`, `ldarg.o+ldfld.*`, `stinarg.*+stinarg.*` (call setup). Each fused pair saves one dispatch plus one eval-stack store/load. Pick them from G-I1's hot methods, not from these phases. **In-game census (2026-11-15, NOT RUN):** `[MonoFast] PairCount` (`mintpairs.cpp`, test-run tool, default 0) counts pairs at the dispatch head on the sim thread; queue `mono-measure-mintpairs-1115` (RUN FIRST: BP + IP with the JIT on, BP with it off, `CallPath=0`), read with `tools/harness/mint-pairs.ts` into this table's format. Building them needs new handlers in our DLL, a bigger jump table (patch `cmp 0x1C0` at `0xE544DB` and the table disp32 at `0xE544EA` to our own copy; table entries `0x1C1`+ point to our handlers) and our own descriptor list in the §4 matcher. Gain on top of §4: ~1-4 ms/s [inferred], 4-8 h.
 
 ## 4. Sub-run fusion (built in monohost)
 
@@ -85,7 +85,7 @@ So a superop exists only where a whole run between two boundaries is exactly one
 `call 0xD89930` at `0xE5C8CA` (5 bytes) -> `SubFuseShim`, which passes the window, its length, `out` and the code address of the run start (`[ctx+0x38] + edi*2`; `ctx` is the pass's first argument) to `SubFuse`:
 
 - walk the run's code with the operand-length table to get each instruction's address; an instruction that is not in the window (`nop`) is a barrier; a switch (length 0 in the table) leaves the run alone;
-- left to right, take the **longest** of the 22 descriptors that matches at this position without crossing a barrier, write its opcode over that instruction's first word, skip its length; no match: next instruction;
+- place the 22 descriptors (none crossing a barrier, none overlapping) so the run needs the **fewest dispatches** (a right-to-left cost table over the at most 32 window entries; the longer descriptor on a tie), and write each placed one's opcode over its first instruction's first word. Until 2026-11-13 this was greedy left to right (longest match at each position), which lost fusions such as `brfalse.i4.s, ldloc.i4, add1.i4, stloc.i4` = `0x1AE` + 2 ops instead of `brfalse` + `0x1B2` (§4.7);
 - a whole-run match is returned through `out` as before (EA's own case, same result), so the caller's write is unchanged.
 
 Why it is safe [verified rules from docs/130 §9.1, applied to a new position]: the encoding is EA's (first word replaced, operands and later opcode words in place; the handler advances `ip` by the summed lengths); no run contains a branch target, so no jump lands inside a fused sequence that EA's whole-run fusion would not also have produced; every fault inside a superop sets `MonoInvocation+0x1C` to the base instruction that would have faulted, so catch-clause ranges and stack traces see the same `ip` even when a try region starts in the middle of a run; calls end runs, so a yield or a return never resumes inside a superop. The only new fact is the position, and the handlers do not depend on it [inferred from the handler reads; checked by the host runs below].
@@ -135,11 +135,20 @@ The offline phases bracket the dispatch reduction from 0.7% (init code, many cal
 
 **Overlap:** the gain above is on interpreted code. Compiled bodies do not dispatch at all, so once S1 compiles the hot methods, fusion only helps what stays interpreted: the two gains do not add up [inferred]. In the ~2-8 ms/s estimate this is not subtracted.
 
-### 4.6 Port (built 2026-11-06, not run in game)
+### 4.6 Port (built 2026-11-06; run in game since, ON since 0.36.254: §4.7)
+
+**Status 2026-11-18 [verified: git a56f0221, `native/ts3native/ts3native.ini`, docs/data/results/2026-11-0{6,8}-queue-mintfuse-verify.md, 2026-11-10-queue-mintfuse-verify-m1110.md]:** the "default off" and "not run in game" below are the 11-06 state. `[MintFuse] Sub=1` is the repo-ini default since a56f0221; `mintfuse-verify` passed BP (11-06, 11-08), IP and SV (11-10); the dedicated `mintfuse-sub-on-1113` queue never ran on its own, its build ran inside the JIT bundle ON arms.
+
 
 `native/ts3native/mintfuse.cpp`, shared with monohost (`MONOHOST_MINTFUSE=sub` runs this code), selftest `mintfuse-test.h`. The same 5-byte call patch at `0xE5C8CA`: `E8` -> `0xD89930` is checked first, any other bytes refuse (`SKIP mintfuse`, `mfReady` -1). `ApplyMintFuse` runs at DLL load, before `MonoScriptHost_Init` (`0xD7E560`) transforms anything; `ts3native.ini` `[MintFuse] Sub=1`, default off, no runtime switch (a method keeps the form it was transformed in). Counters v164 `mfReady`, `mfRuns`, `mfWhole`, `mfInner` (`docs/registry.md`, `agent.js`). No S3SS/S3PP hook site near `0xE5C660`, `0xD89930` or the handlers (docs/68 row).
 
 EA: master keeps bare literals and refuses on 1.69 at the byte check. `TS3A()` lives on `ea169-port` only; the row it needs is in docs/68. In-game check: `tools/harness/queues/mintfuse-verify.json` (`node tools/harness/queue.ts tools/harness/queues/mintfuse-verify.json --no-smoke`).
+
+### 4.7 Fewest-dispatch placement and default ON (2026-11-13, ts3native 0.36.254)
+
+The first paired bench (12 rounds) had one case slower in every round, `ObjectGuid !=` (+6.4%). Mint dumps (`MONOHOST_JIT=dump`) showed its callees unchanged and one fusion in its loop (`brfalse.i4.s; ldloc.i4` -> `0x1AE`, handler 0xE58AE7 = the two base handlers merged) [verified]. The cause was the bench: the empty loop (case 20) that is subtracted from every case is one run, 9 dispatches per iteration stock and 7 with fusion, so a case whose own loop gained nothing (its `r++` was already EA's whole-run `0x1B2`) looked slower. Raw per-iteration it was not. The same dump showed greedy losing fusions (`0x1AE` blocked `0x1B2` one op later), so the matcher now picks the placement with the fewest dispatches (§4.2; selftest case added).
+
+Re-bench (fewest dispatches, base loop subtracted from both arms, 12 + 16 rounds, core 3): MintBench mix -6.8% interpreted / -3.9% compiled, empty loop -20%, List foreach -11%, JitSumPlain -10%, case 10 -0.8% / +1.7%, no case slower beyond the ±25-30% per-round noise; checksums equal in every process [measured offline]. Matcher cost with the same timer (`MONOHOST_MINTFUSE=eatime` for EA's): ~410 vs ~85 ns per run, about +35 ms per game load [inferred from the 2026-11-08 run counts]. `[MintFuse] Sub=1` in the repo ini; game correctness queue `mintfuse-sub-on-1113` prepared. Numbers: docs/data/results/2026-11-13-mintfuse-bench.md.
 
 ## 5. Call/return fast path (design)
 
@@ -164,7 +173,7 @@ Complementary, not a replacement: G-I2's transform-time inliner removes trivial 
 
 ## 7. Next
 
-1. Sub-run fusion: **ported** (§4.6). Next `mintfuse-verify` in game; a two-load BP A/B on a clean night only if a gain number is wanted, measured with S1 on if S1 is on by then (§4.5).
+1. Sub-run fusion: **ported** (§4.6), verified in game and ON since 0.36.254 (§4.7). Left: a two-load BP A/B on a clean night only if a gain number is wanted, measured with S1 on if S1 is on by then (§4.5).
 2. G-I1 managed sampler (1 BP job) to weight pairs and calls by hot methods; then decide §5 vs G-I2 inliner order.
 3. §5 call/return fast path with a host differential harness: **built, §8**.
 

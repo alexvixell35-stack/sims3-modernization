@@ -10,7 +10,7 @@
 // al = result (the caller ignores it). A 4-byte write to a target outside TS3W.exe's image that is not the current
 // [0x11ECBC4]+0xEC is the stale camera threshold (the only heap-target maintained write of size 4 in 1.6.3 [inferred: S3SS source,
 // the other two LotStreaming targets are exe globals 0x11ECBC0 / 0x1184328, BradyBunchBegone writes 12 bytes]): Steam 1.67 sends it
-// to the current WorldManager+0xEC (S3SS's own intent, same value), EA 1.69 skips it (+0xEC there not verified). Exe-global, live
+// to the current WorldManager+0xEC (S3SS's own intent, same value), EA 1.69 too (+0xEC verified there, docs/539 §22.1); retail skips it. Exe-global, live
 // and other-size targets pass untouched. No live WorldManager = skipped.
 // Step aside: only S3SS builds in kS3cBuggy (file sha256) are touched, and only when the call window and SafeReassert's head match
 // byte for byte (relocated absolute dwords masked); anything else logs "stands aside" and writes nothing. A fixed S3SS release has
@@ -18,6 +18,9 @@
 struct S3cBuild { const char* sha; const char* ver; DWORD call; DWORD fn; };
 static const S3cBuild kS3cBuggy[] = {
     {"69ce87ee84528748ee1f19c1f7cb2183e8e8cb7f7cae57cdb64098a7ebcdc13a", "1.6.3", 0x28CDB, 0x28760},  // official 1.6.3 release asset
+    // 1.6.3 as installed on a test machine since 2026-07-21: 16 bytes differ from the asset (PE header and debug-directory
+    // timestamps, CodeView record), no .text byte, so the same code. Before this row the guard stood aside there in every game.
+    {"69abfe6279d721cd537e8e2bfb90873fab64665194004ebbe2729218e16acc25", "1.6.3", 0x28CDB, 0x28760},
 };
 // S3SS+0x28CD0..+0x28CE5 in OnSettingsRefired's loop: mov eax,[edi+8]; mov edx,[edi+4]; sub eax,edx; mov ecx,[edi]; push eax;
 // call SafeReassert (E8 at +11); add edi,0x10; add esp,4
@@ -32,8 +35,8 @@ static bool S3cFnMasked(int i) { return (i >= 6 && i <= 9) || (i >= 11 && i <= 1
 
 static const wchar_t* g_s3cModule = L"Sims3SettingsSetter.asi";  // selftest swaps it
 static const volatile DWORD* g_s3cWmSlot = (const volatile DWORD*)(uintptr_t)TS3A(0x011ECBC4);  // WorldManager
-#ifdef TS3A_TABLE
-static const bool kS3cRedirect = false;  // EA 1.69: WorldManager+0xEC not verified there, a stale write is skipped
+#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
+static const bool kS3cRedirect = false;  // retail 1.67: WorldManager+0xEC not checked there, a stale write is skipped (EA 1.69: verified, docs/539 §22.1)
 #else
 static const bool kS3cRedirect = true;
 #endif
@@ -55,7 +58,7 @@ static DWORD __cdecl S3cFix(DWORD addr, const u8* data, DWORD size) {
     InterlockedIncrement(to ? &g_s3cRedir : &g_s3cSkip);
     if (g_s3cLog && (n <= 20 || n % 100 == 0)) {
         char dst[16] = "skipped";
-        if (to) sprintf_s(dst, "0x%08lX", to);
+        if (to) SFmt(dst, "0x%08lX", to);
         Log("s3ss compat: stale maintained write 0x%08lX -> %s (value 0x%08lX, size %lu); WorldManager 0x%08lX; world load #%ld; stale %ld "
             "(redirected %ld, skipped %ld), calls %ld", addr, dst, v, size, wm, g_udWorlds, n, g_s3cRedir, g_s3cSkip, g_s3cCalls);
     }

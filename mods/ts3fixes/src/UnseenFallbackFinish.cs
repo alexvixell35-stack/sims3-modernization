@@ -51,9 +51,23 @@ namespace Ts3Fixes
         }
         static bool sUfFinishPatched;
 
+        // From Apply, always: builds up to v0.3.5 had the hook in with the switch off, and every walk sleeps under PerformAction,
+        // so their saves hold our hook's frame and EA's below it. Not installed now, the hook's frame is found by its checksum
+        // (SsRemap reads our whole assembly) and EA's by this entry (VnOldFrame, CloudedVenues.cs). UfFinishActionHook keeps its
+        // class name, method names and body, or those frames are lost.
         static void ApplyUfFinish()
         {
+            VnOldFrame(typeof(FollowSubPathRouteAction), "PerformAction");
+        }
+
+        // From ApplyTuned (the package tuning is read): the hook goes in only with unseenfbfinish on at load (docs/1016 §13.1), so
+        // a walk of a game with the switch off has no frame of ours. Turned on later in the session, the finish stays inert
+        // (UfFinishable: not patched).
+        static void ApplyUfFinishHook()
+        {
+            if (!ShortcutOn("unseenfbfinish")) return;
             sUfFinishPatched = Patch(typeof(FollowSubPathRouteAction), "PerformAction", Type.EmptyTypes, typeof(UfFinishActionHook), "PerformHook", "PerformOrig");
+            TunedLog("unseenfbfinish", sUfFinishPatched, "FollowSubPathRouteAction.PerformAction");
         }
 
         // a new world load (StartUfSitesPush): ts3native's holds of the old load are gone with its list
@@ -101,15 +115,28 @@ namespace Ts3Fixes
         }
 
         // D's Sim rules (UfPreSim) with the finish deny list (a townie's plain Go Here allowed), standing (walking keeps Standing),
-        // not in a tomb room
+        // not in a tomb or hidden room
+        // unseenfbgohere (kUnseenFbGoHere, default off, docs/328 §7.5): NRaas GoHere's VisitLotEx / VisitCommunityLotEx may take the
+        // unseen fallback (pre and finish) like EA's VisitLot / VisitCommunityLot; every other NRaas type stays denied. [1587] / [1588]
+        // count pre / finish eligibility of a GoHere trip; the first of each writes one log line (the switch-on queue reads it).
+        static bool UfTripOk(Sims3.Gameplay.Interactions.InteractionInstance cur, bool finish)
+        {
+            string n = cur.GetType().FullName;
+            bool gh = ShortcutOn("unseenfbgohere");
+            bool ok = !DeniedOrSub(cur.GetType(), delegate(string x) { return finish ? UfFinishCore.Denied(x, gh) : UfPreCore.Denied(x, gh); });  // a mod subclass of a denied EA trip too (docs/948 §2.1)
+            if (ok && gh && Array.IndexOf(UfPreCore.kGoHereTrips, n) >= 0 && PatchCounters()[finish ? 1588 : 1587]++ == 0)
+                DiagLine("unseenfbgohere: " + n + " eligible (" + (finish ? "finish" : "pre") + ")");
+            return ok;
+        }
+
         static bool UfFinishSim(Sim s)
         {
             Sims3.Gameplay.CAS.SimDescription d = s.SimDescription;
             if (d == null || d.IsPet || !d.TeenOrAbove || !s.IsHuman || UfHeld(s) || s.Posture != s.Standing) return false;
             if (s.GetSituationOfType<Sims3.Gameplay.Situations.GroupingSituation>() != null) return false;
-            if (Sims3.Gameplay.Controllers.TombRoomManager.IsObjectInATombRoom(s)) return false;
+            if (Sims3.Gameplay.Controllers.TombRoomManager.IsObjectInATombOrHiddenRoom(s)) return false;  // docs/267 F2: hidden rooms too
             Sims3.Gameplay.Interactions.InteractionInstance cur = s.CurrentInteraction;
-            return cur != null && !(cur is Sims3.Gameplay.Socializing.SocialInteraction) && !UfFinishCore.Denied(cur.GetType().FullName);
+            return cur != null && !(cur is Sims3.Gameplay.Socializing.SocialInteraction) && UfTripOk(cur, true);
         }
 
         // the end is out of view with its lot (UfGoalUnseen) and on no lot where an active-household Sim is

@@ -36,7 +36,8 @@ namespace Ts3Fixes
     // [818-823] unseenpark: [818] queue entries held (one per idle poll, not per search), [819] let through inside the window
     // because the Sim is seen (snap-back), [820] let through inside the window as exempt, low-LOD searches queued outside
     // the window [821] unseen, [822] seen, [823] non-household Sims walking onto a seen lot (both arms: the visitor bar),
-    // [824] most snap releases in one tick, [825] polls of a seen held Sim deferred to its stagger slot (kUnseenParkStaggerTicks).
+    // [824] most snap releases in one tick, [825] polls of a seen held Sim deferred to its stagger slot (kUnseenParkStaggerTicks),
+    // [1049] household / selected / unknown-scope Sims that reached a hold or a deferral (must stay 0; let through).
     public static partial class Fixes
     {
         static readonly EveryN sEnvGate = new EveryN(), sBroadcastGate = new EveryN(), sCarGate = new EveryN();
@@ -71,7 +72,6 @@ namespace Ts3Fixes
         }
         static bool SimUnseenBody(Sim s)
         {
-            if (s == null || s.IsSelectable || s.Household == Household.ActiveHousehold) return false;
             int b = UtbBits(s);  // docs/227 §6 central table
             if (b >= 0) return sUtbCheck ? UtbCompare(UtbUnseen(b), FarFromViewers(s.Position) && !UcOnScreen(s)) : UtbUnseen(b);
             if (!FarFromViewers(s.Position)) return false;
@@ -120,12 +120,34 @@ namespace Ts3Fixes
         // turned down (car stays parked), [200] asks seen (car or spot in view, or within reach of the household).
         public class ParkingSpotHook
         {
+            // streetparkinglisten (StreetParkingListen.cs, docs/651 §4) wraps the whole call: one stored listener per car
             public bool SpotHook(Car car, ref Matrix44 mat)
             {
-                if (!(car is CarNpcWithNoDriver) || !ShortcutOn("unseencars") || !InLiteDriver()) return SpotOrig(car, ref mat);
+                System.Collections.Generic.Dictionary<ObjectGuid, EventListener> d = null;
+                EventListener old = null;
+                bool had = SplTake((object)this, car, out d, out old), done = false, r = false;
+                try { r = SpotInner(car, ref mat); done = true; }
+                finally { if (had) SplSettle(d, car, old, done, r); }
+                return r;
+            }
+
+            public bool SpotInner(Car car, ref Matrix44 mat)
+            {
+                // unseentraffic (UnseenTraffic.cs, docs/855) shares this hook: its teleport leg is decided first; a leg it
+                // leaves to EA still gets unseencars' turn-down below when both are on
+                bool trf = ShortcutOn("unseentraffic"), uc = ShortcutOn("unseencars");
+                if (!(car is CarNpcWithNoDriver) || (!trf && !uc) || !InLiteDriver()) return SpotOrig(car, ref mat);
                 int[] c = PatchCounters();
-                c[197]++;
+                if (uc) c[197]++;
+                if (trf) c[1301]++;
                 if (!SpotOrig(car, ref mat)) return false;
+                if (trf)
+                {
+                    int leg = UtLeg((CarNpcWithNoDriver)car, mat, c);
+                    if (leg == 1) return true;  // placed and held: EA's loop finds the car at the spot (no plan), frees it and waits
+                    if (leg == 2) { ((StreetParking)(object)this).FreeParkingSpotForCar(car); return false; }  // car out of the world: EA's no-spot path
+                }
+                if (!uc) return true;
                 int key = UnseenMath.Key(car.ObjectId.Value);
                 if (!FarFromViewers(car.Position) || UcOnScreen(car) || !FarFromViewers(mat.pos.V3))
                 {
@@ -166,9 +188,12 @@ namespace Ts3Fixes
                 if (a.IsRunningLocalAutonomy || !ShortcutOn("unseenpark")) { AddOrig(a); return; }
                 Sim s = a.Actor;
                 int[] c = PatchCounters();
-                int why = SafeUfWhy(s);
+                int why = SafeUfWhyCut(s);  // docs/1024 §1: household Sims parked too
                 float last = (float)sAutonomyLastTime.GetValue(a);
-                bool hold = UnseenMath.ParkHold(last, SimClock.ElapsedTime(TimeUnit.Minutes), Instantiator.kUnseenParkMinutes);
+                // gone, not live and unknown scope (classifier error -1) are never held and never staggered (household Sims are, docs/1024):
+                // without this a recent search sent them down the snap branch and its stagger slot (up to 12 ticks late)
+                bool hold = !UnseenFallbackCore.HouseholdScope(why)
+                    && UnseenMath.ParkHold(last, SimClock.ElapsedTime(TimeUnit.Minutes), Instantiator.kUnseenParkMinutes);
                 switch (UnseenMath.ParkVerdict(why == 0, hold, why == 0 && hold && ParkExempt(a, s)))
                 {
                     case UnseenMath.kParkHold: c[818]++; return;

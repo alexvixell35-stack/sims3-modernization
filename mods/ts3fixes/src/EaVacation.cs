@@ -47,6 +47,13 @@ namespace Ts3Fixes
     //   vacimportfix (row 7, EA's vacation return home too): (a) OriginalTarget/OriginalSource ids that no longer find the
     //     exported Sim are pointed at that description's Sim; (b) ExpirationTime tick 0 (no time-based timeout) is not
     //     "expired": raised for the import call only. [479] ids refreshed, [480] expiry checks skipped.
+    //   vaclistenerpad (docs/210 §6, >3 listeners): OpportunityExportInfo.ListenerStates is a fixed new [3], and both import
+    //     reads (AcceptOpportunityFromTravel mid-body, the existing-opportunity branch) index it per listener, so an
+    //     opportunity with 4+ tuned events throws IndexOutOfRange. Fix: for the AddOpportunityFromTravel call only, the array
+    //     is swapped for a copy padded with nulls to the event count (EaVacationCore.PadLength), then put back (EA's export
+    //     stops at the first null, so nothing else could see it anyway). Needs vaclistenernull: a null state must start the
+    //     listener fresh, else RestoreState(null) throws instead. [1038] imports padded, [1039] pad left (vaclistenernull off).
+    //     The store side already throws on a 4th listener; vacstoreguard drops that slot.
     public static partial class Fixes
     {
         static readonly BindingFlags kVacAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -102,7 +109,7 @@ namespace Ts3Fixes
         static void VacLater(Lot owner, float minutes, string name, AlarmTimerCallback f)
         {
             AlarmManager am = AlarmManager.Global;
-            AlarmHandle h = am.AddAlarm(minutes, TimeUnit.Minutes, f, name, AlarmType.DeleteOnReset, owner);
+            AlarmHandle h = am.AddAlarm(minutes, TimeUnit.Minutes, f, name, AlarmType.NeverPersisted, owner); // our code: never in a save, VacationWorldLoad checks again
             am.AlarmWillYield(h); // the return instantiates Sims, like EA's own bring-back alarm
         }
 
@@ -112,7 +119,7 @@ namespace Ts3Fixes
         {
             public void DisposeHook()
             {
-                FreeVacationPickupSituation s = (object)this as FreeVacationPickupSituation;
+                FreeVacationPickupSituation s = (object)this as FreeVacationPickupSituation; // `this` is really one
                 if (s != null && !s.ParentSituationIsCancelled && s.Car != null && s.Adults != null && ParentsLeavingTownSituation.sAdultsInventories != null && ShortcutOn("vacexport"))
                     foreach (Sim a in s.Adults.ToArray())
                     {
@@ -160,7 +167,7 @@ namespace Ts3Fixes
         {
             public void StoreHook(Opportunity op)
             {
-                OpportunityHistory h = (object)this as OpportunityHistory;
+                OpportunityHistory h = (object)this as OpportunityHistory; // `this` is really one
                 if (h == null || op == null || !ShortcutOn("vacstoreguard")) { StoreOrig(op); return; }
                 if (h.GetCurrentOpportunity(op.OpportunityCategory) == null)
                 {
@@ -179,15 +186,37 @@ namespace Ts3Fixes
         }
 
         // World load: trips already stuck in a save (or by our not-persisted teen check) get going again.
+        // mutant: ["load: teen check only with the repair on","if (!guard && !ShortcutOn(\"vacteendelete\")) return;","if (!guard) return;"]
+        // mutant: ["load: switches ignored","if (!guard && !ShortcutOn(\"vacteendelete\")) return;",""]
+        // mutant: ["load: finished trip","s == null || s.SituationExited || ","s == null || "]
+        // mutant: ["load: parents not away"," || !s.AreParentsOutOfTown()) continue;",") continue;"]
+        // mutant: ["load: repair and check both","VacRepair(s, \"load\"); continue;","VacRepair(s, \"load\");"]
+        // mutant: ["load: no list of teens","if (s.Teens != null && s.Teens.Count == 0 &&","if (s.Teens.Count == 0 &&"]
+        // mutant: ["load: teen still there","if (s.Teens != null && s.Teens.Count == 0 &&","if (s.Teens != null &&"]
+        // mutant: ["load: EA's own return running"," && !VacReturning(s)",""]
+        // mutant: ["load: cannot tell","return f == null || ","return f != null && "]
+        // mutant: ["load: check at once","VacLater(s.Lot, 10f, \"Ts3Fixes vacteendelete\", delegate { VacTeenCheck(trip); });","VacTeenCheck(trip);"]
+        // mutant: ["load: quitting flag kept","sVacQuitting = false;",""]
         public static void VacationWorldLoad()
         {
             sVacQuitting = false;
-            if (!ShortcutOn("vacstoreguard")) return;
+            bool guard = ShortcutOn("vacstoreguard");
+            if (!guard && !ShortcutOn("vacteendelete")) return;
             foreach (ParentsLeavingTownSituation s in Situation.GetSituations<ParentsLeavingTownSituation>())
             {
                 if (s == null || s.SituationExited || !s.AreParentsOutOfTown()) continue;
-                VacRepair(s, "load");
+                if (guard) { VacRepair(s, "load"); continue; }
+                ParentsLeavingTownSituation trip = s;  // without the repair: only the teen check, if its 10 minutes were not over at the save
+                if (s.Teens != null && s.Teens.Count == 0 && !VacReturning(s)) VacLater(s.Lot, 10f, "Ts3Fixes vacteendelete", delegate { VacTeenCheck(trip); });
             }
+        }
+
+        // EA never starts a trip without a teen, and after the last one is deleted it sets its return alarm. So an empty list
+        // without that alarm is only left by our own hook; with the alarm, or when we cannot tell, the parents are EA's.
+        static bool VacReturning(ParentsLeavingTownSituation s)
+        {
+            FieldInfo f = s.Child == null ? null : s.Child.GetType().GetField("mBringParentsBackAlarm", kVacAll);
+            return f == null || (AlarmHandle)f.GetValue(s.Child) != AlarmHandle.kInvalidHandle;
         }
 
         static void VacRepair(ParentsLeavingTownSituation s, string why)
@@ -229,7 +258,7 @@ namespace Ts3Fixes
         {
             public void BackHook()
             {
-                ChildSituation<ParentsLeavingTownSituation> c = (object)this as ChildSituation<ParentsLeavingTownSituation>;
+                ChildSituation<ParentsLeavingTownSituation> c = (object)this as ChildSituation<ParentsLeavingTownSituation>; // `this` is really a ParentsAreBack
                 ParentsLeavingTownSituation s = c != null ? c.Parent : null;
                 if (s == null || ParentsLeavingTownSituation.sAdultsInventories == null || !ShortcutOn("vacreturnskip")) { BackOrig(); return; }
                 Household h = VacHousehold(s);
@@ -262,7 +291,7 @@ namespace Ts3Fixes
         {
             public void DeletedHook(Sim participant)
             {
-                ParentsLeavingTownSituation s = (object)this as ParentsLeavingTownSituation;
+                ParentsLeavingTownSituation s = (object)this as ParentsLeavingTownSituation; // `this` is really one
                 if (s == null || participant == null || s.Teens == null || !s.Teens.Contains(participant) || !s.AreParentsOutOfTown() || !ShortcutOn("vacteendelete"))
                 {
                     DeletedOrig(participant);
@@ -277,7 +306,7 @@ namespace Ts3Fixes
 
             public void CleanUpHook()
             {
-                ParentsLeavingTownSituation s = (object)this as ParentsLeavingTownSituation;
+                ParentsLeavingTownSituation s = (object)this as ParentsLeavingTownSituation; // `this` is really one
                 if (s != null && ParentsLeavingTownSituation.sAdultsInventories != null && !s.ParentsAreGettingPickedUp
                     && !sVacQuitting && !GameStates.IsTravelling && ShortcutOn("vacexitreturn"))
                     VacBringBackNow(s);
@@ -376,17 +405,64 @@ namespace Ts3Fixes
         {
             public bool AddHook(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo source, OpportunityManager.OpportunityPropagateInfo target, List<OpportunityNames> opportunityChain, bool allowReject)
             {
-                if (exportInfo == null || !ShortcutOn("vacimportfix")) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
-                VacRefresh(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId);
-                VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
-                if (EaVacationCore.ExpiryApplies(exportInfo.ExpirationTime.Ticks)) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
-                PatchCounters()[480]++;
-                DateAndTime was = exportInfo.ExpirationTime;
-                exportInfo.ExpirationTime = new DateAndTime(long.MaxValue); // never "expired"; put back after the call
-                try { return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject); }
-                finally { exportInfo.ExpirationTime = was; }
+                EventListenerExportInfo[] states = exportInfo != null ? exportInfo.ListenerStates : null;
+                if (states != null && ShortcutOn("vaclistenerpad")) VacPad(exportInfo, guid);
+                try
+                {
+                    if (exportInfo == null || !ShortcutOn("vacimportfix")) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    VacRefresh(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId);
+                    VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
+                    if (EaVacationCore.ExpiryApplies(exportInfo.ExpirationTime.Ticks)) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    PatchCounters()[480]++;
+                    DateAndTime was = exportInfo.ExpirationTime;
+                    exportInfo.ExpirationTime = new DateAndTime(long.MaxValue); // never "expired"; put back after the call
+                    try { return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject); }
+                    finally { exportInfo.ExpirationTime = was; }
+                }
+                finally { if (states != null) exportInfo.ListenerStates = states; }  // vaclistenerpad: the stored array back
             }
             public bool AddOrig(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo source, OpportunityManager.OpportunityPropagateInfo target, List<OpportunityNames> opportunityChain, bool allowReject) { return false; } // OpportunityManager.AddOpportunityFromTravel
+        }
+
+        // shortcut: pads to the tuned event count (one listener per event at import); an existing opportunity holding more
+        // listeners than events (no EA path known) would still throw in the existing-opportunity branch.
+        static void VacPad(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid)
+        {
+            try
+            {
+                Opportunity op = OpportunityManager.GetStaticOpportunity(guid);
+                int n = op != null ? EaVacationCore.PadLength(exportInfo.ListenerStates.Length, op.EventListCount) : -1;
+                if (n < 0) return;
+                if (!ShortcutOn("vaclistenernull")) { PatchCounters()[1039]++; return; }
+                EventListenerExportInfo[] padded = new EventListenerExportInfo[n];
+                Array.Copy(exportInfo.ListenerStates, padded, exportInfo.ListenerStates.Length);
+                exportInfo.ListenerStates = padded;
+                PatchCounters()[1038]++;
+                ShortcutLog("vaclistenerpad: " + guid + " " + op.EventListCount + " events, 3 stored states, padded for the import");
+            }
+            catch (Exception) { }  // EA's import as is
+        }
+
+        // Agent check (repro vacation-listener-pad): counts the opportunities whose tuning has more events than the 3 stored
+        // states (the inferred trigger, docs/210 §6; none = the import throw cannot happen with EA's tuning) and reads the
+        // pad counters. The pad rule itself is in the vacation selftest.
+        public static string VacPadCheck()
+        {
+            int all = 0, over = 0, max = 0;
+            string first = null;
+            FieldInfo f = typeof(GenericManager<OpportunityNames, Opportunity, Opportunity>).GetField("sDictionary", BindingFlags.Static | BindingFlags.NonPublic);
+            Dictionary<ulong, Opportunity> d = f != null ? f.GetValue(null) as Dictionary<ulong, Opportunity> : null;
+            if (d == null) return "GenericManager.sDictionary not found";
+            foreach (Opportunity op in d.Values)
+            {
+                if (op == null) continue;
+                all++;
+                int n = op.EventListCount;
+                if (n > max) max = n;
+                if (n > 3) { over++; if (first == null) first = op.Guid.ToString(); }
+            }
+            return "opportunities " + all + ", with > 3 events " + over + (first != null ? " (first " + first + ")" : "") + ", most events " + max
+                + "; padded " + PatchCounters()[1038] + ", left " + PatchCounters()[1039];
         }
 
         // ---- agent checks (repros bp-vacation-*) ----

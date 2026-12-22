@@ -1,19 +1,145 @@
 {
- "_doc": "Known EA script errors that fire without our code (ScriptError_*.xml / ErrorTrap). Matched by exception type + the top stack frames in order (suffix of 'Namespace.Type:Method'); a stack with any frame outside EA game script (Sims3.Gameplay*, Sims3.SimIFace, Sims3.UI, ScriptCore, System) never matches. Matched errors are reported as 'known EA error <id> (ignored)' and counted, never dropped. Loader + matcher: tools/harness/known-script-errors.ts.",
+ "_doc": "Known EA script errors that fire without our code (ScriptError_*.xml / ErrorTrap). Matched by exception type + the top stack frames in order (suffix of 'Namespace.Type:Method'); a stack with any frame outside EA game script (Sims3.Gameplay*, Sims3.SimIFace, Sims3.UI, ScriptCore, System) never matches, except a ts3fixes hook frame (Ts3Fixes.Fixes+*Hook*:<method>) directly below EA's original body renamed <x>Orig: that pair counts as EA's <method> (known-script-errors.ts unhook); optional message = regex on the exception message. Matched errors are reported as 'known EA error <id> (ignored)' and counted, never dropped. Loader + matcher: tools/harness/known-script-errors.ts.",
+ "dumps": [
+  {
+   "id": "wishvariety-dump",
+   "head": "^===== WishVariety (status|wish log \\(.*\\)) =====",
+   "why": "WishVariety writes its status report and its wish log through Simulator.CreateScriptErrorFile, so each one is a ScriptError_*.xml in the game's rotation. A report, not an exception: no exception line, no stack frame",
+   "first_seen": "2026-12-04",
+   "evidence": ["the mod's report writer: first line '===== WishVariety status =====' or '===== WishVariety wish log (<why>) ===== engine <version>', last line '===== end of status =====' / '===== end of wish log ====='"]
+  }
+ ],
  "errors": [
   {
    "id": "ea-wedding-cleanup-nre",
    "exception": "System.NullReferenceException",
    "frames": ["WeddingCeremony:CleanUp", "Situation:Exit", "WeddingCeremony+RouteToWeddingArch:OnRouteFailed"],
-   "why": "EA WeddingCeremony.CleanUp dereferences null when the route to the wedding arch fails (InteractionQueue DeQueue -> CleanupInteraction -> OnRouteFailed -> Situation.Exit), lot Sparkling Sands in the Baseline-IP save; fires at random after load, with and without our fixes [verified: 27 probe-out runs from 2026-10-12, before the v0.1.6 hotfix; all frames EA]",
+   "why": "EA WeddingCeremony.CleanUp dereferences null when the route to the wedding arch fails (InteractionQueue DeQueue -> CleanupInteraction -> OnRouteFailed -> Situation.Exit), lot Sparkling Sands in the Baseline-IP save; fires at random after load, with and without our fixes [verified: 27 probe-out runs from 2026-10-12, before the v0.1.6 hotfix; all frames EA; probe-out/20261012-174026 etc. have no Ts3Fixes assembly loaded]. Since weddingarchkeep (docs/546 §12, ON in master-1116) the stack runs through Ts3Fixes.Fixes+WeddingArchKeepHook:OnRouteFailed and EA's body renamed OnRouteFailedOrig: that frame pair only appears when the hook returned false and EA's unchanged body ran (a state the fix replaced never reaches the Orig body) [verified code, WeddingArchKeep.cs]; same NRE offset 0x3b as the all-EA 2026-10-16..10-20 runs. Seen 2026-11-15 21:13 and 2026-11-16 13:44 (mono-jitfault-correct-1116 ip-jitfault-on, JIT on; not JIT: the all-EA runs predate the JIT).",
    "first_seen": "2026-10-12",
    "evidence": [
     "probe-out/20261012-174026/events.jsonl",
     "probe-out/20261025-034427/events.jsonl",
     "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__10-25-2026__08-31-19__FED401E4.xml",
     "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__10-25-2026__03-46-48__BB72BED7.xml",
-    "hotfix gate job ip-hf-matrix reload case, 2026-10-25"
+    "hotfix gate job ip-hf-matrix reload case, 2026-10-25",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-15-2026__21-13-56__867FA881.xml",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-16-2026__13-44-05__5E6E00F2.xml"
+   ]
+  },
+  {
+   "id": "ea-book-carry-no-statemachine",
+   "exception": "System.ApplicationException",
+   "frames": ["InteractionQueue:OnError"],
+   "message": "left an object in the Sim's hand with no carry state machine: Sims3\\.Gameplay\\.Objects\\.BookGeneral$",
+   "why": "EA InteractionQueue.PutDownCarriedObjects throws when an interaction (Bookshelf_ReadSomething, ReadBook, Book_PutAway, ServingContainer+PutAwayLeftovers) ends with a BookGeneral in the Sim's hand and no carry state machine (docs/251). Mostly household Angelista on Baseline-BP, also before ts3fixes existed [verified: this matcher matches 33 ScriptError events in probe-out events.jsonl 2026-10-11..2026-11-12, the first before ts3fixes had a book hook; the handoff counted 57 hits incl. the related CarrySystem.PutDownOnSurface NRE, which this entry does not cover]. ts3fixes BookHandQueueHook (bookhand off) only counts and calls the original, renamed PdcoOrig [verified code, BookHand.cs], so that pair is unhooked before matching. Household scope is not matched: the ErrorTrap Object block can name another Sim. Plate (Sink+WashDishes) is not covered.",
+   "first_seen": "2026-10-11",
+   "evidence": [
+    "probe-out/20261011-233951/events.jsonl",
+    "probe-out/20261112-075004/events.jsonl",
+    "probe-out/20261112-100240/events.jsonl",
+    "freeze-stress-1112-04 job: household Lala Angelista, Bookshelf_ReadSomething, 2026-11-12",
+    "docs/251-book-in-hand-no-carry.md"
+   ]
+  },
+  {
+   "id": "ea-follower-vehicle-nre",
+   "exception": "System.NullReferenceException",
+   "frames": ["Sim:GetOwnedAndUsableVehicle", "Sim:GetOwnedAndUsableVehicle", "SimRoutingComponent:CanBePreferredLeader", "SimRoutingComponent:GetProperLeader", "SimRoutingComponent:CreateGoHereWithInteractionInstance"],
+   "why": "Game script NRE in Sim.GetOwnedAndUsableVehicle (IL ~0x15f) when DoRouteWithFollowers picks the group leader and CanBePreferredLeader asks a follower for its vehicle; seen from the LynMods StudentUnionLibrary VisitCommunityLotLabLecture visit (a Sims3.Gameplay.* namespace mod, runs every community visit in this install). Same stack and offsets with no ts3fixes frame [verified: probe-out/20261016-181827 and 20261020-111857 events.jsonl, VisitCommunityLotLabLecture:Run 0x3f7, before VclSubHook existed]; since unseenfbtrip the mod's Run is renamed RunOrig under Ts3Fixes.Fixes+VclSubHookN:Run (ret at 0x6: Shortcut() then RunOrig, which only presets an empty follower list when it moves an unseen actor; the NRE needs a non-empty follower list). Also matches through GoHome:RunOrig under GoHomeHook:Run (2026-11-11, probe-out/20261111-003952). Cause: a follower Sim that was already deleted (no inventory component); fix followveh / followvehhh, default off (docs/886).",
+   "first_seen": "2026-10-16",
+   "evidence": [
+    "probe-out/20261016-181827/events.jsonl",
+    "probe-out/20261020-111857/events.jsonl",
+    "probe-out/20261102-130132/events.jsonl",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-16-2026__16-12-38__82C58041.xml (mono-autshadow-seenexact-1116 bp-seen-smoke, NPC Marina Prattle, household Mixture of Good and Bad)"
+   ]
+  },
+  {
+   "id": "ea-boat-getout-onto-land-sacs",
+   "exception": "Sims3.SimIFace.SacsErrorException",
+   "frames": ["StateMachineClient:RequestState", "StateMachineClient:RequestState", "Boat:GetOutOntoLand"],
+   "why": "EA Boat.GetOutOntoLand: the boat exit animation request (StateMachineClient.RequestState) throws a SACS error when a Sim gets out of a boat onto land (Boat+GetOutOfBoat / RouteBoatToLandOnWayToPosition), IP world, NPC boaters; fires at random, before any boat hook existed and on DXVK runs [verified: all-EA stacks in probe-out 20261017-135155, 20261025-173239, 20261110-094901 events.jsonl; the same throw under a boat leg route (20261025-135445, 20261103-135911) passes BoatLegHook/RflRouteHook frames and stays unknown]. ts3fixes BoatGetOutDiagHook catches only NullReferenceException and calls the original (GetOutOrig) unchanged otherwise [verified code, BoatGetOutDiag.cs], so the general hook pass-through applies.",
+   "first_seen": "2026-10-17",
+   "evidence": [
+    "probe-out/20261017-135155/events.jsonl",
+    "probe-out/20261110-094901/events.jsonl",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-15-2026__21-11-55__D7983392.xml (through BoatGetOutDiagHook, rewind-census-bridge-1115)"
+   ]
+  },
+  {
+   "id": "ea-boat-getout-into-water-sacs",
+   "exception": "Sims3.SimIFace.SacsErrorException",
+   "frames": ["StateMachineClient:RequestState", "StateMachineClient:RequestState", "Boat:DoSpecificBoatStateMachineBehaviorOnGetOutIntoWater", "Boat:GetOutIntoWater"],
+   "why": "EA Boat.GetOutIntoWater: the water-exit animation request (DoSpecificBoatStateMachineBehaviorOnGetOutIntoWater -> StateMachineClient.RequestState) throws a SACS error when a Sim gets out of a boat into the water (Boat+GetOutOfBoat, autonomous Go Home), IP world, NPC boaters; the water-side twin of ea-boat-getout-onto-land-sacs [verified: all-EA stacks in probe-out 20261019-071132, 20261025-054407, 20261109-023214 events.jsonl; through BoatGetOutDiagHook in 20261117-000656]. BoatGetOutDiagHook catches only NullReferenceException and calls GetOutOrig unchanged otherwise [verified code, BoatGetOutDiag.cs]; no ts3native line touches the Sim's boat exit (rebaseline-1116c ip-apex-on-1).",
+   "first_seen": "2026-10-19",
+   "evidence": [
+    "probe-out/20261019-071132/events.jsonl",
+    "probe-out/20261109-023214/events.jsonl",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-17-2026__00-15-32__7FDC6D42.xml (through BoatGetOutDiagHook, rebaseline-1116c ip-apex-on-1, NPC Tania Collins, active household Dregg)"
+   ]
+  },
+  {
+   "id": "ea-aging-preinstantiate-nre",
+   "exception": "System.NullReferenceException",
+   "frames": ["AgingState:PreInstantiateSim", "SimDescription:Instantiate"],
+   "why": "EA AgingState.PreInstantiateSim throws NullReferenceException (ldfld.u1 at IL 0x17) while SimDescription.Instantiate creates a Sim with a deferred age-up; the Sim is then not created. Same offset in all-EA stacks before the ageupabort hook existed (2026-11-01) [verified: probe-out 20261012-205047 and 20261017-224726 events.jsonl, no Ts3Fixes frame; 42 probe-out runs carry this frame]. Since ageupabort (docs/512, ON) the stack runs through Ts3Fixes.Fixes+AgeUpAbortHook:PreInstantiateSim over EA's body renamed PreOrig: the hook only rethrows (its catch case returns normally, no script error), i.e. the docs/512 §5 cases it leaves to EA on purpose (deferred flag already cleared by a second Instantiate, or task not null) [verified code, AgeUpAbort.cs; which case is inferred: the recent-log rethrow line is not exported by the harness]. Seen 2026-11-18 12:07 PHT (hoursmemo-timing-1116-master-1117b ip-hoursmemo-ab-onfirst, NPC Kaelee Kalani of household Yee, active household Dregg, off-screen instantiation by LynMods VisitCommunityLotLabLecture through VclSubHook0); no hours-memo frame.",
+   "first_seen": "2026-10-12",
+   "evidence": [
+    "probe-out/20261012-205047/events.jsonl",
+    "probe-out/20261017-224726/events.jsonl",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-18-2026__12-07-15__E3B750DE.xml (through AgeUpAbortHook, NPC Kaelee Kalani, active household Dregg)"
+   ]
+  },
+  {
+   "id": "ea-worldquit-exitslot-yield",
+   "exception": "System.NotSupportedException",
+   "message": "^Attempting to yield in a non-yielding context!",
+   "frames": ["GameObject:FindAvailableExitSlot", "ChairBarStool:StateMachineStandAndExit", "Stand:Run"],
+   "why": "EA teardown race at the world quit of an in-session reload (load_save reload): a seated townie that is already invalid (IsValid False, position 0, no household) still runs one interaction step outside a task, and Stand -> ChairBarStool.StateMachineStandAndExit -> GameObject.FindAvailableExitSlot sleeps, which Mono refuses in a non-yielding state (docs/119 §9.5). All-EA stack, no ts3fixes frame [verified: 2026-11-30 BP save-reload runs]. Not from the far machines: the same error came in the far-off arm (save + reload, no far switch), 1 of 8 runs, against 2 of 10 with the far switches on [verified: farobj-save-reload-ab2-1130-local off-ab6, PR #802].",
+   "first_seen": "2026-11-30",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-30-27__BD61EEEA.xml and __FA8311AD.xml (far on, at the reload's world quit)",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__10-28-22__15FDB542.xml and __D90262B2.xml (far off, at the reload's world quit)"
+   ]
+  },
+  {
+   "id": "ea-worldquit-loopidle-no-task",
+   "exception": "System.ApplicationException",
+   "message": "^Attempt to call LoopIdle from another thread: 0x0+ != 0x[0-9a-fA-F]+ \\(no sync target\\)$",
+   "frames": ["Sim:LoopIdle", "Sim:DoInteraction", "Sim:Simulate"],
+   "why": "The same world-quit teardown race as ea-worldquit-exitslot-yield, reached through EA's own Sim.LoopIdle thread check: Simulator.CurrentTask is 0 (no task) while an invalid seated townie's DoInteraction calls LoopIdle, so EA throws 'no sync target'. The message is pinned to CurrentTask 0: a real cross-thread call (another task's id) stays unknown. The ts3fixes idle hooks on this stack (RwIdle, QwIdle, NpIdle, LoopIdleBridge) only pass the call on to EA's body, so unhook folds them into Sim:LoopIdle [verified: 2026-11-30 BP save-reload run, report 5217689D, at the reload's world quit].",
+   "first_seen": "2026-11-30",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-05-21__5217689D.xml and __758768E8.xml (far on, at the reload's world quit, through the four idle hooks)"
+   ]
+  },
+  {
+   "id": "ea-academic-multiplier-ioor",
+   "exception": "System.IndexOutOfRangeException",
+   "frames": ["Motive:UpdateMotiveWithDecay", "Motive:Update", "Motives:UpdateMotives"],
+   "why": "EA's unguarded academic-performance multipliers in Motive.UpdateMotiveWithDecay (AcademicCourse.kCourseLoadMultipliersToAcademicPerformance[NumberOfCoursesPerDay - 1], kTermLengthMultipliersToAcademicPerformance[(uint)(AcademicCareer.sTermLengthEx - 1)]): the term length is kInvalid (0) in a new game started from the Sims University world file, so every NPC student in a class situation throws on each motive update and is reset. Already fixed by termlenguard (TermLenGuard.cs, docs/692 §2, ON by default since 2026-11-27) [verified: the only hits are the vanilla arm (no ts3native, no ts3fixes) of s940, 11 errors on 4 students in 15 min; none in the ts3fixes arms of the same new game]. docs/970 bucket table.",
+   "first_seen": "2026-12-02",
+   "evidence": [
+    "ts3-runs phase-20261202-1308/scripterrors (s940 arm off, Sims University new game)"
+   ]
+  },
+  {
+   "id": "ea-balloon-topic-sort-depth",
+   "exception": "System.InvalidOperationException",
+   "frames": ["ActiveTopicData:Get", "ActiveTopic:get_CheckRecency", "ActiveTopic:CompareTo"],
+   "why": "The comparer threw: StackOverflowException (interpreter depth) in the group-talk topic sort that IdleManager.ChooseBalloon runs for a thought balloon, under a deep idle (Bicycle.GetOut > LoopIdle > posture idle). Guarded by balloondepth (default off, docs/970 §6): built from code + log evidence, not yet run in game.",
+   "first_seen": "2026-12-02",
+   "evidence": [
+    "ts3-runs phase-20261202-1454/scripterrors (Sims University, ts3fixes on)"
    ]
   }
+ ],
+ "ours": [
+  {"id": "ours-nextplan-arraylist", "switch": "nextplan", "exception": "InvalidOperationException", "message": "^List has changed", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): NpPass skips a Sim whose own autonomy search is queued or has yielded (two searches shared one scorer's ArrayLists)", "why": "9 default runs 2026-11-30..12-02, none after"},
+  {"id": "ours-lineswitch-shared-buffer", "switch": "lineswitch", "exception": "InvalidOperationException", "message": "^Collection was modified", "state": "fixed", "fixed_by": "docs/970 §4 (this branch, proven s1421 forced race: upstream 28 errors, fix 0): LswFind keeps its candidate list per call; the async route plan in the loop yields and another waiter's check refilled the shared static buffer", "why": "Sims University dorm toilet stalls, s941 2026-12-02 (2 of 4 ts3fixes arms)"},
+  {"id": "ours-reactoverlay-dict", "switch": "reactoverlay", "exception": "InvalidOperationException", "message": "^out of sync", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): RovPass walks a copy of the queue table", "why": "2 fixes-on runs 2026-11-26..11-27"},
+  {"id": "ours-sharelanes-stairs-depth", "switch": "sharelanes", "site": "stairs approach", "exception": "StackOverflowException", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): GetPathToLane's body inlined for the stairs plan (2 interpreter frames fewer)", "why": "2 fixes-on runs 2026-11-26, none after (no run of the fixed build hit it either way)"},
+  {"id": "ours-sharelanes-ladder-null-line", "switch": "sharelanes", "site": "ladder line", "exception": "NullReferenceException", "state": "fixed", "fixed_by": "the version imported upstream on 2026-11-23 (59a9359a8) checks the ladder line's SimsInQueue, null while nobody waits, before the walk", "why": "1 fixes-on run 2026-11-22 on a pre-import build, none after"},
+  {"id": "ours-cleandefer-destroyed-sim", "switch": "cleandefer", "exception": "NullReferenceException", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): CdLive / CdName, a destroyed Sim in a toilet line has no SimDescription", "why": "1 fixes-on run 2026-11-27"}
  ]
 }

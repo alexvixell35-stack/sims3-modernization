@@ -10,6 +10,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
+using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
@@ -23,6 +24,10 @@ namespace Ts3Agent
             Dispatcher.Register("setup_sims", SetupSims);
             Dispatcher.Register("sim_go_home", SimGoHome);
             Dispatcher.Register("sim_strand", SimStrand);
+            Dispatcher.Register("sim_where", SimWhere);
+            Dispatcher.Register("strand_box", StrandBox);          // TEST-ONLY STRESS: counter ring room (bp-idle-unroutable v8)
+            Dispatcher.Register("strand_box_end", StrandBoxEnd);
+            Dispatcher.Register("watchdog_idle_now", WatchdogIdleNow); // TEST-ONLY: clock +1 h, skips only the 60 sim-minute idle timer (v9)
             Dispatcher.Register("strand_many", StrandMany); // HitchReproHandlers.cs
             Dispatcher.Register("posture_chain_check", PostureChainCheck); // HitchReproHandlers.cs, issue #89
             Dispatcher.Register("sim_visit_lot", SimVisitLot);
@@ -31,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("sim_gone_watch", SimGoneWatch);
             Dispatcher.Register("sim_gone_load", SimGoneLoad); // SimGoneLoad.cs
             Dispatcher.Register("sim_route_to", SimRouteTo);
+            Dispatcher.Register("ungreeted_go_in", UngreetedGoIn); // UngreetedReproHandlers.cs, repro ungreeted-frontdoor
             Dispatcher.Register("route_replan", RouteReplan);
             Dispatcher.Register("sim_portal_trip", SimPortalTrip);
             Dispatcher.Register("thumbnails", Thumbnails);
@@ -80,7 +86,7 @@ namespace Ts3Agent
             Sim me = Util.ActiveSim();
             GameObject best = null;
             float bestD = float.MaxValue;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null) continue;
                 foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(l))
@@ -99,7 +105,7 @@ namespace Ts3Agent
         static object RepoGangway()
         {
             if (sGangway != null && sGangway.InWorld) return sGangway;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null || !l.IsPortLot()) continue;
                 Sims3.Gameplay.Objects.Island.Gangway g = l.GetGangway();
@@ -327,7 +333,7 @@ namespace Ts3Agent
             List<Lot> lots = new List<Lot>();
             Household h = Household.ActiveHousehold;
             if (h != null && h.LotHome != null) lots.Add(h.LotHome);
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (lots.Count >= max) break;
                 if (l != null && !l.IsWorldLot && l.Household != null && !lots.Contains(l)) lots.Add(l);
@@ -441,7 +447,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id or type name on `lot` (e.g. "DanceFloor"), x?, z?, y?,
+        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id, a root ("@type:<class>" nearest, "@far" lot) or type name on `lot` (e.g. "DanceFloor"), forward?, right?, from_wall? (with an "@" near: PlaceNear offsets), x?, z?, y?,
         //   teleport?: true, motives?: true, moodlets?: true, autonomy?: true (false: off, tracked as the autonomy command)}: the standard Sim setup for repros (AGENTS.md "Repro Sim setup"; counts as
         //   realistic play, only the waiting is skipped): cancel each Sim's queue, teleport it to the spot unless it already stands
         //   within 2 m on that lot (teleport false when the walk there is what the repro tests), max its shown motives and clear its
@@ -457,11 +463,13 @@ namespace Ts3Agent
                 GameObject near = null;
                 ulong id;
                 if (ulong.TryParse(q, out id)) near = Util.FindObject(a, "near");
+                else if (q.StartsWith("@")) near = FindTarget(a, "near");  // "@type:Sarcophagus", "@far" (docs/267 repros)
                 else if (lot != null)
                     foreach (GameObject o in lot.GetObjects<GameObject>())
                         if (o.GetType().Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) { near = o; break; }
                 if (near == null) throw new McpException("setup_sims: no object " + q + (lot != null ? " on " + lot.Name : " (pass lot to search by type name)"));
-                spot = near.Position;
+                spot = near is Lot ? ((Lot)near).GetCenterPosition()
+                    : a.Has("forward") || a.Has("right") ? PlaceNear(a) : near.Position;   // offsets along near's facing (PlaceNear)
             }
             else if (a.Has("x")) spot = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
             else throw new McpException("setup_sims: pass near or x/z");
@@ -524,9 +532,13 @@ namespace Ts3Agent
         // Sim.IsPointInLotSafelyRoutable (an enclosed room, a fenced corner, a pool tile), the case NRaas Overwatch and the
         // ts3fixes watchdog reset as "unroutable". Samples up to `tries` (default 40) random lot positions, one route plan
         // each, in this one call (a test hitch is fine). Error if every sample is routable.
+        // hold: true (repro poll, bp-idle-unroutable v7): no new spot. Held = within 1 m of the recorded strand spot, standing,
+        // not routing, empty queue; answers held and streak (consecutive held polls). Not held: cancel all, back onto the spot,
+        // standing, streak 0 (2026-11-24 rc1119: Go Home walked him 20 m, then a HoldingUmbrella posture, both ~3 s after the strand).
         static object SimStrand(Args a)
         {
             Sim s = Util.FindSim(a, "sim");
+            if (a.Bool("hold", false)) return SimStrandHold(s, a.Bool("watch", false));
             Lot lot = a.Has("lot") ? FindLotByName(a.Str("lot")) : s.LotCurrent;
             if (lot == null || lot.IsWorldLot) throw new McpException("needs a non-world lot (pass lot)");
             int tries = a.Has("tries") ? (int)a.Double("tries") : 40;
@@ -536,6 +548,11 @@ namespace Ts3Agent
                 if (p == Vector3.Invalid || s.IsPointInLotSafelyRoutable(lot, p)) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 s.SetPosition(p);
+                // a teleport keeps the old posture (sitting): CheckIdle only judges a standing Sim (bp-wdasync-stuck-repro-1111)
+                if (s.Posture != s.Standing) s.Posture = s.Standing;
+                sStrandSpot[s.SimDescription.SimDescriptionId] = p;
+                sStrandStreak[s.SimDescription.SimDescriptionId] = 0;
+                sStrandBase[s.SimDescription.SimDescriptionId] = WatchdogIdleUnroutable();
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = s.FullName;
                 r["lot"] = lot.Name;
@@ -545,6 +562,227 @@ namespace Ts3Agent
                 return r;
             }
             throw new McpException("no unroutable spot in " + tries + " samples on " + lot.Name + " (try another lot or more tries)");
+        }
+
+        static readonly Dictionary<ulong, Vector3> sStrandSpot = new Dictionary<ulong, Vector3>();
+        static readonly Dictionary<ulong, int> sStrandStreak = new Dictionary<ulong, int>();
+        // sim clock ticks at the first held poll of the current streak: sim_strand hold reports held_min, so the repro can wait
+        // until a StuckWatchdog pass (every 10 sim-minutes) has seen him on the spot before watchdog_idle_now jumps the clock
+        static readonly Dictionary<ulong, long> sStrandHeldAt = new Dictionary<ulong, long>();
+
+        // ts3fixes counter 46 (watchdog_idle_unroutable, PatchHandlers) at the strand: sim_strand hold watch reports a rise as judged
+        static readonly Dictionary<ulong, int> sStrandBase = new Dictionary<ulong, int>();
+        static int WatchdogIdleUnroutable()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            return c != null && c.Length > 46 ? c[46] : 0;
+        }
+
+        // strand_box {sim, lot, tries?: 200} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he cannot walk out of. Picks an
+        // open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy subcategory Counters, free of
+        // charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre unroutable
+        // (Sim.IsPointInLotSafelyRoutable false) while the centre itself stays a standing spot (Route.IsPointRoutable), else
+        // removes the ring and tries the next tile. Then stands the Sim there as sim_strand does (same spot record for sim_where
+        // and sim_strand hold). Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
+        // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
+        // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
+        static object StrandBox(Args a)
+        {
+            RequireLive();
+            Sim s = Util.FindSim(a, "sim");
+            Household hh = Household.ActiveHousehold;
+            if (s.SimDescription == null || s.Household == null || s.Household == hh || s.IsSelectable || s == Util.ActiveSim())
+                throw new McpException("strand_box: " + s.FullName + " is household, selected or of unknown scope: townies only");
+            Lot lot = FindLotByName(a.Str("lot"));
+            if (lot == null || lot.IsWorldLot || (hh != null && lot == hh.LotHome)) throw new McpException("strand_box: needs a non-world lot that is not the active household's home");
+            BuildBuyProduct counter = null;
+            foreach (BuildBuyProduct p in SortedCatalog())
+                if (Placeable(p) && ContentOrigin(p.ProductResourceKey) == "ea" && (p.BuySubCategoryFlags & (ulong)BuildBuyProduct.eBuySubCategory.kBuySubCategoryCounters) != 0) { counter = p; break; }
+            if (counter == null) throw new McpException("strand_box: no EA counter in the buy catalog");
+            List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
+            Route probe = s.CreateRoute();
+            int tries = (int)a.Long("tries", 200), rings = 0;
+            for (int i = 0; i < tries; i++)
+            {
+                Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
+                if (p == Vector3.Invalid) continue;
+                p.x = (float)Math.Floor(p.x) + 0.5f; p.z = (float)Math.Floor(p.z) + 0.5f; p.y = World.GetTerrainHeight(p.x, p.z);
+                if (LotManager.GetLotAtPoint(p) != lot || !s.IsPointInLotSafelyRoutable(lot, p)) continue;
+                List<Vector3> ring = new List<Vector3>();
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        Vector3 q = new Vector3(p.x + dx, 0f, p.z + dz);
+                        q.y = World.GetTerrainHeight(q.x, q.z);
+                        if (LotManager.GetLotAtPoint(q) == lot && probe.IsPointRoutable(q)) ring.Add(q);
+                    }
+                if (ring.Count < 8) continue;
+                rings++;
+                List<GameObject> made = new List<GameObject>();
+                foreach (Vector3 q in ring)
+                {
+                    GameObject go = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(counter.ProductResourceKey) as GameObject;
+                    if (go == null) break;
+                    Vector3 fwd = new Vector3(p.x - q.x, 0f, p.z - q.z);
+                    fwd.Normalize();
+                    go.SetPosition(q);
+                    go.SetForward(fwd);
+                    go.AddToWorld();
+                    made.Add(go);
+                }
+                if (made.Count == 8 && !s.IsPointInLotSafelyRoutable(lot, p) && s.CreateRoute().IsPointRoutable(p))
+                {
+                    List<object> ids = new List<object>();
+                    foreach (GameObject go in made) { box.Add(go.ObjectId.Value); ids.Add(Util.Id(go.ObjectId)); }
+                    s.InteractionQueue.CancelAllInteractions();
+                    s.SetPosition(p);
+                    if (s.Posture != s.Standing) s.Posture = s.Standing;
+                    ulong id = s.SimDescription.SimDescriptionId;
+                    sStrandSpot[id] = p;
+                    sStrandStreak[id] = 0;
+                    sStrandBase[id] = WatchdogIdleUnroutable();
+                    Dictionary<string, object> r = Util.Obj();
+                    r["sim"] = s.FullName;
+                    r["lot"] = lot.Name;
+                    r["x"] = Math.Round(p.x, 2); r["y"] = Math.Round(p.y, 2); r["z"] = Math.Round(p.z, 2);
+                    r["counter"] = counter.CatalogName;
+                    r["objects"] = ids;
+                    r["samples"] = i + 1;
+                    r["rings_tried"] = rings;
+                    r["enclosed"] = true;
+                    return r;
+                }
+                foreach (GameObject go in made) go.Destroy();
+            }
+            throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + tries + " samples (" + rings + " rings placed and refused)");
+        }
+
+        // watchdog_idle_now {sim} (TEST-ONLY, bp-idle-unroutable v9): skip only the watchdog's 60 sim-minute idle timer. Jumps the
+        // sim clock one hour (SimClock.AddOneHour, the debug clock cheat test_env {hour} uses) while the Sim stands on its
+        // recorded strand spot, so the next StuckWatchdog pass finds him still >= 60 sim-minutes and runs CheckIdle's own
+        // queue, verdict (A1 or sync) and Act unchanged; ts3fixes is not touched. Needs one watchdog pass to have seen him on the
+        // spot first (the hold poll now waits held_min >= 25 sim-minutes, a pass every 10; v10). Refuses household, selected and
+        // unknown-scope Sims, and a Sim off its spot (> 1 m), routing or not standing. The 60 sim-minute timer is not covered.
+        // v8 (wdasync-stuck-rerun2-1125) lost him 1-5 s after the strand: EA Go Home, routing, 50-61 m away, before the timer.
+        static object WatchdogIdleNow(Args a)
+        {
+            RequireLive();
+            Sim s = Util.FindSim(a, "sim");
+            Household hh = Household.ActiveHousehold;
+            if (s.SimDescription == null || s.Household == null || s.Household == hh || s.IsSelectable || s == Util.ActiveSim())
+                throw new McpException("watchdog_idle_now: " + s.FullName + " is household, selected or of unknown scope: townies only");
+            Vector3 spot;
+            if (!sStrandSpot.TryGetValue(s.SimDescription.SimDescriptionId, out spot)) throw new McpException("watchdog_idle_now: no strand spot recorded for " + s.FullName);
+            double d = (s.Position - spot).Length();
+            bool routing = s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting;
+            if (d > 1 || routing || s.Posture != s.Standing)
+                throw new McpException("watchdog_idle_now: " + s.FullName + " is not still on the strand spot (" + Math.Round(d, 2) + " m, routing " + routing + ", posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
+            long t0 = Sims3.Gameplay.Utilities.SimClock.CurrentTicks, heldAt;
+            double heldMin = sStrandHeldAt.TryGetValue(s.SimDescription.SimDescriptionId, out heldAt) ? Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(t0 - heldAt, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1) : 0;
+            Sims3.Gameplay.Utilities.SimClock.AddOneHour();
+            Dictionary<string, object> r = Util.Obj();
+            r["sim"] = s.FullName;
+            r["test_only"] = "clock +1 h: the watchdog's 60 sim-minute idle timer skipped, not tested";
+            r["advanced_min"] = Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(Sims3.Gameplay.Utilities.SimClock.CurrentTicks - t0, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1);
+            r["hour"] = Sims3.Gameplay.Utilities.SimClock.Hours24;
+            r["from_strand"] = Math.Round(d, 2);
+            r["held_min_before"] = heldMin;
+            return r;
+        }
+
+        // strand_box_end: remove every counter strand_box placed (cleanup step; idempotent)
+        static object StrandBoxEnd(Args a)
+        {
+            List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
+            int removed = 0;
+            foreach (ulong id in box)
+            {
+                GameObject go = GameObject.GetObject(new ObjectGuid(id));
+                if (go != null && !go.HasBeenDestroyed) { go.Destroy(); removed++; }
+            }
+            box.Clear();
+            Dictionary<string, object> r = Util.Obj();
+            r["removed"] = removed;
+            return r;
+        }
+
+        static object SimStrandHold(Sim s, bool watch)
+        {
+            ulong id = s.SimDescription.SimDescriptionId;
+            Vector3 spot;
+            if (!sStrandSpot.TryGetValue(id, out spot)) throw new McpException("sim_strand hold: no sim_strand spot recorded for " + s.FullName);
+            double d = (s.Position - spot).Length();
+            bool routing = s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting;
+            bool standing = s.Posture == s.Standing;
+            int queued = s.InteractionQueue.Count;
+            InteractionInstance cur = s.CurrentInteraction;
+            Dictionary<string, object> r = Util.Obj();
+            r["sim"] = s.FullName;
+            r["from_strand"] = Math.Round(d, 2);
+            r["posture"] = s.Posture != null ? s.Posture.GetType().Name : null;
+            r["interaction"] = cur != null ? cur.GetInteractionName() : null;
+            r["queued"] = queued;
+            r["routing"] = routing;
+            int streak;
+            sStrandStreak.TryGetValue(id, out streak);
+            // watch: true (v8): observe only, never put back: held = within 1 m; judged = watchdog_idle_unroutable rose since the
+            // strand (the fix acted, so a later move is the fix's); left_unjudged = off the spot before that (the repro's FAIL)
+            if (watch)
+            {
+                int b;
+                sStrandBase.TryGetValue(id, out b);
+                bool judged = WatchdogIdleUnroutable() > b, near = d <= 1;
+                streak = near ? streak + 1 : 0;
+                sStrandStreak[id] = streak;
+                r["held"] = near; r["streak"] = streak; r["judged"] = judged; r["left_unjudged"] = !near && !judged;
+                return r;
+            }
+            bool held = d <= 1 && standing && !routing && queued == 0;
+            long now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+            if (held && ++streak == 1) sStrandHeldAt[id] = now;
+            if (!held)
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                s.SetPosition(spot);
+                if (s.Posture != s.Standing) s.Posture = s.Standing;
+                streak = 0;
+            }
+            sStrandStreak[id] = streak;
+            long at;
+            r["held"] = held;
+            r["streak"] = streak;
+            r["held_min"] = held && sStrandHeldAt.TryGetValue(id, out at) ? Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(now - at, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1) : 0;
+            return r;
+        }
+
+        // sim_where {sim, maxDist?, notRouting?, requireStanding?}: position, lot, current interaction, routing, posture. With maxDist (m) it is a check against
+        // the spot sim_strand last put the Sim on: error when he is farther away (or, with notRouting, routing), so a repro step fails setup
+        // when something (Go Home) moved him before the watchdog could judge the spot. requireStanding: error when his posture is not standing.
+        static object SimWhere(Args a)
+        {
+            Sim s = Util.FindSim(a, "sim");
+            Dictionary<string, object> r = Util.Obj();
+            bool routing = s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting;
+            InteractionInstance cur = s.CurrentInteraction;
+            r["sim"] = s.FullName;
+            r["x"] = Math.Round(s.Position.x, 2); r["z"] = Math.Round(s.Position.z, 2);
+            r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
+            r["interaction"] = cur != null ? cur.GetInteractionName() : null;
+            r["routing"] = routing;
+            r["standing"] = s.Posture == s.Standing;
+            Vector3 spot;
+            bool have = sStrandSpot.TryGetValue(s.SimDescription.SimDescriptionId, out spot);
+            if (have) r["from_strand"] = Math.Round((s.Position - spot).Length(), 2);
+            if (a.Bool("requireStanding", false) && s.Posture != s.Standing)
+                throw new McpException("sim_where: " + s.FullName + " is not standing (posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
+            if (a.Has("maxDist"))
+            {
+                if (!have) throw new McpException("sim_where: no sim_strand spot recorded for " + s.FullName);
+                double d = (s.Position - spot).Length();
+                if (d > a.Double("maxDist")) throw new McpException("sim_where: " + s.FullName + " is " + Math.Round(d, 1) + " m from the strand spot (max " + a.Double("maxDist") + "), interaction " + (cur != null ? cur.GetInteractionName() : "none"));
+                if (a.Bool("notRouting", true) && routing) throw new McpException("sim_where: " + s.FullName + " is routing");
+            }
+            return r;
         }
 
         // sim_go_home {sim}: the game's own Sim.MakeSimGoHome (GoHome, or the virtual-home trip for homeless townies)
@@ -588,7 +826,7 @@ namespace Ts3Agent
                 Sim me = Util.ActiveSim();
                 Lot far = FarLot(me), best = null;
                 float bestD = -1f;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || !l.IsCommunityLot || l.IsWorldLot || l == far || far == null) continue;
                     float d = Math.Min((l.GetCenterPosition() - me.Position).LengthSqr(), (l.GetCenterPosition() - far.GetCenterPosition()).LengthSqr());
@@ -602,7 +840,7 @@ namespace Ts3Agent
                 Sim me = Util.ActiveSim();
                 Lot best = null;
                 float bestD = -1f;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || l.IsWorldLot || l.IsCommunityLot || l.Household == null || l.Household == Household.ActiveHousehold) continue;
                     float d = (l.GetCenterPosition() - me.Position).LengthSqr();
@@ -612,7 +850,7 @@ namespace Ts3Agent
                 return best;
             }
             Lot partial = null;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null || l.Name == null) continue;
                 if (string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)) return l;
@@ -623,6 +861,24 @@ namespace Ts3Agent
         }
 
         // The InteractionTestResult a lot trip's Test gives (and its greyed-out tooltip text) when InteractionQueue.Add refused it.
+        static Lot VisitableLot(Sim s, bool go, InteractionPriority pri, bool auto)
+        {
+            Lot best = null;
+            float bestD = float.MaxValue;
+            foreach (Lot l in LotManager.Lots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                float d = (l.Position - s.Position).Length();
+                if (d >= bestD) continue;
+                string why;
+                string t = VisitTestResult(go ? GoToCommunityLot.Singleton : VisitCommunityLot.Singleton, l, s, pri, auto, out why);
+                if (t != "Pass" && t != "PassWithoutCustomTest") continue;
+                best = l; bestD = d;
+            }
+            if (best == null) throw new McpException("no community lot whose visit test passes for " + s.FullName);
+            return best;
+        }
+
         static string VisitTestResult(InteractionDefinition def, Lot lot, Sim s, InteractionPriority pri, bool auto, out string why)
         {
             why = null;
@@ -640,14 +896,16 @@ namespace Ts3Agent
         {
             Sim s = Util.FindSim(a, "sim");
             string ln = a.Str("lot");
-            Lot lot = ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // "lot:<id>" = story fuzzer venue targets (docs/171 §7)
             bool go = string.Equals(a.Str("how", "visit"), "goto", StringComparison.OrdinalIgnoreCase);
+            bool auto = a.Bool("autonomous", true);
+            InteractionPriority pri = new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
+            // "visitable": the nearest community lot (not the one the Sim is on) whose visit test passes for this Sim (s2798: "far" refused, Def_TestFailed)
+            Lot lot = string.Equals(ln, "visitable", StringComparison.OrdinalIgnoreCase) ? VisitableLot(s, go, pri, auto)
+                : ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // "lot:<id>" = story fuzzer venue targets (docs/171 §7)
             InteractionDefinition def = go ? (lot.IsCommunityLot ? GoToCommunityLot.Singleton : GoToLot.Singleton)
                 : lot.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
             // autonomous: false = player-directed (UserDirected priority, isAutonomous false): skips Lot.CommonVisitTest's autonomous-only
             // gates (visit frequency, LastVisitedSomeone < 1 day) and cancels the Sim's own queued autonomy, so a townie already visiting runs it now
-            bool auto = a.Bool("autonomous", true);
-            InteractionPriority pri = new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
             InteractionInstance i = def.CreateInstance(lot, s, pri, auto, true);
             Dictionary<string, object> r = Util.Obj();
             // vehicle: true reserves the own_vehicle object ("@vehicle"), as CarOwnable.VisitCommunityLot does before its visit
@@ -671,7 +929,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
+        // sim_route_to {sim, x, z} or {sim, near, forward?, right?, from_wall?} (PlaceNear) or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
         // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
         // trigger for the backoff / route-fail repros (the plan goes through the patched planner). Plans only: walking must
         // run in the Sim's own task, not the agent's. The route is kept as "@route" for reflect_call "@route.Replan".
@@ -695,9 +953,12 @@ namespace Ts3Agent
             if (a.Has("target"))
             {
                 GameObject t = FindTarget(a, "target");
-                route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+                // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
+                if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
+                else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
             }
-            else if (a.Has("to")) route.PlanToPoint(WalkableClick(s, RequireRarePoint(s, a.Str("to"))));  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers)
+            else if (a.Has("near")) { Vector3 np = PlaceNear(a); np.y = World.GetTerrainHeight(np.x, np.z); route.PlanToPoint(np); }  // {near, forward?, right?, from_wall?}: lot-free points
+            else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
             {
                 Vector3 p = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
@@ -775,7 +1036,7 @@ namespace Ts3Agent
             if (via == "houseboat")
             {
                 float best = float.MaxValue;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || !l.IsHouseboatLot()) continue;
                     Sims3.Gameplay.Objects.Island.Houseboat hb = l.GetHouseboat();
@@ -822,7 +1083,7 @@ namespace Ts3Agent
             string want = a.Str("def");
             bool home = a.Str("kind", "community") == "home";
             List<Lot> lots = new List<Lot>();
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == me.LotCurrent || l == me.LotHome || l.IsWorldLot) continue;
                 if (a.Bool("noSubway", false) && l.GetObjects<Sims3.Gameplay.Objects.RabbitHoles.Subway>().Length > 0) continue;

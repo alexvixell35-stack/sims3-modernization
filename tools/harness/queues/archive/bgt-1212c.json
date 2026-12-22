@@ -1,0 +1,40 @@
+{
+ "note": "bgt-1212c: one fresh load, ui-buffgridtick (moodlet grid once per frame) A/B. Bin copy BinRewindSlots.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/bgt-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/buffgridtick-1212 (main + BuffGridTick), bgt-1212c (queued rebuild through HudModel.UpdateSimInfo), buffgridtick off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-bgt-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 10 min] fresh load: ui-buffgridtick A/B in one load (off, on)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ui-buffgridtick",
+       "minutes": 4
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

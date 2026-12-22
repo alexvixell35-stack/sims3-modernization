@@ -408,6 +408,70 @@ static void TestMemDiag() {
             assert(ts3native_counters.rrcRegistry == 2 && ts3native_counters.rrcSampled == 3);
             memset(g_ry, 0, sizeof(g_ry)), g_ryNew = g_ryTaken = g_ryFull = g_ryCensus = 0, g_ryOn = false, g_ryEvery = 32;
         }
+        // RcRefTypes: by-type counts, births (AddRef at 0 refs), deaths (Release returning 0), the locked walk's live
+        // count and histogram by vtable, a key-type entry of another class, top callers; a second line's deltas; exit is silent
+        {
+            static u8 t0[0x24], t1[0x24], t2[0x24], t3[0x24], tn[4][0x1C];
+            static DWORD tb[3];
+            *(DWORD*)t0 = *(DWORD*)t3 = g_rsVt[0], *(DWORD*)t1 = g_rsVt[1], *(DWORD*)t2 = 0x12345678;
+            *(LONG*)(t0 + 4) = 0, *(LONG*)(t1 + 4) = 2 << 8 | 1, *(LONG*)(t2 + 4) = 1 << 8, *(LONG*)(t3 + 4) = 9 << 8;
+            *(DWORD*)(t3 + 0x18) = 1;  // cold
+            memset((void*)g_rqN, 0, sizeof(g_rqN)), g_rqBorn[0] = g_rqBorn[1] = g_rqDied[0] = g_rqDied[1] = 0;
+            g_rqOn = true;
+            const RsFn add0 = (RsFn)(uintptr_t)fv[0][0], rel1 = (RsFn)(uintptr_t)fv[1][1];
+            add0(t0, NULL);              // type 0, a birth
+            *(LONG*)(t0 + 4) = 1 << 8;
+            add0(t0, NULL);              // type 0, refs 1: no birth
+            add0(t1, NULL);              // type 1 (the vtable decides, not the slot)
+            g_mdtRefs = 1, rel1(t1, NULL);  // returns 0: a death of type 1
+            g_mdtRefs = 5, rel1(t1, NULL);  // returns 4: no death
+            void* ro = NULL;
+            assert(((RfFn)(uintptr_t)fc[6])(NULL, NULL, t1, &ro) && ro == t1);  // a find of type 1
+            assert(g_rqBorn[0] == 1 && g_rqBorn[1] == 0 && g_rqDied[1] == 1 && g_rqDied[0] == 0);
+            // the cache: t0 (refs 1), t1 (refs 2), t3 (refs 9, cold) by vtable; t2 is a 0x033A1435 key of another class
+            const u8* rsx[4] = {t0, t1, t2, t3};
+            const DWORD kt[4] = {0x033A1435, 0x0341ACC9, 0x033A1435, 0x033A1435};
+            tb[0] = tb[1] = 0, tb[2] = ~0u;
+            for (int i = 0; i < 4; i++) {
+                memset(tn[i], 0, sizeof(tn[i]));
+                *(DWORD*)(tn[i] + 8) = kt[i], *(DWORD*)(tn[i] + 0x10) = (DWORD)(uintptr_t)rsx[i];
+                *(DWORD*)(tn[i] + 0x18) = tb[i & 1], tb[i & 1] = (DWORD)(uintptr_t)tn[i];
+            }
+            *(DWORD*)(rcC + 0x20) = (DWORD)(uintptr_t)tb, *(DWORD*)(rcC + 0x24) = 2, *(DWORD*)(rcC + 0x28) = 4, rcC[0x7C] = 1;
+            RcRefTypesLine(20, "mark", "cas-close");
+            UdtLog(buf, sizeof(buf), h);
+            const char* rt = strstr(buf, "diag: rc types #1 mark ev=cas-close mem=#20: walk 4 entries in ");
+            assert(rt && strstr(rt, ", wait 0 ms; caller table ok; t="));
+            assert(strstr(rt, "diag: rc types #1 type 0x033A1435 vt 0x") && strstr(rt, " live 2 (+2) cold 1 same key type, other class 1; "
+                              "refs 0:0 1:1 2:0 3:0 4:0 5-8:0 9-16:1 17+:0; births seen 1 (+1), deaths 0 (+0); AddRef 2, finds 0, Release 0"));
+            assert(strstr(rt, " live 1 (+1) cold 0 same key type, other class 0; refs 0:0 1:0 2:1 3:0 4:0 5-8:0 9-16:0 17+:0; "
+                              "births seen 0 (+0), deaths 1 (+1); AddRef 1, finds 1, Release 2"));
+            const char* ta = strstr(rt, "diag: rc types #1 type 0x033A1435 AddRef callers 2, top (+since the last line/total): 0x");
+            assert(ta && strstr(ta, " +1/1, 0x"));  // two call sites, one each
+            assert(strstr(rt, "diag: rc types #1 type 0x033A1435 Release callers 0, top (+since the last line/total): none"));
+            const char* tr = strstr(rt, "diag: rc types #1 type 0x0341ACC9 Release callers 2, top (+since the last line/total): 0x");
+            assert(tr && strstr(rt, "diag: rc types #1 type 0x0341ACC9 find callers 1, top (+since the last line/total): 0x"));
+            add0(t0, NULL);
+            RcRefTypesLine(21, "periodic", NULL);
+            RcRefTypesLine(22, "exit", NULL);
+            UdtLog(buf, sizeof(buf), h);
+            rt = strstr(buf, "diag: rc types #2 periodic mem=#21: walk 4 entries");
+            assert(rt && strstr(rt, " live 2 (+0) cold 1") && strstr(rt, "births seen 1 (+0), deaths 0 (+0); AddRef 3, finds 0, Release 0"));
+            const char* ta2 = strstr(rt, "diag: rc types #2 type 0x033A1435 AddRef callers 3, top (+since the last line/total): 0x");
+            assert(ta2 && strstr(ta2, " +1/1, 0x") && strstr(ta2, " +0/1, 0x") && !strstr(buf, "diag: rc types #3"));
+            // the timer: off without a period, due after one
+            g_rqPeriodMs = 0;
+            assert(RqWorkerPoll() == INFINITE);
+            const LONG worlds = g_udWorlds;
+            g_udWorlds = 1, g_rqPeriodMs = 5000, g_rqLast = (GetTickCount() - 6000) | 1;
+            assert(RqWorkerPoll() == 5000);
+            UdtLog(buf, sizeof(buf), h);
+            assert(strstr(buf, "diag: rc types #3 timer mem=#"));
+            assert(RqWorkerPoll() > 4000);
+            g_udWorlds = worlds, g_rqPeriodMs = 0, g_rqLast = 0, g_rqOn = false, g_rqSeq = 0, rcC[0x7C] = 0;
+            memset((void*)g_rqN, 0, sizeof(g_rqN)), memset(g_rqPrev, 0, sizeof(g_rqPrev)), g_rqBorn[0] = g_rqBorn[1] = g_rqDied[0] = g_rqDied[1] = 0;
+            g_rqPrevBorn[0] = g_rqPrevBorn[1] = g_rqPrevDied[0] = g_rqPrevDied[1] = g_rqPrevLive[0] = g_rqPrevLive[1] = 0;
+        }
         memset((void*)g_rsAt, 0, sizeof(g_rsAt)), memset((void*)g_rsN, 0, sizeof(g_rsN)), memset(g_rsPrev, 0, sizeof(g_rsPrev));
         memset(g_rsPrevNet, 0, sizeof(g_rsPrevNet)), g_rsPrevMs = 0;
         memset(g_rsFs, 0, sizeof(g_rsFs)), memset(g_rfPrev, 0, sizeof(g_rfPrev)), g_rfHits = g_rfPrevHits = 0;
@@ -419,6 +483,67 @@ static void TestMemDiag() {
         g_rcCensusOn = false, g_rcPrevN = 0, g_rcLockWaitMs = 500, g_rcHoldersAt = g_rcCensusN = 0;
     }
 
+    {   // [MemDiag] MainHeap (docs/362): a fake heap with two cores, the reader's sums and its refusals
+        static u8 mh[0x518], *mc0, *mc1;
+        static u8 mlk[0x1C];
+        static const u8* mhP = mh;
+        mc0 = (u8*)VirtualAlloc(NULL, 0x10000, MEM_COMMIT, PAGE_READWRITE), mc1 = (u8*)VirtualAlloc(NULL, 0x10000, MEM_COMMIT, PAGE_READWRITE);
+        assert(mc0 && mc1);
+        auto D = [](u8* p) -> DWORD& { return *(DWORD*)p; };
+        auto P = [](const u8* p) { return (DWORD)(uintptr_t)p; };
+        for (int i = 1; i < 128; i++) D(mh + 0x30 + 8 * i) = D(mh + 0x34 + 8 * i) = P(mh + 0x28 + 8 * i);  // empty bins
+        D(mh + 4) = 0x41, D(mh + 0x440) = P(mh + 0x30);  // max_fast 0x40 + flag bit, no top
+        // core 0: 0x8000 committed of 0x10000, last chunk free (0x3000, in bin 70); core 1: all 0x4000 committed, last chunk in use
+        D(mh + 0x460) = P(mc0), D(mc0 + 0x18) = P(mc1), D(mc1 + 0x18) = P(mh + 0x448);
+        D(mc0 + 4) = 0x8000, D(mc0 + 8) = 0x10000, D(mc1 + 4) = D(mc1 + 8) = 0x4000;
+        u8* f0 = mc0 + 0x8000 - 0x10 - 0x3000;
+        D(f0 + 4) = 0x3001, D(f0 + 8) = D(f0 + 0xC) = P(mh + 0x28 + 8 * 70);
+        D(mh + 0x30 + 8 * 70) = D(mh + 0x34 + 8 * 70) = P(f0);
+        D(mc0 + 0x8000 - 0x10) = 0x3000, D(mc0 + 0x8000 - 0xC) = 8;  // fencepost: previous chunk free
+        D(mc1 + 0x4000 - 0x10) = 0, D(mc1 + 0x4000 - 0xC) = 9;       // fencepost: previous chunk in use
+        u8* f1 = mc1 + 0x100;  // a 0x800 chunk in the unsorted bin, a 0x400 top, one 0x20 fastbin chunk
+        D(f1 + 4) = 0x801, D(f1 + 8) = D(f1 + 0xC) = P(mh + 0x30), D(mh + 0x38) = D(mh + 0x3C) = P(f1);
+        u8* tp = mc1 + 0x1000;
+        D(tp + 4) = 0x401, D(tp + 8) = D(tp + 0xC) = P(tp), D(mh + 0x440) = P(tp);
+        u8* fb = mc1 + 0x2000;
+        D(fb + 4) = 0x80000025, D(fb + 8) = 0xDEAD0001, D(fb + 0xC) = 0, D(mh + 0x10) = P(fb);  // fastbin link at +0xC; +8 is stale
+        const u8* const* savedMh = g_mdEaHeapSlot;
+        g_mdEaHeapSlot = &mhP;
+        Ts3nCounters& kc = ts3native_counters;
+        const LONG r0 = kc.mhcReads, fl0 = kc.mhcFails;
+        Ts3nMainHeap v;
+        g_mhLast.flags = 0;
+        assert(ts3native_mainheap(&v) == 1 && v.flags == 1 && v.cores == 2 && v.comKB == 48 && v.resKB == 80 && v.tailKB == 32);
+        assert(v.freeKB == (0x3000 + 0x800 + 0x400 + 0x20) >> 10 && v.bigKB == (0x3000 + 0x8000) >> 10 && v.chunks == 4);
+        assert(kc.mhcReads == r0 + 1 && kc.mhcFails == fl0 && kc.mhcCores == 2 && kc.mhcBigKB == 44 && kc.mhcFreeKB <= kc.mhcComKB);
+        assert(MhRead(&v) && v.flags == 5 && kc.mhcReads == r0 + 1);  // inside 1 s: the last answer, no walk
+        assert(MhIc(1) == 5 - 4 && MhIc(2) == 2 && MhIc(7) == 44 && MhIc(10) == -1);
+        // with the lock: taken and given back, depth word back at 0
+        InitializeCriticalSection((CRITICAL_SECTION*)mlk);
+        D(mh + 0x4E4) = P(mlk), g_mhLast.flags = 0;
+        assert(MhRead(&v) && v.flags == 3 && *(LONG*)(mlk + 0x18) == 0 && ((CRITICAL_SECTION*)mlk)->OwningThread == NULL);
+        // refusals: a bin list through NULL, a fencepost size past the core, no heap
+        D(f1 + 8) = 0, g_mhLast.flags = 0;
+        assert(!MhRead(&v) && !v.flags && kc.mhcFails == fl0 + 1 && ((CRITICAL_SECTION*)mlk)->OwningThread == NULL && !g_mhBusy);
+        D(f1 + 8) = P(mh + 0x30), D(mc0 + 0x8000 - 0x10) = 0x9000;
+        assert(!MhRead(&v));
+        D(mc0 + 0x8000 - 0x10) = 0x3000;
+        static const u8* noHeap = NULL;
+        g_mdEaHeapSlot = &noHeap;
+        assert(!MhRead(&v) && ts3native_mainheap(NULL) == 0);
+        g_mdEaHeapSlot = &mhP;
+        // the line
+        const bool mhWas = g_mhOn;
+        g_mhOn = true, g_mhLast.flags = 0;
+        MhLine(7, "load");
+        UdtLog(buf, sizeof(buf), h);
+        assert(strstr(buf, "diag: mheap #7 load cores=2 comKB=48 resKB=80 freeKB=15 tailKB=32 bigKB=44 chunks=4 us="));
+        assert(strstr(buf, " lock=1"));
+        g_mhOn = mhWas, g_mhLast.flags = 0, g_mdEaHeapSlot = savedMh;
+        DeleteCriticalSection((CRITICAL_SECTION*)mlk);
+        VirtualFree(mc0, 0, MEM_RELEASE), VirtualFree(mc1, 0, MEM_RELEASE);
+    }
+
     g_mdOn = wasOn, g_mdLegend = 0, g_mdPass = g_mdFail = 0;
     g_mdEaHeapSlot = savedEa, g_mdRcMgrSlot = savedRc;
     g_mdEaCoreSlot[0] = savedCore[0], g_mdEaCoreSlot[1] = savedCore[1];
@@ -426,6 +551,6 @@ static void TestMemDiag() {
     k.plKB = savedPl, k.spKB = savedSp;
     g_log = saved;
     CloseHandle(h);
-    printf("mem diag: allocation grouping (stacks, arenas), own-view mapped count + verdict, tags + world events, fake EA heap / GC / ResourceCache reads, line "
+    printf("mem diag: allocation grouping (stacks, arenas), own-view mapped count + verdict, tags + world events, fake EA heap / GC / ResourceCache reads, main-heap free walk (docs/362), line "
            "format + marks, self-test on this process (commit, arena, stack, mapping, routesnap heap, leak, OS cross-check) ok\n");
 }

@@ -4,10 +4,11 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // errortrapsims (opt-in until measured): NRaas ErrorTrap's CheckSim.PrePerform adds every Sim object it checks to
+    // errortrapsims (ON in release since v0.2.11): NRaas ErrorTrap's CheckSim.PrePerform adds every Sim object it checks to
     // CheckSim.mInited (Dictionary<Sim, bool>) and returns true whether or not the key was there. Nothing else reads or
     // removes a key (NRaasErrorTrap IL: PrePerform and the constructor are its only users), so the entry changes nothing
     // ErrorTrap does. It does keep every destroyed Sim object, and the object graph behind it (queue, motives, autonomy,
@@ -27,9 +28,74 @@ namespace Ts3Fixes
         // Called on every world load (Instantiator). NeverPersisted: not written into the save.
         public static void StartErrorTrapSims()
         {
+            sHourlyRunning = false;  // a spread task of the world before did not outlive it
+            OwcWorldLoad();
             if (AlarmManager.Global == null) return;
             if (sEtSimsAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sEtSimsAlarm);
-            sEtSimsAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Hours, delegate { ErrorTrapSimsPass(); CelebDeadSimPass(); SeasonsDeadSimPass(); GhostReactDeadSimPass(); CasUiHandlersPass(); ErrorTrapLookupPass(); ErrorTrapCtlPass(); DreamNodeDeadSimPass(); OverwatchDeadSimPass(); SimRefsDeadSimPass(); OutfitWaitSavedPass(); DeadSimCountPass(); }, 1f, TimeUnit.Hours, "Ts3Fixes.ErrorTrapSims", AlarmType.NeverPersisted, null);
+            sEtSimsAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Hours, HourlyPasses, 1f, TimeUnit.Hours, "Ts3Fixes.ErrorTrapSims", AlarmType.NeverPersisted, null);
+        }
+
+        // The hourly sweep passes, in their old order. With the alarmtime test switch on, each pass that takes >= 3 ms is
+        // logged with its time (alarmtime itself only sees the whole callback: ~24 ms, max 32 ms an hour, phase-20261114-0032).
+        static readonly AlarmTimerCallback[] sHourlyPasses = { ErrorTrapSimsPass, CelebDeadSimPass, SeasonsDeadSimPass, GhostReactDeadSimPass, CasUiHandlersPass, ErrorTrapLookupPass, ErrorTrapCtlPass, DreamNodeDeadSimPass, DnpSubjectCachePass, OverwatchDeadSimPass, SimRefsDeadSimPass, OutfitWaitSavedPass, DeadSimCountPass, TinyUiEventRegPass, CustomCtlSweepPass, ExitCbSweepPass, DnpRemovalKeysPass, BuffStatePass, StoreWorldEventsPass, CookClickPass, FightOrphanPass };
+        static int sHourlyLogged;
+
+        // Each pass runs in its own try: AlarmManager.Simulate removes a repeating alarm for good when its callback throws
+        // [verified, decompiled: catch (Exception) { if (repeating) InternalRemoveAlarm }], so one throwing pass used to stop
+        // all the sweeps until the game restarts, silently. A throwing pass is now logged once (fix_applied log) and skipped.
+        static Dictionary<string, bool> sHourlyThrew = new Dictionary<string, bool>();
+
+        static void HourlyRun(AlarmTimerCallback pass)
+        {
+            try { pass(); }
+            catch (ResetException) { throw; }
+            catch (Exception e)
+            {
+                string n = pass.Method.Name;
+                if (!sHourlyThrew.ContainsKey(n)) { sHourlyThrew[n] = true; AppliedLog().Add("hourly sweep: " + n + " threw " + e.GetType().Name + ": " + e.Message); }
+            }
+        }
+
+        // hourlyspread (docs/909, default off): the passes ran in one alarm callback, a 19-26 ms stop of the world
+        // lot's task once per sim hour. With the switch on the callback starts a task that runs the same passes in the
+        // same order, one a tick, so the longest stop is the longest pass. Each pass has its own switch and its own try and
+        // reads no state of another pass. If the task of the hour before is still going, the hour is left to it.
+        // Counters: [5494] spread runs, [5495] hours left to a run still going. With alarmtime on, either way one
+        // "hourlypasses:" line per hour gives the total, the longest pass and the ticks used.
+        const int kHsRuns = 5494, kHsBusy = 5495;
+        static bool sHourlyRunning;
+
+        static void HourlyPasses()
+        {
+            bool timed = ShortcutOn("alarmtime") && sHourlyLogged < 1500;  // 3 lines an hour: a 30-minute job at harness speed has about 350 sim hours
+            int start = HourlyCore.Start(ShortcutOn("hourlyspread"), sHourlyRunning);
+            if (start == HourlyCore.kInline) { HourlyAll(timed, false); return; }
+            if (start == HourlyCore.kBusy) { PatchCounters()[kHsBusy]++; return; }
+            sHourlyRunning = true;
+            PatchCounters()[kHsRuns]++;
+            Simulator.AddObject(new LoopTask(delegate { try { HourlyAll(timed, true); } finally { sHourlyRunning = false; } }));
+        }
+
+        static void HourlyAll(bool timed, bool spread)
+        {
+            uint totalUs = 0, maxUs = 0;
+            string maxName = "";
+            int tick = 0;
+            for (int i = 0; i < sHourlyPasses.Length; i++)
+            {
+                AlarmTimerCallback pass = sHourlyPasses[i];
+                for (; tick < HourlyCore.Tick(spread, i); tick++) Simulator.Sleep(0);
+                if (!timed) { HourlyRun(pass); continue; }
+                DateTime t0 = DateTime.UtcNow;
+                uint u0 = SrcNowUs();
+                HourlyRun(pass);
+                uint us = unchecked(SrcNowUs() - u0);
+                double ms = (DateTime.UtcNow - t0).TotalMilliseconds;
+                totalUs += us;
+                if (us > maxUs) { maxUs = us; maxName = pass.Method.Name; }
+                if (ms >= 3) { sHourlyLogged++; HcLine("hourlypass: " + pass.Method.Name + " " + (int)ms + " ms, " + HcSimTime()); }
+            }
+            if (timed) { sHourlyLogged++; HcLine("hourlypasses: " + (totalUs / 1000f).ToString("0.0") + " ms, longest " + maxName + " " + (maxUs / 1000f).ToString("0.0") + " ms, ticks " + (tick + 1) + ", " + HcSimTime()); }
         }
 
         static void ErrorTrapSimsPass()
@@ -61,7 +127,7 @@ namespace Ts3Fixes
             }
             catch (Exception e)
             {
-                if (!sEtSimsThrew) { sEtSimsThrew = true; AppliedLog().Add("errortrapsims: pass threw " + e.Message); }
+                PassThrewOnce(ref sEtSimsThrew, "errortrapsims", e);
             }
         }
 
@@ -98,7 +164,7 @@ namespace Ts3Fixes
             }
             catch (Exception e)
             {
-                if (!sEtLookupThrew) { sEtLookupThrew = true; AppliedLog().Add("errortraplookup: pass threw " + e.Message); }
+                PassThrewOnce(ref sEtLookupThrew, "errortraplookup", e);
             }
         }
 
@@ -164,7 +230,7 @@ namespace Ts3Fixes
                         // a delegate, not MethodInfo.Invoke: swapinvoke flags any Invoke on a method named Clear (RefTable.cs swaps
                         // EA's); bound to the controller's own Clear so no interface dispatch is needed (EaFixes.cs PrefRemoveFn)
                         MethodInfo own = o.GetType().GetMethod("Clear", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
-                        ((EtCtlClearFn)Delegate.CreateDelegate(typeof(EtCtlClearFn), o, own ?? sEtCtlClear))();
+                        ((EtCtlClearFn)Fixes.Bind(typeof(EtCtlClearFn), o, own ?? sEtCtlClear))();
                         l.Clear();  // the base Clear() is only mList.Clear(); DereferenceSimDescription skips it
                     }
                 }
@@ -172,7 +238,7 @@ namespace Ts3Fixes
             }
             catch (Exception e)
             {
-                if (!sEtCtlThrew) { sEtCtlThrew = true; AppliedLog().Add("errortrapctl: pass threw " + e.Message); }
+                PassThrewOnce(ref sEtCtlThrew, "errortrapctl", e);
             }
         }
 

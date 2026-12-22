@@ -67,30 +67,39 @@
 // --camera-pan: a slow scripted camera pan through the agent's camera_pan (8 lots around the densest one, 120 s per pass, there
 // and back) for the whole window; no window focus, no input. Off by default: the camera decides which Sims are seen (EA LOD,
 // unseen throttles), so pan runs only compare with pan runs.
+// A --repro with a camera_sweep step (docs/280): at the end the frames csv is split per sweep segment (camera-sweep-report.ts) into
+// <tag>-camsweep.json + a PASS/FAIL line; Apex's FrameTimeline.csv (frame profiler, Developer build) is copied and split too when
+// it was written during the window.
 // Output: probe-out/profile/<tag>-{600-seconds.csv,600-hitches.jsonl,600.log,upkeep.log,managed.*,simstack.jsonl,mainstack.jsonl,stuck.json,houseboats.json,
 // rng.json (seed reply, sim minutes at window start and end), activity.jsonl (every Sim's interaction per 30 s check; rng-compare.ts, then lot, at home, community lot, lowest need, routing; gate2-report.ts)}.
 import { spawn } from 'node:child_process';
-import { appendFileSync, closeSync, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, copyFileSync, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { classify } from './shadow-compare-report.ts';
+import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
-import { checkRequire, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
+import { loadWorldLive } from './live-wait.ts';
+import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMatchRetry, verdictFail, nativeWindowStep, numericFields, parseRequire, stepTally, valueWindowStep } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
-import { isSetup, runLoop, runStep, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
+import { fillStep, keepVars } from './walk-target.ts';
+import { HOLLOW, ignoredKeys, stepFailText, isSetup, showKeys, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
 import { loadStory } from './story-fuzzer.ts';
 import { parseRows, summarize as fixedWorkSummary } from './fixedwork-report.ts';
 import { abFixesClash, counterSwitches, nativeExports, nativeModeFields, nativeNames, nativeValues } from './native-switches.ts';
 import { addArmColumns } from './arm-ms.ts';
 import { leadInCut, sliceFrames } from './session-reuse.ts';
 import { reproSave } from './repro-save.ts';
+import { fireWatch } from './fire-watch.ts';
 import { focusGame, giveFocusBack } from './focus-game.ts';
 import { mayBeStuck } from './stuck-rule.ts';
-import { clockStep, watchGame } from './game-alive.ts';
+import { captureHang, clockStep, devicePauseStep, hangDir, stuckRunning, watchGame } from './game-alive.ts';
 import { startMachineLoad, summarize } from './machine-load.ts';
 import { BIN, GAME_EXE } from './game-exe.ts';
+import { report as camSweepReport, segmentsOf, table as camSweepTable, verdict as camSweepVerdict } from './camera-sweep-report.ts';
+import { homedir } from 'node:os';
 
-const { values } = parseArgs({ options: { svcsplit: { type: 'boolean' }, tag: { type: 'string' }, minutes: { type: 'string', default: '10' }, ab: { type: 'string' }, fixedwork: { type: 'string' }, 'ab-on-first': { type: 'boolean' }, 'fixes-off': { type: 'string' }, 'fixes-on': { type: 'string' }, 'until-compares': { type: 'string' }, slice: { type: 'string', default: '2' }, taskstall: { type: 'string' }, seed: { type: 'string' }, repro: { type: 'string' }, mainstack: { type: 'string' }, inroom: { type: 'boolean' }, watchstalk: { type: 'boolean' }, 'watchstalk-worker': { type: 'boolean' }, livereads2: { type: 'boolean' }, f4b: { type: 'boolean' }, vres: { type: 'boolean' }, 'vres-dry': { type: 'string' }, 'no-samplers': { type: 'boolean' }, 'no-env': { type: 'boolean' }, 'quit-jobs': { type: 'boolean' }, 'no-env-guard': { type: 'boolean' }, 'no-prof': { type: 'boolean' }, 'no-frames': { type: 'boolean' }, 'camera-pan': { type: 'boolean' }, 'prof-opts': { type: 'string' }, travel: { type: 'string' }, 'fixes-require': { type: 'string' }, 'frame-lead': { type: 'string' }, 'hitch-tasks': { type: 'string' }, 'since-load': { type: 'string' }, 'frames-shared': { type: 'string' }, 'loop-rule': { type: 'string' }, story: { type: 'string' } } });
+const { values } = parseArgs({ options: { svcsplit: { type: 'boolean' }, tag: { type: 'string' }, minutes: { type: 'string', default: '10' }, ab: { type: 'string' }, fixedwork: { type: 'string' }, 'ab-on-first': { type: 'boolean' }, 'fixes-off': { type: 'string' }, 'fixes-on': { type: 'string' }, 'until-compares': { type: 'string' }, slice: { type: 'string', default: '2' }, taskstall: { type: 'string' }, 'routelock-diag': { type: 'boolean' }, seed: { type: 'string' }, repro: { type: 'string' }, mainstack: { type: 'string' }, inroom: { type: 'boolean' }, watchstalk: { type: 'boolean' }, 'watchstalk-worker': { type: 'boolean' }, livereads2: { type: 'boolean' }, f4b: { type: 'boolean' }, vres: { type: 'boolean' }, 'vres-dry': { type: 'string' }, 'no-samplers': { type: 'boolean' }, 'no-env': { type: 'boolean' }, 'quit-jobs': { type: 'boolean' }, 'no-env-guard': { type: 'boolean' }, 'no-prof': { type: 'boolean' }, 'no-frames': { type: 'boolean' }, 'camera-pan': { type: 'boolean' }, 'prof-opts': { type: 'string' }, travel: { type: 'string' }, 'load-world': { type: 'string' }, 'fixes-require': { type: 'string' }, 'frame-lead': { type: 'string' }, 'hitch-tasks': { type: 'string' }, 'since-load': { type: 'string' }, 'frames-shared': { type: 'string' }, 'rewind-next': { type: 'boolean' }, 'loop-rule': { type: 'string' }, story: { type: 'string' } } });
 if (!values.tag) throw new Error('--tag required');
 const profOpts = values['prof-opts'] ? JSON.parse(values['prof-opts']) : {}; // fail before the game is touched on bad JSON
 if (values['vres-dry'] !== undefined && !/^[1-9]\d*$/.test(values['vres-dry'])) throw new Error('--vres-dry must be a positive integer');
@@ -106,6 +115,8 @@ const sinceLoad = values['since-load'] === undefined ? null : Number(values['sin
 if (sinceLoad !== null && !(Number.isInteger(sinceLoad) && sinceLoad >= 0)) throw new Error('--since-load must be an integer >= 0');
 const reproSteps: any[] = sinceLoad ? leadInCut(reproEntry.steps ?? []) : reproEntry.steps ?? [];
 if (!reproEntry.steps && !reproEntry.loop) throw new Error(`--repro ${values.repro}: no steps and no loop`);
+const ignoredOnes = ignoredKeys(reproEntry, 'prof'); // a key this runner passes over makes a hollow PASS
+if (ignoredOnes.length) throw new Error(`--repro ${values.repro}: keys profile-world.ts ignores: ${ignoredOnes.join('; ')}`);
 // --loop-rule '{until?, maxMinutes?}' (queue.ts run.profile.loopRule, docs/168 §7): the A/B queue's stop rule over the repro's own
 const reproLoop = reproEntry.loop ? withRule(reproEntry.loop, values['loop-rule'] ? JSON.parse(values['loop-rule']) : undefined) : null;
 // --story CONFIG (JSON or file, docs/171 §7): the story fuzzer drives 8-12 Sims for the window after any --repro steps, into
@@ -137,9 +148,11 @@ const ag = async (cmd: string, args?: object, timeoutMs = 8000): Promise<any> =>
 if (values.travel) {
   if (!/^[a-z]+$/i.test(values.travel)) throw new Error('--travel must be a world name (university, future, france, china, egypt)');
   console.log(`${stamp()} travel to ${values.travel} (save-matrix.ts --stay)`);
-  const code = await new Promise<number | null>(res => spawn(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--cases', 'travel', '--to', values.travel!, '--stay'], { stdio: 'inherit' }).on('exit', res));
+  const code = await new Promise<number | null>(res => spawn(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--cases', 'travel', '--to', values.travel!, '--stay'], { windowsHide: true, stdio: 'inherit' }).on('exit', res));
   if (code !== 0) throw new Error(`travel to ${values.travel} failed: save-matrix.ts exit ${code}`);
 }
+// --load-world <x.world> (queue run.profile.loadWorld, save "menu"): a new game from the main menu, then wait for live mode (live-wait.ts)
+if (values['load-world']) await loadWorldLive(ag, values['load-world'], sleep, { log: m => console.log(`${stamp()} ${m}`) });
 const st = await ag('game_state');
 if (st.result?.sub_state !== 'LiveModeState') throw new Error(`not in live mode: ${JSON.stringify(st)}`);
 console.log(`${stamp()} ${values.tag}: ${JSON.stringify(st.result)}`);
@@ -258,8 +271,11 @@ rng.simMinutes.start = (await ag('time')).result?.minutes_total ?? null;
 // save step twice and still "passed" with 39-47 stuck Sims. 2 checks 30 s apart without movement = FAIL.
 // Build/Buy/CAS/Edit Town pause the clock by design (game-alive.ts clockStep): there the agent answering is the progress check
 let pauseDeclared = false; // a repro step with "pausesClock": true|false sets it (reproStep)
+// a repro's own set_speed pause declares itself until a later set_speed or the end of the repro's steps (wish-m15-1212 2026-12-12: a
+// reload repro paused for its state calls failed the guard after ~60 s with no "pausesClock"); a pause nobody asked for still fails
+let pauseBySpeed = false;
 const clockGuard = (async () => {
-  const st = { last: rng.simMinutes.start as number | null, misses: 0 } as Parameters<typeof clockStep>[0];
+  const st = { last: rng.simMinutes.start as number | null, misses: 0 } as Parameters<typeof clockStep>[0], dev = { misses: 0 };
   for (const end = Date.now() + secs * 1000; !stopped && Date.now() < end;) {
     await sleep(30000);
     if (env && !values['no-env-guard']) {  // keep skew sources out during the run (idempotent; only acts on winter, extreme cold or a full moon)
@@ -268,15 +284,22 @@ const clockGuard = (async () => {
     }
     const t = (await ag('time').catch(() => null))?.result ?? null;
     const sub = t && (/^Pause/i.test(t.speed) || t.minutes_total === st.last) ?(await ag('game_state').catch(() => null))?.result?.sub_state : undefined;
-    const why = clockStep(st, t, { subState: sub, declared: pauseDeclared });
+    // device pause (bit 4) fails on its own reason, also in a pause by design: only a stopped clock pays for the clock_state call
+    const cs0 = t && (/^Pause/i.test(t.speed) || t.minutes_total === st.last) ? (await ag('clock_state').catch(() => null))?.result ?? null : null;
+    const why = devicePauseStep(dev, cs0) || clockStep(st, t, { subState: sub, declared: pauseDeclared || pauseBySpeed });
     if (!why) continue;
     console.log(`${stamp()} FAIL: ${why} (fail-fast guard)`);
     // pause bits, game dt, speed and window state at the trip (docs/85 §6: minimize pause = bit 2, device pause = bit 4)
     const cs = await ag('clock_state');
-    console.log(`${stamp()} clock_state at the trip: ${JSON.stringify(cs.ok ? cs.result : cs.error)}`);
+    // speed_locked: a Pause lock someone never released (st1 sweep 2026-11-17: Pause, no dialog, autopilot not blocked)
+    console.log(`${stamp()} clock_state at the trip: ${JSON.stringify(cs.ok ? cs.result : cs.error)}, speed_locked ${t?.speed_locked ?? '?'}`);
     // which modal holds the clock (title, buttons) and whether a world switch is under way (story-smoke 2026-10-23)
     const pd = await ag('pending_dialogs').catch(() => null), gs = await ag('game_state').catch(() => null);
     console.log(`${stamp()} at the trip: dialog ${JSON.stringify(pd?.ok ? pd.result : pd?.error).slice(0, 400)}; sub_state ${gs?.result?.sub_state ?? '?'}, world ${gs?.result?.load_file ?? '?'}`);
+    const transit = !!gs?.ok && !gs.result?.sub_state; // world loaded or loading, live mode never entered (a world switch that stalled)
+    if (transit) console.log(`${stamp()} at the trip: travel_state ${JSON.stringify((await ag('travel_state').catch(() => null))?.result ?? null).slice(0, 300)}`);
+    // not paused and no dialog: the sim thread may be spinning; stacks + Mono frames + dump before the kill
+    if (stuckRunning(cs.ok ? cs.result : null, pd?.ok ? pd.result : null, transit)) console.log(`${stamp()} at the trip: ${await captureHang(join(hangDir(), `clockstuck-${values.tag}`)).catch(e => `hang capture failed: ${e}`)}`);
     // what the autopilot did meanwhile: a dialog answered in a loop shows here (2026-11-03: a wish dialog under the age-up dialog,
     // 210 answers in 60 s, seen only in the upkeep log)
     const ap = await ag('autopilot').catch(() => null), cl: string[] = ap?.result?.cleared ?? [];
@@ -286,11 +309,16 @@ const clockGuard = (async () => {
     process.exit(1);
   }
 })();
+const fixes0 = fixesRequire ? (await ag('patches').catch(() => null))?.result ?? null : null; // fixesRequire judges the change since here (fixes-require.ts)
+const unexported = fixesRequire ? missingAtStart(fixesRequire, fixes0) : [];
+if (unexported.length) { console.log(`${stamp()} FAIL: fixes counters: ${unexported.join(', ')} missing at start (not in the agent's patches answer): the end check cannot pass`); await restoreFixes(); process.exit(1); }
 const boats0 = (await ag('houseboats')).result ?? []; // empty outside Isla Paradiso
 if (values.taskstall) console.log(`${stamp()} taskstall: ${JSON.stringify(await get(`taskstall?start=1&ms=${Number(values.taskstall)}`))}`);
+// --routelock-diag (docs/367 §1e): the probe's routing-lock hold / wait per thread (sim vs route worker) for the whole window, <tag>-routelock.json
+if (values['routelock-diag']) console.log(`${stamp()} routelock: ${JSON.stringify(await get('routelock?start=1'))}`);
 
 const prof = values.watchstalk || values['no-prof'] ? null : spawn('python', ['-m', 'frida_tools.repl', '-n', GAME_EXE, '-l', join(ROOT, 'tools', 'frida', 'stutter-profile.js'),
-  '-P', JSON.stringify({ ...profOpts, out: `${pre}-${secs}`.replace(/\\/g, '/'), hitchMs: 50, ...((reproLoop || untilN) && { stopFile: stopFlag.replace(/\\/g, '/') }) }), '-q', '-t', String(secs)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '-P', JSON.stringify({ ...profOpts, out: `${pre}-${secs}`.replace(/\\/g, '/'), hitchMs: 50, ...((reproLoop || untilN) && { stopFile: stopFlag.replace(/\\/g, '/') }) }), '-q', '-t', String(secs)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
 if (prof) {
   const plog = createWriteStream(`${pre}-${secs}.log`); prof.stdout.pipe(plog); prof.stderr.pipe(plog);
   prof.stdout.on('data', (d: Buffer) => { if (String(d).includes('[ts3prof] stopped early')) profHalted(); });
@@ -329,7 +357,7 @@ const side = (on: boolean | undefined, file: string, name: string, extra = {}, k
     const iv = setInterval(() => { if (stopped || Date.now() >= end) { clearInterval(iv); r(undefined); } }, 1000);
     return;
   }
-  const p = spawn('python', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn('python', args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const log = createWriteStream(`${pre}-${name}.log`);
   p.stdout.on('data', (d: Buffer) => { log.write(d); for (const l of String(d).split(/\r?\n/)) if (l.includes(`[${name}]`)) console.log(`${stamp()} ${l.trim()}`); });
   p.stderr.pipe(log);
@@ -342,11 +370,14 @@ const watchDone = side(values.watchstalk, 'watch-stalk.js', 'watchstalk', values
 const lr2Done = side(values.livereads2, 'live-reads2.js', 'livereads2');
 const f4bDone = side(values.f4b, 'f4b-reads.js', 'f4b');
 // frame-times.js lives in tools/harness; side() loads from tools/frida
-const framesOn = !values['no-frames'] && !values['no-prof'] && !values.watchstalk;
+// --rewind-next (docs/270 §37): no frames session at all, as in the rewound jobs (rewindGameProfile noFrames): a kept one refuses
+// the rewind (§36) and ending it crashed the game (bp-rewind-pilot-a 2026-11-17 00:26:05, Frida thread, 1 s after its last row)
+const framesOn = !values['no-frames'] && !values['no-prof'] && !values.watchstalk && !values['rewind-next'];
 // --frames-shared FILE (queue.ts, one per game load): the kept frames session writes the load's frames there; the first window of
 // the load starts it, later ones find it running (a second session would refuse the hooked prologue) and every window copies
 // its own span into <tag>-<secs>-frames.csv at the end (sliceFrames), so readers see one file per run as before
 const framesShared = values['frames-shared'];
+// kept in the game (79ec7db8e, after a crash at a frames unload); --rewind-next runs start none (above)
 const framesDone = side(framesOn && !(framesShared && existsSync(framesShared)), join('..', 'harness', 'frame-times.js'), 'frames', { out: (framesShared ?? `${pre}-${secs}-frames.csv`).replace(/\\/g, '/'), svcsplit: !!values.svcsplit }, true);
 // --camera-pan: the agent moves the camera from a sim-thread task (camera_pan), so the scripted pan stops while the sim is frozen;
 // a player's camera keeps moving then (docs/162 §4)
@@ -493,7 +524,7 @@ const fwLoop = (async () => {
     if (!sl) continue;
     const r = await ag('fixed_work');
     if (!r.ok || typeof r.result?.usPer100 !== 'number') {
-      if (++fails >= 2) { console.log(`${stamp()} FAIL: fixed_work failed twice in a row: ${String(r.error).split('\n')[0].slice(0, 200)} (agent package without the command?)`); await restoreFixes(); process.exit(1); }
+      if (++fails >= 2) { console.log(`${stamp()} FAIL: fixed_work failed twice in a row: ${String(r.error).split('\n')[0].slice(0, 200)} (${((l) => l ? `sim frozen on the route lock, docs/264: ${l.slice(0, 300)}` : 'agent package without the command?')(lastLockWaitLineInFile(NLOG))})`); await restoreFixes(); process.exit(1); }
       continue;
     }
     fails = 0;
@@ -502,32 +533,59 @@ const fwLoop = (async () => {
 })();
 const reproFail = async (why: string) => {
   console.log(`${stamp()} FAIL: ${why}`);
-  for (const c of reproEntry.cleanup ?? []) { const cr = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${cr.ok ? 'ok' : 'ERROR ' + cr.error}`); }
+  for (const c of reproEntry.cleanup ?? []) { const cr = c.cmd === 'native_set' ? await nativeSet(c.args) : await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${cr.ok ? c.max ? JSON.stringify(cr.result).slice(0, c.max) : 'ok' : 'ERROR ' + cr.error}`); if (c.waitS && cr.ok) await sleep(c.waitS * 1000); } // native_set goes to the native port, not the agent
   process.exit(1);
 };
 // the note goes into the log line: worst-hitches.ts labels the step's window by its arm ("fire off #3" -> reflect_call off)
+// check for the mutants: --check "node tools/selftest/reprostep/run.ts"
+// mutant: ["value_mark goes to the agent", "s.cmd === 'value_mark' || s.cmd", "s.cmd"]
+// mutant: ["value_check goes to the agent", " || s.cmd === 'value_check' ?", " ?"]
+// mutant: ["value steps use the native marks", "ag }, valueMarks)", "ag }, nativeMarks)"]
+const valueMarks = new Map<string, number>(); // value_mark / value_check windows (fixes-require.ts valueWindowStep)
 const nativeMarks = new Map<string, any>(); // native_mark / native_check windows (fixes-require.ts nativeWindowStep)
+const keptVars: Record<string, string> = {}; // step "keep" {name: path} -> a later step's {{name}} (walk-target.ts, as repro.ts)
+let reproSeq = 0; // docs/51 §948: the step number in ts3native_reprostep ([Crash] HeapCall lines name it) and in repro.jsonl "seq"
 const reproStep = async (s: any) => {
+  const seq = ++reproSeq;
+  await get(`nativeexport?name=ts3native_reprostep&value=${seq}`).catch(() => null); // an older asi has no export: null, ignored
   const call = () => s.cmd === 'native_set' ? nativeSet(s.args)
     : s.cmd === 'native_mark' || s.cmd === 'native_check' ? nativeWindowStep(s, () => get('native'), nativeMarks)
-    : ag(s.cmd, s.args, s.timeoutS ? s.timeoutS * 1000 : undefined);
+    : s.cmd === 'value_mark' || s.cmd === 'value_check' ? valueWindowStep(s, { log: () => readFileSync(NLOG, 'latin1'), ag }, valueMarks)
+    : s.cmd === 'fire_watch' ? fireWatch(s.args, { ag, sleep, now: Date.now }) // docs/1055: one round's per-Sim watch (fire-watch.ts)
+    // spawn_sims builds N Sims in one sim-thread call: 3-6 s at count 10, 8.1 s under load (bp-hhtoo-off 2026-11-16), past the 8 s default
+    : ag(s.cmd, s.args, s.timeoutS ? s.timeoutS * 1000 : s.cmd === 'spawn_sims' ? 30000 : undefined);
   if (s.pausesClock !== undefined) pauseDeclared = !!s.pausesClock; // the step pauses the clock on purpose until a later step says false
+  if (s.cmd === 'set_speed') pauseBySpeed = s.args?.speed === 'pause';
   let r = await call();
   if (s.cmd === 'set_speed') r = await untilUnlocked(call, r, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
     dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) });
+  const mmr = await mustMatchRetry(s, r, call, sleep); r = mmr.r;  // the `left 0` race: re-read while the fill drains
   // an async_log reply is the record of what the sim thread did (a method touch's outcome, docs/526 section 8): logged whole
-  console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? 200)}`);
-  appendFileSync(`${pre}-repro.jsonl`, JSON.stringify({ t: stamp(), cmd: s.cmd, args: s.args, note: s.note, r }) + '\n'); // full result: the log line is cut
+  console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(s.show ? { ...r, result: showKeys(r.result, s.show) } : r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? (s.show ? 1200 : 200))}`);
+  appendFileSync(`${pre}-repro.jsonl`, JSON.stringify({ t: stamp(), seq, cmd: s.cmd, args: s.args, note: s.note, r }) + '\n'); // full result: the log line is cut
   stepAnswers.push({ cmd: s.tally ?? s.cmd, r }); // "tally": count this step under its own name in stepsRequire (per-arm visits)
   // fail fast, as repro.ts: a failed setup step means the rest of the run measures nothing (2026-10-19 bp-ab-wildflowertask
   // ended PASS after wildflower_drain failed); "optional": true steps may fail. The queue closes the game after the job.
-  if (!r.ok && !s.optional) await reproFail(`repro step ${s.cmd} failed: ${String(r.error).split('\n')[0].slice(0, 300)}`);
+  if (!r.ok && !s.optional) await reproFail(stepFailText(s.cmd, r.error));
+  if (s.keep && r.ok) try { console.log(`${stamp()}   kept ${keepVars(s.keep, r.result, keptVars)}`); } catch (e: any) { await reproFail(`hollow repro: ${e.message} (step ${s.cmd}: the value to compare against was not there)`); }
+  const mm = mmr.fail; // "mustMatch": the answer must show the case happened (an "N/A" answer is not a PASS)
+  if (mm) await reproFail(mm);
+  // mutant: ["expected verdict not tested", "if (vf) await reproFail(vf);", ""]
+  const vf = verdictFail(reproEntry.expect, r);
+  if (vf) await reproFail(vf);
+  // "expectLog": true | ["<logRequire regex>", ...]: queue.ts checks those logRequire lines now and stops the job if one is missing
+  if (s.expectLog) console.log(`${stamp()} repro checkpoint ${s.expectLog === true ? '*' : JSON.stringify(s.expectLog)}`);
   return r;
 };
 const reproRun = (async () => {
-  for (const s of reproSteps) await runStep(s, { ag, step: reproStep, sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs) }) // fixed waitS or adaptive waitUntil, then until (repro-loop.ts)
-    .catch((e: Error) => reproFail(`repro ${e.message}`));
+  // fixed waitS or adaptive waitUntil, then until; every wait ends at the window end, then the steps stop at the first until /
+  // waitUntil (repro-loop.ts runSteps)
+  const ran = await runSteps(reproSteps, { ag, step: reproStep, fill: s0 => fillStep(s0, keptVars), sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), log: l => console.log(`${stamp()} ${l}`) })
+    .catch(async (e: Error) => { await reproFail(HOLLOW.test(e.message) ? e.message : `repro ${e.message}`); return -1; });
+  pauseBySpeed = false; // a pause the steps left behind is no longer declared: the rest of the window must play
   if (story) await story.run({ ag, sleep, halted: () => stopped || Date.now() >= at(secs), pre }).catch(e => reproFail(e.message)); // household creation failed: stop the job
+  // queue.ts early logRequire check (CHECKPOINT_RE): every step ran; a loop job's lines come from the loop, so it gets none
+  if (!reproLoop && reproSteps.length && ran === reproSteps.length && !stopped) console.log(`${stamp()} repro checkpoint *end`);
   if (!reproLoop) return;
   // firings inside the first minute are excluded by the hitch classifier (bp-overwatch-ab-loop2 2026-10-23: all 20 fell in it)
   // shortcut: 65 s even in a reused session (whose start edge is only 15 s), upgrade when reuse measurement matters
@@ -547,6 +605,7 @@ const reproRun = (async () => {
     if (r.why !== 'window') stopWindow(stopLine(r, reproLoop.until), { loop: r, until: reproLoop.until });
     else console.log(`${stamp()} ${stopLine(r, reproLoop.until)}`);
   } catch (e: any) { await reproFail(e.message); }
+  pauseBySpeed = false;
 })();
 // Stuck Sims, as watchdog.ts judges them: same spot and interaction for 6 checks (3 min), or routing without moving for 3.
 // Flagged Sims recently teleported by a shortcut are marked, so every shortcut gets checked for leaving Sims stuck.
@@ -567,7 +626,9 @@ async function checkStuck() {
     simSeen.set(sim.id, e);
     if (!e.reported && mayBeStuck(sim.interaction, !!sim.routing, !!sim.in_transit) && e.checks >= (sim.routing ? 3 : 6)) {
       e.reported = true;
-      stuck.push({ ...sim, checks: e.checks, shortcut: moved[sim.name] ?? false });
+      // the Sim's state when first flagged (ts3fixes StuckProbe.cs; an older package answers with an error, kept as is)
+      const pr = await ag('reflect_call', { path: 'Ts3Fixes.Fixes.StuckProbe', args: [sim.name] });
+      stuck.push({ ...sim, checks: e.checks, shortcut: moved[sim.name] ?? false, probe: pr?.ok ? pr.result : `probe failed: ${pr?.error ?? '?'}` });
     }
   }
 }
@@ -577,7 +638,8 @@ const stopLoad = startMachineLoad(`${pre}-machine.jsonl`); // other processes an
 writeFileSync(`${pre}-activity.jsonl`, '');
 const upkeep = (async () => {
   while (!stopped && Date.now() - t0 < secs * 1000) {
-    const k = await ag('keep_alive', { threshold: -50 }); await ag('decline_requests');
+    // "noKeepAlive": true on a repro entry: its arms need a motive at its minimum (showershare-force: a bladder failure), which keep_alive would fill
+    const k = reproEntry?.noKeepAlive ? { ok: true, result: { topped_up: [], repaired: [] } } : await ag('keep_alive', { threshold: -50 }); await ag('decline_requests');
     const ap = await ag('autopilot');
     await checkStuck();
     const cleared: string[] = ap.ok ? ap.result.cleared : [];
@@ -591,7 +653,7 @@ const upkeep = (async () => {
 })();
 
 const run = (args: string[], file: string) => new Promise(r => {
-  const p = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+  const p = spawn(process.execPath, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
   p.stdout.pipe(createWriteStream(file)); p.on('exit', r);
 });
 // none with --taskstall: two samplers suspending the sim thread deadlocked the probe agent (bp-detour, 2026-10-13)
@@ -639,18 +701,19 @@ if (window) { samplerSpan('native', nativeT0); console.log(`${stamp()} native sa
 await Promise.all([upkeep, profDone, toggler, fwLoop, reproRun, mainOnlyRun, inroomDone, watchDone, lr2Done, f4bDone, vresDone, framesDone, nlogDone]);
 if (framesOn && framesShared) { await sleep(1000); console.log(`${stamp()} frames: ${sliceFrames(framesShared, `${pre}-${secs}-frames.csv`, t0, Date.now())} rows of the load's frame log copied`); } // drained every 250 ms
 if (values['camera-pan']) await ag('camera_pan', { stop: true });
-stopLoad();
+await stopLoad();
 await restoreFixes();
 console.log(`${stamp()} ${summarize(`${pre}-machine.jsonl`).line}`);
 rng.simMinutes.end = (await ag('time')).result?.minutes_total ?? null;
 if (rng.seed !== null) rng.restored = (await ag('seed_rng')).result?.restored ?? false;
 writeFileSync(`${pre}-rng.json`, JSON.stringify(rng, null, 1));
+if (values['routelock-diag']) { try { const r = await get('routelock?stop=1'); writeFileSync(`${pre}-routelock.json`, JSON.stringify(r, null, 1)); const t = r.threads ?? {}; console.log(`${stamp()} routelock: ${JSON.stringify(Object.entries(t).map(([k, v]: any) => ({ tid: k, sim: v.sim, acquires: v.acquires, waitMs: v.waitMs, maxWaitMs: v.maxWaitMs, holdMs: v.holdMs, maxHoldMs: v.maxHoldMs })))}; plans ${JSON.stringify(r.plans)}`); } catch (e) { console.log(`${stamp()} routelock stop failed: ${e.message}`); } }
 if (values.taskstall) { try { const r = await get('taskstall?stop=1&n=0'); console.log(`${stamp()} taskstall: ${JSON.stringify(r.counts ?? r)}`); } catch (e) { console.log(`${stamp()} taskstall stop failed: ${e.message}`); } }
 if (abNames.length) await get('native').then(c => appendFileSync(`${pre}-ab-native.jsonl`, JSON.stringify({ i: slices.length, s: (Date.now() - t0) / 1000, c }) + '\n')).catch(() => {});
 if (abNames.length) await ag('patches').then(r => appendFileSync(`${pre}-ab-fixes.jsonl`, JSON.stringify({ i: slices.length, s: (Date.now() - t0) / 1000, c: numericFields(r.result),
   logs: Object.fromEntries(Object.entries(r.result ?? {}).filter(([k]) => /_log$/.test(k))) }) + '\n')).catch(() => {});
 if (fixesRequire) {
-  const fails = checkRequire(fixesRequire, (await ag('patches')).result);
+  const fails = checkRequireDelta(fixesRequire, fixes0, (await ag('patches')).result);
   console.log(`${stamp()} ${fails.length ? `FAIL: fixes counters: ${fails.join('; ')}` : `PASS: fixes counters ${fixesRequire}`}`);
   if (fails.length) process.exitCode = 1;
 }
@@ -658,6 +721,21 @@ if (reproEntry.stepsRequire) { // repro step answers (fixes-require.ts stepTally
   const fails = checkRequire(reproEntry.stepsRequire, stepTally(stepAnswers));
   console.log(`${stamp()} ${fails.length ? `FAIL: repro steps: ${fails.join('; ')}` : `PASS: repro steps ${reproEntry.stepsRequire}`}`);
   if (fails.length) process.exitCode = 1;
+}
+if (reproSteps.some(s => s.cmd === 'camera_sweep' || s.cmd === 'camera_line')) { // camera sweep split per segment (camera-sweep-report.ts, docs/280)
+  // Apex's frame profiler timeline (Developer build + queue apexProfiler): taken when written during this window
+  const apexTl = join(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), 'Apex Radiance', 'ApexRadiance_FrameTimeline.csv');
+  const tl = existsSync(apexTl) && statSync(apexTl).mtimeMs >= t0 ? `${pre}-ApexRadiance_FrameTimeline.csv` : undefined;
+  if (tl) copyFileSync(apexTl, tl);
+  try {
+    const { segs, from } = segmentsOf(existsSync(`${pre}-repro.jsonl`) ? readFileSync(`${pre}-repro.jsonl`, 'utf8') : '');
+    const rows = camSweepReport(segs, readFileSync(`${pre}-${secs}-frames.csv`, 'utf8'), tl ? readFileSync(tl, 'utf8') : undefined);
+    writeFileSync(`${pre}-camsweep.json`, JSON.stringify({ from, segs, rows, apexTimeline: tl ?? null }, null, 1));
+    console.log(camSweepTable(rows));
+    const fails = camSweepVerdict(segs, from, rows, reproSteps.some(s => s.cmd === 'camera_line') ? 3 : 8);
+    console.log(`${stamp()} ${fails.length ? `FAIL: camera sweep: ${fails.join('; ')}` : `PASS: camera sweep: ${segs.length} segments${tl ? ', Apex timeline split' : ', no Apex timeline (profiler off or public build)'}`}`);
+    if (fails.length) process.exitCode = 1;
+  } catch (e) { console.log(`${stamp()} FAIL: camera sweep report: ${(e as Error).message}`); process.exitCode = 1; }
 }
 if (values['frame-lead']) { // main-thread repro pass rule (frame-lead.ts, docs/169): frames led by the target service, lot adds
   const r = checkTag(OUT, values.tag!, parseRule(values['frame-lead']));
@@ -684,7 +762,11 @@ if (reproLoop && slices.length) { // the last firing's end snapshot, then the ar
   writeFileSync(`${pre}-ab.json`, JSON.stringify({ names: [`loop:${values.repro}`], loop: true, slices }, null, 1));
 }
 writeFileSync(`${pre}-stuck.json`, JSON.stringify(stuck, null, 1));
-if (stuck.length) await reproSave(ag, values.tag!, stuck);
+// the agent's async tasks, started and ended (a "started" with no "->" line ran past the end; abip 2026-11-18 hitch confound)
+await ag('async_log').then(r => writeFileSync(`${pre}-asynclog.json`, JSON.stringify(r?.result ?? r, null, 1))).catch(() => {});
+// no save in a run the next job rewinds: it writes files and makes window-system objects the rewind cannot put back (docs/270 §36)
+if (stuck.length && values['rewind-next']) console.log(`${stamp()} repro save skipped (--rewind-next: the game is rewound after this run); stuck Sims in ${pre}-stuck.json`);
+else if (stuck.length) await reproSave(ag, values.tag!, stuck);
 console.log(`${stamp()} stuck Sims: ${stuck.length}${stuck.length ? ` (${stuck.map(x => `${x.name}${x.shortcut ? ` [teleported: ${x.shortcut}]` : ''} on ${x.interaction}`).join('; ')})` : ''}`);
 if (boats0.length) {
   const boats1 = (await ag('houseboats')).result ?? [];
