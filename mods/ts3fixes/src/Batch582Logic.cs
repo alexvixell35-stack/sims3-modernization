@@ -130,6 +130,19 @@ namespace Ts3Fixes
             return true;
         }
 
+        // True = EA's empty pick, nobody is home and the switch is on. A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/8100).
+        static bool PdSwallow(object prank, ArgumentException e)
+        {
+            try
+            {
+                if (e.Message != "The list is empty." || !PdNobodyHome(sPdDoor.GetValue(prank) as Door)) return false;
+                bool act = PdAbsorb(ShortcutOn("prankditchempty"), true, true);
+                PatchCounters()[act ? 2811 : 2812]++;
+                return act;
+            }
+            catch (Exception) { PatchCounters()[2813]++; return false; }
+        }
+
         public class BPdHook
         {
             public bool RunHook()
@@ -137,15 +150,8 @@ namespace Ts3Fixes
                 try { return RunOrig(); }
                 catch (ArgumentException e)
                 {
-                    InteractionInstanceShim me = new InteractionInstanceShim(this);
-                    bool empty = e.Message == "The list is empty.";
-                    bool nobody = false;
-                    try { nobody = PdNobodyHome(sPdDoor.GetValue(this) as Door); } catch (Exception) { PatchCounters()[2813]++; }
-                    if (!empty || !nobody) throw;
-                    if (!ShortcutOn("prankditchempty")) { PatchCounters()[2812]++; throw; }
-                    if (!PdAbsorb(true, empty, nobody)) throw;
-                    PatchCounters()[2811]++;
-                    me.Exit();
+                    if (!PdSwallow(this, e)) throw;
+                    new InteractionInstanceShim(this).Exit();
                     return true;
                 }
             }

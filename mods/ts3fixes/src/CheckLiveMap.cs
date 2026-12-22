@@ -229,7 +229,7 @@ namespace Ts3Fixes
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
-                case "doorbumpdedup": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "doorbumpdedup": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "doorgen": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DoorGenBuffHook), 2), EpLive(typeof(DoorGenBuffHook2), 2)), EpLive(typeof(DoorGenDescHook), 4)), EpLive(typeof(DoorGenDoorHook), 5)), EpLive(typeof(DoorGenFireHook), 2)), EpLive(typeof(DoorGenHouseholdHook), 4)), EpLive(typeof(DoorGenLotHook), 2)), EpLive(typeof(DoorGenOccultHook), 1)), EpLive(typeof(DoorGenPoolHook), 2)), EpLive(typeof(DoorGenResortHook), 6)), EpLive(typeof(DoorGenRoleHook), 2)), EpLive(typeof(DoorGenRoleTaskHook), 1)), EpLive(typeof(DoorGenServiceHook), 1)), EpLive(typeof(DoorGenSimHook), 2)), EpLive(typeof(DoorGenVipHook), 2));
                 case "doorlockowner": return EpLive(typeof(BDlHook), 2);
                 case "doormirror": return EpJoin(EpJoin(EpLive(typeof(DoorImportHook), 0), EpLive(typeof(PortalPlanHook), 0)), EpLive(typeof(RouteBackoffHook), 4));
@@ -425,7 +425,7 @@ namespace Ts3Fixes
                 case "innerbeautyonce": return EpLive(typeof(BIbHook), 1);
                 case "insideoutsidespam": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "insideoutsidespamhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
-                case "instnullguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "instnullguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "instprobe": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(IpAgeHook), 1), EpLive(typeof(IpCowHook), 1)), EpLive(typeof(IpFootHook), 2)), EpLive(typeof(IpInstHook), 3)), EpLive(typeof(IpSimHook), 1));
                 case "interviewanims": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "interviewanimshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
@@ -669,7 +669,7 @@ namespace Ts3Fixes
                 case "posturecastguard": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturecastguardhh": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
-                case "prankditchempty": return EpLive(typeof(BPdHook), 1, "sPdDoor", sPdDoor, null);
+                case "prankditchempty": return EpLive(typeof(BPdHook), 1);
                 case "preferredservice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(PreferredServiceHook), 1, "sPrefNpc", sPrefNpc, null)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
                 case "preplancbgreet": return EpLive(typeof(RouteBackoffHook), 4);
@@ -677,7 +677,7 @@ namespace Ts3Fixes
                 case "privacyroom": return EpLive(typeof(PrivacyRoomHook), 1);
                 case "privacyshoo": return EpLive(typeof(PrivacyShooHook), 1);
                 case "privacyshoolog": return EpLive(typeof(PrivacyShooHook), 1);
-                case "privateeyecase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PeBreakHook), 0, "sPeDoor", sPeDoor, null), EpLive(typeof(PeGarbageHook), 0, "sPeGarbageOk", sPeGarbageOk, typeof(bool))), EpLive(typeof(PeMailboxHook), 0)), EpLive(typeof(PeMailHook), 0)), EpLive(typeof(PeSnoopHook), 0)), EpLive(typeof(PeStakeoutHook), 0, "sPeResult", sPeResult, null));
+                case "privateeyecase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PeBreakHook), 0, "sPeDoor", sPeDoor, null), EpLive(typeof(PeGarbageHook), 0)), EpLive(typeof(PeMailboxHook), 0)), EpLive(typeof(PeMailHook), 0)), EpLive(typeof(PeSnoopHook), 0)), EpLive(typeof(PeStakeoutHook), 0, "sPeResult", sPeResult, null));
                 case "privatelotcarpool": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "privatelotcarpoolhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
@@ -786,9 +786,9 @@ namespace Ts3Fixes
                 case "servicechurnlog": return EpLive(typeof(ServiceWarmHook), 1);
                 case "servicefadewalk": return EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null);
                 case "serviceleave": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SlRepoHook), 0, "sSlRepoOut", sSlRepoOut, 2), EpLive(typeof(SlRepoTeleportHook), 1)), EpLive(typeof(SlRepoThroughHook), 0)), EpLive(typeof(SlResetHook), 1, "sSlActor", sSlActor, null));
-                case "servicerobotnull": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServiceNpcHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "servicerobotnull": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0)), EpLive(typeof(NpcPopServiceNpcHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "serviceshowalarm": return EpLive(typeof(BSsHook), 1, "sSsShow", sSsShow, null, "sSsDestroy", sSsDestroy, typeof(bool), "sSsMakeVisible", sSsMakeVisible, 0);
-                case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "sharelanes": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "sharelaneshh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "shelldoorsummon": return EpLive(typeof(BSdHook), 1);

@@ -173,6 +173,13 @@ namespace Ts3Fixes
         }
 
         // (b)
+        // A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/8100).
+        static bool PeGarbageDone(InteractionInstance ia)
+        {
+            try { return ia != null && PeGarbageSwallow(ShortcutOn("privateeyecase"), (bool)sPeGarbageOk.GetValue(ia), PeCase(ia.InstanceActor) == null); }
+            catch (Exception) { PatchCounters()[2503]++; return false; }
+        }
+
         public class PeGarbageHook
         {
             public bool RunHook()
@@ -180,14 +187,7 @@ namespace Ts3Fixes
                 try { return RunOrig(); }
                 catch (NullReferenceException)
                 {
-                    bool swallow = false;
-                    try
-                    {
-                        InteractionInstance ia = (object)this as InteractionInstance;
-                        swallow = ia != null && PeGarbageSwallow(ShortcutOn("privateeyecase"), (bool)sPeGarbageOk.GetValue(ia), PeCase(ia.InstanceActor) == null);
-                    }
-                    catch (Exception) { PatchCounters()[2503]++; }
-                    if (!swallow) throw;
+                    if (!PeGarbageDone((object)this as InteractionInstance)) throw;
                     PatchCounters()[2500]++;
                     return true;
                 }

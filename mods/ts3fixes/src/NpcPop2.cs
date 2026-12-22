@@ -72,6 +72,13 @@ namespace Ts3Fixes
             return false;
         }
 
+        // A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/8100).
+        static bool NpDescNull(object job)
+        {
+            try { return sRjSd != null && sRjSd.GetValue(job) == null; }
+            catch (Exception) { PatchCounters()[6884]++; return false; }
+        }
+
         public class NpcPopRoommateHook
         {
             public void ExecHook()
@@ -80,9 +87,7 @@ namespace Ts3Fixes
                 try { ExecOrig(); }
                 catch (NullReferenceException)
                 {
-                    bool descNull = false;
-                    try { descNull = sRjSd != null && sRjSd.GetValue(this) == null; } catch (Exception) { PatchCounters()[6884]++; }
-                    if (!NpInstNullCaught(seq, descNull, 6880)) throw;
+                    if (!NpInstNullCaught(seq, NpDescNull(this), 6880)) throw;
                 }
             }
             public void ExecOrig() { }

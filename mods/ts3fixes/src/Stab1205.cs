@@ -80,6 +80,19 @@ namespace Ts3Fixes
             return sd == null || sd.CreatedSim == null;
         }
 
+        // True = the owner is gone and the switch is on. A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/8100).
+        static bool WwSwallow(object watch)
+        {
+            try
+            {
+                if (!WwOwnerGone(watch)) return false;
+                bool act = Stab1205Core.WwAbsorb(ShortcutOn("whackwatchnull"), true, true);
+                PatchCounters()[act ? 7320 : 7321]++;
+                return act;
+            }
+            catch (Exception) { PatchCounters()[7322]++; return false; }
+        }
+
         public class WwWatchHook
         {
             public bool RunHook()
@@ -87,11 +100,7 @@ namespace Ts3Fixes
                 try { return RunOrig(); }
                 catch (NullReferenceException)
                 {
-                    bool gone = false;
-                    try { gone = WwOwnerGone(this); } catch (Exception) { PatchCounters()[7322]++; }
-                    if (!gone) throw;
-                    if (!Stab1205Core.WwAbsorb(ShortcutOn("whackwatchnull"), true, gone)) { PatchCounters()[7321]++; throw; }
-                    PatchCounters()[7320]++;
+                    if (!WwSwallow(this)) throw;
                     return true;
                 }
             }

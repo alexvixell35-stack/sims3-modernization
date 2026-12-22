@@ -150,8 +150,7 @@ namespace Ts3Fixes
             }
             catch (Exception)
             {
-                // an exception between the removals and the add: put back every removed trait still missing, then let it go on
-                foreach (ulong g in plan) { try { if (!tm.HasElement((TraitNames)g)) FtrReadd(tm, (TraitNames)g); } catch (Exception) { sFtrErrors++; } }
+                FtrPutBack(tm, plan);
                 throw;
             }
             if (!ok)
@@ -165,6 +164,13 @@ namespace Ts3Fixes
             sFtrRemoved += plan.Count;
             ShortcutLog("forcedtraitroom: " + site + ": " + guid + " added" + (plan.Count > 0 ? ", " + plan.Count + " trait(s) removed for it" : ""));
             return true;
+        }
+
+        // An exception between the removals and the add: puts back every removed trait still missing; the caller then lets it go on.
+        // A method of its own: a foreach or try inside the caller's catch would make its `throw;` raise ExecutionEngineException (docs/8100).
+        static void FtrPutBack(TraitManager tm, List<ulong> plan)
+        {
+            foreach (ulong g in plan) { try { if (!tm.HasElement((TraitNames)g)) FtrReadd(tm, (TraitNames)g); } catch (Exception) { sFtrErrors++; } }
         }
 
         static bool FtrReadd(TraitManager tm, TraitNames guid)
