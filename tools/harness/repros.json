@@ -273863,5 +273863,441 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "poolwarm-force",
+    "bug": "in winter EA takes 200 points from swimming, diving, the slide and the pool waterfall, wherever the pool is (docs/11204)",
+    "fix": "ts3fixes PoolWarm.cs: poolwarm (default on, better logic; the penalty is meant for the cold), docs/11204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An indoor pool in winter: nobody swims in it unless the player says so, at home and at the gym. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99070 up). on: 'verdict: FIXED' (fixed 99071 up). errors 99072 = 0.",
+    "switches": [
+      "poolwarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "season": "winter"
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "winter"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolwarm": false
+        },
+        "mustMatch": "\"poolwarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pool inside a building, and an NPC, in winter"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA for the score of \"get in the pool\""
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolwarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolwarm": true
+        },
+        "mustMatch": "\"poolwarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pool inside a building, and an NPC, in winter"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA for the score of \"get in the pool\""
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolwarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolwarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolwarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolwarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolwarm force (switch off): a pool inside, in winter: winter counts -200, the score is 0.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolwarm force (switch on): a pool inside, in winter: winter counts -200, the score is 0.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolwarm force (switch off): a pool inside, in winter: winter counts -200, the score is 0.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolwarm force (switch on): a pool inside, in winter: winter counts -200, the score is 0.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolwarm force (switch off): a pool inside, in winter: winter counts -200, the score is 0.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolwarm force (switch on): a pool inside, in winter: winter counts -200, the score is 0.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolwarm\":false": {
+        "match": [
+          "{\"poolwarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolwarm\":true}"
+        ]
+      },
+      "\"poolwarm\":true": {
+        "match": [
+          "{\"poolwarm\":true}"
+        ],
+        "noMatch": [
+          "{\"poolwarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0"
+        ],
+        "noMatch": [
+          "poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0",
+          "poolwarm result (switch off): would 99070=0, fixed 99071=0, errors 99072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0"
+        ],
+        "noMatch": [
+          "poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0",
+          "poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=2",
+          "poolwarm result (switch on): would 99070=1, fixed 99071=0, errors 99072=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "umbrellasky-force",
+    "bug": "for every standing or walking Sim outside EA searches his inventory for umbrellas first and asks for the weather afterwards (docs/11204)",
+    "fix": "ts3fixes PoolWarm.cs: umbrellasky (default on, performance, same answers), docs/11204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every walk outside, all year with Seasons. At night, in snow and under clouds the answer is always no. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99073 up). on: 'verdict: FIXED' (fixed 99074 up). errors 99075 = 0.",
+    "switches": [
+      "umbrellasky"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 1
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "night"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a clear sky"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "umbrellasky": false
+        },
+        "mustMatch": "\"umbrellasky\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC, 1:00 at night, a clear sky"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA a hundred times"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UmbrellaskyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "umbrellasky": true
+        },
+        "mustMatch": "\"umbrellasky\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC, 1:00 at night, a clear sky"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA a hundred times"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UmbrellaskyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "umbrellasky": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "umbrellasky": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "umbrellasky_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"umbrellasky force (switch off): a sky without rain or sun, 100 tests: umbrella up 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"umbrellasky force (switch on): a sky without rain or sun, 100 tests: umbrella up 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"umbrellasky force (switch off): a sky without rain or sun, 100 tests: umbrella up 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"umbrellasky force (switch on): a sky without rain or sun, 100 tests: umbrella up 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"umbrellasky force (switch off): a sky without rain or sun, 100 tests: umbrella up 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"umbrellasky force (switch on): a sky without rain or sun, 100 tests: umbrella up 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"umbrellasky\":false": {
+        "match": [
+          "{\"umbrellasky\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"umbrellasky\":true}"
+        ]
+      },
+      "\"umbrellasky\":true": {
+        "match": [
+          "{\"umbrellasky\":true}"
+        ],
+        "noMatch": [
+          "{\"umbrellasky\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0"
+        ],
+        "noMatch": [
+          "umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0",
+          "umbrellasky result (switch off): would 99073=0, fixed 99074=0, errors 99075=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0"
+        ],
+        "noMatch": [
+          "umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0",
+          "umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=2",
+          "umbrellasky result (switch on): would 99073=1, fixed 99074=0, errors 99075=0"
+        ]
+      }
+    }
   }
 ]

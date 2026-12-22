@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro poolwarm-force (2026-12-22): poolwarm off then on (runtime switch, default on): asks EA for the score of \"get in the pool\"; off = BROKEN (would 99070), on = FIXED (fixed 99071). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolwarm",
+      "note": "[est 8 min] poolwarm off then on (runtime switch, default on): asks EA for the score of \"get in the pool\"; off = BROKEN (would 99070), on = FIXED (fixed 99071).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolwarm-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPoolwarm(, |$)": 1,
+        "^ts3fixes: poolwarm result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolwarm result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolwarm result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPoolwarm(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPoolwarm, kZzz",
+            "ts3fixes: settings on: kPoolwarm"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPoolwarmX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: poolwarm result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolwarm result (switch off): would 99070=0, fixed 99071=0, errors 99072=0",
+            "ts3fixes: poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0",
+            "poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0"
+          ]
+        },
+        "^ts3fixes: poolwarm result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolwarm result (switch on): would 99070=1, fixed 99071=0, errors 99072=0",
+            "ts3fixes: poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0",
+            "poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0"
+          ]
+        },
+        "^ts3fixes: poolwarm result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolwarm result (switch on): would 99070=1, fixed 99071=1, errors 99072=0",
+            "ts3fixes: poolwarm result (switch off): would 99070=1, fixed 99071=0, errors 99072=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

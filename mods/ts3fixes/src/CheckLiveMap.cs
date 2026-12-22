@@ -659,6 +659,7 @@ namespace Ts3Fixes
                 case "pondclearscan": return EpLive(typeof(PcsHook), 1);
                 case "poolfailmemo": return EpLive(typeof(PoolFailMemoHook), 1);
                 case "poolnolane": return EpLive(typeof(PoolNoLaneHook), 0);
+                case "poolwarm": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PwaDiveHook), 0), EpLive(typeof(PwaFallHook), 0)), EpLive(typeof(PwaSlideHook), 0)), EpLive(typeof(PwaSwimHook), 0));
                 case "portaladaptorleak": return EpLive(typeof(PortalAdaptorHook), 1);
                 case "portalask": return EpLive(typeof(PaPlanHook), 0);
                 case "portalaskhh": return EpLive(typeof(PaPlanHook), 0);
@@ -954,6 +955,7 @@ namespace Ts3Fixes
                 case "ufogemweights": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
+                case "umbrellasky": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PwaDiveHook), 0), EpLive(typeof(PwaFallHook), 0)), EpLive(typeof(PwaSkyHook), 0)), EpLive(typeof(PwaSlideHook), 0)), EpLive(typeof(PwaSwimHook), 0));
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);

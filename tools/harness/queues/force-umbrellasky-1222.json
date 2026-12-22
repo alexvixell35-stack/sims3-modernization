@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro umbrellasky-force (2026-12-22): umbrellasky off then on (runtime switch, default on): asks EA a hundred times; off = BROKEN (would 99073), on = FIXED (fixed 99074). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-umbrellasky",
+      "note": "[est 8 min] umbrellasky off then on (runtime switch, default on): asks EA a hundred times; off = BROKEN (would 99073), on = FIXED (fixed 99074).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "umbrellasky-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUmbrellasky(, |$)": 1,
+        "^ts3fixes: umbrellasky result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: umbrellasky result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: umbrellasky result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUmbrellasky(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUmbrellasky, kZzz",
+            "ts3fixes: settings on: kUmbrellasky"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUmbrellaskyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: umbrellasky result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0"
+          ],
+          "noMatch": [
+            "ts3fixes: umbrellasky result (switch off): would 99073=0, fixed 99074=0, errors 99075=0",
+            "ts3fixes: umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0",
+            "umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0"
+          ]
+        },
+        "^ts3fixes: umbrellasky result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0"
+          ],
+          "noMatch": [
+            "ts3fixes: umbrellasky result (switch on): would 99073=1, fixed 99074=0, errors 99075=0",
+            "ts3fixes: umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0",
+            "umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0"
+          ]
+        },
+        "^ts3fixes: umbrellasky result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=2"
+          ],
+          "noMatch": [
+            "ts3fixes: umbrellasky result (switch on): would 99073=1, fixed 99074=1, errors 99075=0",
+            "ts3fixes: umbrellasky result (switch off): would 99073=1, fixed 99074=0, errors 99075=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

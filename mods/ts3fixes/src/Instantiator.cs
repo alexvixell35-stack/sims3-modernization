@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPoolwarm = true;  // ON by default (better logic; the penalty is meant for the cold); poolwarm (docs/11204): in winter Sims swim by own choice in a pool that is inside
+        [Tunable] public static bool kUmbrellasky = true;  // ON by default (performance, same answers); umbrellasky (docs/11204): the umbrella test looks at the sky before it searches the inventory
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
