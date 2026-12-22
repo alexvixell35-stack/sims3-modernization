@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro venueambskip-force (2026-12-22): venueambskip off then on (runtime switch, default on): 2000 room changes of an indoor Sim on a lot that is not an open venue; off = EA's bar-ambience scan runs (would 31604), on = skipped (fixed 31605), sound state unchanged in both (EA's own result). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-venueambskip",
+      "note": "[est 6 min] venueambskip off then on (runtime switch, default on): 2000 room changes of an indoor Sim on a lot that is not an open venue; off = EA's bar-ambience scan runs (would 31604), on = skipped (fixed 31605), sound state unchanged in both (EA's own result).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venueambskip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueAmbSkip(, |$)": 1,
+        "^ts3fixes: venueambskip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: venueambskip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venueambskip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueAmbSkip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueAmbSkip, kZzz",
+            "ts3fixes: settings on: kVenueAmbSkip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueAmbSkipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: venueambskip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambskip result (switch off): would 31604=0, fixed 31605=0, errors 31606=0",
+            "ts3fixes: venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0",
+            "venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0"
+          ]
+        },
+        "^ts3fixes: venueambskip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambskip result (switch on): would 31604=2, fixed 31605=0, errors 31606=0",
+            "ts3fixes: venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0",
+            "venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0"
+          ]
+        },
+        "^ts3fixes: venueambskip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0",
+            "ts3fixes: venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

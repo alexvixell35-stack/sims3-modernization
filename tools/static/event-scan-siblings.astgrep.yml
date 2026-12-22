@@ -1,0 +1,20 @@
+# docs/3000 (venueambskip) sibling sweep: an object query (lot- or world-wide GetObjects<T>(), GetObjectsInRoom, the Sim
+# list of a lot) inside a method that runs on every room change, every interaction availability test or every event
+# callback. Such a scan repeats per Sim per door crossing / per menu or autonomy pass / per event, while its answer often
+# cannot change between calls (the lot type or the lot's objects decide it). Each hit needs a hand check: what the answer
+# depends on, how hot the caller is, and whether a cheap early return (EA's own later test moved up) keeps the result exact.
+# game-copy/ is git-ignored, and ast-grep skips ignored paths unless told not to:
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/event-scan-siblings.astgrep.yml game-copy/decompiled mods/
+id: per-event-object-scan
+language: csharp
+severity: info
+message: Object query in a per-room-change / per-test / per-event method (docs/3000 sweep); check the answer can change between calls, else return early or keep it.
+rule:
+  kind: invocation_expression
+  regex: '(^|\.)(GetObjects|GetObjectsInRoom|GetObjectsOfType|GetSims|GetAllActors|GetObjectsWithinRadius)\b'
+  inside:
+    stopBy: end
+    kind: method_declaration
+    has:
+      field: name
+      regex: '^(Test|RoomChanged|OnRoomChanged|OnSimsRoomChanged|.*RoomChange.*|AddSimToRoom|RemoveSimFromRoom|ProcessEvent|OnEvent|.*EventCallback|On[A-Z]\w*Event|HandleEvent|.*Listener)$'

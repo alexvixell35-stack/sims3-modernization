@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3000",
+      "kind": "doc",
+      "from": 3000,
+      "to": 3000,
+      "by": "venue-1222",
+      "what": "venueambclosed / venueambskip: VenueAmbienceManager crowd loop in a closed venue, room-change bar scan (docs 3000-3004 assigned to venue-1222; 3001-3004 unused)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-31600",
+      "kind": "fixes",
+      "from": 31600,
+      "to": 31639,
+      "by": "venue-1222",
+      "what": "venueambclosed 31600-31603 (would / fixed / errors / spare), venueambskip 31604-31607 (would / fixed / errors / spare), 31608-31639 spare; contributor ranges are full, so registry.ts reserve refuses: entered by hand",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro venueambclosed-force (2026-12-22): venueambclosed off then on (runtime switch, default on): a closed bar, lounge or club whose patron leaves a room at the mid or high threshold with no loop playing; off = EA starts a crowd loop (would 31600), on = none starts, count lowered (fixed 31601). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-venueambclosed",
+      "note": "[est 6 min] venueambclosed off then on (runtime switch, default on): a closed bar, lounge or club whose patron leaves a room at the mid or high threshold with no loop playing; off = EA starts a crowd loop (would 31600), on = none starts, count lowered (fixed 31601).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venueambclosed-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueAmbClosed(, |$)": 1,
+        "^ts3fixes: venueambclosed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: venueambclosed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venueambclosed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueAmbClosed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueAmbClosed, kZzz",
+            "ts3fixes: settings on: kVenueAmbClosed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueAmbClosedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: venueambclosed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambclosed result (switch off): would 31600=0, fixed 31601=0, errors 31602=0",
+            "ts3fixes: venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0",
+            "venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0"
+          ]
+        },
+        "^ts3fixes: venueambclosed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambclosed result (switch on): would 31600=2, fixed 31601=0, errors 31602=0",
+            "ts3fixes: venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0",
+            "venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0"
+          ]
+        },
+        "^ts3fixes: venueambclosed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0",
+            "ts3fixes: venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

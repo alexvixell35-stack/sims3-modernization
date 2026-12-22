@@ -270679,6 +270679,376 @@
     ]
   },
   {
+    "id": "venueambclosed-force",
+    "bug": "VenueAmbienceManager.RoomAmbience.RemoveSim has no open-venue test (AddSim has one): after Close's StopSounds keeps the counts, each patron leaving a room at the mid or high threshold starts a crowd loop again in the closed venue (docs/3000)",
+    "fix": "ts3fixes VenueAmbience.cs: venueambclosed (default on), docs/3000",
+    "save": "Baseline-BP-Spring (Bridgeport: Late Night bars, lounges and clubs)",
+    "note": "Case trace: Bartending.Close / VenueFlowUtility.Close call VenueAmbienceManager.StopSounds, which stops each RoomAmbience loop (handle 0) and keeps mPopulationSize. Sim.RoomChanged then calls RemoveSimFromRoom -> RoomAmbience.RemoveSim for each Sim leaving; RemoveSim tests count == low (stop), == mid (PlayLowAmbience), == high (PlayMidAmbience) before the decrement, with no IsOpenVenue test, so at mid and high a loop starts from silence. The force step builds two RoomAmbience objects on a closed nightlife lot exactly in that state (handle 0, count = EA's tuned mid and high thresholds; the shipped ITUN has 6 and 8) and calls EA's RemoveSim on each through the game's own method, then disposes them (any loop stops). Nothing else in RemoveSim depends on the room's Sims, so no Sim needs to walk.",
+    "expect": "off: 'verdict: BROKEN' (2 loops started). on: 'verdict: FIXED' (none started, both counts lowered by 1 as EA does). errors 0. Counters: off would 31600 up; on fixed 31601 up; errors 31602 = 0.",
+    "switches": [
+      "venueambclosed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 1,
+        "note": "bars closed at 9 am; Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambclosed": false
+        },
+        "mustMatch": "\"venueambclosed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "case": "closed",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bar, lounge or club lot that is closed now"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one patron leaves a room at EA's mid and at its high threshold, no loop playing (after Close's StopSounds)"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAmbienceCheck",
+          "args": [
+            "venueambclosed",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambclosed": true
+        },
+        "mustMatch": "\"venueambclosed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "case": "closed",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bar, lounge or club lot that is closed now"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one patron leaves a room at EA's mid and at its high threshold, no loop playing (after Close's StopSounds)"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAmbienceCheck",
+          "args": [
+            "venueambclosed",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambclosed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambclosed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"venueambclosed force (switch off): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 2, counts lowered 2; starts kept 2, skipped 0, errors 0; verdict: BROKEN\",\"would_31600\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venueambclosed force (switch on): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 0, counts lowered 2; starts kept 0, skipped 2, errors 0; verdict: FIXED\",\"would_31600\":0}",
+          "{\"line\":\"venueambclosed force (switch off): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 2, counts lowered 2; starts kept 2, skipped 0, errors 0; verdict: NOBUG\",\"would_31600\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"venueambclosed force (switch on): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 0, counts lowered 2; starts kept 0, skipped 2, errors 0; verdict: FIXED\",\"would_31600\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venueambclosed force (switch off): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 2, counts lowered 2; starts kept 2, skipped 0, errors 0; verdict: BROKEN\",\"would_31600\":2}",
+          "{\"line\":\"venueambclosed force (switch on): closed venue The Grind, 2 patrons left rooms at the mid and high thresholds with no loop playing: loops started 0, counts lowered 2; starts kept 0, skipped 2, errors 0; verdict: NOBUG\",\"would_31600\":0}"
+        ]
+      },
+      "\"venueambclosed\":false": {
+        "match": [
+          "{\"venueambclosed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venueambclosed\":true}"
+        ]
+      },
+      "\"venueambclosed\":true": {
+        "match": [
+          "{\"venueambclosed\":true}"
+        ],
+        "noMatch": [
+          "{\"venueambclosed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0"
+        ],
+        "noMatch": [
+          "venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0",
+          "venueambclosed result (switch off): would 31600=0, fixed 31601=0, errors 31602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=0"
+        ],
+        "noMatch": [
+          "venueambclosed result (switch off): would 31600=2, fixed 31601=0, errors 31602=0",
+          "venueambclosed result (switch on): would 31600=2, fixed 31601=2, errors 31602=1",
+          "venueambclosed result (switch on): would 31600=2, fixed 31601=0, errors 31602=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venueambskip-force",
+    "bug": "VenueAmbienceManager.AddSimToRoom runs GetRoomAmbience (a lot object query for IBarAdvanced, more with a bar on the level) on every room change on every lot, also on homes and closed venues where AddSim neither counts nor plays (docs/3000)",
+    "fix": "ts3fixes VenueAmbience.cs: venueambskip (default on), docs/3000",
+    "save": "Baseline-BP-Spring (Bridgeport: Late Night bars, lounges and clubs)",
+    "note": "Case trace: Sim.RoomChanged calls mLotCurrent.VenueAmbienceManager.AddSimToRoom(this) on each room or lot change; for an indoor Sim in a room with no entry EA runs SimIsInValidRoom (mLot.GetObjects<IBarAdvanced>()) and, with a bar on that level, a portal query, World.GetRoomId per portal opening and maybe mLot.GetObjects<Sim>(), to make a count-0 entry; AddSim then returns at once because mLot.IsOpenVenue() is false (always on a residential lot). The force step calls the manager's AddSimToRoom 2000 times for an indoor Sim on such a lot (a household Sim at home first) and compares the sound state (loops playing, Sims counted) before and after: EA's own result there is 'unchanged', and the on arm must give the same.",
+    "expect": "off: 'verdict: BROKEN' (EA's path ran 2000 times, sound state unchanged). on: 'verdict: FIXED' (skipped 2000 times, sound state unchanged, the same as EA). errors 0. Counters: off would 31604 up; on fixed 31605 up; errors 31606 = 0.",
+    "switches": [
+      "venueambskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambskip": false
+        },
+        "mustMatch": "\"venueambskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "case": "skip",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an indoor Sim on a lot that is not an open venue (household Sim at home first)"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 2000 calls of the lot manager's AddSimToRoom for that Sim"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAmbienceCheck",
+          "args": [
+            "venueambskip",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambskip": true
+        },
+        "mustMatch": "\"venueambskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "case": "skip",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an indoor Sim on a lot that is not an open venue (household Sim at home first)"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 2000 calls of the lot manager's AddSimToRoom for that Sim"
+      },
+      {
+        "cmd": "venueamb_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAmbienceCheck",
+          "args": [
+            "venueambskip",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueambskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"venueambskip force (switch off): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 41.2 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 2000, skipped 0, errors 0; verdict: BROKEN\",\"would_31604\":2000}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venueambskip force (switch on): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 3.1 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 0, skipped 2000, errors 0; verdict: FIXED\",\"would_31604\":0}",
+          "{\"line\":\"venueambskip force (switch off): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 41.2 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 2000, skipped 0, errors 0; verdict: NOBUG\",\"would_31604\":2000}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"venueambskip force (switch on): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 3.1 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 0, skipped 2000, errors 0; verdict: FIXED\",\"would_31604\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venueambskip force (switch off): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 41.2 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 2000, skipped 0, errors 0; verdict: BROKEN\",\"would_31604\":2000}",
+          "{\"line\":\"venueambskip force (switch on): 2000 room changes of Ann Lee on Lee Home (not an open venue) in 3.1 ms; sound state same as before: True (loops 0->0, counted 0->0); EA scans 0, skipped 2000, errors 0; verdict: NOBUG\",\"would_31604\":0}"
+        ]
+      },
+      "\"venueambskip\":false": {
+        "match": [
+          "{\"venueambskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venueambskip\":true}"
+        ]
+      },
+      "\"venueambskip\":true": {
+        "match": [
+          "{\"venueambskip\":true}"
+        ],
+        "noMatch": [
+          "{\"venueambskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0"
+        ],
+        "noMatch": [
+          "venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0",
+          "venueambskip result (switch off): would 31604=0, fixed 31605=0, errors 31606=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=0"
+        ],
+        "noMatch": [
+          "venueambskip result (switch off): would 31604=2, fixed 31605=0, errors 31606=0",
+          "venueambskip result (switch on): would 31604=2, fixed 31605=2, errors 31606=1",
+          "venueambskip result (switch on): would 31604=2, fixed 31605=0, errors 31606=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
