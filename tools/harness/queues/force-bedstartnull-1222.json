@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bedstartnull-force (2026-12-22): bedstartnull off then on (runtime switch, default on): a copy of a bed, owned by an NPC, then EA's Bed.OnStartup while the owner has no household; off = the bug (would 49644), on = fixed (49645). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bedstartnull",
+      "note": "[est 8 min] bedstartnull off then on (runtime switch, default on): a copy of a bed, owned by an NPC, then EA's Bed.OnStartup while the owner has no household; off = the bug (would 49644), on = fixed (49645).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bedstartnull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBedStartNull(, |$)": 1,
+        "^ts3fixes: bedstartnull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bedstartnull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bedstartnull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBedStartNull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBedStartNull, kZzz",
+            "ts3fixes: settings on: kBedStartNull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBedStartNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bedstartnull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedstartnull result (switch off): would 49644=0, fixed 49645=0, errors 49646=0",
+            "ts3fixes: bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0",
+            "bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0"
+          ]
+        },
+        "^ts3fixes: bedstartnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedstartnull result (switch on): would 49644=1, fixed 49645=0, errors 49646=0",
+            "ts3fixes: bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0",
+            "bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0"
+          ]
+        },
+        "^ts3fixes: bedstartnull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0",
+            "ts3fixes: bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

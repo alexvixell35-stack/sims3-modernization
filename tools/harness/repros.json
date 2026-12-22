@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bedownmove-force",
+    "bug": "a whole-household move fires no kSimRemoved, so BedData.Owner and Sim.Bed keep pointing at the old lot: the movers' other beds score x0.01 and the next family may not use the old beds on its own (docs/6002)",
+    "fix": "ts3fixes BedOwnMove.cs: bedownmove (default on), docs/6002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Lot.MoveOut and Household.SetLot clear no owner; BedSleep's scoring multiplies by 0.01 for a Sim.Bed on another lot and its autonomous test needs a part with no other owner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49640 up). on: 'verdict: FIXED' (fixed 49641 up). errors 49642 = 0.",
+    "switches": [
+      "bedownmove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedownmove": false
+        },
+        "mustMatch": "\"bedownmove\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC household, one member who owns a bed through EA's ClaimOwnership, and a free residential lot"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the household moves with EA's Lot.MoveOut and Lot.MoveIn"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedOwnMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedownmove": true
+        },
+        "mustMatch": "\"bedownmove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC household, one member who owns a bed through EA's ClaimOwnership, and a free residential lot"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the household moves with EA's Lot.MoveOut and Lot.MoveIn"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedOwnMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedownmove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bedownmove": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bedownmove_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedownmove force (switch off): Ann Lee moved from 12 Oak St, old bed still owned; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedownmove force (switch on): Ann Lee moved from 12 Oak St, old bed free; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bedownmove force (switch off): Ann Lee moved from 12 Oak St, old bed still owned; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bedownmove force (switch on): Ann Lee moved from 12 Oak St, old bed free; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedownmove force (switch off): Ann Lee moved from 12 Oak St, old bed still owned; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bedownmove force (switch on): Ann Lee moved from 12 Oak St, old bed free; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bedownmove\":false": {
+        "match": [
+          "{\"bedownmove\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bedownmove\":true}"
+        ]
+      },
+      "\"bedownmove\":true": {
+        "match": [
+          "{\"bedownmove\":true}"
+        ],
+        "noMatch": [
+          "{\"bedownmove\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0"
+        ],
+        "noMatch": [
+          "bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0",
+          "bedownmove result (switch off): would 49640=0, fixed 49641=0, errors 49642=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0"
+        ],
+        "noMatch": [
+          "bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0",
+          "bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=2",
+          "bedownmove result (switch on): would 49640=1, fixed 49641=0, errors 49642=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bedstartnull-force",
+    "bug": "Bed.OnStartup subscribes through Owner.Household with no null test, so an owner with no household throws on every load (docs/6002)",
+    "fix": "ts3fixes BedOwnMove.cs: bedstartnull (default on), docs/6002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PetBowl.OnStartup and Bed.Dispose test Household for null, Bed.OnStartup does not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 49644 up). on: 'verdict: FIXED' (fixed 49645 up). errors 49646 = 0.",
+    "switches": [
+      "bedstartnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedstartnull": false
+        },
+        "mustMatch": "\"bedstartnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a copy of a bed, owned by an NPC"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Bed.OnStartup while the owner has no household"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedStartNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedstartnull": true
+        },
+        "mustMatch": "\"bedstartnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a copy of a bed, owned by an NPC"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Bed.OnStartup while the owner has no household"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedStartNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedstartnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bedstartnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bedstartnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedstartnull force (switch off): BedSingleCheap copy owned by a Sim with no household, OnStartup threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedstartnull force (switch on): BedSingleCheap copy owned by a Sim with no household, OnStartup completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bedstartnull force (switch off): BedSingleCheap copy owned by a Sim with no household, OnStartup threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bedstartnull force (switch on): BedSingleCheap copy owned by a Sim with no household, OnStartup completed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedstartnull force (switch off): BedSingleCheap copy owned by a Sim with no household, OnStartup threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bedstartnull force (switch on): BedSingleCheap copy owned by a Sim with no household, OnStartup completed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bedstartnull\":false": {
+        "match": [
+          "{\"bedstartnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bedstartnull\":true}"
+        ]
+      },
+      "\"bedstartnull\":true": {
+        "match": [
+          "{\"bedstartnull\":true}"
+        ],
+        "noMatch": [
+          "{\"bedstartnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0"
+        ],
+        "noMatch": [
+          "bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0",
+          "bedstartnull result (switch off): would 49644=0, fixed 49645=0, errors 49646=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=0"
+        ],
+        "noMatch": [
+          "bedstartnull result (switch off): would 49644=1, fixed 49645=0, errors 49646=0",
+          "bedstartnull result (switch on): would 49644=1, fixed 49645=1, errors 49646=2",
+          "bedstartnull result (switch on): would 49644=1, fixed 49645=0, errors 49646=0"
+        ]
+      }
+    }
   }
 ]

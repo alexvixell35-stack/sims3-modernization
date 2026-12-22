@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bedownmove-force (2026-12-22): bedownmove off then on (runtime switch, default on): an NPC household, one member who owns a bed through EA's ClaimOwnership, and a free residential lot, then the household moves with EA's Lot.MoveOut and Lot.MoveIn; off = the bug (would 49640), on = fixed (49641). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bedownmove",
+      "note": "[est 8 min] bedownmove off then on (runtime switch, default on): an NPC household, one member who owns a bed through EA's ClaimOwnership, and a free residential lot, then the household moves with EA's Lot.MoveOut and Lot.MoveIn; off = the bug (would 49640), on = fixed (49641).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bedownmove-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBedOwnMove(, |$)": 1,
+        "^ts3fixes: bedownmove result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bedownmove result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bedownmove result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBedOwnMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBedOwnMove, kZzz",
+            "ts3fixes: settings on: kBedOwnMove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBedOwnMoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bedownmove result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedownmove result (switch off): would 49640=0, fixed 49641=0, errors 49642=0",
+            "ts3fixes: bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0",
+            "bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0"
+          ]
+        },
+        "^ts3fixes: bedownmove result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bedownmove result (switch on): would 49640=1, fixed 49641=0, errors 49642=0",
+            "ts3fixes: bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0",
+            "bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0"
+          ]
+        },
+        "^ts3fixes: bedownmove result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bedownmove result (switch on): would 49640=1, fixed 49641=1, errors 49642=0",
+            "ts3fixes: bedownmove result (switch off): would 49640=1, fixed 49641=0, errors 49642=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
