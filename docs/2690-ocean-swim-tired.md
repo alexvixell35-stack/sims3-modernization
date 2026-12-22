@@ -30,6 +30,9 @@ EA's pool `SwimAround` has no such check either) and has Fatigued, Exhausted or 
   autonomously, and the hook acts only when `isAutonomous` is true.
 - Scope: all Sims, household included. It is EA's own entry rule for pools (GetInPool refuses household Sims the same way),
   not a teleport, fake, skip or save change (AGENTS.md, docs/1024). Counters split NPC and household.
+- Mermaids: a grown mermaid is left out while `mermaidnodrown` (docs/7003, own branch) is on. EA lets swimming not tire her, and with
+  that switch a tired one does not drown, so the rule has no reason for her (corrected 2026-12-22). Without that switch she is
+  refused like everybody, because then she does drown.
 - Runtime: the hook goes in only when the switch is on at load. Flipped off later, it keeps EA's answer and counts "would".
 - Cost: one buff lookup, only after EA's own test passed for an autonomous pick (beach lots only).
 - Unbounded worlds: per-Sim work only, nothing tied to world size.

@@ -30,6 +30,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kOstNpc = 28950, kOstHh = 28951, kOstWould = 28952, kOstErrors = 28953;
+        const string kOstNoDrown = "mermaidnodrown";  // a switch of another branch (docs/7003); off while that branch is not in
 
         static readonly Type sOstDef = OstDefinitionType();
 
@@ -54,9 +55,14 @@ namespace Ts3Fixes
             return ea && autonomous && !swimming && tired && on;
         }
 
-        // GetInPool.Definition.Test's buff list
+        // Pure (also used by the check): is this Sim outside the rule? Only a grown mermaid who cannot drown.
+        internal static bool OstMermaid(bool grownMermaid, bool noDrown) { return grownMermaid && noDrown; }
+
+        // GetInPool.Definition.Test's buff list. Grown mermaids are left out while mermaidnodrown (docs/7003, own branch) is on: EA's
+        // swimming never tires them, and with that switch they do not drown either, so there is nothing to keep them from.
         static bool OstTired(Sim a)
         {
+            if (OstMermaid(a.SimDescription != null && a.SimDescription.IsMatureMermaid, ShortcutOn(kOstNoDrown))) return false;
             BuffManager bm = a.BuffManager;
             return bm != null && bm.HasAnyElement(BuffNames.Fatigued, BuffNames.Exhausted, BuffNames.ExhaustedPet);
         }
