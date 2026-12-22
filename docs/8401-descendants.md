@@ -19,7 +19,7 @@ otherwise.
 
 - Cause: the almanac uses the same method as a trip, and that method copies the current worth to "previous" each time; on arrival the family moves only when the two differ.
 - When: You get rich, look into the almanac, then travel: both values are the new worth, and the descendants stay in their old home for good. Without the look they would have moved.
-- Fix: after the almanac has its texts, the worth and size that the last trip wrote are put back. The next trip then compares the new worth with the one the family was housed by. A family that lost its move this way before moves with the next change of class.
+- Fix: after the almanac has its texts, the worth and size that the last trip wrote are put back, and the worth of the last "your descendants have changed" notice too. The next trip then compares the new worth with the one the family was housed by. A family that lost its move this way before moves with the next change of class.
 
 ## descalmanacsafe
 
@@ -55,7 +55,7 @@ otherwise.
 
 - **simler90's core mod already fixes two of these: players with that mod see no change from `descalmanacsafe` in the future world and from `descleaveoldhome` for new moves.** Its `BuildDescendantHouseholdSpecs` also counts ancestors who stayed at home, and its `UpdateHouseholdHomeLot` moves the family out first. Our fixes act only when a family was really lost or a lot was really left behind, so they stand down by themselves and stack with it. The repair of lots in older saves still runs. No code of that mod was used or copied.
 - simler90 also replaces `CreateAndAddDescendant`. `descoccultkeep` compares the member list before and after it, so it works with either body.
-- #1212 (`descwealthnotice`) changes only the notice. `futuredescendantsize0` works on `ProcessDescendantHouseholds`. `wingcolorseed` (fix/fairyaura) also hooks `FixupOccults`; both call the original.
+- #1212 (`descwealthnotice`) changes only the notice, and works with or without this one, in any order: a look at the almanac leaves alone what the notice compares. `futuredescendantsize0` works on `ProcessDescendantHouseholds`. `wingcolorseed` (fix/fairyaura) also hooks `FixupOccults`; both call the original.
 - fix/leadfix (empty pick guard) also hooks `UpdateHouseholdHomeLot`; both call the original.
 
 ## Looked at and left alone

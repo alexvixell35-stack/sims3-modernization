@@ -102,11 +102,12 @@ namespace Ts3Fixes
                     if (d != null)
                     {
                         was = new List<FutureDescendantService.FutureDescendantHouseholdInfo>((List<FutureDescendantService.FutureDescendantHouseholdInfo>)sFdInfos.GetValue(d));
-                        n = new int[was.Count * 4];
+                        n = new int[was.Count * 5];
                         for (int i = 0; i < was.Count; i++)
                         {
-                            n[4 * i] = was[i].mPreviousHouseholdWealthScore; n[4 * i + 1] = was[i].mCurrentHouseholdWealthScore;
-                            n[4 * i + 2] = was[i].mPreviousDesiredHouseholdSize; n[4 * i + 3] = was[i].mCurrentDesiredHouseholdSize;
+                            n[5 * i] = was[i].mPreviousHouseholdWealthScore; n[5 * i + 1] = was[i].mCurrentHouseholdWealthScore;
+                            n[5 * i + 2] = was[i].mPreviousDesiredHouseholdSize; n[5 * i + 3] = was[i].mCurrentDesiredHouseholdSize;
+                            n[5 * i + 4] = was[i].mPreviousHouseholdWealthScoreOnTNS;  // what the notice of a money change compares
                         }
                     }
                 }
@@ -122,12 +123,14 @@ namespace Ts3Fixes
                     // the texts are made; what a trip compares stays what the last trip wrote
                     bool changed = false;
                     for (int i = 0; i < was.Count && !changed; i++)
-                        changed = was[i].mPreviousHouseholdWealthScore != n[4 * i] || was[i].mCurrentHouseholdWealthScore != n[4 * i + 1] || was[i].mPreviousDesiredHouseholdSize != n[4 * i + 2] || was[i].mCurrentDesiredHouseholdSize != n[4 * i + 3];
+                        changed = was[i].mPreviousHouseholdWealthScore != n[5 * i] || was[i].mCurrentHouseholdWealthScore != n[5 * i + 1] || was[i].mPreviousDesiredHouseholdSize != n[5 * i + 2] || was[i].mCurrentDesiredHouseholdSize != n[5 * i + 3]
+                            || was[i].mPreviousHouseholdWealthScoreOnTNS != n[5 * i + 4];
                     if (!changed || !FdhTry("descwealthkeep", kFdhWealth)) return r;
                     for (int i = 0; i < was.Count; i++)
                     {
-                        was[i].mPreviousHouseholdWealthScore = n[4 * i]; was[i].mCurrentHouseholdWealthScore = n[4 * i + 1];
-                        was[i].mPreviousDesiredHouseholdSize = n[4 * i + 2]; was[i].mCurrentDesiredHouseholdSize = n[4 * i + 3];
+                        was[i].mPreviousHouseholdWealthScore = n[5 * i]; was[i].mCurrentHouseholdWealthScore = n[5 * i + 1];
+                        was[i].mPreviousDesiredHouseholdSize = n[5 * i + 2]; was[i].mCurrentDesiredHouseholdSize = n[5 * i + 3];
+                        was[i].mPreviousHouseholdWealthScoreOnTNS = n[5 * i + 4];
                     }
                     FdhDone(true, kFdhWealth);
                 }
