@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros singagrampick-force and singagramrefund-force (2026-12-22): each switch off then on (runtime, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-singagrampick",
+      "note": "[est 8 min] singagrampick off then on: EA's phone sing-a-gram picker with a related Sim whose ShowSocialsOnSim is off; off = would 35270, on = fixed 35271.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singagrampick-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramPick(, |$)": 1,
+        "^ts3fixes: singagrampick result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: singagrampick result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: singagrampick result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramPick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSingAGramPick, kZzz",
+            "ts3fixes: settings on: kSingAGramPick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSingAGramPickX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: singagrampick result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singagrampick result (switch off): would 35270=0, fixed 35271=0, errors 35272=0",
+            "ts3fixes: singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0",
+            "singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0"
+          ]
+        },
+        "^ts3fixes: singagrampick result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singagrampick result (switch on): would 35270=1, fixed 35271=0, errors 35272=0",
+            "ts3fixes: singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0",
+            "singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0"
+          ]
+        },
+        "^ts3fixes: singagrampick result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=2"
+          ],
+          "noMatch": [
+            "ts3fixes: singagrampick result (switch on): would 35270=1, fixed 35271=1, errors 35272=0",
+            "ts3fixes: singagrampick result (switch off): would 35270=1, fixed 35271=0, errors 35272=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-singagramrefund",
+      "note": "[est 8 min] singagramrefund off then on: a phone-ordered SingAGram removed before it runs; off = would 35273, on = fixed 35274 (EA's price refunded).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singagramrefund-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramRefund(, |$)": 1,
+        "^ts3fixes: singagramrefund result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: singagramrefund result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: singagramrefund result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramRefund(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSingAGramRefund, kZzz",
+            "ts3fixes: settings on: kSingAGramRefund"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSingAGramRefundX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: singagramrefund result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singagramrefund result (switch off): would 35273=0, fixed 35274=0, simoleons 35275=0, errors 35276=0",
+            "ts3fixes: singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0",
+            "singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+          ]
+        },
+        "^ts3fixes: singagramrefund result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singagramrefund result (switch on): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0",
+            "ts3fixes: singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0",
+            "singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0"
+          ]
+        },
+        "^ts3fixes: singagramrefund result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=2"
+          ],
+          "noMatch": [
+            "ts3fixes: singagramrefund result (switch on): would 35273=1, fixed 35274=1, simoleons 35275=0, errors 35276=0",
+            "ts3fixes: singagramrefund result (switch off): would 35273=1, fixed 35274=0, simoleons 35275=0, errors 35276=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
