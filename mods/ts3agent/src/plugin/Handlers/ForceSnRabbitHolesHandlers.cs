@@ -99,7 +99,8 @@ namespace Ts3Agent
                 SrfBool lesson = (SrfBool)Delegate.CreateDelegate(typeof(SrfBool), i, m);  // bind-ok: as above
                 Simulator.AddObject(new OneShotFunctionTask(delegate  // EA's body waits for an exit reason; here it is already set
                 {
-                    try { a.AddExitReason(ExitReason.UserCanceled); lesson(); }
+                    // Finished: what the NPC's own last action may leave behind; set here so that both arms always start with it
+                    try { a.AddExitReason(ExitReason.Finished); a.AddExitReason(ExitReason.UserCanceled); lesson(); }
                     catch (ResetException) { throw; }
                     catch (Exception e) { sSrfError = e.GetType().Name + ": " + e.Message; }
                     bool paid = a.BuffManager != null && a.BuffManager.HasElement(BuffNames.Historian);

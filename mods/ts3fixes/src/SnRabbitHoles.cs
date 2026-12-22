@@ -120,29 +120,33 @@ namespace Ts3Fixes
         }
 
         // ---- rhcancelpay ----
-        // Pure: was the action cut short? One that also reached its end still pays.
-        internal static bool SnrCut(ExitReason r) { return (r & ExitReason.CancelExternal) != ExitReason.None && (r & (ExitReason.Finished | ExitReason.StageComplete)) == ExitReason.None; }
+        // Pure: was the action cut short? before: the exit reasons at its start. One that reached its end during the action still pays;
+        // a Finished or StageComplete left from an earlier action is no end of this one.
+        internal static bool SnrCut(ExitReason before, ExitReason after)
+        {
+            return (after & ExitReason.CancelExternal) != ExitReason.None && (after & ~before & (ExitReason.Finished | ExitReason.StageComplete)) == ExitReason.None;
+        }
+
+        static ExitReason SnrReasons(InteractionInstance i) { return i.InstanceActor == null ? ExitReason.None : i.InstanceActor.ExitReason; }
 
         // EA's own wait, done before EA's body. True = cut short: the body, which would pay, is not run. Otherwise EA's body follows:
         // its BeginCommodityUpdates and StartStages do nothing twice, and its DoLoop ends at once on the exit reason that is still set.
-        static bool SnrWaitedAndCut(Interaction<Sim, VaultOfAntiquity> v, Interaction<Sim, StellarObservatory> o, InteractionInstance.InsideLoopFunction loop)
+        static bool SnrWaitedAndCut(Interaction<Sim, VaultOfAntiquity> v, Interaction<Sim, StellarObservatory> o, InteractionInstance.InsideLoopFunction loop, ExitReason before)
         {
             InteractionInstance i = v != null ? (InteractionInstance)v : o;
             if (!ShortcutOn("rhcancelpay")) return false;
             i.BeginCommodityUpdates();
             i.StartStages();
             if (v != null) v.DoLoop(ExitReason.Default, loop, null); else o.DoLoop(ExitReason.Default, loop, null);
-            Sim a = i.InstanceActor;
-            if (a == null || !SnrCut(a.ExitReason)) return false;
+            if (i.InstanceActor == null || !SnrCut(before, SnrReasons(i))) return false;
             PatchCounters()[kSnrPay + 1]++;
             i.EndCommodityUpdates(true);  // as EA's body does
             return true;
         }
 
-        static bool SnrCount(InteractionInstance i, bool result)
+        static bool SnrCount(InteractionInstance i, bool result, ExitReason before)
         {
-            Sim a = i.InstanceActor;
-            if (!ShortcutOn("rhcancelpay") && a != null && SnrCut(a.ExitReason)) PatchCounters()[kSnrPay]++;  // EA paid
+            if (!ShortcutOn("rhcancelpay") && SnrCut(before, SnrReasons(i))) PatchCounters()[kSnrPay]++;  // EA paid
             return result;
         }
 
@@ -158,8 +162,9 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { PatchCounters()[kSnrPay + 2]++; return InOrig(); }
                 object me = this;
-                if (SnrWaitedAndCut((Interaction<Sim, VaultOfAntiquity>)me, null, loop)) return true;
-                return SnrCount((InteractionInstance)me, InOrig());
+                ExitReason before = SnrReasons((InteractionInstance)me);
+                if (SnrWaitedAndCut((Interaction<Sim, VaultOfAntiquity>)me, null, loop, before)) return true;
+                return SnrCount((InteractionInstance)me, InOrig(), before);
             }
             public bool InOrig() { return true; } // VaultOfAntiquity.TakeHistoryLesson.InRabbitHole
         }
@@ -169,8 +174,9 @@ namespace Ts3Fixes
             public bool InHook()
             {
                 object me = this;
-                if (SnrWaitedAndCut(null, (Interaction<Sim, StellarObservatory>)me, null)) return true;
-                return SnrCount((InteractionInstance)me, InOrig());
+                ExitReason before = SnrReasons((InteractionInstance)me);
+                if (SnrWaitedAndCut(null, (Interaction<Sim, StellarObservatory>)me, null, before)) return true;
+                return SnrCount((InteractionInstance)me, InOrig(), before);
             }
             public bool InOrig() { return true; } // StellarObservatory.RecalibrateDefenseGrid.InRabbitHole
         }
@@ -180,8 +186,9 @@ namespace Ts3Fixes
             public bool InHook()
             {
                 object me = this;
-                if (SnrWaitedAndCut(null, (Interaction<Sim, StellarObservatory>)me, null)) return true;
-                return SnrCount((InteractionInstance)me, InOrig());
+                ExitReason before = SnrReasons((InteractionInstance)me);
+                if (SnrWaitedAndCut(null, (Interaction<Sim, StellarObservatory>)me, null, before)) return true;
+                return SnrCount((InteractionInstance)me, InOrig(), before);
             }
             public bool InOrig() { return true; } // StellarObservatory.RaiseDefenseGrid.InRabbitHole
         }

@@ -23,7 +23,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = SnrPlace(50f, new float[] { 5f, 20f, 50f }) == 1 && SnrPlace(5f, new float[] { 5f, 20f, 50f }) == 3 && SnrPlace(20f, new float[] { 20f, 20f }) == 1
-                && SnrCut(Sims3.Gameplay.Actors.ExitReason.UserCanceled) && !SnrCut(Sims3.Gameplay.Actors.ExitReason.StageComplete | Sims3.Gameplay.Actors.ExitReason.HigherPriorityNext);
+                && SnrCut(Sims3.Gameplay.Actors.ExitReason.None, Sims3.Gameplay.Actors.ExitReason.UserCanceled) && !SnrCut(Sims3.Gameplay.Actors.ExitReason.None, Sims3.Gameplay.Actors.ExitReason.StageComplete | Sims3.Gameplay.Actors.ExitReason.HigherPriorityNext)
+                && SnrCut(Sims3.Gameplay.Actors.ExitReason.Finished, Sims3.Gameplay.Actors.ExitReason.Finished | Sims3.Gameplay.Actors.ExitReason.UserCanceled) && !SnrCut(Sims3.Gameplay.Actors.ExitReason.Finished, Sims3.Gameplay.Actors.ExitReason.Finished);  // Finished left from an earlier action
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

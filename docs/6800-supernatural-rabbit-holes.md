@@ -33,7 +33,8 @@ moodlet and, for vampires, eight hours without thirst.
 Fix: the wait runs first, through EA's own methods. If a reason in the mask ended it, the updates are closed as EA does and the
 body that pays is not called. Otherwise EA's body runs. Its `BeginCommodityUpdates` and `StartStages` do nothing the second time and
 its `DoLoop` ends at once on the exit reason that is still set, so a finished lesson pays exactly what it paid before. An action that
-finished and was interrupted in the same moment still pays.
+finished and was interrupted in the same moment still pays. Only an end reached during the action counts: a
+`Finished` or `StageComplete` that was already set at its start does not hide a cancel.
 
 Siblings, from a sweep of all `ExitReason ==` / `!=` uses: `StellarObservatory.RecalibrateDefenseGrid` (hands out the opportunity)
 and `RaiseDefenseGrid` (Shielded moodlet, meteor shower off) have the same test and get the same fix. The other uses compare with
