@@ -768,6 +768,7 @@ namespace Ts3Fixes
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
+                case "seashellfade": return EpLive(typeof(SsfdHook), 0);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));
                 case "seasonimposter": return EpLive(typeof(SeasonImposterHook), 1);
