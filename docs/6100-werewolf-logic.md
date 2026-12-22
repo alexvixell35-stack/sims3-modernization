@@ -111,3 +111,11 @@ Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed
 trait, skill, buff and field set for the test.
 
 Repro built, not yet run in game.
+
+Run r22-q5 (2026-12-22), after which two steps were corrected (not run since):
+- `wolfpackend-force`: EA refused the follower's hunt (`queued: false`), so nothing ran. `Definition.Test` looks at the kind of ground at the click point,
+  and a hunt made for a pack member has no click: the point is (0, 0, 0) [verified, decompiled]. That the ground there was the reason in that world is
+  [inferred]. The step now gives the hunt a point on grass, tells EA's reason when it is refused, waits until the follower hunts, and prints as `eaPush`
+  what EA's own push would get. LEAD: where `eaPush` is no pass, EA's pack members never follow their leader's hunt at all, and this switch has nothing to do.
+- `dyingbite-force`: off BROKEN. The agent then did not answer within the runner's limit at `undo`. The game itself ran on. [inferred] curing the new
+  vampire rebuilds all outfits. `undo` works in a task of its own now, and the repro waits for its end (`op idle`).

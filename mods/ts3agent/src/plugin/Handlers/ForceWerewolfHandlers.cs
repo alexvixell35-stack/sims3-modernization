@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -23,6 +24,8 @@ namespace Ts3Agent
     //   wolfpackend_force:     two NPCs made werewolves; trigger queues EA's follower hunt on one (EA's instance, Leader set, in the
     //                          leader hunt's follower list) and op end runs the leader hunt's Cleanup, as a leader that is cancelled
     //                          before it chose a lot does. BROKEN = the follower still hunts (would up); FIXED = it stopped (fixed up).
+    //                          EA tests the kind of ground at the click point, and a pack member's hunt has none (0, 0, 0): run r22-q5 was
+    //                          refused there. The step gives the hunt a point on grass; eaPush tells whether EA's own push passes in this world.
     //   topdogloser_force:     a werewolf NPC and an NPC that is none; trigger calls EA's SocialCallback.AfterFight with the other
     //                          Sim as the winning actor. BROKEN = the beaten werewolf has Top Dog.
     //   dyingbite_force:       two NPCs without an occult get the werewolf bite and the vampire bite; trigger sets their death style
@@ -33,7 +36,8 @@ namespace Ts3Agent
     //                          on the lowest band. BROKEN = band 0; FIXED = a higher band.
     //   exwolfmotive_force:    an NPC that is no werewolf with a maxed Lycanthropy skill (added for the test), as after a cure;
     //                          trigger calls EA's Motives.SimIsAWereWolf. BROKEN = true.
-    // undo takes back every occult, trait, skill, buff and field changed for the test and cancels the Sims' queues.
+    // undo takes back every occult, trait, skill, buff and field changed for the test and cancels the Sims' queues, in a task of its own:
+    // EA rebuilds the outfits of a cured vampire, and the agent did not answer for longer than the runner waits (r22-q5). op idle: it is over.
     public static partial class Handlers
     {
         delegate bool WwfStoneTestFn(Sim a, WeatherStone target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
@@ -56,6 +60,8 @@ namespace Ts3Agent
         static OccultTypes sWwfOccA, sWwfOccB;
         static bool sWwfTraitA, sWwfTraitB, sWwfGatherer, sWwfSkill, sWwfPreg, sWwfHeld, sWwfDone;
         static Terrain.WerewolfHuntTerrain sWwfLead, sWwfFollow;
+        static List<Terrain.WerewolfHuntTerrain> sWwfFollowers;  // the leader hunt's own list
+        static bool sWwfUndoing;
         static WeatherStone sWwfStone;
         static WeatherStone.WeatherStoneState sWwfStoneOld;
         static readonly FieldInfo sWwfStoneState = typeof(WeatherStone).GetField("mWeatherStoneState", kWwfAll);
@@ -75,7 +81,7 @@ namespace Ts3Agent
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
-                    && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
+                    && !s.IsSleeping && !s.SimInRabbitHolePosture && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
                     && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
                     && !s.BuffManager.HasElement(BuffNames.OnceBittenTwiceShy) && !s.BuffManager.HasElement(BuffNames.VampireBite)) return s;
             return null;
@@ -92,12 +98,14 @@ namespace Ts3Agent
             string sw = kWwfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { r["undone"] = sWwfA != null; WwfUndo(); return r; }
+            if (op == "idle") { r["idle"] = !sWwfUndoing; return r; }
             if (op == "setup")
             {
+                if (sWwfUndoing) throw new McpException(sw + "_force: the last undo is still at work");
                 WwfUndo();
                 sWwfA = WwfPick(null);
                 if (sWwfA != null && part <= 2) sWwfB = WwfPick(sWwfA);
-                if (sWwfA == null || (part <= 2 && sWwfB == null)) { sWwfA = null; throw new McpException(sw + "_force: not enough adult NPCs without an occult on a lot"); }
+                if (sWwfA == null || (part <= 2 && sWwfB == null)) { sWwfA = null; throw new McpException(sw + "_force: no adult NPC without an occult on a lot, or only one"); }
                 sWwfA.InteractionQueue.CancelAllInteractions();
                 if (sWwfB != null) sWwfB.InteractionQueue.CancelAllInteractions();
                 if (part == 0)
@@ -151,13 +159,10 @@ namespace Ts3Agent
                 {
                     FieldInfo ff = typeof(Terrain.WerewolfHuntTerrain).GetField("mFollowerInteractions", kWwfAll);
                     if (ff == null) throw new McpException("wolfpackend_force: WerewolfHuntTerrain.mFollowerInteractions not found");
-                    InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
-                    sWwfLead = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfA, p, false, true) as Terrain.WerewolfHuntTerrain;
-                    sWwfFollow = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfB, p, false, true) as Terrain.WerewolfHuntTerrain;
-                    sWwfLead.Leader = sWwfA; sWwfFollow.Leader = sWwfA;  // as the leader's Run does
-                    ((List<Terrain.WerewolfHuntTerrain>)ff.GetValue(sWwfLead)).Add(sWwfFollow);
-                    sWwfA.ClearExitReasons();
-                    r["queued"] = sWwfB.InteractionQueue.AddNext(sWwfFollow);
+                    sWwfLead = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Terrain.WerewolfHuntTerrain;
+                    sWwfLead.Leader = sWwfA;  // as the leader's Run does
+                    sWwfFollowers = (List<Terrain.WerewolfHuntTerrain>)ff.GetValue(sWwfLead);
+                    WwfFollow(r);
                 }
                 else if (part == 1)
                 {
@@ -206,6 +211,14 @@ namespace Ts3Agent
                 return r;
             }
             if (sWwfBase == null || !sWwfDone) throw new McpException(sw + "_force: run op trigger first");
+            if (op == "running")
+            {
+                if (part != 0) throw new McpException(sw + "_force: op running is for wolfpackend_force");
+                bool runs = sWwfB.InteractionQueue.IsRunning(sWwfFollow, false);
+                if (!runs && !sWwfB.InteractionQueue.HasInteraction(sWwfFollow)) WwfFollow(r);  // dropped or over: once more
+                r["running"] = runs;
+                return r;
+            }
             if (op == "end")
             {
                 if (part != 0) throw new McpException(sw + "_force: op end is for wolfpackend_force");
@@ -214,7 +227,7 @@ namespace Ts3Agent
                 sWwfLead.Cleanup();  // the leader's hunt is over before it chose a lot
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|end|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|running|end|read|undo|idle");
             if (part == 0)
             {
                 bool hunts = sWwfB.InteractionQueue.HasInteraction(sWwfFollow) || sWwfB.InteractionQueue.IsRunning(sWwfFollow, true);
@@ -228,6 +241,31 @@ namespace Ts3Agent
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sWwfDetail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
+        }
+
+        // queues the follower's hunt, linked to the leader's as the leader's Run does; throws with EA's reason when it is refused
+        static void WwfFollow(Dictionary<string, object> r)
+        {
+            InteractionDefinition d = Terrain.WerewolfHuntTerrain.Singleton;
+            InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            GameObjectHit hit = new GameObjectHit(GameObjectHitType.None);
+            for (int i = 0; i < 60 && hit.mPoint == Vector3.Empty; i++)
+            {
+                Vector3 at = sWwfB.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain);
+                if (at != Vector3.Invalid && World.GetRoomId(at) == 0 && Array.IndexOf(Terrain.WerewolfHuntTerrain.kValidTerrainTypes, World.GetTerrainSurfaceType(at)) >= 0) hit.mPoint = at;
+            }
+            if (hit.mPoint == Vector3.Empty) throw new McpException("wolfpackend_force: no grass, earth or sand on the lot of " + sWwfB.FullName);
+            InteractionObjectPair iop = new InteractionObjectPair(d, Terrain.Singleton);
+            InteractionInstanceParameters ea = new InteractionInstanceParameters(iop, sWwfB, p, false, true), ip = new InteractionInstanceParameters(iop, sWwfB, p, false, true, hit);
+            GreyedOutTooltipCallback tip = null;
+            r["eaPush"] = d.Test(ref ea, ref tip).ToString();
+            InteractionTestResult why = d.Test(ref ip, ref tip);
+            sWwfFollow = d.CreateInstanceFromParameters(ref ip) as Terrain.WerewolfHuntTerrain;
+            sWwfFollow.Leader = sWwfA;
+            sWwfFollowers.Clear();
+            sWwfFollowers.Add(sWwfFollow);
+            sWwfA.ClearExitReasons();
+            if (!InteractionDefinitionUtilities.IsPass(why) || !sWwfB.InteractionQueue.AddNext(sWwfFollow)) throw new McpException("wolfpackend_force: EA refuses the hunt of " + sWwfB.FullName + ": " + why);
         }
 
         // KillSim's order: the death style first, then the buff goes. True = EA turned the Sim (or queued the change).
@@ -263,17 +301,29 @@ namespace Ts3Agent
             }
             if (sWwfStone != null && sWwfPreg && sWwfStoneState != null) sWwfStoneState.SetValue(sWwfStone, sWwfStoneOld);
             if (sWwfPreg && sWwfA != null) sWwfA.SimDescription.Pregnancy = null;
-            WwfRestore(sWwfA, sWwfOccA, sWwfTraitA);
-            WwfRestore(sWwfB, sWwfOccB, sWwfTraitB);
-            if (sWwfA != null && !sWwfA.HasBeenDestroyed)
+            if (sWwfA != null)
             {
-                if (sWwfHeld) sWwfA.Autonomy.DecrementAutonomyDisabled();
-                if (sWwfGatherer) sWwfA.TraitManager.RemoveElement(TraitNames.GathererTrait);
-                if (sWwfSkill) sWwfA.SkillManager.RemoveElement(SkillNames.Lycanthropy);
-                sWwfA.BuffManager.RemoveElement(BuffNames.OnceBittenTwiceShy);
+                Sim a = sWwfA, b = sWwfB;
+                OccultTypes oa = sWwfOccA, ob = sWwfOccB;
+                bool ta = sWwfTraitA, tb = sWwfTraitB, held = sWwfHeld, gatherer = sWwfGatherer, skill = sWwfSkill;
+                sWwfUndoing = true;
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    try
+                    {
+                        WwfRestore(a, oa, ta);
+                        WwfRestore(b, ob, tb);
+                        if (a.HasBeenDestroyed) return;
+                        if (held) a.Autonomy.DecrementAutonomyDisabled();
+                        if (gatherer) a.TraitManager.RemoveElement(TraitNames.GathererTrait);
+                        if (skill) a.SkillManager.RemoveElement(SkillNames.Lycanthropy);
+                        a.BuffManager.RemoveElement(BuffNames.OnceBittenTwiceShy);
+                    }
+                    finally { sWwfUndoing = false; }
+                }));
             }
             sWwfA = null; sWwfB = null; sWwfOccA = OccultTypes.None; sWwfOccB = OccultTypes.None; sWwfTraitA = false; sWwfTraitB = false;
-            sWwfGatherer = false; sWwfSkill = false; sWwfPreg = false; sWwfHeld = false; sWwfDone = false; sWwfLead = null; sWwfFollow = null; sWwfStone = null;
+            sWwfGatherer = false; sWwfSkill = false; sWwfPreg = false; sWwfHeld = false; sWwfDone = false; sWwfLead = null; sWwfFollow = null; sWwfFollowers = null; sWwfStone = null;
             sWwfDetail = null; sWwfBroken = false; sWwfOk = false; sWwfBase = null;
         }
     }

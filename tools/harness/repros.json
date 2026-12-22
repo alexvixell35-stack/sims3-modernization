@@ -273906,8 +273906,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does"
+        "note": "off arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does",
+        "until": {
+          "cmd": "wolfpackend_force",
+          "args": {
+            "op": "running"
+          },
+          "all": [
+            {
+              "path": "running",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "wolfpackend_force",
@@ -273942,8 +273955,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "wolfpackend_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -273967,8 +273993,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does"
+        "note": "on arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does",
+        "until": {
+          "cmd": "wolfpackend_force",
+          "args": {
+            "op": "running"
+          },
+          "all": [
+            {
+              "path": "running",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "wolfpackend_force",
@@ -274003,8 +274042,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "wolfpackend_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274027,7 +274079,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "wolfpackend_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
@@ -274163,8 +274229,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "topdogloser_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274215,8 +274294,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "topdogloser_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274239,7 +274331,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "topdogloser_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
@@ -274367,8 +274473,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "dyingbite_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274419,8 +274538,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "dyingbite_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274443,7 +274575,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "dyingbite_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
@@ -274582,8 +274728,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "hunterstormtest_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274634,8 +274793,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "hunterstormtest_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274658,7 +274830,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "hunterstormtest_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
@@ -274786,8 +274972,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "gathererhunt_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274838,8 +275037,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "gathererhunt_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -274862,7 +275074,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "gathererhunt_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
@@ -274990,8 +275216,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: undo the setup",
+        "until": {
+          "cmd": "exwolfmotive_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -275042,8 +275281,21 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: undo the setup",
+        "until": {
+          "cmd": "exwolfmotive_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "patches",
@@ -275066,7 +275318,21 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "undo the setup",
+        "until": {
+          "cmd": "exwolfmotive_force",
+          "args": {
+            "op": "idle"
+          },
+          "all": [
+            {
+              "path": "idle",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       }
     ],
     "regexCases": {
