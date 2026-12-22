@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+resortstaffall_force,ForceResortStaffAllHandlers,Live,"moves the active Sim onto the resort with the most staffed objects in this shift (queue cancelled) and ends those objects' service with EA's ResortWorker.EndService (workers leave, as at a shift end); trigger runs one EA service pass",harness,,handler,live

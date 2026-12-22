@@ -273863,5 +273863,189 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resortstaffall-force",
+    "bug": "ResortWorker.FindAssignment returns on the first hire and Service.CheckForAssignment repeats only while AssignAnother is set (Maid only), so a resort is staffed one object per service pass (25-30 sim-min each), main front desk in dictionary order (docs/2807)",
+    "fix": "ts3fixes ResortStaffAll.cs: resortstaffall (default on, improvement beyond EA's code, bounded) + resortstaffallvalid (default on, exact; acts only inside resortstaffall's extra rounds), docs/2807",
+    "save": "Baseline-IP-Spring (Isla Paradiso: NPC resorts with staffed desks, bars and food stands)",
+    "note": "Case trace: FindAssignmentForObject gates an object on InWorld, the current shift, an open ResortManager, an owned or visited lot (a selectable Sim on it), no moonlighting Sim; the set-up moves the active Sim onto the resort with the most such objects and ends their service with EA's own EndService, so every object lacks its worker. One forced pass (Service.CheckForAssignment) hires one worker with the switch off and all of them with it on. Default package (switch on at load); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN' (would 30170 up). on: 'verdict: FIXED' (extra 30171 up, valid saved 30361 up). errors 30174 and 30362 = 0.",
+    "switches": [
+      "resortstaffall",
+      "resortstaffallvalid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "day shift (9-17), resort staff objects staffed",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffall": false,
+          "resortstaffallvalid": true
+        },
+        "mustMatch": "\"resortstaffall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: set-up (see the handler)"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one EA ResortWorker service pass"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffAllCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, valid on\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffall": true,
+          "resortstaffallvalid": true
+        },
+        "mustMatch": "\"resortstaffall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: set-up (see the handler)"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one EA ResortWorker service pass"
+      },
+      {
+        "cmd": "resortstaffall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffAllCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid saved \\d+=[1-9].*valid errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"resortstaffall force (switch off): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 1; would 1, extra rounds 0, desk first 0, capped 0, errors 0, valid would 0, valid saved 0, valid errors 0; verdict: BROKEN\",\"would_30170\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortstaffall force (switch on): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 4; would 0, extra rounds 3, desk first 1, capped 0, errors 0, valid would 0, valid saved 3, valid errors 0; verdict: FIXED\",\"would_30170\":0}",
+          "{\"line\":\"resortstaffall force (switch off): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 1; would 1, extra rounds 0, desk first 0, capped 0, errors 0, valid would 0, valid saved 0, valid errors 0; verdict: NOBUG\",\"would_30170\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"resortstaffall force (switch on): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 4; would 0, extra rounds 3, desk first 1, capped 0, errors 0, valid would 0, valid saved 3, valid errors 0; verdict: FIXED\",\"would_30170\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortstaffall force (switch off): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 1; would 1, extra rounds 0, desk first 0, capped 0, errors 0, valid would 0, valid saved 0, valid errors 0; verdict: BROKEN\",\"would_30170\":1}",
+          "{\"line\":\"resortstaffall force (switch on): one ResortWorker pass on Lot A: 4 objects in this shift, staffed 0 -> 4; would 0, extra rounds 3, desk first 1, capped 0, errors 0, valid would 0, valid saved 3, valid errors 0; verdict: NOBUG\",\"would_30170\":0}"
+        ]
+      },
+      "\"resortstaffall\":false": {
+        "match": [
+          "{\"resortstaffall\":false,\"resortstaffallvalid\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstaffall\":true}"
+        ]
+      },
+      "\"resortstaffall\":true": {
+        "match": [
+          "{\"resortstaffall\":true,\"resortstaffallvalid\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstaffall\":false}"
+        ]
+      },
+      "\\(switch off, valid on\\): would \\d+=[1-9]": {
+        "match": [
+          "resortstaffall result (switch off, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
+        ],
+        "noMatch": [
+          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=3, valid errors 30362=0",
+          "resortstaffall result (switch off, valid on): would 30170=0, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
+        ]
+      },
+      "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid saved \\d+=[1-9].*valid errors \\d+=0$": {
+        "match": [
+          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=3, valid errors 30362=0"
+        ],
+        "noMatch": [
+          "resortstaffall result (switch off, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0",
+          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=2, valid would 30360=0, valid saved 30361=3, valid errors 30362=0",
+          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
+        ]
+      }
+    }
   }
 ]

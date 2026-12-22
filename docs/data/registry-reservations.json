@@ -14161,6 +14161,36 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2807",
+      "kind": "doc",
+      "from": 2807,
+      "to": 2807,
+      "by": "resorts-work-1222",
+      "what": "resortstaffall: one ResortWorker pass staffs the whole resort (B1)",
+      "at": "2026-12-22T06:40:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30170",
+      "kind": "fixes",
+      "from": 30170,
+      "to": 30179,
+      "by": "resorts-work-1222",
+      "what": "resortstaffall 30170-30174 (would / extra / desk / capped / errors) + spare; part of the resorts-work-1222 block 30100-30399, written by hand",
+      "at": "2026-12-22T06:40:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30360",
+      "kind": "fixes",
+      "from": 30360,
+      "to": 30369,
+      "by": "resorts-work-1222",
+      "what": "resortstaffallvalid 30360-30362 (would / skipped / errors) + spare; part of the resorts-work-1222 block 30100-30399, written by hand",
+      "at": "2026-12-22T06:40:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
