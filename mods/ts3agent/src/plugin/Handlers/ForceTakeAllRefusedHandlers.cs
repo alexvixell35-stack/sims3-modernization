@@ -21,6 +21,7 @@ namespace Ts3Agent
     //   {op: "undo"}    the apple is taken out wherever it is and destroyed.
     public static partial class Handlers
     {
+        delegate void TarClickFn(WindowBase sender, UIButtonClickEventArgs eventArgs);
         static void RegisterForceTakeAllRefused() { Dispatcher.Register("takeallrefused_force", ForceTakeAllRefused); }
 
         static Sim sTarSim;
@@ -79,7 +80,7 @@ namespace Ts3Agent
                 {
                     fs.SetValue(panel, sTarSim.InventoryComp.InventoryUIModel);
                     fc.SetValue(panel, sTarFam.Owner.InventoryComp.InventoryUIModel);
-                    m.Invoke(panel, new object[] { null, null });
+                    ((TarClickFn)Delegate.CreateDelegate(typeof(TarClickFn), panel, m))(null, null);  // bind-ok: EA's concrete InventoryPanel.OnTakeAllButtonClick; Invoke on the hooked method threw TargetException (12-22 load)
                 }
                 finally { fs.SetValue(panel, oldS); fc.SetValue(panel, oldC); }
                 sTarAfter = (int[])TarfCounters().Clone();
