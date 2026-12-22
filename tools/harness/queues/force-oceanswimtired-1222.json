@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro oceanswimtired-force (2026-12-22): oceanswimtired off then on (runtime switch, default on): an Exhausted NPC on an Isla Paradiso beach lot, EA's autonomous SwimAroundInOcean test; off = passes (would 28952), on = refused (fixed 28950). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oceanswimtired",
+      "note": "[est 8 min] oceanswimtired off then on (runtime switch, default on): Exhausted NPC on Sparkling Sands Beach, EA's autonomous SwimAroundInOcean test; off = passes (would 28952), on = refused (fixed 28950).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "oceanswimtired-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOceanSwimTired(, |$)": 1,
+        "^ts3fixes: oceanswimtired result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oceanswimtired result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oceanswimtired result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOceanSwimTired(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOceanSwimTired, kZzz",
+            "ts3fixes: settings on: kOceanSwimTired"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOceanSwimTiredX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oceanswimtired result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oceanswimtired result (switch off): would 28952=0, fixed 28950=0, fixed hh 28951=0, errors 28953=0",
+            "ts3fixes: oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0",
+            "oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+          ]
+        },
+        "^ts3fixes: oceanswimtired result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oceanswimtired result (switch on): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0",
+            "ts3fixes: oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0",
+            "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0"
+          ]
+        },
+        "^ts3fixes: oceanswimtired result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0",
+            "ts3fixes: oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
