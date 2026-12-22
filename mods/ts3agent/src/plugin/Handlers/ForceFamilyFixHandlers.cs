@@ -100,8 +100,12 @@ namespace Ts3Agent
             {
                 Household act = Household.ActiveHousehold;
                 if (act == null || act.LotHome == null) throw new McpException(sw + "_force: no active household with a home lot");
-                if (act.IsTravelHousehold || GameStates.IsOnVacation || GameStates.IsTravelling || GameUtils.IsAnyTravelBasedWorld())
-                    throw new McpException(sw + "_force: travel world (EA's model constructor would unpack the travel household)");
+                // only what EA's constructor reads: a travel target household (BuildTravelHousehold) and a travel world (the
+                // GameUtils world checks); GameStates.IsOnVacation / IsTravelling are left out: p1221h's on arm was refused 3 s
+                // after a good off arm and the next setup passed again, a passing game state the model never reads
+                if (act.IsTravelHousehold || GameUtils.IsAnyTravelBasedWorld())
+                    throw new McpException(sw + "_force: travel world (EA's model constructor would unpack the travel household): travel household "
+                        + act.IsTravelHousehold + ", travel-based world " + GameUtils.IsAnyTravelBasedWorld());
                 Sim actor = null;
                 foreach (Sim s in act.Sims) if (FfxAdult(s) && s.IsSelectable) { actor = s; break; }
                 if (actor == null) throw new McpException(sw + "_force: no selectable young adult or older in the active household");
@@ -265,6 +269,33 @@ namespace Ts3Agent
             return n;
         }
 
+        static bool sFfxNbHome;
+
+        static bool FfxNbStill(Sim s, bool female) { return FfxParent(s, female) && s.Household != null; }
+
+        static bool FfxAtHome(Sim s) { return s.LotHome != null && s.LotCurrent == s.LotHome; }
+
+        // an NPC mother (household of 5 or fewer) and father; Sims on their own home lot first (they stay in the world,
+        // a walker on a community lot or the street can be gone seconds later)
+        static void FfxNbPick()
+        {
+            Sim mom = null, dad = null, momAway = null, dadAway = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                bool home = FfxAtHome(s);
+                if (FfxParent(s, true) && s.Household.NumMembers <= 5) { if (home && mom == null) mom = s; else if (momAway == null) momAway = s; }
+                else if (FfxParent(s, false)) { if (home && dad == null) dad = s; else if (dadAway == null) dadAway = s; }
+                if (mom != null && dad != null) break;
+            }
+            sFfxNbHome = mom != null && dad != null;
+            if (mom == null) mom = momAway;
+            if (dad == null) dad = dadAway;
+            if (mom == null || dad == null) throw new McpException("newbornparentltr_force: no NPC young adult or adult mother (household of 5 or fewer) and father in the world");
+            sFfxMom = mom; sFfxDad = dad;
+        }
+
+        delegate List<Sim> FfxNewbornsFn(float bonusMoodPoints, bool interactive, bool homeBirth);  // EA's protected CreateNewborns called like the game calls it, so the swapped hook runs
+
         static object ForceNewbornParentLtr(Args a)
         {
             RequireLive();
@@ -273,24 +304,20 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FfxNbUndo();
-                Sim mom = null, dad = null;
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                {
-                    if (mom == null && FfxParent(s, true) && s.Household.NumMembers <= 5) mom = s;
-                    else if (dad == null && FfxParent(s, false)) dad = s;
-                    if (mom != null && dad != null) break;
-                }
-                if (mom == null || dad == null) throw new McpException("newbornparentltr_force: no NPC young adult or adult mother (household of 5 or fewer) and father in the world");
-                sFfxMom = mom; sFfxDad = dad; sFfxNbAfter = null; sFfxNbFacts = null;
+                FfxNbPick();
+                sFfxNbAfter = null; sFfxNbFacts = null;
                 sFfxNbBase = (int[])FfxCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
-                r["mother_household_members"] = mom.Household.NumMembers;
+                r["mother_household_members"] = sFfxMom.Household.NumMembers;
+                r["parents_at_home"] = sFfxNbHome;
                 return r;
             }
             if (sFfxMom == null || sFfxNbBase == null) throw new McpException("newbornparentltr_force: run op setup first");
             if (op == "trigger")
             {
-                if (sFfxMom.HasBeenDestroyed || sFfxDad.HasBeenDestroyed) throw new McpException("newbornparentltr_force: a parent left the world; run op setup again");
+                // q1221a on / q1221f off: a walker picked at setup left the world before the trigger; pick again then
+                // (the counters are taken right around EA's call below, so a new pair changes nothing in the read)
+                if (!FfxNbStill(sFfxMom, true) || !FfxNbStill(sFfxDad, false)) FfxNbPick();
                 MethodInfo create = typeof(Pregnancy).GetMethod("CreateNewborns", kFfxInst, null, new Type[] { typeof(float), typeof(bool), typeof(bool) }, null);
                 FieldInfo fMom = typeof(Pregnancy).GetField("mMom", kFfxInst), fDad = typeof(Pregnancy).GetField("mDad", kFfxInst);
                 if (create == null || fMom == null || fDad == null) throw new McpException("newbornparentltr_force: Pregnancy.CreateNewborns / mMom / mDad not found");
@@ -300,7 +327,7 @@ namespace Ts3Agent
                 fDad.SetValue(p, sFfxDad);
                 p.DadDescriptionId = sFfxDad.SimDescription.SimDescriptionId;
                 sFfxNbBase = (int[])FfxCounters().Clone();
-                List<Sim> born = create.Invoke(p, new object[] { 0f, false, false }) as List<Sim>;  // a hospital birth
+                List<Sim> born = ((FfxNewbornsFn)Delegate.CreateDelegate(typeof(FfxNewbornsFn), p, create))(0f, false, false);  // a hospital birth; bind-ok: protected virtual declared on Pregnancy, the target's own class; MethodInfo.Invoke on the swapped body throws TargetException
                 sFfxNbAfter = (int[])FfxCounters().Clone();
                 if (born == null || born.Count == 0) throw new McpException("newbornparentltr_force: EA's CreateNewborns returned no baby");
                 sFfxBabies.AddRange(born);
