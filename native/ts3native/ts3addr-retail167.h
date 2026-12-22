@@ -987,6 +987,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C7BF70, 0x00C7BE40},
     {0x00C88D80, 0x00C88CD0},
     {0x00C88FD0, 0x00C88F20},
+    {0x00C8AD90, 0x00000000},  // levelpin.cpp (docs/699): unresolved, [LevelPin] SKIPs on other builds
     {0x00C8EC50, 0x00C8EBB0},
     {0x00D442B0, 0x00D444F0},
     {0x00D4B150, 0x00D4B3A0},
