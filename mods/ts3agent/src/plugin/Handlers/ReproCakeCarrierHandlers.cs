@@ -28,6 +28,7 @@ namespace Ts3Agent
     {
         static void RegisterReproCakeCarrier() { Dispatcher.Register("repro_cakecarrier", ReproCakeCarrier); }
 
+        delegate bool RccRunFn();
         static readonly List<ulong> sRccUsed = new List<ulong>();
         static Sim sRccChild, sRccPet, sRccActor;
         static Cake sRccCake;
@@ -112,7 +113,7 @@ namespace Ts3Agent
                 InteractionDefinition def = (InteractionDefinition)sf.GetValue(null);
                 InteractionInstance ii = def.CreateInstance(c, act, new InteractionPriority(InteractionPriorityLevel.High), false, true);
                 ii.SelectedObjects = new List<object> { kid };
-                run.Invoke(ii, null);
+                ((RccRunFn)Delegate.CreateDelegate(typeof(RccRunFn), ii, run))();  // bind-ok: Invoke on a hooked method throws (docs/312)
                 Sim carrier = null;
                 foreach (Sim o in c.LotCurrent.GetSims())
                 {
