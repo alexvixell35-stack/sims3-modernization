@@ -43,6 +43,16 @@ namespace Ts3Fixes
                 sKdRescopedH = h;
                 PatchCounters()[4076]++;
             }
+
+            // KdRescope as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            void KdRescope_v036()
+            {
+                uint h = Handle;
+                if (sKdLastH == 0 || sKdLastH != h || !ShortcutOn("retryscope")) return;
+                DiagSend(sKdLastOp, h, sKdLastIa);
+                sKdRescopedH = h;
+                PatchCounters()[4076]++;
+            }
         }
 
         // after BtAfter: the re-sent answer is over (as UfPlan's own op 12)
