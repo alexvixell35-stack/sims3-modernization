@@ -72,6 +72,11 @@ seen.
 - `genetics-1214` (#1131) calls `InheritWings` for its own babies and gets this fix.
 - The core mod in the test install changes `InheritWings` (an adoption test). The fix runs the installed method, so that stays.
 
+## With wingcolorseed (docs/6504, #1654), corrected 2026-12-22
+
+Both fixes swap `Genetics.InheritWings`. With this one outside, `wingcolorseed` replaced the dice that `wingshapeinherit` hands down for descendants; the mutation roll was never seen, and the shape was not
+picked a second time. The dice are now a small class in a file that is the same on both branches (`WingDice.cs`), and `wingcolorseed` changes the dice inside it. Colour comes from one rule, shape from the other, in either order.
+
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force`:

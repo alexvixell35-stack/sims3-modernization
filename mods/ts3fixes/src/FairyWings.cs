@@ -65,25 +65,6 @@ namespace Ts3Fixes
         }
 
         // ---- wingshapeinherit ----
-        // Passes the rolls on. First: the mutation roll, -1 when none was made (no fairy parent). noMutation: that roll never hits.
-        sealed class WingDice : Random
-        {
-            readonly Random mDice;
-            readonly bool mNoMutation;
-            public double First = -1.0;
-            public WingDice(Random dice, bool noMutation) : base(0) { mDice = dice; mNoMutation = noMutation; }
-            public override double NextDouble()
-            {
-                double d = mDice.NextDouble();
-                if (First >= 0.0) return d;
-                First = d;
-                return mNoMutation ? 0.9999999 : d;
-            }
-            public override int Next() { return mDice.Next(); }
-            public override int Next(int max) { return mDice.Next(max); }
-            public override int Next(int min, int max) { return mDice.Next(min, max); }
-        }
-
         public static class WsiHook
         {
             // The game's own method runs twice, so whatever a core mod changed in it stays. The second run's first pick is a second
