@@ -23,6 +23,7 @@ namespace Ts3Agent
     //   {op: "undo"}   takes back a smartphone setup gave.
     public static partial class Handlers
     {
+        delegate bool SafRouteFn(Sim actor);
         static void RegisterForceSmartAppHand() { Dispatcher.Register("smartapphand_force", ForceSmartAppHand); }
 
         static Sim sSafSim;
@@ -99,7 +100,7 @@ namespace Ts3Agent
             if (sSafBase == null) throw new McpException("smartapphand_force: run op reset before read");
             bool heldBefore = sSafPhone.HandSet != null, busyBefore = SafBusy(sSafPhone);
             MethodInfo route = typeof(PhoneCell).GetMethod("RouteToPhone", kSafAll);
-            if (route != null) route.Invoke(sSafPhone, new object[] { sSafSim });  // what PlaceCall asks first (the fix's call check)
+            if (route != null) ((SafRouteFn)Delegate.CreateDelegate(typeof(SafRouteFn), sSafPhone, route))(sSafSim);  // bind-ok: EA's concrete PhoneCell.RouteToPhone (hooked by a fix: MethodInfo.Invoke throws TargetException);  // what PlaceCall asks first (the fix's call check)
             bool held = sSafPhone.HandSet != null, busy = SafBusy(sSafPhone);
             int[] c = SafCounters();
             int would = c[kSafWould] - sSafBase[kSafWould], fix = c[kSafFixed] - sSafBase[kSafFixed], err = c[kSafErr] - sSafBase[kSafErr];
