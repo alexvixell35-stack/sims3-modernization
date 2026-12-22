@@ -127,8 +127,8 @@ namespace Ts3Agent
             else if (part == 2)
             {
                 sGefDesc.OccultManager.RemoveOccultType(OccultTypes.Genie);
-                float now = sGefDesc.SkinToneIndex;
-                sGefBug = Math.Abs(now - 0.31f) > 0.001f;
+                float now = sGefDesc.GetOutfit(Sims3.SimIFace.CAS.OutfitCategories.Everyday, 0).SkinToneIndex;  // the cure paints the outfits; the description keeps its old number
+                sGefBug = Math.Abs(now - 0.31f) > 0.005f;
                 sGefWhat = "skin shade after the cure " + now.ToString("0.00");
             }
             else

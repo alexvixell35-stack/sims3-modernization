@@ -40,6 +40,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As GeAct, for a change that can fail: counts only "would". GeDone counts fixed, or errors when the changed state read back is not there.
+        static bool GeTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void GeDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         static bool GeHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -88,9 +98,11 @@ namespace Ts3Fixes
             public void AddHook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
                 Household h = bm.Actor.Household;
-                if (h != null && !h.IsSpecialHousehold && h.AllSimDescriptions.Count == 1 && GeAct("ensorcelhomekeep", kGeHome)) sGeLoan = h;
+                if (h != null && !h.IsSpecialHousehold && h.AllSimDescriptions.Count == 1 && GeTry("ensorcelhomekeep", kGeHome)) sGeLoan = h;
+                bool lent = sGeLoan != null;
                 try { AddOrig(bm, bi, travelReaddition); }
                 finally { sGeLoan = null; }
+                if (lent) GeDone(Household.sHouseholdList.Contains(h), kGeHome);  // the emptied household still exists
             }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { }
 
@@ -103,7 +115,7 @@ namespace Ts3Fixes
                 {
                     SimDescription d = bm.Actor.SimDescription;
                     Household h = b != null ? b.FromHousehold : null;
-                    if (b != null && d.AssignedRole == null && d.CreatedByService == null && (h == null || (!h.IsTouristHousehold && !Household.sHouseholdList.Contains(h))) && GeAct("ensorcelhomekeep", kGeHome))
+                    if (b != null && d.AssignedRole == null && d.CreatedByService == null && (h == null || (!h.IsTouristHousehold && !Household.sHouseholdList.Contains(h))) && GeTry("ensorcelhomekeep", kGeHome))
                     {
                         made = Household.Create();
                         made.Name = d.LastName;
@@ -116,7 +128,11 @@ namespace Ts3Fixes
                 if (made == null) return;
                 try
                 {
-                    if (made.AllSimDescriptions.Count > 0) made.FindSuitableVirtualHome();
+                    if (made.AllSimDescriptions.Count > 0)
+                    {
+                        made.FindSuitableVirtualHome();
+                        GeDone(made.VirtualLotHome != null || LotManager.AllHabitableShellLots.Count == 0, kGeHome);
+                    }
                     else { b.FromHousehold = null; made.Destroy(); }  // EA's OnRemoval left early
                 }
                 catch (ResetException) { throw; }
@@ -142,7 +158,7 @@ namespace Ts3Fixes
             {
                 SimDescription d = r.GetOtherSimDescription(s.SimDescription);
                 if (!GeFree(d) || !d.IsValidDescription || (d.Household != null && d.Household.IsPreviousTravelerHousehold) || !d.CASGenealogy.IsAlive() || all.ContainsKey(d)) continue;
-                if (GeAct("geniepanel", kGePanel)) all.Add(d, new HudModel.UIRelationship(r, s));
+                if (GeTry("geniepanel", kGePanel)) { all.Add(d, new HudModel.UIRelationship(r, s)); GeDone(all.ContainsKey(d), kGePanel); }
             }
         }
 
@@ -169,14 +185,20 @@ namespace Ts3Fixes
         {
             public void CureHook(SimDescription simDes)
             {
+                float shade = 0f;
+                bool set = false;
                 try
                 {
-                    float stored = (float)sGeOld.GetValue(this), shade = GeShade(stored, simDes.SkinToneIndex);
-                    if (shade != stored && GeAct("geniecureskin", kGeSkin)) sGeOld.SetValue(this, shade);
+                    float stored = (float)sGeOld.GetValue(this);
+                    shade = GeShade(stored, simDes.SkinToneIndex);
+                    if (shade != stored && GeTry("geniecureskin", kGeSkin)) { sGeOld.SetValue(this, shade); set = true; }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGeSkin + 2]++; }
                 CureOrig(simDes);
+                if (!set) return;
+                Sims3.SimIFace.CAS.SimOutfit o = simDes.GetOutfit(Sims3.SimIFace.CAS.OutfitCategories.Everyday, 0);
+                GeDone(o != null && Math.Abs(o.SkinToneIndex - shade) < 0.005f, kGeSkin);  // EA paints the outfits
             }
             public void CureOrig(SimDescription simDes) { }
         }
@@ -190,7 +212,7 @@ namespace Ts3Fixes
                 try
                 {
                     float was = (float)sGeOld.GetValue(oldOccult);
-                    if (was != 0f && was != (float)sGeOld.GetValue(this) && GeAct("geniecureskin", kGeSkin)) sGeOld.SetValue(this, was);
+                    if (was != 0f && was != (float)sGeOld.GetValue(this) && GeTry("geniecureskin", kGeSkin)) { sGeOld.SetValue(this, was); GeDone((float)sGeOld.GetValue(this) == was, kGeSkin); }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGeSkin + 2]++; }
@@ -218,7 +240,9 @@ namespace Ts3Fixes
                 try
                 {
                     Sim s = sGeWho.GetValue(this) as Sim;
-                    if (s != null && GeMustWalk(s, fDistance) && GeAct("genierunclamp", kGeRun)) return StyleOrig(Sim.WalkStyle.Walk, fDistance);  // EA's rules for a walking Sim
+                    if (s == null || !GeMustWalk(s, fDistance) || !GeTry("genierunclamp", kGeRun)) return r;
+                    r = StyleOrig(Sim.WalkStyle.Walk, fDistance);  // EA's rules for a walking Sim
+                    GeDone(r != Sim.WalkStyle.GenieRun, kGeRun);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGeRun + 2]++; }

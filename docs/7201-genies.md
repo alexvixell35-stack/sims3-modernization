@@ -52,6 +52,15 @@ Nothing else about genie movement changes.
 - "Ensorcel does nothing on a Sim that cannot marry": the only such Sims that reach the menu were brought back from the dead, and
   `resurrectmarryable` (docs/2037) fixes the cause.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the emptied household still
+exists, the new one has a home (when the world has a shell lot), the panel list has the genie, the outfit has the shade after the cure, the
+walk style is no longer the genie's run. A spell that EA's `OnRemoval` leaves early counts nothing.
+
+The first `geniecureskin_force` read the shade from the Sim's description. The cure changes the outfits only, so its off arm could never
+read BROKEN. It now reads the outfit.
+
 ## Forced repros
 
 | Repro | What it does | Off | On |
