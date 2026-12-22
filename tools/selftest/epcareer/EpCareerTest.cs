@@ -31,7 +31,8 @@ static class EpCareerTest
         Check(EpCareerCore.KillDecide(true, true, false, true, false) == EpCareerCore.kKillClear, "cut short, marked Sim gone: cleared only");
         Check(EpCareerCore.KillDecide(true, false, false, true, true) == EpCareerCore.kKillNone, "stage left alone: reference left alone");
         Check(EpCareerCore.KillDecide(true, true, false, false, true) == EpCareerCore.kKillNone, "no reference: nothing");
-        Check(EpCareerCore.KillDecide(false, true, false, true, true) == EpCareerCore.kKillNone && EpCareerCore.KillDecide(false, false, true, true, true) == EpCareerCore.kKillNone, "switch off: nothing");
+        Check(EpCareerCore.KillDecide(false, false, true, true, true) == EpCareerCore.kKillNone && EpCareerCore.KillDecide(false, false, false, true, true) == EpCareerCore.kKillNone, "not allowed, stage not released: nothing");
+        Check(EpCareerCore.KillDecide(false, true, false, true, true) == EpCareerCore.kKillClear, "household marked Sim, stage released: reference cleared, never killed");
         // npcshowautonomy (on, onHh, recorded, hoursSinceStart, flagStillSet, simAlive, autonomyOff, household)
         Check(EpCareerCore.NpcDecide(true, false, false, 99f, true, true, true, false) == EpCareerCore.kNpcWait, "no NPC recorded: nothing");
         Check(EpCareerCore.NpcDecide(true, false, true, -19f, true, true, true, false) == EpCareerCore.kNpcWait, "show not started: wait");
