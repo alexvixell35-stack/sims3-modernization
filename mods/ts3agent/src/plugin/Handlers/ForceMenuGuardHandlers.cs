@@ -31,10 +31,11 @@ namespace Ts3Agent
             Dispatcher.Register("cookscanlive_force", delegate (Args a) { return WmgRun(a, 3); });
             Dispatcher.Register("dragrefused_force", delegate (Args a) { return WmgRun(a, 4); });  // ForceInvOneHomeHandlers.cs
             Dispatcher.Register("onelist_force", delegate (Args a) { return WmgRun(a, 5); });
+            Dispatcher.Register("stacksplit_force", delegate (Args a) { return WmgRun(a, 6); });  // ForceStackSplitHandlers.cs
         }
 
-        static readonly string[] kWmgSwitch = { "menuguard", "mixedstackfind", "emptystack", "cookscanlive", "dragrefused", "onelist" };
-        static readonly int[] kWmgWould = { 68000, 68003, 68006, 68009, 68012, 68015 };
+        static readonly string[] kWmgSwitch = { "menuguard", "mixedstackfind", "emptystack", "cookscanlive", "dragrefused", "onelist", "stacksplit" };
+        static readonly int[] kWmgWould = { 68000, 68003, 68006, 68009, 68012, 68015, 68100 };
         const BindingFlags kWmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sWmgBase;
         static bool sWmgSet;
@@ -97,7 +98,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sWmgSet; WmgUndo(); return r; }
             if (!sWmgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 68019) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 68104) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWmgBase = (int[])c.Clone(); WmgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sWmgBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -127,6 +128,7 @@ namespace Ts3Agent
                     break;
                 }
                 case "dragrefused":
+                case "stacksplit":
                 case "onelist": WohSetup(); break;
                 case "emptystack":
                 case "cookscanlive":
@@ -152,6 +154,7 @@ namespace Ts3Agent
             {
                 case "dragrefused": WohDragTrigger(); break;
                 case "onelist": WohListTrigger(); break;
+                case "stacksplit": WspTrigger(); break;
                 case "emptystack":
                 {
                     // the two states by hand: a stack with an empty list, one without a list; then EA's ingredient scan, EA's add and EA's repair at load
@@ -309,6 +312,7 @@ namespace Ts3Agent
         static string WmgRead(int part, out bool bug)
         {
             if (kWmgSwitch[part] == "dragrefused") return WohDragRead(out bug);
+            if (kWmgSwitch[part] == "stacksplit") return WspRead(out bug);
             bug = sWmgBug;
             return sWmgWhat;
         }

@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro onelist-force (2026-12-22): onelist off then on (runtime switch, default on): adds a seed of the Sim to the fridge without taking it out, lists one in both and one twice by hand, then runs EA's repair at load on both inventories; off = BROKEN (would 68015), on = FIXED (fixed 68016). Built from code, not yet run in game.",
+  "note": "Forced repro onelist-force (2026-12-22): onelist off then on (runtime switch, default on): adds a seed of the Sim to the fridge without taking it out, lists one in both and one twice by hand, then runs EA's repair at load on both inventories; off = BROKEN (would 68015), on = FIXED (fixed 68016). Run r22-m3: the off arm read BROKEN, then the job stopped at the counter line, which had no verdict; it has one now. The on arm has not run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

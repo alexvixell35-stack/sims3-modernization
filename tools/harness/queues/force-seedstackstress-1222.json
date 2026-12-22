@@ -1,11 +1,11 @@
 {
-  "note": "Stress step seedstackstress (2026-12-22, docs/8000): random EA operations on 53 special seeds, every stack checked after each. First with the six switches off (expected: pass 1 breaks), then on (expected: clean). An older version ran in r22-m2 and r22-m2b; this one has not run yet.",
+  "note": "Stress step seedstackstress (2026-12-22, docs/8000): random EA operations on 53 special seeds, every stack checked after each. First with the seven switches off (expected: pass 1 breaks), then on (expected: clean). Older versions ran in r22-m2, r22-m2b and r22-m5; this one has not run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-seedstackstress",
-      "note": "[est 25 min] all six switches off at runtime, EA's own code: the refused drags must leave broken stacks in pass 1. A CLICK finding is the players' bug. Read the 'seedstack stress found' lines; 200 + 400 operations, one save and reload.",
+      "note": "[est 25 min] all seven switches off at runtime, EA's own code: the refused drags must leave broken stacks in pass 1. A CLICK finding is the players' bug. Read the 'seedstack stress found' lines; 200 + 400 operations, one save and reload.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -18,33 +18,33 @@
       },
       "timeoutMin": 50,
       "logRequire": {
-        "^ts3fixes: seedstack stress: .*identify False, .*verdict: (CAUSE|BROKEN)": 1,
-        "^ts3fixes: seedstack stress: .*identify True, .*reloads 1;.*verdict: (CAUSE|BROKEN|CLEAN)": 1
+        "^ts3fixes: seedstack stress: identify False: .*verdict: (CAUSE|BROKEN)": 1,
+        "^ts3fixes: seedstack stress: identify True: .*reloads 1; verdict: (CAUSE|BROKEN|CLEAN)": 1
       },
       "logForbid": {
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: seedstack stress: .*identify False, .*verdict: (CAUSE|BROKEN)": {
+        "^ts3fixes: seedstack stress: identify False: .*verdict: (CAUSE|BROKEN)": {
           "match": [
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE"
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: BROKEN",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: CAUSE"
           ],
           "noMatch": [
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN"
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: HOLLOW",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: BROKEN"
           ]
         },
-        "^ts3fixes: seedstack stress: .*identify True, .*reloads 1;.*verdict: (CAUSE|BROKEN|CLEAN)": {
+        "^ts3fixes: seedstack stress: identify True: .*reloads 1; verdict: (CAUSE|BROKEN|CLEAN)": {
           "match": [
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN"
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: BROKEN",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: CAUSE",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: CLEAN"
           ],
           "noMatch": [
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN"
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: HOLLOW",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: BROKEN"
           ]
         },
         "^FAIL\\b": {
@@ -59,7 +59,7 @@
     },
     {
       "id": "force-seedstackstress-on",
-      "note": "[est 25 min] all six switches on: none of the broken states may be made and no fridge click may fail; 200 + 400 operations, one save and reload.",
+      "note": "[est 25 min] all seven switches on: none of the broken states may be made and no fridge click may fail; 200 + 400 operations, one save and reload.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -72,33 +72,33 @@
       },
       "timeoutMin": 50,
       "logRequire": {
-        "^ts3fixes: seedstack stress: .*identify False, .*verdict: CLEAN": 1,
-        "^ts3fixes: seedstack stress: .*identify True, .*reloads 1;.*verdict: CLEAN": 1
+        "^ts3fixes: seedstack stress: identify False: .*verdict: CLEAN": 1,
+        "^ts3fixes: seedstack stress: identify True: .*reloads 1; verdict: CLEAN": 1
       },
       "logForbid": {
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: seedstack stress: .*identify False, .*verdict: CLEAN": {
+        "^ts3fixes: seedstack stress: identify False: .*verdict: CLEAN": {
           "match": [
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN"
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN"
           ],
           "noMatch": [
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN"
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: BROKEN",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: CAUSE",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: HOLLOW",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: CLEAN"
           ]
         },
-        "^ts3fixes: seedstack stress: .*identify True, .*reloads 1;.*verdict: CLEAN": {
+        "^ts3fixes: seedstack stress: identify True: .*reloads 1; verdict: CLEAN": {
           "match": [
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN"
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: CLEAN"
           ],
           "noMatch": [
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE",
-            "ts3fixes: seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW",
-            "ts3fixes: seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN"
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: BROKEN",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: CAUSE",
+            "ts3fixes: seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: HOLLOW",
+            "ts3fixes: seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN"
           ]
         },
         "^FAIL\\b": {

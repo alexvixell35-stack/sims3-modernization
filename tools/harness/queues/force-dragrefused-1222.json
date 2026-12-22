@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro dragrefused-force (2026-12-22): dragrefused off then on (runtime switch, default on): drags a stack of special seeds from the Sim to the fridge with one reserved meanwhile, twice, sells one from the fridge and drops a part of a stack, in the calls of EA's inventory window; the fridge is clicked after each; off = BROKEN (would 68012), on = FIXED (fixed 68013). Built from code, not yet run in game.",
+  "note": "Forced repro dragrefused-force (2026-12-22): dragrefused off then on (runtime switch, default on): drags a stack of special seeds from the Sim to the fridge with one reserved meanwhile, twice, sells one from the fridge and drops a part of a stack, in the calls of EA's inventory window; the fridge is clicked after each; off = BROKEN (would 68012), on = FIXED (fixed 68013). Run r22-m3: the off arm read BROKEN, then the job stopped at the counter line, which had no verdict; it has one now. The on arm has not run yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

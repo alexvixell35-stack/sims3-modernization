@@ -50,7 +50,8 @@ namespace Ts3Fixes
                 if (sDrfFrom == null) AppliedLog().Add("dragrefused: InventoryPanel.mDragInfo not found, drops of a part of a stack not covered");
                 else Patch(sDrfPanel, "DoPartialDrop", new Type[] { typeof(int), typeof(IInventory), typeof(ItemGrid) }, typeof(DrfPartHook), "PartHook", "PartOrig");
             }
-            if (ShortcutOn("onelist"))
+            ApplyStackSplit();  // StackSplit.cs
+            if (ShortcutOn("onelist") || ShortcutOn("stacksplit"))
                 Patch(typeof(Inventory), "MakeChildrenParentConsistent", Type.EmptyTypes, typeof(OnlLoadHook), "FixHook", "FixOrig");
             // the add itself: StgAddHook in StackGuard.cs
         }
@@ -192,7 +193,7 @@ namespace Ts3Fixes
                 // the same inventory: EA's removal would trip over the target stack, which has no list yet
                 if (was != inv) was.TryToRemove(o);
                 old = OnlFind(was, o, out at);
-                if (old != null) OnlDrop(was, at, old, o);
+                if (old != null) { OnlDrop(was, at, old, o); ic.TriggerOnRemoveFromInventoryEvent(was, false); }
                 c[kOnl + 1]++;
                 OnlLog("onelist: " + o.GetType().Name + " was added to the inventory of " + OnlName(inv) + " while listed in " + (was == inv ? "another stack there" : "that of " + OnlName(was)) + ", taken out there");
                 return was;
@@ -271,6 +272,7 @@ namespace Ts3Fixes
             {
                 OnlRepair((Inventory)(object)this);
                 FixOrig();
+                SplInv((Inventory)(object)this, true);  // StackSplit.cs
             }
             public void FixOrig() { }
         }

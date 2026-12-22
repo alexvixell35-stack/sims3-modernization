@@ -27,13 +27,14 @@ namespace Ts3Agent
     //   {op: "start", seed, count: 53, identify: true}   identify false: no seed is identified in the inventory (base game only)
     //   {op: "run", n: 200, ms: 1500}  up to n operations since start / resume, at most ms; done = true when n is reached
     //   {op: "resume"}                 after a save and reload: finds the Sim again, checks everything once and starts a new count
-    //   {op: "read"}                   takes the seeds out and prints "seedstack stress: ...; verdict: CAUSE|BROKEN|CLEAN|HOLLOW"
+    //   {op: "read"}                   takes the seeds out and prints the counts: "seedstack stress: identify ...: EMPTY 0 ...; verdict: CAUSE|BROKEN|CLEAN|HOLLOW"
+    //   {op: "detail"}                 after read: the numbers of the run and the findings
     //   {op: "undo"}                   takes the seeds, plants and soils out
     // Kinds of finding: EMPTY (a stack without items), CLICK (no fridge menu), KEY (an item under another stack's number), DEAD (a destroyed
     // or missing item), LOST (the stack's first item does not stack with it, so EA's search by object misses it), PARENT (the item says
     // it is in another inventory), DOUBLE (one item listed twice), THROW (an operation threw). The first of each kind is logged
     // with the last ten operations. CAUSE = EMPTY or CLICK happened. BROKEN = another state
-    // was made (after "identify" only PARENT, DOUBLE and THROW count: seeds identified in place are left wrong by other known bugs, #1400, #1489). HOLLOW = too few operations or clicks to say anything.
+    // was made. The first line of the answer has the counts only; op "detail" and the log have the rest. HOLLOW = too few operations or clicks to say anything.
     public static partial class Handlers
     {
         static void RegisterSeedStackStress() { Dispatcher.Register("seedstack_stress", SeedStackStress); }
@@ -48,6 +49,7 @@ namespace Ts3Agent
         static Dictionary<string, int> sSssCount;
         static List<string> sSssLast;
         static List<object> sSssFound;
+        static string sSssDetail;
         static List<IGameObject> sSssAway;                 // at the consignment store
         static List<GameObject> sSssPlants;                // plants and soils made here
 
@@ -232,11 +234,10 @@ namespace Ts3Agent
             switch (op)
             {
                 case 1: case 2:
-                    // Garden Station, DoIdentifySeeds: the field is set, the stack is left as it is. One seed, or all of them
-                    d.Add(op == 1 ? "identified" : "all identified");
+                    // the Garden Station's own method, on the Sim's inventory: it makes every seed known (ForceStackSplitHandlers.cs)
+                    d.Add("all identified");
                     if (!sSssIdentify) { d.Add("skipped"); break; }
-                    if (op == 1) o.Plantable.PlayerKnowledgeOfPlantableType = PlayerDisclosure.Exposed;
-                    else foreach (IGameObject x in SssSeeds(inv)) x.Plantable.PlayerKnowledgeOfPlantableType = PlayerDisclosure.Exposed;
+                    WspIdentify(sSssSim);
                     break;
                 case 3:
                     // PlantObject.ReservePlantable, then DoPlant.UnreservePlantablePlantingSucceeded and Plant.CreatePlantFromSeed
@@ -489,19 +490,22 @@ namespace Ts3Agent
                 r["done"] = sSssPart >= n; r["operations"] = sSssOps; r["found"] = sSssFound.Count; r["seeds"] = SssSeeds(sSssSim.Inventory).Count;
                 return r;
             }
-            if (op != "read") throw new McpException("seedstack_stress: op start|run|resume|read|undo");
+            if (op == "detail") { r["detail"] = sSssDetail; r["findings"] = sSssFound; return r; }
+            if (op != "read") throw new McpException("seedstack_stress: op start|run|resume|read|detail|undo");
             string kinds = "";
             foreach (string k in kSssKinds) { int n; sSssCount.TryGetValue(k, out n); kinds += (kinds.Length > 0 ? ", " : "") + k + " " + n; }
             SssClean();
             int bad = 0;
-            foreach (string k in kSssKinds) { int n; if (sSssCount.TryGetValue(k, out n) && (!sSssIdentify || k == "PARENT" || k == "DOUBLE" || k == "THROW")) bad += n; }
+            foreach (string k in kSssKinds) { int n; if (sSssCount.TryGetValue(k, out n)) bad += n; }
             int empty, click;
             sSssCount.TryGetValue("EMPTY", out empty); sSssCount.TryGetValue("CLICK", out click);
-            string line = "random seed " + sSssSeed + ", identify " + sSssIdentify + ", " + sSssOps + " operations, " + sSssAdded + " seeds, " + sSssClicks + " fridge clicks, reloads " + sSssReloads
-                + "; " + kinds + "; the Sim's own inventory was wrong after " + sSssOwn + " operations, " + sSssOwnClicks + " clicks then, " + sSssDeadScans + " dead ingredient scans; verdict: "
+            string line = "identify " + sSssIdentify + ": " + kinds.Replace(",", "") + "; reloads " + sSssReloads + "; verdict: "
                 + (empty + click > 0 ? "CAUSE" : bad > 0 ? "BROKEN" : sSssOps < 100 || sSssClicks < 5 ? "HOLLOW" : "CLEAN");
+            sSssDetail = "seedstack detail: random seed " + sSssSeed + ", identify " + sSssIdentify + ", " + sSssOps + " operations, " + sSssAdded + " seeds, " + sSssClicks + " fridge clicks; the Sim's own inventory was wrong after "
+                + sSssOwn + " operations, " + sSssOwnClicks + " clicks then, " + sSssDeadScans + " dead ingredient scans";
             SfpLog("SeedstackLog", line);
-            r["line"] = "seedstack stress: " + line; r["findings"] = sSssFound;
+            SfpLog(sSssDetail);
+            r["line"] = "seedstack stress: " + line;
             return r;
         }
     }

@@ -274702,7 +274702,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: takes out the items above the destroyed seed, then runs EA's ingredient scan (Recipe.GetCookableIngredients)"
+        "note": "off arm: takes out the items above the destroyed seed, then takes out the items above the destroyed seed, then runs EA's ingredient scan (Recipe.GetCookableIngredients)"
       },
       {
         "cmd": "cookscanlive_force",
@@ -274754,7 +274754,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: takes out the items above the destroyed seed, then runs EA's ingredient scan (Recipe.GetCookableIngredients)"
+        "note": "on arm: takes out the items above the destroyed seed, then takes out the items above the destroyed seed, then runs EA's ingredient scan (Recipe.GetCookableIngredients)"
       },
       {
         "cmd": "cookscanlive_force",
@@ -274868,7 +274868,7 @@
     "bug": "a stack dropped in another inventory while a Sim has reserved one of its items is listed in both; the next such drop lists it twice, and an item sold from one leaves a destroyed entry in the other (docs/8000)",
     "fix": "ts3fixes InvOneHome.cs: dragrefused (default on, EA bug fix), docs/8000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: InventoryPanel.OnItemGridDragEnd inserts whatever TryRemoveStackFromInventory answered. menuguard, mixedstackfind, emptystack, cookscanlive and onelist are off in both arms, so each click is EA's own. 'without a menu' above 0 in the off arm would be the players' bug. Run r22-m4 stopped in the off arm: the step drew EA's window in the same step in which it had destroyed the first item of a stack; the sale now comes last, and the window is drawn again one step later. Not run again yet.",
+    "note": "Case trace: InventoryPanel.OnItemGridDragEnd inserts whatever TryRemoveStackFromInventory answered. menuguard, mixedstackfind, emptystack, cookscanlive, onelist and stacksplit are off in both arms, so each click is EA's own. 'without a menu' above 0 in the off arm would be the players' bug. Run r22-m4 stopped in the off arm: the step drew EA's window in the same step in which it had destroyed the first item of a stack; the sale now comes last, and the window is drawn again one step later. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 68012 up). on: 'verdict: FIXED' (fixed 68013 up). errors 68014 = 0.",
     "switches": [
       "dragrefused"
@@ -274891,7 +274891,8 @@
           "mixedstackfind": false,
           "emptystack": false,
           "cookscanlive": false,
-          "onelist": false
+          "onelist": false,
+          "stacksplit": false
         },
         "mustMatch": "\"dragrefused\":false",
         "waitS": 1,
@@ -274948,7 +274949,8 @@
           "mixedstackfind": false,
           "emptystack": false,
           "cookscanlive": false,
-          "onelist": false
+          "onelist": false,
+          "stacksplit": false
         },
         "mustMatch": "\"dragrefused\":true",
         "waitS": 1,
@@ -275005,7 +275007,8 @@
           "mixedstackfind": true,
           "emptystack": true,
           "cookscanlive": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       }
@@ -275019,7 +275022,8 @@
           "mixedstackfind": true,
           "emptystack": true,
           "cookscanlive": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       },
@@ -275292,11 +275296,239 @@
     }
   },
   {
+    "id": "stacksplit-force",
+    "bug": "the Garden Station makes all seeds of a Sim known and leaves them in one stack: EA no longer finds those of another plant than the first one, and once one is sold or planted, destroyed entries follow (docs/8000)",
+    "fix": "ts3fixes StackSplit.cs: stacksplit (default on, EA bug fix), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GardenStation.IdentifySeeds.DoIdentifySeeds sets PlayerKnowledgeOfPlantableType in place; Inventory.FindItemStack skips a stack whose first item does not stack with the object. The other six switches are off in both arms, so clicks and the ingredient scan are EA's own. The grill's test is TeppanyakiGrill.FindAllIngredients, which its menu calls; the Store set is not needed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68100 up). on: 'verdict: FIXED' (fixed 68101 up). errors 68102 = 0.",
+    "switches": [
+      "stacksplit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stacksplit": false,
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false,
+          "dragrefused": false,
+          "onelist": false
+        },
+        "mustMatch": "\"stacksplit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, the menus before the seeds"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: identifies a stack of mixed unknown special seeds with EA's own method, runs EA's load repair on a stack an old save has, sells seeds as the window does, and tests the menus one step later"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StacksplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stacksplit": true,
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false,
+          "dragrefused": false,
+          "onelist": false
+        },
+        "mustMatch": "\"stacksplit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, the menus before the seeds"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: identifies a stack of mixed unknown special seeds with EA's own method, runs EA's load repair on a stack an old save has, sells seeds as the window does, and tests the menus one step later"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StacksplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stacksplit": true,
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true,
+          "dragrefused": true,
+          "onelist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stacksplit": true,
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true,
+          "dragrefused": true,
+          "onelist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stacksplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stacksplit force (switch off): seeds identified: 4 that EA cannot find; after the load repair of an old save: 2; in no inventory 0; after selling Flame Fruit: DEAD 1, dead entries in the ingredient scan 3, test in the Store grill's menu throws; 6 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stacksplit force (switch on): seeds identified: 0 that EA cannot find; after the load repair of an old save: 0; in no inventory 0; after selling Flame Fruit: DEAD 0, dead entries in the ingredient scan 0, test in the Store grill's menu ok; 6 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stacksplit force (switch off): seeds identified: 0 that EA cannot find; after the load repair of an old save: 0; in no inventory 0; after selling Flame Fruit: DEAD 0, dead entries in the ingredient scan 0, test in the Store grill's menu ok; 6 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stacksplit force (switch on): seeds identified: 0 that EA cannot find; after the load repair of an old save: 0; in no inventory 0; after selling Flame Fruit: DEAD 0, dead entries in the ingredient scan 0, test in the Store grill's menu ok; 6 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stacksplit force (switch off): seeds identified: 4 that EA cannot find; after the load repair of an old save: 2; in no inventory 0; after selling Flame Fruit: DEAD 1, dead entries in the ingredient scan 3, test in the Store grill's menu throws; 6 clicks, 0 without a menu; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stacksplit force (switch on): seeds identified: 4 that EA cannot find; after the load repair of an old save: 2; in no inventory 0; after selling Flame Fruit: DEAD 1, dead entries in the ingredient scan 3, test in the Store grill's menu throws; 6 clicks, 0 without a menu; would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stacksplit\":false": {
+        "match": [
+          "{\"stacksplit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stacksplit\":true}"
+        ]
+      },
+      "\"stacksplit\":true": {
+        "match": [
+          "{\"stacksplit\":true}"
+        ],
+        "noMatch": [
+          "{\"stacksplit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED",
+          "stacksplit result (switch off): would 68100=0, fixed 68101=0, errors 68102=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN",
+          "stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=2; verdict: NOBUG",
+          "stacksplit result (switch on): would 68100=1, fixed 68101=0, errors 68102=0; verdict: NOBUG"
+        ]
+      }
+    }
+  },
+  {
     "id": "seedstackstress",
     "bug": "Player report: special seeds in a Sim's inventory stop the fridge menu for that Sim. A hand-made stack without items does exactly that (run r22-m1). Can the ordinary handling of seeds make one? (docs/8000)",
-    "fix": "none: the six switches of docs/8000 off: EA's own code",
+    "fix": "none: the seven switches of docs/8000 off: EA's own code",
     "save": "Baseline-BP-Spring",
-    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each. The fridge is clicked every 20 operations and after each one that leaves something wrong. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). Runs r22-m2 (four switches off) and r22-m2b (four on), 2026-12-22: PARENT at operation 7, DOUBLE at 71, DEAD and LOST at 121 and 161, no failed click; the step then stopped in its own cleaning, corrected since. In pass 2 KEY, DEAD and LOST also come from seeds identified in place (#1400, #1489) and do not count. This version not yet run in game.",
+    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each. The fridge is clicked every 20 operations and after each one that leaves something wrong. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). Runs r22-m2 (four switches off) and r22-m2b (four on), 2026-12-22: PARENT at operation 7, DOUBLE at 71, DEAD and LOST at 121 and 161, no failed click; the step then stopped in its own cleaning, corrected since. Run r22-m5 (commit 9006340d6): pass 1 off BROKEN, on CLEAN; pass 2 off BROKEN, on LOST at operation 8 (seeds identified in place), which that version did not count. Every state counts now, and pass 2 calls the Garden Station's own method. This version not yet run in game.",
     "expect": "pass 1 BROKEN: refused drags leave PARENT, DOUBLE, DEAD and LOST. CAUSE = also a stack without items or a fridge click without a menu: the players' bug; the log names the operation. HOLLOW fails the step.",
     "steps": [
       {
@@ -275316,11 +275548,12 @@
           "emptystack": false,
           "cookscanlive": false,
           "dragrefused": false,
-          "onelist": false
+          "onelist": false,
+          "stacksplit": false
         },
         "mustMatch": "\"emptystack\":false",
         "waitS": 1,
-        "note": "all six switches off: EA's own code"
+        "note": "all seven switches off: EA's own code"
       },
       {
         "cmd": "seedstack_stress",
@@ -275364,8 +275597,16 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "seedstack stress: .*identify False.*verdict: (CAUSE|BROKEN)",
+        "mustMatch": "seedstack stress: .*identify False:.*verdict: (CAUSE|BROKEN)",
         "note": "pass 1: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "detail"
+        },
+        "max": 1500,
+        "note": "the numbers of the run and the findings, also in ts3native.log"
       },
       {
         "cmd": "seedstack_stress",
@@ -275472,7 +275713,8 @@
           "emptystack": false,
           "cookscanlive": false,
           "dragrefused": false,
-          "onelist": false
+          "onelist": false,
+          "stacksplit": false
         },
         "mustMatch": "\"emptystack\":false",
         "waitS": 1,
@@ -275517,8 +275759,16 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "seedstack stress: .*identify True.*verdict: (CAUSE|BROKEN|CLEAN)",
+        "mustMatch": "seedstack stress: .*identify True:.*verdict: (CAUSE|BROKEN|CLEAN)",
         "note": "pass 2: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "detail"
+        },
+        "max": 1500,
+        "note": "the numbers of the run and the findings, also in ts3native.log"
       },
       {
         "cmd": "seedstack_stress",
@@ -275535,7 +275785,8 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       }
@@ -275549,7 +275800,8 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       },
@@ -275570,26 +275822,26 @@
           "{\"emptystack\":true}"
         ]
       },
-      "seedstack stress: .*identify False.*verdict: (CAUSE|BROKEN)": {
+      "seedstack stress: .*identify False:.*verdict: (CAUSE|BROKEN)": {
         "match": [
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN\"}",
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE\"}"
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: BROKEN\"}",
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: CAUSE\"}"
         ],
         "noMatch": [
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN\"}",
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW\"}",
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN\"}"
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN\"}",
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: HOLLOW\"}",
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: BROKEN\"}"
         ]
       },
-      "seedstack stress: .*identify True.*verdict: (CAUSE|BROKEN|CLEAN)": {
+      "seedstack stress: .*identify True:.*verdict: (CAUSE|BROKEN|CLEAN)": {
         "match": [
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN\"}",
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE\"}",
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN\"}"
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: BROKEN\"}",
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: CAUSE\"}",
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: CLEAN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW\"}",
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN\"}"
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: HOLLOW\"}",
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN\"}"
         ]
       }
     }
@@ -275597,9 +275849,9 @@
   {
     "id": "seedstackstress-on",
     "bug": "Player report: special seeds in a Sim's inventory stop the fridge menu for that Sim. A hand-made stack without items does exactly that (run r22-m1). Can the ordinary handling of seeds make one? (docs/8000)",
-    "fix": "ts3fixes InvOneHome.cs dragrefused and onelist (docs/8000), all six switches on",
+    "fix": "ts3fixes InvOneHome.cs dragrefused and onelist, StackSplit.cs stacksplit (docs/8000), all seven switches on",
     "save": "Baseline-BP-Spring",
-    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each. The fridge is clicked every 20 operations and after each one that leaves something wrong. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). Runs r22-m2 (four switches off) and r22-m2b (four on), 2026-12-22: PARENT at operation 7, DOUBLE at 71, DEAD and LOST at 121 and 161, no failed click; the step then stopped in its own cleaning, corrected since. In pass 2 KEY, DEAD and LOST also come from seeds identified in place (#1400, #1489) and do not count. This version not yet run in game.",
+    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each. The fridge is clicked every 20 operations and after each one that leaves something wrong. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). Runs r22-m2 (four switches off) and r22-m2b (four on), 2026-12-22: PARENT at operation 7, DOUBLE at 71, DEAD and LOST at 121 and 161, no failed click; the step then stopped in its own cleaning, corrected since. Run r22-m5 (commit 9006340d6): pass 1 off BROKEN, on CLEAN; pass 2 off BROKEN, on LOST at operation 8 (seeds identified in place), which that version did not count. Every state counts now, and pass 2 calls the Garden Station's own method. This version not yet run in game.",
     "expect": "CLEAN twice: none of the states is made, no failed click",
     "steps": [
       {
@@ -275619,11 +275871,12 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "mustMatch": "\"emptystack\":true",
         "waitS": 1,
-        "note": "all six switches on"
+        "note": "all seven switches on"
       },
       {
         "cmd": "seedstack_stress",
@@ -275669,6 +275922,14 @@
         },
         "mustMatch": "seedstack stress: .*verdict: CLEAN",
         "note": "pass 1: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "detail"
+        },
+        "max": 1500,
+        "note": "the numbers of the run and the findings, also in ts3native.log"
       },
       {
         "cmd": "seedstack_stress",
@@ -275775,7 +276036,8 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "mustMatch": "\"emptystack\":true",
         "waitS": 1,
@@ -275826,6 +276088,14 @@
       {
         "cmd": "seedstack_stress",
         "args": {
+          "op": "detail"
+        },
+        "max": 1500,
+        "note": "the numbers of the run and the findings, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
           "op": "undo"
         },
         "waitS": 1
@@ -275838,7 +276108,8 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       }
@@ -275852,7 +276123,8 @@
           "emptystack": true,
           "cookscanlive": true,
           "dragrefused": true,
-          "onelist": true
+          "onelist": true,
+          "stacksplit": true
         },
         "note": "switch back to the default"
       },
@@ -275875,13 +276147,13 @@
       },
       "seedstack stress: .*verdict: CLEAN": {
         "match": [
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN\"}",
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: CLEAN\"}"
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: CLEAN\"}",
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 0; verdict: CLEAN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"seedstack stress: random seed 1222, identify False, 200 operations, 90 seeds, 61 fridge clicks, reloads 0; EMPTY 0, CLICK 0, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: BROKEN\"}",
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 3, KEY 0, DEAD 80, LOST 300, PARENT 2100, DOUBLE 700, THROW 0; the Sim's own inventory was wrong after 40 operations, 40 clicks then, 3 dead ingredient scans; verdict: CAUSE\"}",
-          "{\"line\": \"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 61 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 0, LOST 0, PARENT 0, DOUBLE 0, THROW 0; the Sim's own inventory was wrong after 0 operations, 0 clicks then, 0 dead ingredient scans; verdict: HOLLOW\"}"
+          "{\"line\": \"seedstack stress: identify False: EMPTY 0 CLICK 0 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 0; verdict: BROKEN\"}",
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 3 KEY 0 DEAD 80 LOST 300 PARENT 2100 DOUBLE 700 THROW 0; reloads 1; verdict: CAUSE\"}",
+          "{\"line\": \"seedstack stress: identify True: EMPTY 0 CLICK 0 KEY 0 DEAD 0 LOST 0 PARENT 0 DOUBLE 0 THROW 0; reloads 1; verdict: HOLLOW\"}"
         ]
       }
     }

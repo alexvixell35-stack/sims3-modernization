@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stacksplit-force (2026-12-22): stacksplit off then on (runtime switch, default on): identifies a stack of mixed unknown special seeds with EA's own method, runs EA's load repair on a stack an old save has, sells seeds as the window does, and tests the menus one step later; off = BROKEN (would 68100), on = FIXED (fixed 68101). Run r22-m3: the off arm read BROKEN, then the job stopped at the counter line, which had no verdict; it has one now. The on arm has not run yet.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stacksplit",
+      "note": "[est 8 min] stacksplit off then on (runtime switch, default on): identifies a stack of mixed unknown special seeds with EA's own method, runs EA's load repair on a stack an old save has, sells seeds as the window does, and tests the menus one step later; off = BROKEN (would 68100), on = FIXED (fixed 68101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stacksplit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStacksplit(, |$)": 1,
+        "^ts3fixes: stacksplit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stacksplit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stacksplit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStacksplit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStacksplit, kZzz",
+            "ts3fixes: settings on: kStacksplit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStacksplitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stacksplit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: stacksplit result (switch off): would 68100=0, fixed 68101=0, errors 68102=0; verdict: NOBUG",
+            "ts3fixes: stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED",
+            "stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN"
+          ]
+        },
+        "^ts3fixes: stacksplit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: stacksplit result (switch on): would 68100=1, fixed 68101=0, errors 68102=0; verdict: NOBUG",
+            "ts3fixes: stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN",
+            "stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED"
+          ]
+        },
+        "^ts3fixes: stacksplit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=2; verdict: NOBUG"
+          ],
+          "noMatch": [
+            "ts3fixes: stacksplit result (switch on): would 68100=1, fixed 68101=1, errors 68102=0; verdict: FIXED",
+            "ts3fixes: stacksplit result (switch off): would 68100=1, fixed 68101=0, errors 68102=0; verdict: BROKEN"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
