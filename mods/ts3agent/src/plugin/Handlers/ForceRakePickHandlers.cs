@@ -44,6 +44,7 @@ namespace Ts3Agent
             return lot != null && !lot.IsWorldLot && lotId == lot.LotId && loc != LotLocation.Invalid && loc.mRoom != 0;
         }
 
+        delegate bool RkfTestFn(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceRakePick(Args a)
         {
             RequireLive();
@@ -106,8 +107,8 @@ namespace Ts3Agent
                 foreach (MethodInfo m in def.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                     if (m.Name == "Test" && m.GetParameters().Length == 4 && m.GetParameters()[0].ParameterType == typeof(Sim)) { test = m; break; }
                 if (test == null) throw new McpException("rakepick_force: AutonomousRake Definition.Test not found");
-                object[] args = new object[] { c0.Sim, c0.Sim, true, null };
-                c0.TestResult = (bool)test.Invoke(def, args);
+                GreyedOutTooltipCallback tip = null;
+                c0.TestResult = ((RkfTestFn)Delegate.CreateDelegate(typeof(RkfTestFn), def, test))(c0.Sim, c0.Sim, true, ref tip);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 c0.Tested = true;
                 Dictionary<string, object> t = Util.Obj();
                 t["test"] = c0.TestResult; t["run_tile"] = c0.RunTile;
