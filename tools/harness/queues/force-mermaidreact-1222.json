@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mermaidreact-force (2026-12-22): mermaidreact off then on (runtime switch, default on): ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim; off = BROKEN (would 59046), on = FIXED (fixed 59047). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mermaidreact",
+      "note": "[est 8 min] mermaidreact off then on (runtime switch, default on): ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim; off = BROKEN (would 59046), on = FIXED (fixed 59047).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mermaidreact-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMermaidReact(, |$)": 1,
+        "^ts3fixes: mermaidreact result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mermaidreact result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mermaidreact result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMermaidReact(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMermaidReact, kZzz",
+            "ts3fixes: settings on: kMermaidReact"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMermaidReactX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mermaidreact result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidreact result (switch off): would 59046=0, fixed 59047=0, errors 59048=0",
+            "ts3fixes: mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0",
+            "mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0"
+          ]
+        },
+        "^ts3fixes: mermaidreact result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidreact result (switch on): would 59046=1, fixed 59047=0, errors 59048=0",
+            "ts3fixes: mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0",
+            "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0"
+          ]
+        },
+        "^ts3fixes: mermaidreact result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0",
+            "ts3fixes: mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

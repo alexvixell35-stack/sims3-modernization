@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMermaidRefill = true;  // ON by default (EA bug fix); mermaidrefill (docs/7002): NPCs of the Mermaid household stay mermaids, and its daily refill counts mermaids, not members
+        [Tunable] public static bool kMermaidTeenAlarm = true;  // ON by default (EA bug fix); mermaidteenalarm (docs/7002): a mermaid's toddler or teen birthday leaves one Diving Deficiency alarm and one reaction broadcaster, not two
+        [Tunable] public static bool kMermaidReact = true;  // ON by default (EA bug fix); mermaidreact (docs/7002): Sims react again to the scales of a mermaid who left the world and came back
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
