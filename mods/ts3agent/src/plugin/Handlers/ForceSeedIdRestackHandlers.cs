@@ -43,6 +43,7 @@ namespace Ts3Agent
             return c;
         }
 
+        delegate void SirfVoidFn();
         static object ForceSeedIdRestack(Args a)
         {
             RequireLive();
@@ -88,8 +89,9 @@ namespace Ts3Agent
                 inst.InstanceActor = sSirfSim;
                 ((InteractionInstance<Sim, GardenStation>)inst).Actor = sSirfSim;
                 sSirfBase = (int[])SirfCounters().Clone();
-                try { m.Invoke(inst, null); }
-                catch (TargetInvocationException e) { throw new McpException("seedidrestack_force: DoIdentifySeeds threw " + (e.InnerException ?? e)); }
+                try { ((SirfVoidFn)Delegate.CreateDelegate(typeof(SirfVoidFn), inst, m))(); }  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                catch (McpException) { throw; }
+                catch (Exception e) { throw new McpException("seedidrestack_force: DoIdentifySeeds threw " + e); }
                 sSirfAfter = (int[])SirfCounters().Clone();
                 sSirfStackA = sSirfSim.Inventory.GetStackNumber(sSirfA);
                 sSirfStackB = sSirfSim.Inventory.GetStackNumber(sSirfB);
