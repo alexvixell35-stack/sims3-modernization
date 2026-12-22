@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kEnsorcelHomeKeep = true;  // ON by default (EA bug fix); ensorcelhomekeep (docs/7201): a Sim who lives alone keeps the home and the household while ensorcelled
+        [Tunable] public static bool kGeniePanel = true;  // ON by default (EA bug fix); geniepanel (docs/7201): a genie friend without a lamp stays in the relationship panel while not in the world
+        [Tunable] public static bool kGenieCureSkin = true;  // ON by default (EA bug fix); geniecureskin (docs/7201): a cured genie who was born, made in CAS or grew up as a genie gets her own skin shade, not the lightest one
+        [Tunable] public static bool kGenieRunClamp = true;  // ON by default (EA bug fix); genierunclamp (docs/7201): a genie walks where every other Sim walks: very short routes, elevators, with a cane
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

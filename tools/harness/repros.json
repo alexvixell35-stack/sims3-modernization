@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ensorcelhomekeep-force",
+    "bug": "BuffEnsorcelled.OnAddition calls Household.Remove, which gives up the home and destroys a household without members (docs/7201)",
+    "fix": "ts3fixes GenieFixes.cs: ensorcelhomekeep (default on, EA bug fix), docs/7201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Remove(desc) passes deleteHouseholdIfEmpty true; HandleLastSimsDeath runs MoveOut and Destroy; OnRemoval then adds the Sim to the dead household, which is not null. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61030 up). on: 'verdict: FIXED' (fixed 61031 up). errors 61032 = 0.",
+    "switches": [
+      "ensorcelhomekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhomekeep": false
+        },
+        "mustMatch": "\"ensorcelhomekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim who lives alone in an empty house, made for the test"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ensorcels the Sim and ends the spell"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhomekeep": true
+        },
+        "mustMatch": "\"ensorcelhomekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim who lives alone in an empty house, made for the test"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ensorcels the Sim and ends the spell"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhomekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhomekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ensorcelhomekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ensorcelhomekeep force (switch off): home or household lost after the spell True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ensorcelhomekeep force (switch on): home or household lost after the spell True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ensorcelhomekeep force (switch off): home or household lost after the spell True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ensorcelhomekeep force (switch on): home or household lost after the spell True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ensorcelhomekeep force (switch off): home or household lost after the spell True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ensorcelhomekeep force (switch on): home or household lost after the spell True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ensorcelhomekeep\":false": {
+        "match": [
+          "{\"ensorcelhomekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ensorcelhomekeep\":true}"
+        ]
+      },
+      "\"ensorcelhomekeep\":true": {
+        "match": [
+          "{\"ensorcelhomekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"ensorcelhomekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ensorcelhomekeep result (switch off): would 61030=1, fixed 61031=0, errors 61032=0"
+        ],
+        "noMatch": [
+          "ensorcelhomekeep result (switch on): would 61030=1, fixed 61031=1, errors 61032=0",
+          "ensorcelhomekeep result (switch off): would 61030=0, fixed 61031=0, errors 61032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ensorcelhomekeep result (switch on): would 61030=1, fixed 61031=1, errors 61032=0"
+        ],
+        "noMatch": [
+          "ensorcelhomekeep result (switch off): would 61030=1, fixed 61031=0, errors 61032=0",
+          "ensorcelhomekeep result (switch on): would 61030=1, fixed 61031=1, errors 61032=2",
+          "ensorcelhomekeep result (switch on): would 61030=1, fixed 61031=0, errors 61032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "geniepanel-force",
+    "bug": "HudModel.CurrentRelationships leaves out every genie without a Sim object, meant for the one in the lamp (docs/7201)",
+    "fix": "ts3fixes GenieFixes.cs: geniepanel (default on, EA bug fix), docs/7201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: occultGenie is read from CreatedSim only; the SimDescription has the same occult object and its lamp. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61033 up). on: 'verdict: FIXED' (fixed 61034 up). errors 61035 = 0.",
+    "switches": [
+      "geniepanel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniepanel": false
+        },
+        "mustMatch": "\"geniepanel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a genie without a lamp who knows the active Sim and is not in the world"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads EA's list for the relationship panel"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GeniePanelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniepanel": true
+        },
+        "mustMatch": "\"geniepanel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a genie without a lamp who knows the active Sim and is not in the world"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads EA's list for the relationship panel"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GeniePanelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniepanel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "geniepanel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "geniepanel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"geniepanel force (switch off): genie friend missing from the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniepanel force (switch on): genie friend missing from the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"geniepanel force (switch off): genie friend missing from the panel True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"geniepanel force (switch on): genie friend missing from the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniepanel force (switch off): genie friend missing from the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"geniepanel force (switch on): genie friend missing from the panel True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"geniepanel\":false": {
+        "match": [
+          "{\"geniepanel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"geniepanel\":true}"
+        ]
+      },
+      "\"geniepanel\":true": {
+        "match": [
+          "{\"geniepanel\":true}"
+        ],
+        "noMatch": [
+          "{\"geniepanel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "geniepanel result (switch off): would 61033=1, fixed 61034=0, errors 61035=0"
+        ],
+        "noMatch": [
+          "geniepanel result (switch on): would 61033=1, fixed 61034=1, errors 61035=0",
+          "geniepanel result (switch off): would 61033=0, fixed 61034=0, errors 61035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "geniepanel result (switch on): would 61033=1, fixed 61034=1, errors 61035=0"
+        ],
+        "noMatch": [
+          "geniepanel result (switch off): would 61033=1, fixed 61034=0, errors 61035=0",
+          "geniepanel result (switch on): would 61033=1, fixed 61034=1, errors 61035=2",
+          "geniepanel result (switch on): would 61033=1, fixed 61034=0, errors 61035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "geniecureskin-force",
+    "bug": "OccultGenie.OnAddition stores the old skin shade only when addOutfit is true, and MergeOccultData does not copy it (docs/7201)",
+    "fix": "ts3fixes GenieFixes.cs: geniecureskin (default on, EA bug fix), docs/7201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Genetics, CAS and RestoreOccultsOneShot add the occult with addOutfit false; OnRemoval then sets the human skin at shade 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61036 up). on: 'verdict: FIXED' (fixed 61037 up). errors 61038 = 0.",
+    "switches": [
+      "geniecureskin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniecureskin": false
+        },
+        "mustMatch": "\"geniecureskin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a genie added without an outfit, as a born one, with shade 0.31"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cures the genie"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieCureSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniecureskin": true
+        },
+        "mustMatch": "\"geniecureskin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a genie added without an outfit, as a born one, with shade 0.31"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cures the genie"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieCureSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniecureskin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "geniecureskin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "geniecureskin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"geniecureskin force (switch off): skin shade after the cure 0.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniecureskin force (switch on): skin shade after the cure 0.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"geniecureskin force (switch off): skin shade after the cure 0.00; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"geniecureskin force (switch on): skin shade after the cure 0.00; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniecureskin force (switch off): skin shade after the cure 0.00; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"geniecureskin force (switch on): skin shade after the cure 0.00; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"geniecureskin\":false": {
+        "match": [
+          "{\"geniecureskin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"geniecureskin\":true}"
+        ]
+      },
+      "\"geniecureskin\":true": {
+        "match": [
+          "{\"geniecureskin\":true}"
+        ],
+        "noMatch": [
+          "{\"geniecureskin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "geniecureskin result (switch off): would 61036=1, fixed 61037=0, errors 61038=0"
+        ],
+        "noMatch": [
+          "geniecureskin result (switch on): would 61036=1, fixed 61037=1, errors 61038=0",
+          "geniecureskin result (switch off): would 61036=0, fixed 61037=0, errors 61038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "geniecureskin result (switch on): would 61036=1, fixed 61037=1, errors 61038=0"
+        ],
+        "noMatch": [
+          "geniecureskin result (switch off): would 61036=1, fixed 61037=0, errors 61038=0",
+          "geniecureskin result (switch on): would 61036=1, fixed 61037=1, errors 61038=2",
+          "geniecureskin result (switch on): would 61036=1, fixed 61037=0, errors 61038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "genierunclamp-force",
+    "bug": "SimWalkStyleRules.PostProcessWalkStyle returns GenieRun at once and skips the clamps below it (docs/7201)",
+    "fix": "ts3fixes GenieFixes.cs: genierunclamp (default on, EA bug fix), docs/7201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The fairy branch above sets the style and goes on, and the distance clamp below lists GenieRun. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61039 up). on: 'verdict: FIXED' (fixed 61040 up). errors 61041 = 0.",
+    "switches": [
+      "genierunclamp"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genierunclamp": false
+        },
+        "mustMatch": "\"genierunclamp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a genie, made for the test"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's rules for the walk style of a run over 0.1 m"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieRunClampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genierunclamp": true
+        },
+        "mustMatch": "\"genierunclamp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a genie, made for the test"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's rules for the walk style of a run over 0.1 m"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieRunClampCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genierunclamp": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "genierunclamp": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "genierunclamp_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"genierunclamp force (switch off): walk style on a 0.1 m route GenieRun; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genierunclamp force (switch on): walk style on a 0.1 m route GenieRun; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"genierunclamp force (switch off): walk style on a 0.1 m route GenieRun; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"genierunclamp force (switch on): walk style on a 0.1 m route GenieRun; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genierunclamp force (switch off): walk style on a 0.1 m route GenieRun; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"genierunclamp force (switch on): walk style on a 0.1 m route GenieRun; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"genierunclamp\":false": {
+        "match": [
+          "{\"genierunclamp\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"genierunclamp\":true}"
+        ]
+      },
+      "\"genierunclamp\":true": {
+        "match": [
+          "{\"genierunclamp\":true}"
+        ],
+        "noMatch": [
+          "{\"genierunclamp\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "genierunclamp result (switch off): would 61039=1, fixed 61040=0, errors 61041=0"
+        ],
+        "noMatch": [
+          "genierunclamp result (switch on): would 61039=1, fixed 61040=1, errors 61041=0",
+          "genierunclamp result (switch off): would 61039=0, fixed 61040=0, errors 61041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "genierunclamp result (switch on): would 61039=1, fixed 61040=1, errors 61041=0"
+        ],
+        "noMatch": [
+          "genierunclamp result (switch off): would 61039=1, fixed 61040=0, errors 61041=0",
+          "genierunclamp result (switch on): would 61039=1, fixed 61040=1, errors 61041=2",
+          "genierunclamp result (switch on): would 61039=1, fixed 61040=0, errors 61041=0"
+        ]
+      }
+    }
   }
 ]
