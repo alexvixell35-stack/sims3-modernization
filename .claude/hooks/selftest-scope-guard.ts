@@ -3,7 +3,8 @@
 // worktree's branch is fold/*, merge/*, master or release/* (git -C <input.cwd>), or the hook's environment has CI set:
 //   - `selftest-all ... --full`            (the full selftest)
 //   - `run-mutants` / `gate-check --run-mutants` without --dry or --self-check   (mutant runs)
-// Denied always: an external `timeout` / wait-process wrapper around selftest-all (it kills the child checks: fake FAILs; use --max-hours / --lock-timeout).
+// Denied always: a detached launch with a visible window (Win32_Process Create without ShowWindow=0, Start-Process without -WindowStyle Hidden / -NoNewWindow);
+// use `node tools/harness/detach.ts --out <file> -- <cmd>`. Also denied always: an external `timeout` / wait-process wrapper around selftest-all (it kills the child checks: fake FAILs; use --max-hours / --lock-timeout).
 // The env var TS3_SELFTEST_FULL is not a gate any more (agents inherit launch env, so it guarded nothing). selftest-all and run-mutants still want
 // TS3_SELFTEST_FULL=1 as a signal; the merger writes it inline (`TS3_SELFTEST_FULL=1 node tools/selftest-all.ts --full`) and this hook is the only thing
 // that lets that command through for anyone else. Nobody else can send it: --full and run-mutants are denied for them, inline env or not.
@@ -15,7 +16,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const INCR = 'Run the incremental selftest instead: `node tools/selftest-all.ts` (default scope = git diff vs the nearest base; add --failed to rerun only what failed). ';
+const DETACH = 'detach guard: a detached launch needs a hidden window (a visible console pops up and closing it kills the job). Use `node tools/harness/detach.ts --out <file> [--cwd <dir>] -- <command> [args...]`, or add ShowWindow=0 / -WindowStyle Hidden / -NoNewWindow. ';
+const INCR ='Run the incremental selftest instead: `node tools/selftest-all.ts` (default scope = git diff vs the nearest base; add --failed to rerun only what failed). ';
 export const FULL_BRANCH = /^((fold|merge|release)\/.+|master)$/;
 export type Who = { agentType?: string; branch?: string; ci?: boolean };
 // mutant: ["timeout wrapper allowed", "if (wrapped) return", "if (false) return"]
@@ -25,6 +27,9 @@ export type Who = { agentType?: string; branch?: string; ci?: boolean };
 // mutant: ["any agent allowed", "who.agentType === 'ts3-merger'", "true"]
 export function decide(tool: string | undefined, command: string | undefined, who: Who): string | null {
   if ((tool !== 'Bash' && tool !== 'PowerShell') || !command) return null;
+  // launch shapes only (Invoke-CimMethod ... Win32_Process ... Create, .Create(, Start-Process); read-only Get-CimInstance and search/commit text (git/grep/rg/echo/cat/sed first) pass
+  const launch = /Invoke-CimMethod\b(?=[^\n]*Win32_Process)(?=[^\n]*\bCreate\b)|Win32_Process\W{0,4}\)?\.Create\(|\b(?:Start-Process|saps)\b/i.test(command);
+  if (launch && !/^\s*(?:cd\s+\S+\s*&&\s*)?(?:git|grep|rg|echo|cat|sed|printf)\b/.test(command) && !/ShowWindow\s*=\s*(?:\[\w+\])?0\b|-WindowStyle\s+Hidden|-NoNewWindow/i.test(command)) return DETACH;
   const gate = !!who.ci || (who.agentType === 'ts3-merger' && FULL_BRANCH.test(who.branch ?? ''));
   // only a real invocation counts: quoted text (commit messages, echo) is dropped, then each ;/&&/|| /| segment must START with the tool (env assignments and `node` first)
   const segs = command.replace(/"[^"]*"|'[^']*'/g, '""').split(/;|&&|\|\|?|\n/).map(x => x.trim());
@@ -56,6 +61,19 @@ function selfCheck() {
   blocked('node tools/harness/gate-check.ts --run-mutants tools/x.ts', { agentType: 'ts3-fail-triage', branch: 'master' });
   blocked('node tools/harness/run-mutants.ts tools/x.ts', { agentType: 'ts3-merger', branch: 'feature/x' });
   blocked('timeout 600 node tools/selftest-all.ts');
+  // detached launches need a hidden window
+  blocked('Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine="bash x.sh"}', {}, 'PowerShell');
+  blocked('powershell -c "Invoke-CimMethod Win32_Process Create -Arguments @{CommandLine=1}"');
+  blocked(`([wmiclass]'Win32_Process').Create("x")`, {}, 'PowerShell');
+  blocked('Start-Process node -ArgumentList x', {}, 'PowerShell');
+  blocked('Start-Process node -WindowStyle Minimized', {}, 'PowerShell');
+  allowed('$s=New-CimInstance Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; Invoke-CimMethod Win32_Process Create -Arguments @{CommandLine=1}', {}, 'PowerShell');
+  allowed('Start-Process node -WindowStyle Hidden', {}, 'PowerShell');
+  allowed('Start-Process node -NoNewWindow', {}, 'PowerShell');
+  allowed('Get-CimInstance Win32_Process | Where-Object Name -eq node', {}, 'PowerShell');
+  allowed('git commit -m "block Start-Process and Win32_Process Create"');
+  allowed('grep -rn "Start-Process" tools');
+  allowed('node tools/harness/detach.ts --out o.txt -- node x.js');
   blocked('timeout 600 node tools/selftest-all.ts --full', { ...M, ci: true });      // the wrapper is blocked for everyone
   blocked('wait-process 123 && node tools/selftest-all.ts');
   // allow
