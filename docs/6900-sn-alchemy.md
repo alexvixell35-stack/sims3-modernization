@@ -75,6 +75,16 @@ is tried, then the old trait returns. The trait itself is never picked as its ow
 - `traitoppositeself` (docs/2021) also replaces `MakeOpposite`. Install `cloneopposite` after it: its body has that rule too, and the hook
   that goes in last is the one that runs.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the elixir is in the inventory or
+destroyed, no trait slot was lost, EA's test announced the challenge, the spawner is gone. **Only tried:** `spikecredit` counts once both
+skill calls and events went out; who hears an event cannot be read there. `elixirwhy`, `alchsharexp` and `alchcandlekeep` change an answer
+or a number the hook hands on itself, so there is nothing to read back.
+
+Repaired with this (2026-12-22): `potionreset` gave an NPC's elixir back with `Inventory.TryToAdd`. For an NPC that call destroys the
+object and still returns true. It now uses EA's `TryToAddTemporary`, which keeps it.
+
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force` (`ForceSnAlchemyHandlers.cs`). Off

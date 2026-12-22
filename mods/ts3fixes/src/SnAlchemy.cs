@@ -54,6 +54,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As ApsOn, for a change that can fail: counts only "would". ApsDone counts fixed, or errors when the changed state read back is not there.
+        static bool ApsTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void ApsDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         static bool ApsHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -144,11 +154,14 @@ namespace Ts3Fixes
                 AlchemyPotion p = i.Target as AlchemyPotion;
                 if (p == null || p.HasBeenDestroyed || a == null || a.HasBeenDestroyed || a.Inventory == null) return;
                 int fate = ApsFate(false, p.InInventory, used);
-                if (fate == 0 || !ApsOn("potionreset", kApsReset)) return;
+                if (fate == 0 || !ApsTry("potionreset", kApsReset)) return;
                 p.UnParent();
                 p.ResetBindPoseWithRotation();
-                if (fate == 2) p.Destroy();
-                else { p.mHideIdleVFX = false; a.Inventory.TryToAdd(p); }
+                if (fate == 2) { p.Destroy(); ApsDone(p.HasBeenDestroyed, kApsReset); return; }
+                p.mHideIdleVFX = false;
+                // TryToAdd destroys an elixir given to an NPC and still says true (Inventory.AddInternal); TryToAddTemporary keeps it
+                if (a.IsNPC) a.Inventory.TryToAddTemporary(p); else a.Inventory.TryToAdd(p);
+                ApsDone(!p.HasBeenDestroyed && p.InInventory, kApsReset);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kApsReset + 2]++; }
@@ -316,7 +329,7 @@ namespace Ts3Fixes
                     OccultTypes cure = p.TheAlchemyRecipe.GetOccultsThatCanBeRemoved(), turn = p.TheAlchemyRecipe.GetOccultsThatCanBeAdded();
                     bool cured = cure != OccultTypes.None && (before & cure) != OccultTypes.None && !target.OccultManager.HasOccultType(cure);
                     bool turned = turn != OccultTypes.None && (before & turn) == OccultTypes.None && target.OccultManager.HasOccultType(turn);
-                    if ((!cured && !turned) || maker.HasBeenDestroyed || !ApsOn("spikecredit", kApsSpike)) return r;
+                    if ((!cured && !turned) || maker.HasBeenDestroyed || !ApsTry("spikecredit", kApsSpike)) return r;
                     SpellcraftSkill s = maker.SkillManager.GetElement(SkillNames.Spellcraft) as SpellcraftSkill;
                     if (cured)
                     {
@@ -328,6 +341,7 @@ namespace Ts3Fixes
                         if (s != null) s.OnTurnedSimIntoSupernatural();
                         EventTracker.SendEvent(new AlchemyObjectEvent(EventTypeId.kTurnedThroughAlchemy, maker, target, p.RecipeKey, 1, true, true, (uint)before));
                     }
+                    ApsDone(true, kApsSpike);  // both calls returned; who hears the event cannot be read here
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kApsSpike + 2]++; }
@@ -399,7 +413,7 @@ namespace Ts3Fixes
                 {
                     SimDescription d = (SimDescription)sApsDesc.GetValue(m);
                     CASAGSAvailabilityFlags ages = CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(d.Age | d.Species);
-                    bool mended = false;
+                    bool mended = false, lost = false;
                     foreach (Trait old in new List<Trait>(m.List))
                     {
                         List<Trait> others = new List<Trait>();
@@ -415,9 +429,9 @@ namespace Ts3Fixes
                             put = t.TraitValidForAgeSpecies(ages) && t.TraitValidForSimOccultType(d) && m.AddElement(t.Guid);
                             if (!put) mended = true;
                         }
-                        if (!put) m.AddElement(old.Guid, old.CasGroup == Sims3.UI.CAS.TraitGroup.None);
+                        if (!put && !m.AddElement(old.Guid, old.CasGroup == Sims3.UI.CAS.TraitGroup.None)) lost = true;
                     }
-                    if (mended) PatchCounters()[kApsClone + 1]++;
+                    if (mended || lost) ApsDone(!lost, kApsClone);  // no slot stayed empty
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kApsClone + 2]++; }
@@ -437,7 +451,7 @@ namespace Ts3Fixes
                     SpellcraftSkill s = (SpellcraftSkill)(object)this;
                     if (!s.IsMasterAlchemist() || s.SkillOwner.CreatedSim == null || !s.SkillOwner.CreatedSim.IsSelectable) return true;  // EA announces it for the player's Sims only
                     List<bool> shown = sApsShown.GetValue(s) as List<bool>;
-                    if ((shown == null || shown.Count < 2 || !shown[1]) && ApsOn("masteralchbook", kApsMaster)) s.TestForNewLifetimeOpp();
+                    if ((shown == null || shown.Count < 2 || !shown[1]) && ApsTry("masteralchbook", kApsMaster)) ApsDone(s.TestForNewLifetimeOpp(), kApsMaster);  // true = announced
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kApsMaster + 2]++; }
@@ -452,8 +466,9 @@ namespace Ts3Fixes
         {
             try
             {
-                if (s == null || s.HasBeenDestroyed || s.Position != Vector3.OutOfWorld || !ApsOn("alchspawnerfail", kApsSpawner)) return s;
+                if (s == null || s.HasBeenDestroyed || s.Position != Vector3.OutOfWorld || !ApsTry("alchspawnerfail", kApsSpawner)) return s;
                 s.Destroy();
+                ApsDone(s.HasBeenDestroyed, kApsSpawner);
                 return null;  // both callers test the type, so null is skipped
             }
             catch (ResetException) { throw; }
