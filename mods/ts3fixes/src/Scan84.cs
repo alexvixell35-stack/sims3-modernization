@@ -134,6 +134,7 @@ namespace Ts3Fixes
         // the item's in-use flag), only when this call took it (both were free before). Household Sims get the fix: EA
         // releases both on its own success path, the leak has no intended effect.
         // Counters: [3464] releases, [3465] leaks with the switch off, [3466] errors.
+        delegate InventoryItem PduFindFn(IGameObject obj);
         static readonly MethodInfo sPduFindItem = typeof(Inventory).GetMethod("FindItem", kInstAll, null, new Type[] { typeof(IGameObject) }, null);
         static string sPduMissing = "";
 
@@ -153,7 +154,7 @@ namespace Ts3Fixes
         static bool PduItemInUse(Inventory inv, IGameObject obj)
         {
             if (inv == null || obj == null) return false;
-            InventoryItem it = sPduFindItem.Invoke(inv, new object[] { obj }) as InventoryItem;   // Inventory is not swapped
+            InventoryItem it = ((PduFindFn)Bind(typeof(PduFindFn), inv, sPduFindItem))(obj);   // not Invoke: invfindref (InvFindRef.cs) hooks FindItem
             return it != null && it.InUse;
         }
 
