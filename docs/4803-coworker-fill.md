@@ -12,10 +12,9 @@
 
 ## Fix
 
-- Same pick: uniform random, without replacement, over one list built once.
-- Every drawn candidate leaves the list, whether accepted or not.
-- EA's own `ShouldConsiderAsCoworker`, `OccupationParametersForCoworker`, `AcquireOccupation` and `AddCoworker` still decide and hire.
-- The caller's set loses the tried candidates, as EA's set already did for the failed ones.
+- `ChooseCoworkerFromSet`: the candidates that `ShouldConsiderAsCoworker` rejects leave the set first. Then the installed method runs on the rest. Every draw now hires or removes a candidate, so the loop ends. The draw stays uniform over the Sims who could be hired.
+- `AddNCoworkersToLocation`: EA's loop, but the drawn candidate leaves the list whether accepted or not.
+- EA's own methods still decide and hire.
 - Applies to all Sims. This is an EA bug fix with no teleport, fake or save change. The hooks go in only when the switch is on at load.
 
 ## Proof status
@@ -30,4 +29,4 @@ The agent step `coworkerfill_force` makes two NPC adults officers at the nearest
 
 ## Overlap
 
-None found in the repo. NRaas and simler90 code were not consulted.
+A widely used gameplay core mod (simler90's Gameplay Core Mod) replaces `Occupation.ChooseCoworkerFromSet`: it also takes the hired Sim out of the role he has. Its loop can hang like EA's. The first version of this fix ran its own loop and lost that step, so a merchant or bartender could hold a job and a role at once. Since 2026-12-22 (second version) the fix only cleans the set and calls the installed method, so the step stays. No code of the mod is used.

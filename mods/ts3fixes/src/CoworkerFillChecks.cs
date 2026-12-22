@@ -21,7 +21,7 @@ namespace Ts3Fixes
             bool rows = CwfPick(new bool[] { false, false }, new bool[] { true, true }, new int[] { 1, 0 }, out r1) == -1 && r1 == 2
                 && CwfPick(new bool[] { false, true, true }, new bool[] { true, false, true }, new int[] { 0, 1, 2 }, out r2) == 2 && r2 == 1
                 && CwfPick(new bool[] { true }, new bool[] { false }, new int[] { 0 }, out r3) == -1 && r3 == 0;
-            bool handles = sCwfConsider != null && sCwfParams != null;
+            bool handles = sCwfConsider != null;
             bool on = ShortcutOn("coworkerfill");
             return "coworkerfill check (switch " + (on ? "on" : "off") + "): rows=" + rows + ", handles=" + handles + "; verdict: " + (!rows || !handles ? "UNEXPECTED" : on ? "FIXED" : "BROKEN")
                 + "; would=" + c[kCwfWould] + ", fixed=" + c[kCwfFixed] + ", errors=" + c[kCwfErrors];

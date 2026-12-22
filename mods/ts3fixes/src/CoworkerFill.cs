@@ -20,9 +20,11 @@ namespace Ts3Fixes
     // ShouldConsiderAsCoworker, and LawEnforcement.ShouldConsiderAsCoworker rejects an officer who already has a valid partner:
     // with two police stations, a set of partnered officers hangs the game. PrivateEye.AddNCoworkersToLocation has the same
     // shape (safe today: its candidates are unemployed Sims, which LawEnforcement accepts).
-    // Fix: the same pick (uniform random, without replacement) over one list built once; every drawn candidate leaves the list,
-    // accepted or not; EA's own ShouldConsiderAsCoworker, OccupationParametersForCoworker, AcquireOccupation and AddCoworker
-    // decide and hire, and the caller's set loses the candidates that were tried, as EA's did for the failed ones.
+    // Fix, ChooseCoworkerFromSet: the candidates the career rejects leave the set first, then the game's own method picks and
+    // hires from the rest. Its loop ends now: every draw either hires or removes. The draw stays uniform over the candidates that
+    // could be hired at all. Calling the installed method keeps what a gameplay core mod does more in it (a widely used one,
+    // simler90's, takes the hired Sim out of the role he has); its loop can spin just like EA's.
+    // Fix, AddNCoworkersToLocation: EA's loop with the drawn candidate leaving the list, accepted or not.
     //
     // Counters: [42430] would: switch off at runtime, a pick set held only candidates EA's test rejects (its loop can only
     // spin), [42431] fixed: picks that dropped a rejected candidate and ended, [42432] errors, [42433] coworkers hired by the
@@ -34,12 +36,11 @@ namespace Ts3Fixes
         const BindingFlags kCwfInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         static readonly MethodInfo sCwfConsider = typeof(Occupation).GetMethod("ShouldConsiderAsCoworker", kCwfInst, null, new Type[] { typeof(SimDescription) }, null);
-        static readonly MethodInfo sCwfParams = typeof(Occupation).GetMethod("OccupationParametersForCoworker", kCwfInst, null, Type.EmptyTypes, null);
 
         static void ApplyCoworkerFill()
         {
             if (!ShortcutOn("coworkerfill")) return;
-            if (sCwfConsider == null || sCwfParams == null) { AppliedLog().Add("tuned: kCoworkerFill on: Occupation coworker members MISSING"); return; }
+            if (sCwfConsider == null) { AppliedLog().Add("tuned: kCoworkerFill on: Occupation coworker members MISSING"); return; }
             bool a = Patch(typeof(Occupation), "ChooseCoworkerFromSet", new Type[] { typeof(Dictionary<SimDescription, bool>) }, typeof(CwfHook), "ChooseHook", "ChooseOrig");
             bool b = Patch(typeof(PrivateEye), "AddNCoworkersToLocation", new Type[] { typeof(List<SimDescription>), typeof(CareerLocation), typeof(int) }, typeof(CwfPeHook), "AddNHook", "AddNOrig");
             AppliedLog().Add("tuned: kCoworkerFill on: Occupation.ChooseCoworkerFromSet, PrivateEye.AddNCoworkersToLocation " + (a && b ? "patched" : "MISSING"));
@@ -97,30 +98,19 @@ namespace Ts3Fixes
                     return ChooseOrig(candidateCoworkers);
                 }
                 if (candidateCoworkers == null) return false;
-                List<SimDescription> pool = new List<SimDescription>(candidateCoworkers.Keys);
                 int rejected = 0;
-                try
+                foreach (SimDescription sd in new List<SimDescription>(candidateCoworkers.Keys))
                 {
-                    while (pool.Count > 0)
-                    {
-                        SimDescription sd = RandomUtil.GetRandomObjectFromList(pool);
-                        pool.Remove(sd);
-                        if (!CwfConsider(occ, sd)) { rejected++; candidateCoworkers.Remove(sd); continue; }
-                        AcquireOccupationParameters p = (AcquireOccupationParameters)sCwfParams.Invoke(occ, null);
-                        if (sd.AcquireOccupation(p))
-                        {
-                            occ.AddCoworker(sd);
-                            c[kCwfHired]++;
-                            if (rejected > 0) c[kCwfFixed]++;
-                            return true;
-                        }
-                        candidateCoworkers.Remove(sd);
-                    }
+                    bool ok = false;
+                    try { ok = CwfConsider(occ, sd); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { c[kCwfErrors]++; }  // a candidate that cannot be asked cannot be hired either
+                    if (!ok) { rejected++; candidateCoworkers.Remove(sd); }
                 }
-                catch (ResetException) { throw; }
-                catch (Exception) { c[kCwfErrors]++; }
                 if (rejected > 0) c[kCwfFixed]++;
-                return false;
+                bool hired = ChooseOrig(candidateCoworkers);
+                if (hired) c[kCwfHired]++;
+                return hired;
             }
             public bool ChooseOrig(Dictionary<SimDescription, bool> candidateCoworkers) { return false; } // the original
         }

@@ -79,7 +79,7 @@ namespace Ts3Agent
                         MethodInfo choose = typeof(Occupation).GetMethod("ChooseCoworkerFromSet", kCffAll, null, new Type[] { typeof(Dictionary<SimDescription, bool>) }, null);
                         if (choose == null) throw new McpException("coworkerfill_force trigger: ChooseCoworkerFromSet not found");
                         // bind-ok: EA's concrete Occupation.ChooseCoworkerFromSet (hooked: Invoke threw TargetException in the 12-22 load)
-                        ((CffChooseFn)Delegate.CreateDelegate(typeof(CffChooseFn), occ, choose))(set);
+                        ((CffChooseFn)Delegate.CreateDelegate(typeof(CffChooseFn), occ, choose))(set);  // bind-ok: see above
                         sCffReturned = true;
                         sCffSpin = false;
                     }
@@ -90,7 +90,7 @@ namespace Ts3Agent
                         MethodInfo probe = fx == null ? null : fx.GetMethod("CwfProbe", kCffAll);
                         if (probe == null) throw new McpException("coworkerfill_force trigger: Ts3Fixes.Fixes.CwfProbe not found");
                         // bind-ok: our own static probe, bound like the EA call above
-                        sCffSpin = ((CffProbeFn)Delegate.CreateDelegate(typeof(CffProbeFn), probe))(occ, set.Keys);
+                        sCffSpin = ((CffProbeFn)Delegate.CreateDelegate(typeof(CffProbeFn), probe))(occ, set.Keys);  // bind-ok: our own static probe
                         sCffReturned = false;
                     }
                 }
