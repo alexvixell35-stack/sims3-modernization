@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kShockwaveLot = true;  // ON by default (EA bug fix); shockwavelot (docs/7301): an alien's Mental Meltdown breaks things and fries Sims on the alien's own lot only
+        [Tunable] public static bool kMeltdownRearm = true;  // ON by default (EA bug fix); meltdownrearm (docs/7301): the meltdown timer is set again when the queue refused or lost the blast
+        [Tunable] public static bool kRockCreditActive = true;  // ON by default (EA bug fix); rockcreditactive (docs/7301): only space rocks found by the player household raise its abduction chance
+        [Tunable] public static bool kAlienVisitHour = true;  // ON by default (improvement); alienvisithour (docs/7301): the hour of the nightly alien visit is drawn again after each night
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

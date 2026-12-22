@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro shockwavelot-force (2026-12-22): shockwavelot off then on (runtime switch, default on): runs EA's meltdown blast of an NPC on the street next to an NPC on a lot; off = BROKEN (would 62020), on = FIXED (fixed 62021). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-shockwavelot",
+      "note": "[est 8 min] shockwavelot off then on (runtime switch, default on): runs EA's meltdown blast of an NPC on the street next to an NPC on a lot; off = BROKEN (would 62020), on = FIXED (fixed 62021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "shockwavelot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kShockwaveLot(, |$)": 1,
+        "^ts3fixes: shockwavelot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: shockwavelot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: shockwavelot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kShockwaveLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kShockwaveLot, kZzz",
+            "ts3fixes: settings on: kShockwaveLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kShockwaveLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: shockwavelot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shockwavelot result (switch off): would 62020=0, fixed 62021=0, errors 62022=0",
+            "ts3fixes: shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0",
+            "shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0"
+          ]
+        },
+        "^ts3fixes: shockwavelot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: shockwavelot result (switch on): would 62020=1, fixed 62021=0, errors 62022=0",
+            "ts3fixes: shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0",
+            "shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0"
+          ]
+        },
+        "^ts3fixes: shockwavelot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0",
+            "ts3fixes: shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

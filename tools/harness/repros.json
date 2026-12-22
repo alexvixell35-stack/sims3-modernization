@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "shockwavelot-force",
+    "bug": "AlienUtils.AlienShockwave.ApplyShockwave takes everything within kShockwaveDistance and compares no lots, though the tuning text says 'on the same lot' (docs/7301)",
+    "fix": "ts3fixes AlienPowers.cs: shockwavelot (default on, EA bug fix), docs/7301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queries.GetObjects by radius (15 in the XML) is the only filter; every breakable object rolls 50%. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62020 up). on: 'verdict: FIXED' (fixed 62021 up). errors 62022 = 0.",
+    "switches": [
+      "shockwavelot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shockwavelot": false
+        },
+        "mustMatch": "\"shockwavelot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC on the street and one beside a mailbox"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's meltdown blast of an NPC on the street next to an NPC on a lot"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShockwaveLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shockwavelot": true
+        },
+        "mustMatch": "\"shockwavelot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC on the street and one beside a mailbox"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's meltdown blast of an NPC on the street next to an NPC on a lot"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShockwaveLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shockwavelot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shockwavelot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shockwavelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shockwavelot force (switch off): Sim on another lot hit by the blast True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shockwavelot force (switch on): Sim on another lot hit by the blast True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shockwavelot force (switch off): Sim on another lot hit by the blast True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shockwavelot force (switch on): Sim on another lot hit by the blast True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shockwavelot force (switch off): Sim on another lot hit by the blast True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shockwavelot force (switch on): Sim on another lot hit by the blast True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shockwavelot\":false": {
+        "match": [
+          "{\"shockwavelot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shockwavelot\":true}"
+        ]
+      },
+      "\"shockwavelot\":true": {
+        "match": [
+          "{\"shockwavelot\":true}"
+        ],
+        "noMatch": [
+          "{\"shockwavelot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0"
+        ],
+        "noMatch": [
+          "shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0",
+          "shockwavelot result (switch off): would 62020=0, fixed 62021=0, errors 62022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=0"
+        ],
+        "noMatch": [
+          "shockwavelot result (switch off): would 62020=1, fixed 62021=0, errors 62022=0",
+          "shockwavelot result (switch on): would 62020=1, fixed 62021=1, errors 62022=2",
+          "shockwavelot result (switch on): would 62020=1, fixed 62021=0, errors 62022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meltdownrearm-force",
+    "bug": "BuffInstanceABPMentallyRavenous.MentallyRavenousAlarmCallback ignores the result of AddNext and re-arms its one-shot alarm only at work (docs/7301)",
+    "fix": "ts3fixes AlienPowers.cs: meltdownrearm (default on, EA bug fix), docs/7301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The moodlet goes only when brain power rises above -100 (XML BuffTrigger); the blast itself gives the +50. No other code sets the alarm while the moodlet stays. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62023 up). on: 'verdict: FIXED' (fixed 62024 up). errors 62025 = 0.",
+    "switches": [
+      "meltdownrearm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meltdownrearm": false
+        },
+        "mustMatch": "\"meltdownrearm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the meltdown moodlet"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's meltdown timer callback for a Sim whose queue refuses the blast"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeltdownRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meltdownrearm": true
+        },
+        "mustMatch": "\"meltdownrearm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the meltdown moodlet"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's meltdown timer callback for a Sim whose queue refuses the blast"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeltdownRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meltdownrearm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meltdownrearm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "meltdownrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"meltdownrearm force (switch off): meltdown moodlet without a timer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meltdownrearm force (switch on): meltdown moodlet without a timer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"meltdownrearm force (switch off): meltdown moodlet without a timer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"meltdownrearm force (switch on): meltdown moodlet without a timer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meltdownrearm force (switch off): meltdown moodlet without a timer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"meltdownrearm force (switch on): meltdown moodlet without a timer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"meltdownrearm\":false": {
+        "match": [
+          "{\"meltdownrearm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meltdownrearm\":true}"
+        ]
+      },
+      "\"meltdownrearm\":true": {
+        "match": [
+          "{\"meltdownrearm\":true}"
+        ],
+        "noMatch": [
+          "{\"meltdownrearm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meltdownrearm result (switch off): would 62023=1, fixed 62024=0, errors 62025=0"
+        ],
+        "noMatch": [
+          "meltdownrearm result (switch on): would 62023=1, fixed 62024=1, errors 62025=0",
+          "meltdownrearm result (switch off): would 62023=0, fixed 62024=0, errors 62025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "meltdownrearm result (switch on): would 62023=1, fixed 62024=1, errors 62025=0"
+        ],
+        "noMatch": [
+          "meltdownrearm result (switch off): would 62023=1, fixed 62024=0, errors 62025=0",
+          "meltdownrearm result (switch on): would 62023=1, fixed 62024=1, errors 62025=2",
+          "meltdownrearm result (switch on): would 62023=1, fixed 62024=0, errors 62025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockcreditactive-force",
+    "bug": "RockGemMetalBase.RegisterCollected adds to SpaceRocksFound for every Sim (docs/7301)",
+    "fix": "ts3fixes AlienPowers.cs: rockcreditactive (default on, EA bug fix), docs/7301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AlienVisitationCallBack multiplies SpaceRocksFound with kAbductionSpaceRockBonus for the active household only. Both telescope writers of the same helper test Household.IsActive. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62026 up). on: 'verdict: FIXED' (fixed 62027 up). errors 62028 = 0.",
+    "switches": [
+      "rockcreditactive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockcreditactive": false
+        },
+        "mustMatch": "\"rockcreditactive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a new space rock"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's collected step of a space rock for an NPC"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockCreditActiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockcreditactive": true
+        },
+        "mustMatch": "\"rockcreditactive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a new space rock"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's collected step of a space rock for an NPC"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockCreditActiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockcreditactive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rockcreditactive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rockcreditactive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rockcreditactive force (switch off): an NPC's space rock counted for the player household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockcreditactive force (switch on): an NPC's space rock counted for the player household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rockcreditactive force (switch off): an NPC's space rock counted for the player household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rockcreditactive force (switch on): an NPC's space rock counted for the player household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockcreditactive force (switch off): an NPC's space rock counted for the player household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rockcreditactive force (switch on): an NPC's space rock counted for the player household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rockcreditactive\":false": {
+        "match": [
+          "{\"rockcreditactive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rockcreditactive\":true}"
+        ]
+      },
+      "\"rockcreditactive\":true": {
+        "match": [
+          "{\"rockcreditactive\":true}"
+        ],
+        "noMatch": [
+          "{\"rockcreditactive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rockcreditactive result (switch off): would 62026=1, fixed 62027=0, errors 62028=0"
+        ],
+        "noMatch": [
+          "rockcreditactive result (switch on): would 62026=1, fixed 62027=1, errors 62028=0",
+          "rockcreditactive result (switch off): would 62026=0, fixed 62027=0, errors 62028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rockcreditactive result (switch on): would 62026=1, fixed 62027=1, errors 62028=0"
+        ],
+        "noMatch": [
+          "rockcreditactive result (switch off): would 62026=1, fixed 62027=0, errors 62028=0",
+          "rockcreditactive result (switch on): would 62026=1, fixed 62027=1, errors 62028=2",
+          "rockcreditactive result (switch on): would 62026=1, fixed 62027=0, errors 62028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alienvisithour-force",
+    "bug": "AlienUtils.Startup draws one hour for a daily alarm, so every visit of a session comes at the same hour (docs/7301)",
+    "fix": "ts3fixes AlienPowers.cs: alienvisithour (default on, improvement), docs/7301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddAlarmDay with a drawn hour repeats every 24 hours; Startup runs only at load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62029 up). on: 'verdict: FIXED' (fixed 62030 up). errors 62031 = 0.",
+    "switches": [
+      "alienvisithour"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienvisithour": false
+        },
+        "mustMatch": "\"alienvisithour\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the nightly timer moved 30 hours ahead"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step after a night of the alien visit timer"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienVisitHourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienvisithour": true
+        },
+        "mustMatch": "\"alienvisithour\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the nightly timer moved 30 hours ahead"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step after a night of the alien visit timer"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienVisitHourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienvisithour": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alienvisithour": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alienvisithour_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alienvisithour force (switch off): visit hour kept after a night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alienvisithour force (switch on): visit hour kept after a night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alienvisithour force (switch off): visit hour kept after a night True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alienvisithour force (switch on): visit hour kept after a night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alienvisithour force (switch off): visit hour kept after a night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alienvisithour force (switch on): visit hour kept after a night True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alienvisithour\":false": {
+        "match": [
+          "{\"alienvisithour\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alienvisithour\":true}"
+        ]
+      },
+      "\"alienvisithour\":true": {
+        "match": [
+          "{\"alienvisithour\":true}"
+        ],
+        "noMatch": [
+          "{\"alienvisithour\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alienvisithour result (switch off): would 62029=1, fixed 62030=0, errors 62031=0"
+        ],
+        "noMatch": [
+          "alienvisithour result (switch on): would 62029=1, fixed 62030=1, errors 62031=0",
+          "alienvisithour result (switch off): would 62029=0, fixed 62030=0, errors 62031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alienvisithour result (switch on): would 62029=1, fixed 62030=1, errors 62031=0"
+        ],
+        "noMatch": [
+          "alienvisithour result (switch off): would 62029=1, fixed 62030=0, errors 62031=0",
+          "alienvisithour result (switch on): would 62029=1, fixed 62030=1, errors 62031=2",
+          "alienvisithour result (switch on): would 62029=1, fixed 62030=0, errors 62031=0"
+        ]
+      }
+    }
   }
 ]
