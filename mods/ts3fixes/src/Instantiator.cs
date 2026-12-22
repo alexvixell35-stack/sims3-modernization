@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRakeon = true;  // ON by default (EA bug fix); rakeon (docs/11202): raking goes on with the next leaves the Sim can reach, until none are left
+        [Tunable] public static bool kTreatfar = true;  // ON by default (EA bug fix, the user decided); treatfar (docs/11202): the limit between two trick-or-treat houses is read as the distance it is
+        [Tunable] public static bool kTreatgroup = true;  // ON by default (EA bug fix, rare); treatgroup (docs/11202): a trick-or-treat group sets out although one of them is gone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

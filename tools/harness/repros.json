@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rakeon-force",
+    "bug": "after each spot EA takes the nearest leaves. If they lie where the Sim cannot go, the whole order ends (docs/11202)",
+    "fix": "ts3fixes FallOutings.cs: rakeon (default on, EA bug fix), docs/11202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One click on \"Rake\" should clear the garden. With leaves behind a hedge, in a fenced bed or beside the pool the Sim stops there and shakes his head, and the player clicks again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99030 up). on: 'verdict: FIXED' (fixed 99031 up). errors 99032 = 0.",
+    "switches": [
+      "rakeon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakeon": false
+        },
+        "mustMatch": "\"rakeon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in a garden with a closed-in corner; leaves beside him, in the corner and farther away"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "off arm: orders him to rake"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakeon": true
+        },
+        "mustMatch": "\"rakeon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in a garden with a closed-in corner; leaves beside him, in the corner and farther away"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm: orders him to rake"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakeon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rakeon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rakeon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rakeon force (switch off): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rakeon force (switch on): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rakeon force (switch off): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rakeon force (switch on): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rakeon force (switch off): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rakeon force (switch on): leaves beside him, in a closed-in corner and farther away: beside him raked True, farther away raked False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rakeon\":false": {
+        "match": [
+          "{\"rakeon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rakeon\":true}"
+        ]
+      },
+      "\"rakeon\":true": {
+        "match": [
+          "{\"rakeon\":true}"
+        ],
+        "noMatch": [
+          "{\"rakeon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rakeon result (switch off): would 99030=1, fixed 99031=0, errors 99032=0"
+        ],
+        "noMatch": [
+          "rakeon result (switch on): would 99030=1, fixed 99031=1, errors 99032=0",
+          "rakeon result (switch off): would 99030=0, fixed 99031=0, errors 99032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rakeon result (switch on): would 99030=1, fixed 99031=1, errors 99032=0"
+        ],
+        "noMatch": [
+          "rakeon result (switch off): would 99030=1, fixed 99031=0, errors 99032=0",
+          "rakeon result (switch on): would 99030=1, fixed 99031=1, errors 99032=2",
+          "rakeon result (switch on): would 99030=1, fixed 99031=0, errors 99032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "treatfar-force",
+    "bug": "EA compares the squared distance to the next house with the limit, so 4000 becomes about 63 m (docs/11202)",
+    "fix": "ts3fixes FallOutings.cs: treatfar (default on, EA bug fix, the user decided), docs/11202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One order for trick or treat ends after the own street, although EA allows ten houses. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99033 up). on: 'verdict: FIXED' (fixed 99034 up). errors 99035 = 0.",
+    "switches": [
+      "treatfar"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatfar": false
+        },
+        "mustMatch": "\"treatfar\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the houses within EA's limit count as visited"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA for the next house"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreatfarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatfar": true
+        },
+        "mustMatch": "\"treatfar\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the houses within EA's limit count as visited"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA for the next house"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreatfarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatfar": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treatfar": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treatfar_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treatfar force (switch off): the houses in the street are done (4): next house none, they go home; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treatfar force (switch on): the houses in the street are done (4): next house none, they go home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treatfar force (switch off): the houses in the street are done (4): next house none, they go home; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treatfar force (switch on): the houses in the street are done (4): next house none, they go home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treatfar force (switch off): the houses in the street are done (4): next house none, they go home; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treatfar force (switch on): the houses in the street are done (4): next house none, they go home; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treatfar\":false": {
+        "match": [
+          "{\"treatfar\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treatfar\":true}"
+        ]
+      },
+      "\"treatfar\":true": {
+        "match": [
+          "{\"treatfar\":true}"
+        ],
+        "noMatch": [
+          "{\"treatfar\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treatfar result (switch off): would 99033=1, fixed 99034=0, errors 99035=0"
+        ],
+        "noMatch": [
+          "treatfar result (switch on): would 99033=1, fixed 99034=1, errors 99035=0",
+          "treatfar result (switch off): would 99033=0, fixed 99034=0, errors 99035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treatfar result (switch on): would 99033=1, fixed 99034=1, errors 99035=0"
+        ],
+        "noMatch": [
+          "treatfar result (switch off): would 99033=1, fixed 99034=0, errors 99035=0",
+          "treatfar result (switch on): would 99033=1, fixed 99034=1, errors 99035=2",
+          "treatfar result (switch on): would 99033=1, fixed 99034=0, errors 99035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "treatgroup-force",
+    "bug": "the group sets out when the number of those who are ready equals the number of the group. When a Sim who was ready is taken away, the group gets smaller but the count does not, and it never fits again (docs/11202)",
+    "fix": "ts3fixes FallOutings.cs: treatgroup (default on, EA bug fix, rare), docs/11202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Rare: a child of the group is removed (a mod, a move, story progression) while the others change or wait at the mailbox. The group stands there until it is reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99036 up). on: 'verdict: FIXED' (fixed 99037 up). errors 99038 = 0.",
+    "switches": [
+      "treatgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatgroup": false
+        },
+        "mustMatch": "\"treatgroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a group of two NPC children who change into costumes"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: both have changed, one is taken away"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreatgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatgroup": true
+        },
+        "mustMatch": "\"treatgroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a group of two NPC children who change into costumes"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: both have changed, one is taken away"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreatgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treatgroup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treatgroup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treatgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treatgroup force (switch off): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treatgroup force (switch on): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treatgroup force (switch off): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treatgroup force (switch on): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treatgroup force (switch off): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treatgroup force (switch on): two children changed into costumes and one is taken away: the group is at ChangeIntoCostumes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treatgroup\":false": {
+        "match": [
+          "{\"treatgroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treatgroup\":true}"
+        ]
+      },
+      "\"treatgroup\":true": {
+        "match": [
+          "{\"treatgroup\":true}"
+        ],
+        "noMatch": [
+          "{\"treatgroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0"
+        ],
+        "noMatch": [
+          "treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0",
+          "treatgroup result (switch off): would 99036=0, fixed 99037=0, errors 99038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0"
+        ],
+        "noMatch": [
+          "treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0",
+          "treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=2",
+          "treatgroup result (switch on): would 99036=1, fixed 99037=0, errors 99038=0"
+        ]
+      }
+    }
   }
 ]

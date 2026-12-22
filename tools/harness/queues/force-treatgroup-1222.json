@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro treatgroup-force (2026-12-22): treatgroup off then on (runtime switch, default on): both have changed, one is taken away; off = BROKEN (would 99036), on = FIXED (fixed 99037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-treatgroup",
+      "note": "[est 8 min] treatgroup off then on (runtime switch, default on): both have changed, one is taken away; off = BROKEN (would 99036), on = FIXED (fixed 99037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "treatgroup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTreatgroup(, |$)": 1,
+        "^ts3fixes: treatgroup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: treatgroup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: treatgroup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTreatgroup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTreatgroup, kZzz",
+            "ts3fixes: settings on: kTreatgroup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTreatgroupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: treatgroup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: treatgroup result (switch off): would 99036=0, fixed 99037=0, errors 99038=0",
+            "ts3fixes: treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0",
+            "treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0"
+          ]
+        },
+        "^ts3fixes: treatgroup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: treatgroup result (switch on): would 99036=1, fixed 99037=0, errors 99038=0",
+            "ts3fixes: treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0",
+            "treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0"
+          ]
+        },
+        "^ts3fixes: treatgroup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: treatgroup result (switch on): would 99036=1, fixed 99037=1, errors 99038=0",
+            "ts3fixes: treatgroup result (switch off): would 99036=1, fixed 99037=0, errors 99038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
