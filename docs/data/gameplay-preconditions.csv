@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+containergiveback_force,ForceContainerGiveBackHandlers,Live,"none: creates a catalogue treasure chest owned by the home lot (kept out of the world), stores two toy boats in it and destroys it with the buy-mode flag set for that one call, as a Buy mode delete does; undo removes the toys (test set-up, docs/2185)",cheat,"an active household with a home lot; World Adventures (TreasureChest)",handler,live
