@@ -117,7 +117,7 @@ namespace Ts3Agent
                     float alarmLead = -1f;
                     try
                     {
-                        push.Invoke(cr, null);                        // EA's push set-up, counted by ts3fixes
+                        ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), cr, push))();  // EA's push set-up, counted by ts3fixes; bind-ok: concrete; hooked, so Invoke would throw
                         AlarmHandle nh = (AlarmHandle)handle.GetValue(cr);
                         if (nh != AlarmHandle.kInvalidHandle)
                         {
