@@ -6,9 +6,9 @@ Status: built from code, NOT RUN in game. Switch `petlittermove` (tuning `kPetLi
 
 [verified, decompiled `Household.Add`, `PetPregnancy`, `SimDescription` family label]
 
-- `Household.Add` time-stamps every non-human it adds (`mPetAddedToHousehold`). In its member loop, a pet added within `kMinutesToBeConsideredLitterMates` (2 Sim minutes) of another pet gets the relationship bit `AreLitterMates` with it.
+- `Household.Add` time-stamps every non-human it adds (`mPetAddedToHousehold`). In its member loop, a pet added within `kMinutesToBeConsideredLitterMates` (shipped 10 Sim minutes) of another pet gets the relationship bit `AreLitterMates` with it.
 - That is how the pets of one birth become siblings: `PetPregnancy` makes the newborns and adds them one after the other.
-- The same `Add` runs when pets that already live together change household: a household split or merge, a move-in, the re-add after a trip (`PostTravelingFixUp`). All movers are added in the same minute, so two unrelated pets, a dog and a cat too, get the bit.
+- The same `Add` runs when pets that already live together change household: a household split or merge, a move-in, the re-add after a trip (`PostTravelingFixUp`). All movers are added in the same minute, and pets adopted or moved in up to 10 minutes apart count too, so two unrelated pets, a dog and a cat too, get the bit.
 - The only reader is the family label: the relationship panel shows the pair as siblings (`Sibling_Pet`). Nothing ever removes the bit.
 
 ## Fix

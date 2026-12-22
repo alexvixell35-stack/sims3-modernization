@@ -10,13 +10,13 @@ namespace Ts3Fixes
     // petlittermove (tuning kPetLitterMove, ON by default, restores EA intent; cosmetic; docs/2752).
     //
     // [verified, decompiled Household.Add, SimDescription family label] Household.Add time-stamps every non-human it adds
-    // (mPetAddedToHousehold) and gives a pet added within kMinutesToBeConsideredLitterMates (2 Sim minutes) of another pet the
+    // (mPetAddedToHousehold) and gives a pet added within kMinutesToBeConsideredLitterMates (10 Sim minutes) of another pet the
     // relationship bit AreLitterMates with it. That is how the pets of one birth become siblings: PetPregnancy adds the
     // newborns one after the other. The same Add is used when pets that already live together change household: a
     // household split or merge, a move-in, the re-add after a trip. All movers are added in the same minute, so two
     // unrelated pets (a dog and a cat too) are marked litter mates and the relationship panel shows them as siblings
     // (Sibling_Pet; the only reader of the bit).
-    // Fix: two pets that already had a relationship before the add, without the bit, keep that state: the bit EA's 2-minute
+    // Fix: two pets that already had a relationship before the add, without the bit, keep that state: the bit EA's 10-minute
     // rule just added is taken off again. Pets with no relationship before the add (a newborn litter, pets adopted
     // together) are left to EA's rule, and a pair that was already marked stays marked.
     // A relationship label only: no teleport, no fake, no change to what is saved besides the bit EA would not have set for
