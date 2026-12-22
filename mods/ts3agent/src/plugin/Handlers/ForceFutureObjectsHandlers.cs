@@ -33,15 +33,14 @@ namespace Ts3Agent
             Dispatcher.Register("hologroupgenre_force", delegate (Args a) { return FfoRun(a, 0); });
             Dispatcher.Register("hologroupprice_force", delegate (Args a) { return FfoRun(a, 1); });
             Dispatcher.Register("synthprogramdone_force", delegate (Args a) { return FfoRun(a, 2); });
-            Dispatcher.Register("synthautonew_force", delegate (Args a) { return FfoRun(a, 3); });
-            Dispatcher.Register("futureupgradecarry_force", delegate (Args a) { return FfoRun(a, 4); });
-            Dispatcher.Register("sonicjetreset_force", delegate (Args a) { return FfoRun(a, 5); });
-            Dispatcher.Register("cleanupbase_force", delegate (Args a) { return FfoRun(a, 6); });
-            Dispatcher.Register("almanacqueststeps_force", delegate (Args a) { return FfoRun(a, 7); });
+            Dispatcher.Register("futureupgradecarry_force", delegate (Args a) { return FfoRun(a, 3); });
+            Dispatcher.Register("sonicjetreset_force", delegate (Args a) { return FfoRun(a, 4); });
+            Dispatcher.Register("cleanupbase_force", delegate (Args a) { return FfoRun(a, 5); });
+            Dispatcher.Register("almanacqueststeps_force", delegate (Args a) { return FfoRun(a, 6); });
         }
 
-        static readonly string[] kFfoSwitch = { "hologroupgenre", "hologroupprice", "synthprogramdone", "synthautonew", "futureupgradecarry", "sonicjetreset", "cleanupbase", "almanacqueststeps" };
-        static readonly int[] kFfoWould = { 71130, 71133, 71136, 71139, 71142, 71145, 71148, 71151 };
+        static readonly string[] kFfoSwitch = { "hologroupgenre", "hologroupprice", "synthprogramdone", "futureupgradecarry", "sonicjetreset", "cleanupbase", "almanacqueststeps" };
+        static readonly int[] kFfoWould = { 71130, 71133, 71136, 71142, 71145, 71148, 71151 };
         const BindingFlags kFfoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFfoBase;
         static bool sFfoSet;
@@ -155,13 +154,6 @@ namespace Ts3Agent
                     sFfoSynth.SetPosition(at); sFfoSynth.SetForward(to); sFfoSynth.AddToWorld();
                     break;
                 }
-                case "synthautonew":
-                {
-                    sFfoSims[0] = FfoPick();
-
-                    sFfoSynth = FfoObj<FutureFoodSynthesizer>("foodSynthesizer");
-                    break;
-                }
                 case "futureupgradecarry":
                 {
                     sFfoSynth = FfoObj<FutureFoodSynthesizer>("foodSynthesizer");
@@ -243,25 +235,6 @@ namespace Ts3Agent
                         sFfoBug = knows || more != 0;
                         sFfoWhat = "after a cancelled Program Recipe: the machine knows it " + knows + ", counted for the challenge " + more;
                     }));
-                    break;
-                }
-                case "synthautonew":
-                {
-                    Sim s = sFfoSims[0];
-                    FutureFoodSynthesizer m = sFfoSynth;
-                    Skill f = s.SkillManager.AddElement(SkillNames.Future);
-                    while (f.SkillLevel < f.MaxSkillLevel) f.ForceSkillLevelUp(f.SkillLevel + 1);
-                    for (int n = 1; n < m.mUnlockableRecipes.Length; n++) m.RecipeUnlocked(m.mUnlockableRecipes[n].mRecipeName);  // the machine knows all but the first
-                    int old = 0;
-                    for (int n = 0; n < 20; n++)
-                    {
-                        InteractionInstance i = FutureFoodSynthesizer.ProgramRecipe.Singleton.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                        i.ConfigureInteraction();
-                        FutureFoodSynthesizer.UnlockableRecipe got = (FutureFoodSynthesizer.UnlockableRecipe)i.InteractionDefinition.GetType().GetProperty("RecipeChosen", kFfoAll).GetValue(i.InteractionDefinition, null);
-                        if (m.IsRecipeProgrammed(got.mRecipeName)) old++;
-                    }
-                    sFfoBug = old > 0;
-                    sFfoWhat = "of 20 choices of his own the Sim took a recipe the machine knows already " + old + " times";
                     break;
                 }
                 case "futureupgradecarry":

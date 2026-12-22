@@ -909,7 +909,6 @@ namespace Ts3Fixes
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
-                case "synthautonew": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNewHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "synthprogramdone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoProgramHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);

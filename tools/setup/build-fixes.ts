@@ -30,7 +30,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHologroupgenre value="True" />
     <kHologroupprice value="True" />
     <kSynthprogramdone value="True" />
-    <kSynthautonew value="True" />
     <kFutureupgradecarry value="True" />
     <kSonicjetreset value="True" />
     <kCleanupbase value="True" />

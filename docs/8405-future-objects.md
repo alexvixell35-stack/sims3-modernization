@@ -9,13 +9,14 @@ otherwise.
 | `hologroupgenre` | on | 71130 / 71131 / 71132 | a holo-adventure seen with a group or a date gives its moodlet and has its sound |
 | `hologroupprice` | on | 71133 / 71134 / 71135 | the group price of a holo-adventure is the sum of what each Sim pays |
 | `synthprogramdone` | on | 71136 / 71137 / 71138 | a cancelled "Program Recipe" teaches the food synthesizer nothing |
-| `synthautonew` | on | 71139 / 71140 / 71141 | a Sim who programs a recipe by himself takes one the machine does not know yet |
 | `futureupgradecarry` | on | 71142 / 71143 / 71144 | food synthesizer and sonic shower keep their upgrades when they are packed |
 | `sonicjetreset` | on | 71145 / 71146 / 71147 | a reset turns off all jets of the sonic shower |
 | `cleanupbase` | on | 71148 / 71149 / 71150 | a broken off shower upgrade or night in a sleeping bag leaves nothing behind |
 | `almanacqueststeps` | on | 71151 / 71152 / 71153 | the Time Almanac knows the later steps of a future quest too |
 
-71154-71189 are spare.
+71139-71141 and 71154-71189 are spare. 71139-71141 were `synthautonew` (which recipe a Sim programs by himself), taken out on
+2026-12-22: the shipped tuning of "Program Recipe" sets DisallowAutonomous, and nothing else in EA's code starts it, so the switch
+could never act.
 
 ## hologroupgenre
 
@@ -34,12 +35,6 @@ otherwise.
 - Cause: the result of the timed work is only passed on to EndCommodityUpdates; the recipe, the notice and the count for the challenge come in any case. "Improve Meal Quality" right below has the test.
 - When: Cancel after a second: the recipe is there, and one of the 20 for the challenge is counted.
 - Fix: EA's method with one change: recipe, notice, challenge count and event come only when the work was finished.
-
-## synthautonew
-
-- Cause: the choice for an autonomous "Program Recipe" is made from all five recipes, known or not, and also above the skill of the Sim; the menu leaves the known ones out.
-- When: The Sim works half an hour for nothing, and it counts for the challenge.
-- Fix: the choice is made among the recipes that the machine does not know and the Sim has the skill for. If there is none, EA's choice stays.
 
 ## futureupgradecarry
 

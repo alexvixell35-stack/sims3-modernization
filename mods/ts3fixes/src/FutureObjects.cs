@@ -23,20 +23,19 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // Objects of Into the Future (docs/8405). Eight switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // Objects of Into the Future (docs/8405). Seven switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   hologroupgenre      [71130-71132] a holo-adventure with a group or a date has its genre, so it gives its moodlet and sound
     //   hologroupprice      [71133-71135] the group price of a holo-adventure is the sum of what each Sim pays
     //   synthprogramdone    [71136-71138] a cancelled "Program Recipe" teaches the food synthesizer nothing
-    //   synthautonew        [71139-71141] a Sim who programs a recipe by himself takes one the machine does not know yet
     //   futureupgradecarry  [71142-71144] synthesizer and sonic shower keep their upgrades when they are packed
     //   sonicjetreset       [71145-71147] a reset turns off all jets of the sonic shower
     //   cleanupbase         [71148-71150] the shower upgrade and the sleeping bag run the end of EA's base class
     //   almanacqueststeps   [71151-71153] the almanac knows the later steps of a future quest too
     public static partial class Fixes
     {
-        const int kFwoGenre = 71130, kFwoPrice = 71133, kFwoProgram = 71136, kFwoNew = 71139, kFwoCarry = 71142, kFwoJets = 71145, kFwoBase = 71148, kFwoQuest = 71151;
+        const int kFwoGenre = 71130, kFwoPrice = 71133, kFwoProgram = 71136, kFwoCarry = 71142, kFwoJets = 71145, kFwoBase = 71148, kFwoQuest = 71151;
         const BindingFlags kFwoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). FwoDone counts fixed, or an error when the changed state
@@ -75,8 +74,6 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("synthprogramdone") && FwoHave("synthprogramdone", sFwoTime, "FutureFoodSynthesizer.kProgramRecipeTime"))
                 Patch(typeof(FutureFoodSynthesizer.ProgramRecipe), "Run", Type.EmptyTypes, typeof(FwoProgramHook), "RunHook", "RunOrig");
-            if (ShortcutOn("synthautonew"))
-                Patch(typeof(FutureFoodSynthesizer.ProgramRecipe), "ConfigureInteraction", Type.EmptyTypes, typeof(FwoNewHook), "ConfigureHook", "ConfigureOrig");
             if (ShortcutOn("futureupgradecarry"))
             {
                 Patch(typeof(GameObject), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(FwoCarryHook), "ExportHook", "ExportOrig");
@@ -103,9 +100,6 @@ namespace Ts3Fixes
         // Recipes a machine knows as one number, a bit for each place in EA's list, and back.
         internal static int FwoPack(bool[] known) { int r = 0; for (int i = 0; i < known.Length && i < 31; i++) if (known[i]) r |= 1 << i; return r; }
         internal static bool FwoKnows(int packed, int i) { return i >= 0 && i < 31 && (packed & 1 << i) != 0; }
-
-        // May a Sim choose this recipe by himself?
-        internal static bool FwoOpen(bool known, int skill, int needs) { return !known && skill >= needs; }
 
         // Differs the group price? prices: what each Sim of the household pays; leader: what the one who asks pays.
         internal static bool FwoOther(int[] prices, int leader) { int s = 0; foreach (int p in prices) s += p; return s != leader * prices.Length; }
@@ -192,7 +186,7 @@ namespace Ts3Fixes
             protected bool TestOrig(Sim a, FutureTheatre target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
-        // ---- synthprogramdone, synthautonew --------------------------------------------------------------------------------
+        // ---- synthprogramdone -----------------------------------------------------------------------------------------------
 
         static FutureFoodSynthesizer.UnlockableRecipe FwoChosen(InteractionInstance i)
         {
@@ -246,31 +240,6 @@ namespace Ts3Fixes
                 return !CheckForCancelAndCleanup() && done;
             }
             public bool RunOrig() { return false; }
-        }
-
-        public class FwoNewHook
-        {
-            public void ConfigureHook()
-            {
-                ConfigureOrig();
-                try
-                {
-                    FutureFoodSynthesizer.ProgramRecipe i = (FutureFoodSynthesizer.ProgramRecipe)(object)this;
-                    if (!i.Autonomous && !i.AutoSolve || i.Target == null || i.Target.mUnlockableRecipes == null) return;
-                    int skill = Math.Max(0, i.Actor.SkillManager.GetSkillLevel(SkillNames.Future));
-                    FutureFoodSynthesizer.UnlockableRecipe was = FwoChosen(i);
-                    if (FwoOpen(i.Target.IsRecipeProgrammed(was.mRecipeName), skill, was.mSkillLevelRequired)) return;
-                    List<FutureFoodSynthesizer.UnlockableRecipe> open = new List<FutureFoodSynthesizer.UnlockableRecipe>();
-                    foreach (FutureFoodSynthesizer.UnlockableRecipe r in i.Target.mUnlockableRecipes) if (FwoOpen(r.mIsRecipeProgrammed, skill, r.mSkillLevelRequired)) open.Add(r);
-                    if (open.Count == 0 || !FwoTry("synthautonew", kFwoNew)) return;
-                    InteractionDefinition d = i.InteractionDefinition;
-                    d.GetType().GetProperty("RecipeChosen", kFwoAll).SetValue(d, RandomUtil.GetRandomObjectFromList(open), null);
-                    FwoDone(!i.Target.IsRecipeProgrammed(FwoChosen(i).mRecipeName), kFwoNew);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFwoNew + 2]++; }
-            }
-            public void ConfigureOrig() { }
         }
 
         // ---- futureupgradecarry --------------------------------------------------------------------------------------------
