@@ -133,7 +133,7 @@ static __declspec(thread) bool t_kdSeen, t_kdNpc;  // this sync plan's scope was
 // docs/197 §7 [RouteAsync] KdCutCamRecheck: a cut of a route known unseen tests its start and goals against the camera of the last sim
 // pass, because the scope was read once, at START. The worker may not call the frustum query, so this is the reach rule only, in xz:
 // never farther than the 3D distance of UfSphereUnseen, so it can only hold more than that rule. In view or no fresh snapshot = no cut:
-// the job or plan runs on to the NPC ceiling (scope 2 is never household). One test per job or plan, at its first cut; a hold is not retested.
+// the job or plan runs on to the NPC ceiling (scope 2 includes unseen household Sims since docs/1024 §1; they get the same). One test per job or plan, at its first cut; a hold is not retested.
 // Stale: 1 s, above every kind deadline (backoff doubled = 500 ms), because the sim stops publishing while it waits on the job's +0x918.
 // "Held" = not cut: the job or plan simply runs on, as a seen NPC's does under KdExemptSeen (same KdSeenNpcCeilMs, same exempt
 // records); nothing waits on the sim thread that a seen Sim's job would not make it wait for. Mode 2 = mode 1, plus: if that

@@ -215,9 +215,27 @@ namespace Ts3Fixes
             public ActionResult PerformActionOrig() { return ActionResult.Terminate; } // receives BoatFollowSubPathRouteAction.PerformAction's original header
         }
 
+        static RouteAction.ActionResult CtAfterHeld(long t, RouteAction.ActionResult r)
+        {
+            CtDrive d = SaveHold.Get<CtDrive>(t);
+            SaveHold.Drop(t);
+            return d != null ? CtAfter(d, r) : r;
+        }
+
         public class VehicleLegHook : VehicleFollowSubPathRouteAction
         {
             public ActionResult PerformActionHook()
+            {
+                bool wasSim = FollowerIsSim(mRoute);
+                long d = SaveHold.Put(CtBegin(this, mRoute));  // cartrip (CarTrip.cs, docs/693): an unseen NPC's drive tracked, off by default; the frame keeps a token (SaveHold, docs/1016 §20)
+                ActionResult r;
+                try { r = PerformActionOrig(); }
+                catch { SaveHold.Drop(d); throw; }
+                r = CtAfterHeld(d, r);  // a token lost to a load: CtSweep drops the drive, EA's result stands
+                return LegEnd(this, mRoute, r, ReplanWhenFinished, wasSim);
+            }
+            // PerformActionHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public ActionResult PerformActionHook_v035()
             {
                 bool wasSim = FollowerIsSim(mRoute);
                 CtDrive d = CtBegin(this, mRoute);  // cartrip (CarTrip.cs, docs/693): an unseen NPC's drive tracked, off by default
