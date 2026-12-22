@@ -20,8 +20,8 @@ namespace Ts3Fixes
     // return (StandardExit; return false) and stops it only at the end of Run, and only when the TV still shows a kids
     // channel. WatchTV.Cleanup never stops it. So a home movie already in use, a reset or an exception mid-watch, or a
     // channel change in the gap before the Sim joins the TV's watcher list (OnChannelChangeNotifyPregnantSims walks that
-    // list only) leaves the timer open. Nothing closes it until a later stop, which then pays the whole gap: 9 h or more
-    // reaches the cap, a 50% twin chance instead of 5%.
+    // list only) leaves the timer open. Nothing closes it until a later stop, which then pays the whole gap: 14.5 h or more
+    // reaches the cap, a 75% twin chance instead of 2.5%.
     // Fix, all through EA's own Pregnancy methods and field:
     //   1. Cleanup (every exit path, also a queue cancel): when the Sim's timer is still open and no other watch of the Sim
     //      runs, it is closed. If this watch opened it (the start was seen in this watch), EA's StopWatchingKidsTv pays the

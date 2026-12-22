@@ -6,8 +6,8 @@ Status: built from code, NOT RUN in game. Switch `kidstvtimer` (tuning `kKidsTvT
 ## EA's code
 
 - [verified, decompiled `Pregnancy`] `StartWatchingKidsTv` sets `mTvStartTime` to now unless it is already set.
-  `StopWatchingKidsTv` adds `kKidMultiplierPerHour` (1) per elapsed hour to `mMultipleBabiesMultiplier` (more while the
-  kids-radio timer is also open) and clears the field. Birth clamps the multiplier to `kMaxBabyMultiplier` (10) and
+  `StopWatchingKidsTv` adds `kKidMultiplierPerHour` (2) per elapsed hour to `mMultipleBabiesMultiplier` (more while the
+  kids-radio timer is also open) and clears the field. Birth clamps the multiplier to `kMaxBabyMultiplier` (30) and
   multiplies it into `kChanceOfTwins` and `kChanceOfTriplets`. `mTvStartTime` is a field of the saved `Pregnancy`.
 - [verified, decompiled `TV.WatchTV`] `Run` starts the timer (kids channel, pregnant Sim) before the home-movie in-use
   early return (`StandardExit(); return false;`) and stops it only at the end of `Run`, and only when the TV still shows a
@@ -18,8 +18,8 @@ Status: built from code, NOT RUN in game. Switch `kidstvtimer` (tuning `kKidsTvT
   instances that never ran.
 
 So a home movie already in use, a reset or an exception mid-watch, or a channel change before she joins the list leaves
-the timer open. Nothing pays it out until a later stop, which then adds the whole gap: an open gap of 9 h or more puts
-the multiplier at the cap, a 50% twin chance instead of 5% and a 10% triplet chance instead of 1%.
+the timer open. Nothing pays it out until a later stop, which then adds the whole gap: an open gap of 14.5 h or more puts
+the multiplier at the cap, a 75% twin chance instead of 2.5% and a 3% triplet chance instead of 0.1% (shipped values).
 
 ## Fix
 
