@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro randomundo-force (2026-12-22): randomundo off then on (runtime switch, default on): Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving; off = BROKEN (would 105009), on = FIXED (fixed 105010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-randomundo",
+      "note": "[est 8 min] randomundo off then on (runtime switch, default on): Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving; off = BROKEN (would 105009), on = FIXED (fixed 105010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "randomundo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRandomundo(, |$)": 1,
+        "^ts3fixes: randomundo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: randomundo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: randomundo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRandomundo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRandomundo, kZzz",
+            "ts3fixes: settings on: kRandomundo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRandomundoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: randomundo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: randomundo result (switch off): would 105009=0, fixed 105010=0, errors 105011=0",
+            "ts3fixes: randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0",
+            "randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0"
+          ]
+        },
+        "^ts3fixes: randomundo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: randomundo result (switch on): would 105009=1, fixed 105010=0, errors 105011=0",
+            "ts3fixes: randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0",
+            "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0"
+          ]
+        },
+        "^ts3fixes: randomundo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0",
+            "ts3fixes: randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

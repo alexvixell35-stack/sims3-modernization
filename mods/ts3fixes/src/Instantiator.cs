@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCasdeletefirst = false;  // off by default; casdeletefirst (docs/11800): the first of several outfits can be deleted at the dresser
+        [Tunable] public static bool kPedestaloutfits = false;  // off by default; pedestaloutfits (docs/11800): an outfit that a clothing pedestal goes on using is not released
+        [Tunable] public static bool kTimeoutfitcap = true;  // ON by default (EA bug fix); timeoutfitcap (docs/11800): a costume from the time machine goes to the wardrobe when all three places at the dresser are taken
+        [Tunable] public static bool kRandomundo = true;  // ON by default (EA bug fix); randomundo (docs/11800): undo of a random name or a random unicorn shows and restores what was there before
+        [Tunable] public static bool kBreedlistkeep = true;  // ON by default (EA bug fix); breedlistkeep (docs/11800): a random pet does not take a breed off the list
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

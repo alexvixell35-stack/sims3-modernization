@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro breedlistkeep-force (2026-12-22): breedlistkeep off then on (runtime switch, default on): random pure-breed dogs are made until one drew the entry \"own mix\"; off = BROKEN (would 105012), on = FIXED (fixed 105013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-breedlistkeep",
+      "note": "[est 8 min] breedlistkeep off then on (runtime switch, default on): random pure-breed dogs are made until one drew the entry \"own mix\"; off = BROKEN (would 105012), on = FIXED (fixed 105013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "breedlistkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBreedlistkeep(, |$)": 1,
+        "^ts3fixes: breedlistkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: breedlistkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: breedlistkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBreedlistkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBreedlistkeep, kZzz",
+            "ts3fixes: settings on: kBreedlistkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBreedlistkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: breedlistkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: breedlistkeep result (switch off): would 105012=0, fixed 105013=0, errors 105014=0",
+            "ts3fixes: breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0",
+            "breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0"
+          ]
+        },
+        "^ts3fixes: breedlistkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: breedlistkeep result (switch on): would 105012=1, fixed 105013=0, errors 105014=0",
+            "ts3fixes: breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0",
+            "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0"
+          ]
+        },
+        "^ts3fixes: breedlistkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0",
+            "ts3fixes: breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
