@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spoilwarncache-force",
+    "bug": "Sim.InventoryEventCallback asks the native options store DeviceConfig.GetProperty(\"spoilwarning\") on every spoilable added to a selectable Sim's inventory, although the one-time hint flag never goes back to 0",
+    "fix": "ts3fixes: spoilwarncache (default ON), docs/5106",
+    "save": "Baseline-BP",
+    "note": "The check runs only when the hint was already shown on this install (property non-zero, so EA shows nothing and writes nothing); otherwise NOBUG and the options are left alone. It calls EA's callback twice on the active Sim with a single serving made for the check (never put in an inventory, destroyed after).",
+    "expect": "off: 'verdict: BROKEN' (two lookups, would 44261 up). on: 'verdict: FIXED' (lookup skipped, fixed 44260 up). errors 44262 = 0.",
+    "switches": [
+      "spoilwarncache"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilwarncache": false
+        },
+        "mustMatch": "\"spoilwarncache\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilWarnCacheCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilWarnCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilwarncache": true
+        },
+        "mustMatch": "\"spoilwarncache\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilWarnCacheCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilWarnCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilwarncache": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"spoilwarncache\":false": {
+        "match": [
+          "{\"spoilwarncache\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"spoilwarncache\":true}",
+          "{\"spoilwarncachex\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "spoilwarncache force (switch off): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +0; would +2, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "spoilwarncache force (switch on): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +0; would +2, fixed +0, errors +0; verdict: BROKEN",
+          "spoilwarncache force (switch off): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +0; would +2, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spoilwarncache result (switch off): would 44261=2, fixed 44260=0, errors 44262=0"
+        ],
+        "noMatch": [
+          "spoilwarncache result (switch on): would 44261=2, fixed 44260=0, errors 44262=0",
+          "spoilwarncache result (switch off): would 44261=0, fixed 44260=0, errors 44262=0"
+        ]
+      },
+      "\"spoilwarncache\":true": {
+        "match": [
+          "{\"spoilwarncache\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"spoilwarncache\":false}",
+          "{\"spoilwarncachex\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "spoilwarncache force (switch on): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +2; would +0, fixed +2, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "spoilwarncache force (switch off): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +2; would +0, fixed +2, errors +0; verdict: FIXED",
+          "spoilwarncache force (switch on): Ann Lee, 2 spoilable add events (ServingContainerSingle): lookups skipped +2; would +0, fixed +2, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spoilwarncache result (switch on): would 44261=2, fixed 44260=2, errors 44262=0"
+        ],
+        "noMatch": [
+          "spoilwarncache result (switch off): would 44261=2, fixed 44260=2, errors 44262=0",
+          "spoilwarncache result (switch on): would 44261=0, fixed 44260=0, errors 44262=0",
+          "spoilwarncache result (switch on): would 44261=2, fixed 44260=2, errors 44262=3"
+        ]
+      }
+    }
   }
 ]
