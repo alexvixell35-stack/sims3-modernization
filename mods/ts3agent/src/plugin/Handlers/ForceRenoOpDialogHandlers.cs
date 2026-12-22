@@ -22,6 +22,8 @@ namespace Ts3Agent
     {
         static void RegisterForceRenoOpDialog() { Dispatcher.Register("renoopdialog_force", ForceRenoOpDialog); }
 
+        delegate void RofPushFn();
+
         static SimDescription sRofSim;
         static InteriorDesigner.Renovation sRofA, sRofB;
         static int[] sRofBase;
@@ -96,8 +98,10 @@ namespace Ts3Agent
                 if (push == null || instRen == null || defRen == null) throw new McpException("renoopdialog_force trigger: EA members not found");
                 try
                 {
-                    push.Invoke(sRofA, null);
-                    push.Invoke(sRofB, null);
+                    // bind-ok: EA's concrete Renovation.PushPerformJob (hooked: Invoke threw TargetException in the 12-22 load)
+                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofA, push))();
+                    // bind-ok: EA's concrete Renovation.PushPerformJob (hooked: Invoke threw TargetException in the 12-22 load)
+                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofB, push))();
                     object stat = defRen.GetValue(single.GetValue(null));
                     sRofQueued = 0;
                     sRofAShowsA = sRofBShown = false;
