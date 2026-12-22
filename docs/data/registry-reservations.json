@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2900",
+      "kind": "doc",
+      "from": 2900,
+      "to": 2900,
+      "by": "wishes-1222",
+      "what": "wishtravellist: a trip drops the data list of counted wishes",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishtravellist"
+    },
+    {
+      "id": "fixes-30400",
+      "kind": "fixes",
+      "from": 30400,
+      "to": 30409,
+      "by": "wishes-1222",
+      "what": "wishtravellist (fix/wishtravellist, docs/2900): restored / entries / would / errors, 30404-30409 spare; written by hand (wave range 30400-30799, reserve --contributor full)",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishtravellist"
     }
   ]
 }

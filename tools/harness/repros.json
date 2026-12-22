@@ -273863,5 +273863,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wishtravellist-force",
+    "bug": "A trip drops the progress list of counted wishes: ActiveDreamExport writes and reads mDataList but ActiveDreamNode.SetupFromExport never copies it, so 'N different ...' wishes count the same item again and two-part wishes lose their first half (docs/2900)",
+    "fix": "ts3fixes WishTravelList.cs: wishtravellist (default on, restores EA intent), docs/2900",
+    "save": "Baseline-BP-Spring (any world with an instantiated household)",
+    "note": "Case trace: DnPExportData (trip) -> ActiveDreamExport(node) stores node.DataListNew; DreamsAndPromisesManager.SetupFromExport -> DreamExport.CreateNode -> new ActiveDreamNode (empty DataListNew) -> SetupFromExport, which copies TimeActive, RepeatTimer, InternalCount and the promise slot only. Setup builds EA's export from a live household wish node and gives it a fresh two-entry list (promise slot -1 and staging off, so the rebuild touches no slot); trigger makes the same two EA calls. The rebuilt node is never attached to a manager (no listener).",
+    "expect": "off: 'verdict: BROKEN' (would 30402 up, 0 markers kept). on: 'verdict: FIXED' (restored 30400 up, both markers kept). errors 30403 = 0. Pure check rows=True.",
+    "switches": [
+      "wishtravellist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtravellist": false
+        },
+        "mustMatch": "\"wishtravellist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ActiveDreamExport built from a household Sim's active wish node, its list set to two marker entries (promise slot cleared)"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's DreamExport.CreateNode + ActiveDreamNode.SetupFromExport, as DreamsAndPromisesManager.SetupFromExport does after a trip"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTravelListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtravellist": true
+        },
+        "mustMatch": "\"wishtravellist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ActiveDreamExport built from a household Sim's active wish node, its list set to two marker entries (promise slot cleared)"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's DreamExport.CreateNode + ActiveDreamNode.SetupFromExport, as DreamsAndPromisesManager.SetupFromExport does after a trip"
+      },
+      {
+        "cmd": "wishtravellist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTravelListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): restored \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTravelListCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows (missing entries, duplicates, held entries, nulls) and the mDataList handle"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtravellist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtravellist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wishtravellist force (switch off): Ann Lee, node 123; export entries 2, kept after SetupFromExport 0; dropped (would) 1, restored 0 (0 entries), errors 0; verdict: BROKEN\",\"would_30402\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishtravellist force (switch on): Ann Lee, node 123; export entries 2, kept after SetupFromExport 2; dropped (would) 0, restored 1 (2 entries), errors 0; verdict: FIXED\",\"would_30402\":0}",
+          "{\"line\":\"wishtravellist force (switch off): Ann Lee, node 123; export entries 2, kept after SetupFromExport 0; dropped (would) 1, restored 0 (0 entries), errors 0; verdict: NOBUG\",\"would_30402\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wishtravellist force (switch on): Ann Lee, node 123; export entries 2, kept after SetupFromExport 2; dropped (would) 0, restored 1 (2 entries), errors 0; verdict: FIXED\",\"would_30402\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishtravellist force (switch off): Ann Lee, node 123; export entries 2, kept after SetupFromExport 0; dropped (would) 1, restored 0 (0 entries), errors 0; verdict: BROKEN\",\"would_30402\":1}",
+          "{\"line\":\"wishtravellist force (switch on): Ann Lee, node 123; export entries 2, kept after SetupFromExport 2; dropped (would) 0, restored 1 (2 entries), errors 0; verdict: NOBUG\",\"would_30402\":0}"
+        ]
+      },
+      "\"wishtravellist\":false": {
+        "match": [
+          "{\"wishtravellist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishtravellist\":true}"
+        ]
+      },
+      "\"wishtravellist\":true": {
+        "match": [
+          "{\"wishtravellist\":true}"
+        ],
+        "noMatch": [
+          "{\"wishtravellist\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "wishtravellist result (switch off): restored 30400=0, entries 30401=0, would 30402=1, errors 30403=0"
+        ],
+        "noMatch": [
+          "wishtravellist result (switch on): restored 30400=1, entries 30401=2, would 30402=1, errors 30403=0",
+          "wishtravellist result (switch off): restored 30400=0, entries 30401=0, would 30402=0, errors 30403=0"
+        ]
+      },
+      "\\(switch on\\): restored \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishtravellist result (switch on): restored 30400=1, entries 30401=2, would 30402=1, errors 30403=0"
+        ],
+        "noMatch": [
+          "wishtravellist result (switch off): restored 30400=0, entries 30401=0, would 30402=1, errors 30403=0",
+          "wishtravellist result (switch on): restored 30400=1, entries 30401=2, would 30402=1, errors 30403=2",
+          "wishtravellist result (switch on): restored 30400=0, entries 30401=0, would 30402=1, errors 30403=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishtravellist check (switch on): rows=True; verdict: FIXED; restored 30400=1, entries 30401=2, would 30402=1, errors 30403=0"
+        ],
+        "noMatch": [
+          "wishtravellist check (switch on): rows=False; verdict: FIXED; restored 30400=1, entries 30401=2, would 30402=1, errors 30403=0"
+        ]
+      }
+    }
   }
 ]
