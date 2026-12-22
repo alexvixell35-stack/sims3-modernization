@@ -273863,5 +273863,203 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "invusereturn-force",
+    "bug": "Four EA methods take an object out of the Sim's inventory, yield, and add it back only at their normal end (gem cutting machine, fate ball ask, firecracker put-down, brain enhancing machine place); a reset at the yield, or the fate ball's early `return false`, leaves the object in no inventory (docs/2170)",
+    "fix": "ts3fixes InvUseReturn.cs: invusereturn (default on, EA bug fix), docs/2170",
+    "save": "Baseline-BP-Spring (any save with an active Sim; needs Supernatural for the fate ball)",
+    "note": "Case trace: MagicFateBall+QuestionBase.RunFromInventory does Actor.Inventory.TryToRemove(Target), then `if (PickResponse() == null) return false;` with no add. The force step builds EA's own ask interaction from the ball's inventory interactions, names a question row that does not exist and calls EA's RunFromInventory (no yield on that path). The other three hooked methods lose the object only at a reset inside a clip or route; they share the helper this case runs (Fixes.IurAfter), so they are covered by it and not forced one by one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (ball in no inventory). on: 'verdict: FIXED' (ball back in the Sim's inventory). errors 0. Counters: off would 28768 up; on fixed 28769 and fate ball 28772 up; errors 28770 = 0.",
+    "switches": [
+      "invusereturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invusereturn": false
+        },
+        "mustMatch": "\"invusereturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"ball_in_inventory\":true",
+        "waitS": 1,
+        "note": "off arm: a fate ball in the active Sim's inventory"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's fate ball RunFromInventory with no answer row (TryToRemove, then return false)"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvUseReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invusereturn": true
+        },
+        "mustMatch": "\"invusereturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"ball_in_inventory\":true",
+        "waitS": 1,
+        "note": "on arm: a fate ball in the active Sim's inventory"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's fate ball RunFromInventory with no answer row (TryToRemove, then return false)"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvUseReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invusereturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invusereturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "invusereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the test ball"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"invusereturn force (switch off): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 0, in no inventory and not in the world 1; would 1, put right 0 (fate ball 0, objects 0), errors 0; verdict: BROKEN\",\"would_28768\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"invusereturn force (switch on): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 1, in no inventory and not in the world 0; would 0, put right 1 (fate ball 1, objects 1), errors 0; verdict: FIXED\",\"would_28768\":0}",
+          "{\"line\":\"invusereturn force (switch off): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 0, in no inventory and not in the world 1; would 1, put right 0 (fate ball 0, objects 0), errors 0; verdict: NOBUG\",\"would_28768\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"invusereturn force (switch on): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 1, in no inventory and not in the world 0; would 0, put right 1 (fate ball 1, objects 1), errors 0; verdict: FIXED\",\"would_28768\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"invusereturn force (switch off): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 0, in no inventory and not in the world 1; would 1, put right 0 (fate ball 0, objects 0), errors 0; verdict: BROKEN\",\"would_28768\":1}",
+          "{\"line\":\"invusereturn force (switch on): Ann Lee, fate ball ask with no answer row, EA's RunFromInventory returned False; ball in the Sim's inventory 1, in no inventory and not in the world 0; would 0, put right 1 (fate ball 1, objects 1), errors 0; verdict: NOBUG\",\"would_28768\":0}"
+        ]
+      },
+      "\"invusereturn\":false": {
+        "match": [
+          "{\"invusereturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"invusereturn\":true}"
+        ]
+      },
+      "\"invusereturn\":true": {
+        "match": [
+          "{\"invusereturn\":true}"
+        ],
+        "noMatch": [
+          "{\"invusereturn\":false}"
+        ]
+      },
+      "\"ball_in_inventory\":true": {
+        "match": [
+          "{\"sim\":\"Ann Lee\",\"ball_in_inventory\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Lee\",\"ball_in_inventory\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "invusereturn result (switch off): would 28768=1, fixed 28769=0, errors 28770=0, gem 28771=0, ball 28772=0, cracker 28773=0, brain 28774=0, items 28775=0, refused 28776=0"
+        ],
+        "noMatch": [
+          "invusereturn result (switch on): would 28768=0, fixed 28769=1, errors 28770=0, gem 28771=0, ball 28772=1, cracker 28773=0, brain 28774=0, items 28775=1, refused 28776=0",
+          "invusereturn result (switch off): would 28768=0, fixed 28769=0, errors 28770=0, gem 28771=0, ball 28772=0, cracker 28773=0, brain 28774=0, items 28775=0, refused 28776=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invusereturn result (switch on): would 28768=1, fixed 28769=1, errors 28770=0, gem 28771=0, ball 28772=1, cracker 28773=0, brain 28774=0, items 28775=1, refused 28776=0"
+        ],
+        "noMatch": [
+          "invusereturn result (switch off): would 28768=1, fixed 28769=0, errors 28770=0, gem 28771=0, ball 28772=0, cracker 28773=0, brain 28774=0, items 28775=0, refused 28776=0",
+          "invusereturn result (switch on): would 28768=1, fixed 28769=1, errors 28770=2, gem 28771=0, ball 28772=1, cracker 28773=0, brain 28774=0, items 28775=1, refused 28776=0",
+          "invusereturn result (switch on): would 28768=1, fixed 28769=0, errors 28770=0, gem 28771=0, ball 28772=1, cracker 28773=0, brain 28774=0, items 28775=1, refused 28776=0"
+        ]
+      }
+    }
   }
 ]
