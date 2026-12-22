@@ -852,6 +852,7 @@ namespace Ts3Fixes
                 case "spawncapprobe": return EpLive(typeof(SpawnCapHook), 2);
                 case "spawnerskip": return EpLive(typeof(SpkPlaceHook), 2);
                 case "spbucketindex": return EpLive(typeof(BSpHistHook), 1, "sSpErrCurve", sSpErrCurve, null, "sSpTuning", sSpTuning, null, "sSpBucketIndex", sSpBucketIndex, 1);
+                case "spcareerskill": return EpLive(typeof(CzHook), 1);
                 case "spclonedict": return EpJoin(EpLive(typeof(BSpBigHook), 2), EpLive(typeof(BSpSmallHook), 2));
                 case "spcollectnull": return EpLive(typeof(BSpCollectHook), 1, "sCoLot", sCoLot, null, "sCoHh", sCoHh, null, "sCoSim", sCoSim, null, "sCoAll", sCoAll, null);
                 case "spcreatemovein": return EpLive(typeof(BSpComboHook), 1, "sCmSpec", sCmSpec, null, "sCmLot", sCmLot, typeof(ulong));

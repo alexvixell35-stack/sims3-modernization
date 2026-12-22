@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro spcareerskill-force (2026-12-22): spcareerskill off then on (runtime switch, default on): 200 calls of EA's ChooseRandomCareer for a skilled NPC adult; off = EA's draws (would 37660), on = better-fitting second draws kept (fixed 37661). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spcareerskill",
+      "note": "[est 8 min] spcareerskill off then on (runtime switch, default on): 200 calls of EA's ChooseRandomCareer for a skilled NPC adult; off = EA's draws (would 37660), on = better-fitting second draws kept (fixed 37661).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "spcareerskill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpCareerSkill(, |$)": 1,
+        "^ts3fixes: spcareerskill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spcareerskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spcareerskill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpCareerSkill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpCareerSkill, kZzz",
+            "ts3fixes: settings on: kSpCareerSkill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpCareerSkillX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: spcareerskill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spcareerskill result (switch off): would 37660=40, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped"
+          ],
+          "noMatch": [
+            "ts3fixes: spcareerskill result (switch off): would 37660=0, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped",
+            "ts3fixes: spcareerskill result (switch on): would 37660=40, fixed 37661=40, errors 37662=0; ChooseRandomCareer swapped",
+            "spcareerskill result (switch off): would 37660=40, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped"
+          ]
+        },
+        "^ts3fixes: spcareerskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spcareerskill result (switch on): would 37660=40, fixed 37661=40, errors 37662=0; ChooseRandomCareer swapped"
+          ],
+          "noMatch": [
+            "ts3fixes: spcareerskill result (switch on): would 37660=40, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped",
+            "ts3fixes: spcareerskill result (switch off): would 37660=40, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped",
+            "spcareerskill result (switch on): would 37660=40, fixed 37661=40, errors 37662=0; ChooseRandomCareer swapped"
+          ]
+        },
+        "^ts3fixes: spcareerskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spcareerskill result (switch on): would 37660=40, fixed 37661=40, errors 37662=2; ChooseRandomCareer swapped"
+          ],
+          "noMatch": [
+            "ts3fixes: spcareerskill result (switch on): would 37660=40, fixed 37661=40, errors 37662=0; ChooseRandomCareer swapped",
+            "ts3fixes: spcareerskill result (switch off): would 37660=40, fixed 37661=0, errors 37662=0; ChooseRandomCareer swapped"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
