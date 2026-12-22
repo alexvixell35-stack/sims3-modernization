@@ -317,6 +317,7 @@ namespace Ts3Fixes
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flagwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flowersinuse": return EpLive(typeof(FlowersInUseHook), 1);
+                case "foalstallhungry": return EpLive(typeof(PstFoalHook), 0);
                 case "followerlasttry": return EpLive(typeof(RrFollowHook), 0);
                 case "followveh": return EpLive(typeof(FvRouteHook), 1);
                 case "followvehhh": return EpLive(typeof(FvRouteHook), 1);
@@ -887,8 +888,10 @@ namespace Ts3Fixes
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
+                case "stallcleanfirst": return EpLive(typeof(PstLeadHook), 0);
                 case "stallgateportal": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PsfBedHook), 0), EpLive(typeof(PsfBefriendHook), 0)), EpLive(typeof(PsfBirthHook), 0)), EpLive(typeof(PsfBuyHook), 0)), EpLive(typeof(PsfCaptureHook), 0)), EpLive(typeof(PsfInsectHook), 0)), EpLive(typeof(PsfOpenHook), 0)), EpLive(typeof(PsfOutHook), 0));
                 case "stallleader": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PsfBedHook), 0), EpLive(typeof(PsfBefriendHook), 0)), EpLive(typeof(PsfBirthHook), 0)), EpLive(typeof(PsfBuyHook), 0)), EpLive(typeof(PsfCaptureHook), 0)), EpLive(typeof(PsfInsectHook), 0)), EpLive(typeof(PsfLeaderHook), 0)), EpLive(typeof(PsfOpenHook), 0)), EpLive(typeof(PsfOutHook), 0));
+                case "stallsleeper": return EpLive(typeof(PstCleanHook), 0);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
                 case "statueline": return EpLive(typeof(SlHook), 0);

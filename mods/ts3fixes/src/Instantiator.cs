@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kStallsleeper = true;  // ON by default (better choice); stallsleeper (docs/11001): by their own choice nobody cleans a stall while the horse in it sleeps or follows an order
+        [Tunable] public static bool kStallcleanfirst = true;  // ON by default (better choice); stallcleanfirst (docs/11001): the family leads a tired horse into a clean stall, not into a dirty one that it refuses
+        [Tunable] public static bool kFoalstallhungry = true;  // ON by default (EA bug fix); foalstallhungry (docs/11001): a hungry foal alone in a stall may look for food outside at "Hungry", not only at "Very Hungry"
         [Tunable] public static bool kPetbedghost = true;  // ON by default (EA bug fix); petbedghost (docs/8900): thinking about a snuggle no longer books the pet bed for the pet that only thought about it
         [Tunable] public static bool kLookatsback = true;  // ON by default (EA bug fix); lookatsback (docs/8900): a Sim or pet looks around again after an action that switched the looking off
         [Tunable] public static bool kArkbuilder = true;  // ON by default (EA bug fix); arkbuilder (docs/8900): every Sim of the household hears of a new animal, so the Ark Builder lifetime wish can be met by any of them

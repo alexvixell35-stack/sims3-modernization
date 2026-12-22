@@ -275699,5 +275699,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "stallsleeper-force",
+    "bug": "who cleans a stall sends the horse out first and waits until it has left, without a limit. The test never asks who is inside. Meanwhile the stall counts as \"being cleaned\" and no horse may enter (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: stallsleeper (default on, better choice), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At night the horse sleeps in the stall and somebody of the family or the maid comes to clean: they stand there for hours, or the horse is woken, leaves, and sleeps outside. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97030 up). on: 'verdict: FIXED' (fixed 97031 up). errors 97032 = 0.",
+    "switches": [
+      "stallsleeper"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": false
+        },
+        "mustMatch": "\"stallsleeper\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home, a dirty stall and a sleeping horse in it"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the family wants to clean the stall"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallsleeperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "mustMatch": "\"stallsleeper\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home, a dirty stall and a sleeping horse in it"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the family wants to clean the stall"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallsleeperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallsleeper\":false": {
+        "match": [
+          "{\"stallsleeper\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallsleeper\":true}"
+        ]
+      },
+      "\"stallsleeper\":true": {
+        "match": [
+          "{\"stallsleeper\":true}"
+        ],
+        "noMatch": [
+          "{\"stallsleeper\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallsleeper result (switch off): would 97030=1, fixed 97031=0, errors 97032=0"
+        ],
+        "noMatch": [
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=0",
+          "stallsleeper result (switch off): would 97030=0, fixed 97031=0, errors 97032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=0"
+        ],
+        "noMatch": [
+          "stallsleeper result (switch off): would 97030=1, fixed 97031=0, errors 97032=0",
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=2",
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=0, errors 97032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stallcleanfirst-force",
+    "bug": "the choice takes the favourite stall or any empty one and does not ask whether it is dirty. A horse that is put into a dirty stall refuses it (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: stallcleanfirst (default on, better choice), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped: dirty from 7 points (`kPointsBeforeDirtyLow`), the family cleans from 8 (`kPointsBeforeAutonomousClean`). A tired horse (energy below -50, `kEnergyThreshold`) is led to the gate, shakes its head and stays outside, again and again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97033 up). on: 'verdict: FIXED' (fixed 97034 up). errors 97035 = 0.",
+    "switches": [
+      "stallcleanfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": false
+        },
+        "mustMatch": "\"stallcleanfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home, a horse and one dirty stall"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks where the family would lead the tired horse"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallcleanfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "mustMatch": "\"stallcleanfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home, a horse and one dirty stall"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks where the family would lead the tired horse"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallcleanfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallcleanfirst\":false": {
+        "match": [
+          "{\"stallcleanfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallcleanfirst\":true}"
+        ]
+      },
+      "\"stallcleanfirst\":true": {
+        "match": [
+          "{\"stallcleanfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"stallcleanfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallcleanfirst result (switch off): would 97033=1, fixed 97034=0, errors 97035=0"
+        ],
+        "noMatch": [
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=0",
+          "stallcleanfirst result (switch off): would 97033=0, fixed 97034=0, errors 97035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=0"
+        ],
+        "noMatch": [
+          "stallcleanfirst result (switch off): would 97033=1, fixed 97034=0, errors 97035=0",
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=2",
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=0, errors 97035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foalstallhungry-force",
+    "bug": "the line that lets a hungry foal out asks for the \"Hungry\" moodlet of people. Animals have one of their own (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: foalstallhungry (default on, EA bug fix), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A foal is shut in without its mother: from hunger -36 to -60 it stands there, and only \"Very Hungry\" lets it choose the hay outside. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97036 up). on: 'verdict: FIXED' (fixed 97037 up). errors 97038 = 0.",
+    "switches": [
+      "foalstallhungry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": false
+        },
+        "mustMatch": "\"foalstallhungry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a foal alone in a stall"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes it hungry and asks how much the things outside count"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalstallhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "mustMatch": "\"foalstallhungry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a foal alone in a stall"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes it hungry and asks how much the things outside count"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalstallhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foalstallhungry\":false": {
+        "match": [
+          "{\"foalstallhungry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foalstallhungry\":true}"
+        ]
+      },
+      "\"foalstallhungry\":true": {
+        "match": [
+          "{\"foalstallhungry\":true}"
+        ],
+        "noMatch": [
+          "{\"foalstallhungry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foalstallhungry result (switch off): would 97036=1, fixed 97037=0, errors 97038=0"
+        ],
+        "noMatch": [
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=0",
+          "foalstallhungry result (switch off): would 97036=0, fixed 97037=0, errors 97038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=0"
+        ],
+        "noMatch": [
+          "foalstallhungry result (switch off): would 97036=1, fixed 97037=0, errors 97038=0",
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=2",
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=0, errors 97038=0"
+        ]
+      }
+    }
   }
 ]

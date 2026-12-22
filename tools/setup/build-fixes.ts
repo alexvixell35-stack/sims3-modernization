@@ -27,6 +27,9 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kStallsleeper value="True" />
+    <kStallcleanfirst value="True" />
+    <kFoalstallhungry value="True" />
     <kPetbedghost value="True" />
     <kLookatsback value="True" />
     <kArkbuilder value="True" />
