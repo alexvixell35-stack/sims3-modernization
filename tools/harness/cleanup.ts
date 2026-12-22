@@ -19,7 +19,7 @@
 //   files .obj .o .iobj .ipdb .pch .ilk .idb. Outputs (.asi .dll .exe .pdb .package) stay. Never follows links, never enters
 //   a nested repo, game-copy or probe-out.
 // saves: live Saves pruning (pruneSaves below, docs/283 §8): a save goes only when a backup-docs.ts backup holds it unchanged and
-//   it is not baseline/story, not named in a queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, PLAN.md, and not among
+//   it is not baseline/story, not named in a queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, docs/archive/**.md, PLAN.md, and not among
 //   the newest 2 of its family; --harness-only (queue-end sweep, `all`, the gate) limits deletes to TEMP_SAVE names (ApexRunner-*,
 //   Matrix-*, QuitCrash-*, QuitStop-*, Repro-<tag>-HHMM*). Apply refuses while the game or a job runs. Then probe-out dumps (dumps
 //   rule below), *-frames dirs, probe-out/rewind-* dirs: older than --days, not referenced (as above).
@@ -275,9 +275,20 @@ function dumpFiles(dir: string, out: string[] = []): string[] {
   for (const e of es) { const f = join(dir, e.name); if (e.isSymbolicLink()) continue; if (e.isDirectory()) dumpFiles(f, out); else if (/\.dmp$/i.test(e.name)) out.push(f); }
   return out;
 }
-function docsText(main: string): string {
+// docs/archive (any depth): finished handoffs and old PLAN.md text moved out of docs/ and docs/handoff (docs/archive/README.md);
+// what they name stays kept, as it did before the move.
+// mutant: ["archive not read", "for (const e of es) { const p = join(d, e.name); if (e.isDirectory() && !e.isSymbolicLink()) walk(p);", "for (const e of es) { const p = join(d, e.name); if (false) walk(p);"]
+export function archiveDocs(main: string): string[] {
+  const out: string[] = [], walk = (d: string) => { let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of es) { const p = join(d, e.name); if (e.isDirectory() && !e.isSymbolicLink()) walk(p); else if (e.isFile() && /\.md$/i.test(e.name)) out.push(p); } };
+  walk(join(main, 'docs', 'archive')); return out;
+}
+// mutant: ["dumps: archive not read", "for (const f of archiveDocs(main)) t += readFileSync(f, 'utf8').toLowerCase();", ""]
+export function docsText(main: string): string {
   let t = ''; const add = (d: string) => { try { for (const f of readdirSync(d)) if (/\.(md|json|jsonl)$/.test(f)) t += readFileSync(join(d, f), 'utf8').toLowerCase(); } catch { /* none */ } };
-  add(join(main, 'docs')); add(join(main, 'docs', 'data')); add(join(main, 'docs', 'data', 'change-ledger')); return t;
+  add(join(main, 'docs')); add(join(main, 'docs', 'data')); add(join(main, 'docs', 'data', 'change-ledger'));
+  for (const f of archiveDocs(main)) t += readFileSync(f, 'utf8').toLowerCase();
+  return t;
 }
 // Worktree guard: a dump is touched only under one of the dump roots, with no junction/symlink from the root down to it
 // (game-copy is a junction in worktrees; a link could point the delete at a real game or another checkout). Returns the root.
@@ -340,6 +351,8 @@ export function saveRefs(main: string, now: number): Set<string> {
   for (const d of [join(main, 'tools', 'harness', 'queues'), join(main, 'probe-out', 'queue')]) for (const f of ls(d)) if (f.endsWith('.json') && now - mtime(join(d, f)) < 14 * 24 * H) texts.push(read(join(d, f)));
   for (const f of ls(join(main, 'tools', 'harness'))) if (f.endsWith('.ts') || f === 'repros.json') texts.push(read(join(main, 'tools', 'harness', f)));
   for (const f of ls(join(main, 'docs'))) if (f.endsWith('.md')) texts.push(read(join(main, 'docs', f)));
+  // mutant: ["saves: archive not read", "for (const f of archiveDocs(main)) texts.push(read(f));", ""]
+  for (const f of archiveDocs(main)) texts.push(read(f));
   const set = new Set<string>();
   for (const t of texts) for (const m of t.matchAll(/[A-Za-z0-9][\w.-]*/g)) set.add(m[0].toLowerCase().replace(/\.+$/, '').replace(/\.sims3(\.backup)?$/, ''));
   return set;
@@ -603,6 +616,15 @@ function selfCheck(): number {
     // backups: newest N of a family stay, baselines and other names are never listed
     { const bd = join(d, 'bk'); for (const [n, ago] of [['a-full', 3], ['b-full', 2], ['c-full', 1], ['spring-baseline', 9]] as const) { mkdirSync(join(bd, n), { recursive: true }); const t = new Date(Date.now() - ago * 24 * H); utimesSync(join(bd, n), t, t); }
       assert.deepEqual(backupDrops(bd, /-full$/, 2).map(p => basename(p)), ['a-full'], 'backups: only the oldest -full goes, newest 2 stay'); }
+    // docs/archive (any depth) counts like docs/: saves and dumps a moved handoff names stay kept
+    { const am = join(d, 'arch'), ad = join(am, 'docs', 'archive', 'handoff'); mkdirSync(ad, { recursive: true });
+      writeFileSync(join(ad, 'lane-1201.md'), 'kept: Repro-Arch-1201-3.sims3 and dumps/TS3W-arch.dmp');
+      mkdirSync(join(am, 'docs', 'archive', 'empty'), { recursive: true }); writeFileSync(join(am, 'docs', 'archive', 'notes.txt'), 'Repro-Txt-1.sims3');
+      assert.deepEqual(archiveDocs(am).map(f => basename(f)), ['lane-1201.md'], 'archiveDocs: .md files at any depth only');
+      assert.ok(saveRefs(am, Date.now()).has('repro-arch-1201-3'), 'saveRefs: a save named in docs/archive/handoff is kept');
+      assert.ok(!saveRefs(am, Date.now()).has('repro-txt-1'), 'saveRefs: only .md files in the archive count');
+      assert.ok(docsText(am).includes('ts3w-arch.dmp'), 'docsText: a dump named in docs/archive is kept');
+      assert.deepEqual(archiveDocs(join(d, 'no-such-repo')), [], 'archiveDocs: no archive folder = nothing'); }
     // dirtyReal: autogen files and CRLF-only noise are not work, a real edit is
     { const r = join(d, 'dr'); mkdirSync(join(r, 'docs'), { recursive: true }); g(r, 'init', '-q'); writeFileSync(join(r, 'docs', 'ai-usage.md'), 'a\n'); writeFileSync(join(r, 'x.cs'), 'l1\nl2\n'); g(r, 'add', '.'); g(r, 'commit', '-qm', 'i');
       writeFileSync(join(r, 'docs', 'ai-usage.md'), 'b\n'); writeFileSync(join(r, 'x.cs'), 'l1\r\nl2\r\n');
