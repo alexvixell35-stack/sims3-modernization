@@ -360,6 +360,8 @@ namespace Ts3Fixes
                 case "gigpullaudience": return EpLive(typeof(GigPullHook), 0);
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
+                case "gnomeposse": return EpLive(typeof(GpPosseHook), 0);
+                case "gnomepossedelay": return EpLive(typeof(GpPosseHook), 0);
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
