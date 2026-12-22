@@ -19,7 +19,7 @@ leaked-situation cleanup through EA's own path. Source `mods/ts3fixes/src/BarBra
   example by the player, or never started), or when the master is reset or cancelled mid-loop. `StartBrawl.Cleanup`
   then destroys the jig, and nothing exits the situation. The Loop state's duration alarm moves it to
   `WinnersAndLosers` / `Camaraderie`, which have no exit, so the root stays in `Situation.sAllSituations` for good.
-- If 9 or more Sims had reacted (`kPoliceInterventionRequiredAmount`), `CallPoliceAndJoinBrawl` had already made a cop
+- If 7 or more Sims had reacted (`kPoliceInterventionRequiredAmount`, shipped 7), `CallPoliceAndJoinBrawl` had already made a cop
   and a cop car, and pushed `AttemptToSedateBrawl` with null callbacks:
   - the cop's `JoinBrawl` target (the jig) is gone;
   - nothing ever sends the cop off;

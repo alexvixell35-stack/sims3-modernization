@@ -15,8 +15,8 @@ namespace Ts3Fixes
     // the initiator and drive off -> OnExitSituation -> Exit) and through that cop's callbacks. When the master's Run leaves
     // early - StartSync fails (the target's StartBrawl was cancelled or never started) or the master is reset or cancelled
     // mid-loop - StartBrawl.Cleanup destroys the jig and nothing exits the situation: the Loop state's duration alarm moves
-    // it to WinnersAndLosers / Camaraderie, which have no exit, and the root stays in Situation.sAllSituations for good. If 9
-    // or more Sims had reacted (kPoliceInterventionRequiredAmount), CallPoliceAndJoinBrawl had already made a cop and a cop
+    // it to WinnersAndLosers / Camaraderie, which have no exit, and the root stays in Situation.sAllSituations for good. If 7
+    // or more Sims had reacted (kPoliceInterventionRequiredAmount, as shipped), CallPoliceAndJoinBrawl had already made a cop and a cop
     // car (AttemptToSedateBrawl pushed with null callbacks): the cop's JoinBrawl target is gone, the cop is never sent off,
     // and the car (destroyed only in the root's Dispose) is never removed.
     // Fix: after EA's StartBrawl.Cleanup on the master, when the situation has not exited and its state is not already
