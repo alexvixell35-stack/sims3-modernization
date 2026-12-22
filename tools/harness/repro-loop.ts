@@ -175,7 +175,7 @@ export type StepDone = { r: any; secs: number; why: 'fixed' | 'signal' | 'cap' |
 export type Runner = 'repro' | 'prof' | 'loop' | 'reload';
 const WAIT_KEYS = 'waitUntil minS maxS sameMaxS between', BASE_KEYS = 'cmd args note setup waitS timeoutS mustMatch hollow until';
 const PROF_KEYS = `${BASE_KEYS} ${WAIT_KEYS} optional max show pausesClock tally`;
-const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep tiers`,
+const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep tiers retryS`,
   prof: `${PROF_KEYS} keep`, loop: `${PROF_KEYS} count`, reload: BASE_KEYS };
 const UNTIL_KEYS: Record<Runner, string> = { repro: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS retryOn moves', prof: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS',
   loop: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS', reload: 'cmd args all everyS maxS timeoutS hollow' };
