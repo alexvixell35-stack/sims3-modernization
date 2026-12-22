@@ -233674,10 +233674,10 @@
   },
   {
     "id": "juicedromance-force",
-    "bug": "Juiced Kiss / Juiced Make Out are Friendly socials whose procedural tests check only relatedness and the Juiced buffs, so EA's romance gate never runs and a teen and an adult can kiss (docs/2032)",
+    "bug": "Juiced Kiss / Juiced Make Out are Friendly socials whose procedural tests check only relatedness and the Juiced buffs, so EA's romance gate never runs and a pair CanHaveRomanceWith refuses (a Time Traveler) can kiss (docs/2032)",
     "fix": "ts3fixes SocialAvail.cs: juicedromance (default on) + juicedromancehh, docs/2032",
     "save": "Baseline-BP-Spring (any world with instantiated Sims)",
-    "note": "Case trace: SocialTest.TestJuicedKiss returns false only for Sims related enough to rule out romance, else true when both have A Bit Juiced or Super Juiced; no age or CanHaveRomanceWith test, and ActionData.Test's romance gate runs for Amorous socials only. The force step gives an unrelated teen-or-child and adult A Bit Juiced and calls EA's TestJuicedKiss (the hooked method). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: SocialTest.TestJuicedKiss returns false only for Sims related enough to rule out romance, else true when both have A Bit Juiced or Super Juiced; no age or CanHaveRomanceWith test, and ActionData.Test's romance gate runs for Amorous socials only. BuffABitJuiced/BuffSuperJuiced.ShouldAdd refuse TeenOrBelow, so a teen or child never passes EA's test (12-21b loads: NOBUG with a child); the reachable case is two juiced young adults or older whom CanHaveRomanceWith refuses: a Time Traveler (EP11) or a future-descendant ancestor. The force step gives two unrelated young-adult-or-older Sims A Bit Juiced, makes one a Time Traveler with EA's AddOccultType (as CauseEffectService.CreateTimeTravelerSim; taken back on undo) and calls EA's TestJuicedKiss (the hooked method). Needs EP9 and EP11. Built 2026-12-21 from code, setup changed 2026-12-22 (offline), not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22606 up; on fixed 22607 up; errors 22608 = 0.",
     "switches": [
       "juicedromance",

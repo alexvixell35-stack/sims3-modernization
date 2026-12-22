@@ -10,6 +10,7 @@ using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI.Controller;
+using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
@@ -27,7 +28,9 @@ namespace Ts3Agent
     // akttfix_force: ActionData.Test of a social with one actor-knows-target-has-trait entry; the actor has the trait, the
     //   target not. Setup probes the pair with ChecksToSkip.ActorKnowTargetTrait (EA skips that loop and the fix stands
     //   down), so only that test decides. BROKEN: EA passes; FIXED: Social_AD_TargetMissingTrait.
-    // juicedromance_force: SocialTest.TestJuicedKiss for a teen (or child) and an adult, not related, both A Bit Juiced.
+    // juicedromance_force: SocialTest.TestJuicedKiss for two unrelated young-adult-or-older Sims, both A Bit Juiced, one of
+    //   them a Time Traveler (EA's CanHaveRomanceWith refuses that occult). A teen or child pair cannot show the bug:
+    //   BuffABitJuiced/BuffSuperJuiced.ShouldAdd refuse TeenOrBelow, so EA's test already fails for them (12-21b NOBUG).
     //   BROKEN: true; FIXED: false (EA's CanHaveRomanceWith).
     public static partial class Handlers
     {
@@ -58,6 +61,7 @@ namespace Ts3Agent
         static List<string> sSavfMissing;
         static readonly List<KeyValuePair<Sim, TraitNames>> sSavfTraits = new List<KeyValuePair<Sim, TraitNames>>();
         static readonly List<KeyValuePair<Sim, BuffNames>> sSavfBuffs = new List<KeyValuePair<Sim, BuffNames>>();
+        static SimDescription sSavfOccult;  // the Sim the setup made a Time Traveler (taken back on undo)
         static readonly MethodInfo sSavfGetInternal = typeof(ActionAvailabilityData).GetMethod("GetInternal", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
         static int[] SavfCounters()
@@ -109,6 +113,8 @@ namespace Ts3Agent
                 if (kv.Key != null && !kv.Key.HasBeenDestroyed && kv.Key.TraitManager != null) kv.Key.TraitManager.RemoveElement(kv.Value);
             sSavfBuffs.Clear();
             sSavfTraits.Clear();
+            if (sSavfOccult != null && sSavfOccult.OccultManager != null) { try { sSavfOccult.OccultManager.RemoveOccultType(OccultTypes.TimeTraveler); } catch (Exception) { } }
+            sSavfOccult = null;
         }
 
         static List<SocialInteractionCandidate> SavfGet(Sim a, Sim b, LongTermRelationshipTypes g, object cats)
@@ -162,19 +168,31 @@ namespace Ts3Agent
             List<Sim> sims = SavfSims();
             if (sw == "saaallgroups") return SavfSetupGroups(sims);
             if (sw == "akttfix") return SavfSetupAktt(sims);
+            // the Juiced buffs only stick on young adults or older (ShouldAdd), so the pair is two of them; the case is EA's
+            // CanHaveRomanceWith refusing a Time Traveler (an EP11 occult; EA adds it the same way in CreateTimeTravelerSim)
+            if (!GameUtils.IsInstalled(ProductVersion.EP9)) throw new McpException("juicedromance_force: University Life (EP9, the Juiced buffs) not installed");
+            if (!GameUtils.IsInstalled(ProductVersion.EP11)) throw new McpException("juicedromance_force: Into the Future (EP11, Time Traveler) not installed");
             foreach (Sim y in sims)
             {
-                if (!y.SimDescription.TeenOrBelow) continue;
+                if (!y.SimDescription.YoungAdultOrAbove || y.IsSelectable || y.SimDescription.OccultManager == null) continue;
                 foreach (Sim o in sims)
                 {
-                    if (o == y || !o.SimDescription.YoungAdultOrAbove || o.Genealogy.IsSufficientlyRelatedToRuleOutRomance(y.Genealogy) || y.CanHaveRomanceWith(o)) continue;
-                    sSavfA = y; sSavfB = o;
+                    if (o == y || !o.SimDescription.YoungAdultOrAbove || o.Genealogy.IsSufficientlyRelatedToRuleOutRomance(y.Genealogy) || !y.CanHaveRomanceWith(o)) continue;
                     SavfAddBuff(y, BuffNames.ABitJuiced);
                     SavfAddBuff(o, BuffNames.ABitJuiced);
-                    return y.FullName + " (" + y.SimDescription.Age + ") and " + o.FullName + " (" + o.SimDescription.Age + "), not related, A Bit Juiced";
+                    if (!y.BuffManager.HasElement(BuffNames.ABitJuiced) || !o.BuffManager.HasElement(BuffNames.ABitJuiced)) { SavfUndo(); continue; }
+                    bool had = y.SimDescription.OccultManager.HasOccultType(OccultTypes.TimeTraveler);
+                    if (!had)
+                    {
+                        if (!y.SimDescription.OccultManager.AddOccultType(OccultTypes.TimeTraveler, false, false, false)) { SavfUndo(); continue; }
+                        sSavfOccult = y.SimDescription;
+                    }
+                    if (y.CanHaveRomanceWith(o)) { SavfUndo(); continue; }
+                    sSavfA = y; sSavfB = o;
+                    return y.FullName + " (" + y.SimDescription.Age + ", Time Traveler" + (had ? "" : " added") + ") and " + o.FullName + " (" + o.SimDescription.Age + "), not related, A Bit Juiced";
                 }
             }
-            throw new McpException("juicedromance_force: no unrelated teen-or-child and young-adult-or-older human pair in the world");
+            throw new McpException("juicedromance_force: no unrelated young-adult-or-older pair that takes A Bit Juiced and a Time Traveler");
         }
 
         static string SavfSetupGroups(List<Sim> sims)

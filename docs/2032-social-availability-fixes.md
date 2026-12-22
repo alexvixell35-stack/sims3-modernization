@@ -69,7 +69,10 @@ In a 20-minute ultra soak (Baseline-BP-Spring) the fix merged Default into a loo
 
 - `ActionData.IsRomantic` is true for Amorous socials only, and only then does `Test` call `CanHaveRomanceWith`.
   Juiced Kiss and Juiced Make Out are Friendly (ages T, Y, A, E on both sides). `SocialTest.TestJuicedKiss` and
-  `TestJuicedMakeOut` test relatedness and the Juiced buffs only, so a teen and an adult can kiss.
+  `TestJuicedMakeOut` test relatedness and the Juiced buffs only, so a pair `CanHaveRomanceWith` refuses can kiss.
+  Correction (2026-12-22): `BuffABitJuiced`/`BuffSuperJuiced.ShouldAdd` refuse `TeenOrBelow`, so a teen never has a
+  Juiced buff and a teen-adult pair cannot reach this. The reachable pairs are young adults or older whom
+  `CanHaveRomanceWith` refuses: a Time Traveler (EP11) or a future-descendant ancestor (`FutureDescendantService`).
 - Fix: hooks on the two tests; EA's test runs, then EA's `Sim.CanHaveRomanceWith` must hold.
 - Juiced Leap Into Arms (Y, A, E) and Juiced WooHoo are left alone.
 - Scope: either Sim.
