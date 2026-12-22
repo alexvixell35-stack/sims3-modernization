@@ -44,7 +44,7 @@ export async function retryStep(s: Step, r: Res, d: Deps): Promise<Res> {
       const p = await d.ready();
       d.log(`  repro_ready: ${p?.ok ? JSON.stringify(p.result).slice(0, 300) : 'ERROR ' + String(p?.error).slice(0, 120)}`);
     }
-    await d.sleep(3000);
+    await d.sleep(3000);  // selftest-pure-ok: the caller's sleep, a fake one in the self-check
     cur = await d.redo(); n++;
     kind = retryKind(s, cur);
   }
@@ -59,13 +59,13 @@ export async function rereadVerdict<R extends Res>(s: Step, x: { r: R; fail: str
   now: () => number = Date.now): Promise<{ r: R; fail: string | null }> {
   const t0 = now();
   let { r, fail } = x;
-  while (fail && notYet(s, r) && now() - t0 < (s.retryS ?? 45) * 1000) { await sleep(3000); r = await redo(); fail = mustMatchFail(s, r); if (!r?.ok) return x; }
+  while (fail && notYet(s, r) && now() - t0 < (s.retryS ?? 45) * 1000) { await sleep(3000); r = await redo(); fail = mustMatchFail(s, r); if (!r?.ok) return x; }  // selftest-pure-ok: as above
   return { r, fail };
 }
 
 export async function clockSteps(args: any, call: (a: object) => Promise<Res>, sleep: (ms: number) => Promise<unknown>): Promise<Res> {
   let r = await call({ ...args, step: 1 }), steps = r?.result?.steps ?? 0;
-  for (let i = 0; i < 24 && r?.ok && r.result?.left > 0; i++) { await sleep(400); r = await call({ ...args, step: 1 }); steps += r?.result?.steps ?? 0; }
+  for (let i = 0; i < 24 && r?.ok && r.result?.left > 0; i++) { await sleep(400); r = await call({ ...args, step: 1 }); steps += r?.result?.steps ?? 0; }  // selftest-pure-ok: as above
   if (r?.ok && r.result?.left > 0) return { ok: false, error: `clock_hour: still hour ${r.result.hour} after ${steps} steps` };
   return r?.ok ? { ...r, result: { ...r.result, steps } } : r;
 }
