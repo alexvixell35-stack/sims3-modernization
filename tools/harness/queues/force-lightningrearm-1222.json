@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lightningrearm-force (2026-12-22): lightningrearm off then on (runtime switch, default on): an NPC with Lightning Magnet reset with EA's SetObjectToReset (world-lot alarm pass); off = the moodlet stays with no bolt alarm (would 31032), on = EA's alarm armed again (fixed reset 31030). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lightningrearm",
+      "note": "[est 8 min] lightningrearm off then on (runtime switch, default on): an NPC with Lightning Magnet reset with EA's SetObjectToReset (world-lot alarm pass); off = the moodlet stays with no bolt alarm (would 31032), on = EA's alarm armed again (fixed reset 31030).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lightningrearm-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLightningRearm(, |$)": 1,
+        "^ts3fixes: lightningrearm result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lightningrearm result \\(switch on\\): .*fixed reset \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lightningrearm result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLightningRearm(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLightningRearm, kZzz",
+            "ts3fixes: settings on: kLightningRearm"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLightningRearmX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lightningrearm result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lightningrearm result (switch off): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lightningrearm result (switch off): would 31032=0, fixed reset 31030=0, fixed load 31031=0, errors 31033=0",
+            "ts3fixes: lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0",
+            "lightningrearm result (switch off): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0"
+          ]
+        },
+        "^ts3fixes: lightningrearm result \\(switch on\\): .*fixed reset \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lightningrearm result (switch on): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0",
+            "ts3fixes: lightningrearm result (switch off): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0",
+            "lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0"
+          ]
+        },
+        "^ts3fixes: lightningrearm result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0",
+            "ts3fixes: lightningrearm result (switch off): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -270679,6 +270679,202 @@
     ]
   },
   {
+    "id": "lightningrearm-force",
+    "bug": "A Sim reset on the world lot clears the Sim's DeleteOnReset alarms (GameObject.DoReset -> AlarmManager.Global.OnReset), the Lightning Magnet moodlet stays and nothing arms its bolt alarm again: the Sim is never struck again (docs/2933)",
+    "fix": "ts3fixes LightningRearm.cs: lightningrearm (default on, restores EA intent), docs/2933",
+    "save": "Baseline-BP-Spring (any world with an instantiated human NPC; needs Seasons for the Lightning Magnet moodlet)",
+    "note": "Case trace: BuffLightningMagnet.OnAddition is the only place that starts the alarm chain (DoLightning arms the next one from inside the alarm). A Sim's alarms are in AlarmManager.Global; GameObject.DoReset calls mLotCurrent.AlarmManager.OnReset(sim), which is the global manager only for a Sim on the world lot. BuffManager.OnReset and Sim.DoReset keep the moodlet, and no load or startup code arms the alarm, so EA has no fallback. The force step adds the moodlet with EA's AddElement (alarm armed), resets the NPC with EA's SetObjectToReset (runs on the next simulator pass, hence the wait) and reads the moodlet's handle against the global manager plus the hook's counters. For an NPC that is not on the world lot the step first calls EA's AlarmManager.Global.OnReset(sim), the same call DoReset makes on the world lot; the line says which case ran. No 30-minute wait is needed: a moodlet whose alarm is gone is the bug state, since only the alarm strikes.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31032 up; on fixed reset 31030 up; errors 31033 = 0.",
+    "switches": [
+      "lightningrearm"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lightningrearm": false
+        },
+        "mustMatch": "\"lightningrearm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC gets Lightning Magnet through EA's AddElement (alarm armed)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: EA's SetObjectToReset on the NPC (world-lot alarm pass)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LightningRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: remove the test moodlet"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lightningrearm": true
+        },
+        "mustMatch": "\"lightningrearm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC gets Lightning Magnet through EA's AddElement (alarm armed)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: EA's SetObjectToReset on the NPC (world-lot alarm pass)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LightningRearmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed reset \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: remove the test moodlet"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lightningrearm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lightningrearm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the test moodlet if one is left"
+      }
+    ],
+    "regexCases": {
+      "\"lightningrearm\":false": {
+        "match": [
+          "{\"lightningrearm\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"lightningrearm\":true,\"counters\":{}}",
+          "{\"lightningrearmx\":false}"
+        ]
+      },
+      "\"lightningrearm\":true": {
+        "match": [
+          "{\"lightningrearm\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"lightningrearm\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lightningrearm force (switch off): Ann Lee has Lightning Magnet True, reset with EA's world-lot alarm pass, alarm armed before reset True, after reset False; left without alarm 1, alarm armed again 0, errors 0; verdict: BROKEN\",\"would_31032\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lightningrearm force (switch on): Ann Lee has Lightning Magnet True, reset on the world lot, alarm armed before reset True, after reset True; left without alarm 0, alarm armed again 1, errors 0; verdict: FIXED\",\"would_31032\":0}",
+          "{\"line\":\"lightningrearm force (switch off): Ann Lee has Lightning Magnet True, reset with EA's world-lot alarm pass, alarm armed before reset True, after reset False; left without alarm 0, alarm armed again 0, errors 0; verdict: NOBUG\",\"would_31032\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lightningrearm force (switch on): Ann Lee has Lightning Magnet True, reset on the world lot, alarm armed before reset True, after reset True; left without alarm 0, alarm armed again 1, errors 0; verdict: FIXED\",\"would_31032\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lightningrearm force (switch off): Ann Lee has Lightning Magnet True, reset with EA's world-lot alarm pass, alarm armed before reset True, after reset False; left without alarm 1, alarm armed again 0, errors 0; verdict: BROKEN\",\"would_31032\":1}",
+          "{\"line\":\"lightningrearm force (switch on): Ann Lee has Lightning Magnet True, reset on the world lot, alarm armed before reset True, after reset False; left without alarm 0, alarm armed again 0, errors 0; verdict: NOBUG\",\"would_31032\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lightningrearm result (switch off): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0"
+        ],
+        "noMatch": [
+          "lightningrearm result (switch off): would 31032=0, fixed reset 31030=0, fixed load 31031=0, errors 31033=0",
+          "lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed reset \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0"
+        ],
+        "noMatch": [
+          "lightningrearm result (switch on): would 31032=1, fixed reset 31030=0, fixed load 31031=0, errors 31033=0",
+          "lightningrearm result (switch on): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=2",
+          "lightningrearm result (switch off): would 31032=1, fixed reset 31030=1, fixed load 31031=0, errors 31033=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
