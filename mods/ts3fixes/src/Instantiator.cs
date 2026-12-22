@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBonehildaStayIn = true;  // ON by default (EA bug fix); bonehildastayin (docs/6801): a Bonehilda who is dismissed while she rests stays in her coffin (her look-for-work alarm ends, and an inactive coffin sends nobody out)
+        [Tunable] public static bool kBonehildaDismiss = true;  // ON by default (EA bug fix); bonehildadismiss (docs/6801): Dismiss sends Bonehilda back whenever she is out, also when the coffin is already inactive (her walk back was lost)
+        [Tunable] public static bool kBonehildaOrphan = true;  // ON by default (EA bug fix); bonehildaorphan (docs/6801): a Bonehilda whose coffin was sold, packed or left behind walks to it wherever it is, or leaves when there is none; a leftover one in a save is removed; a reset no longer ends her check for work
+        [Tunable] public static bool kBonehildaSituationEnd = true;  // ON by default (EA bug fix); bonehildasituation (docs/6801): each outing's BonehildaSituation ends when she is back in the coffin (EA keeps a dead one per outing in the save); dead ones in a save are ended at load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

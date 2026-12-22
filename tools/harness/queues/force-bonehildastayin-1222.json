@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bonehildastayin-force (2026-12-22): bonehildastayin off then on (runtime switch, default on): makes the coffin inactive, as EA's Dismiss does first; off = BROKEN (would 57020), on = FIXED (fixed 57021). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bonehildastayin",
+      "note": "[est 8 min] bonehildastayin off then on (runtime switch, default on): makes the coffin inactive, as EA's Dismiss does first; off = BROKEN (would 57020), on = FIXED (fixed 57021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bonehildastayin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBonehildaStayIn(, |$)": 1,
+        "^ts3fixes: bonehildastayin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bonehildastayin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bonehildastayin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBonehildaStayIn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBonehildaStayIn, kZzz",
+            "ts3fixes: settings on: kBonehildaStayIn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBonehildaStayInX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bonehildastayin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonehildastayin result (switch off): would 57020=0, fixed 57021=0, errors 57022=0",
+            "ts3fixes: bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0",
+            "bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0"
+          ]
+        },
+        "^ts3fixes: bonehildastayin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonehildastayin result (switch on): would 57020=1, fixed 57021=0, errors 57022=0",
+            "ts3fixes: bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0",
+            "bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0"
+          ]
+        },
+        "^ts3fixes: bonehildastayin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0",
+            "ts3fixes: bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

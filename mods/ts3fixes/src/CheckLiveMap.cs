@@ -82,6 +82,10 @@ namespace Ts3Fixes
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
                 case "boattaximemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
+                case "bonehildadismiss": return EpJoin(EpLive(typeof(BonDismissHook), 0, "sBonActive", sBonActive, null), EpLive(typeof(BonGoneHook), 0));
+                case "bonehildaorphan": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BonDismissHook), 0, "sBonActive", sBonActive, null), EpLive(typeof(BonFindHook), 0)), EpLive(typeof(BonGoneHook), 0)), EpLive(typeof(BonInitHook), 0)), EpLive(typeof(BonSpawnHook), 0)), EpLive(typeof(BonWorkHook), 0, "sBonRoam", sBonRoam, null));
+                case "bonehildasituation": return EpJoin(EpLive(typeof(BonDismissHook), 0, "sBonActive", sBonActive, null), EpLive(typeof(BonGoneHook), 0));
+                case "bonehildastayin": return EpJoin(EpJoin(EpLive(typeof(BonDismissHook), 0, "sBonActive", sBonActive, null), EpLive(typeof(BonGoneHook), 0)), EpLive(typeof(BonStayHook), 0));
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
@@ -163,7 +167,7 @@ namespace Ts3Fixes
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
-                case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
+                case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BonDismissHook), 0, "sBonActive", sBonActive, null), EpLive(typeof(BonGoneHook), 0)), EpLive(typeof(CbAptHooks), 1)), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboprotest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboProtestHook), 1)), EpLive(typeof(EventCrowdRingHook), 1));
