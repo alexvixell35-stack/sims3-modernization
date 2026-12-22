@@ -1,0 +1,146 @@
+{
+  "note": "Forced repro wishdeadtriggers-force (2026-12-22): wishresurrect, wishbetrayer, wisharenawin off then on (runtime switches, default on), each on EA's own method with the event EA's sender builds. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wishdeadtriggers",
+      "note": "[est 10 min] three off/on arms: Resurrect $sim feedback, cheated-on gate feedback, arena win events from EA's DoScoring (docs/2902).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishdeadtriggers-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishResurrect(, |$)": 1,
+        "^ts3fixes: wishresurrect result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishresurrect result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kWishBetrayer(, |$)": 1,
+        "^ts3fixes: wishbetrayer result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishbetrayer result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kWishArenaWin(, |$)": 1,
+        "^ts3fixes: wisharenawin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wisharenawin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wish(resurrect|betrayer|arenawin) result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishResurrect(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishResurrect, kZzz",
+            "ts3fixes: settings on: kWishResurrect"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishResurrectX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishresurrect result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishresurrect result (switch off): would 30421=1, fixed 30420=0, errors 30422=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishresurrect result (switch off): would 30421=0, fixed 30420=0, errors 30422=0",
+            "ts3fixes: wishresurrect result (switch on): would 30421=1, fixed 30420=1, errors 30422=0",
+            "wishresurrect result (switch off): would 30421=1, fixed 30420=0, errors 30422=0"
+          ]
+        },
+        "^ts3fixes: wishresurrect result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishresurrect result (switch on): would 30421=1, fixed 30420=1, errors 30422=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishresurrect result (switch on): would 30421=1, fixed 30420=0, errors 30422=0",
+            "ts3fixes: wishresurrect result (switch off): would 30421=1, fixed 30420=0, errors 30422=0",
+            "wishresurrect result (switch on): would 30421=1, fixed 30420=1, errors 30422=0"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kWishBetrayer(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishBetrayer, kZzz",
+            "ts3fixes: settings on: kWishBetrayer"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishBetrayerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishbetrayer result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishbetrayer result (switch off): would 30424=1, fixed 30423=0, errors 30425=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishbetrayer result (switch off): would 30424=0, fixed 30423=0, errors 30425=0",
+            "ts3fixes: wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=0",
+            "wishbetrayer result (switch off): would 30424=1, fixed 30423=0, errors 30425=0"
+          ]
+        },
+        "^ts3fixes: wishbetrayer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishbetrayer result (switch on): would 30424=1, fixed 30423=0, errors 30425=0",
+            "ts3fixes: wishbetrayer result (switch off): would 30424=1, fixed 30423=0, errors 30425=0",
+            "wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=0"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kWishArenaWin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishArenaWin, kZzz",
+            "ts3fixes: settings on: kWishArenaWin"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishArenaWinX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wisharenawin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wisharenawin result (switch off): would 30427=1, fixed 30426=0, errors 30428=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wisharenawin result (switch off): would 30427=0, fixed 30426=0, errors 30428=0",
+            "ts3fixes: wisharenawin result (switch on): would 30427=1, fixed 30426=1, errors 30428=0",
+            "wisharenawin result (switch off): would 30427=1, fixed 30426=0, errors 30428=0"
+          ]
+        },
+        "^ts3fixes: wisharenawin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wisharenawin result (switch on): would 30427=1, fixed 30426=1, errors 30428=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wisharenawin result (switch on): would 30427=1, fixed 30426=0, errors 30428=0",
+            "ts3fixes: wisharenawin result (switch off): would 30427=1, fixed 30426=0, errors 30428=0",
+            "wisharenawin result (switch on): would 30427=1, fixed 30426=1, errors 30428=0"
+          ]
+        },
+        "^ts3fixes: wish(resurrect|betrayer|arenawin) result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

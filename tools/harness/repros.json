@@ -273863,5 +273863,433 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wishdeadtriggers-force",
+    "bug": "Three wishes never complete or are never offered because EA never delivers their trigger: 'Resurrect $sim' reads only the event target, Ambrosia sends the ghost as actor; the hidden gate 'Is $Sim being cheated on' reads a target the heartbeat never has; 'Win an Arena Match (snowball / water balloon)' events are never sent (docs/2902)",
+    "fix": "ts3fixes WishDeadTriggers.cs: wishresurrect, wishbetrayer, wisharenawin (each default on, restores EA intent), docs/2902",
+    "save": "Baseline-BP-Spring (EP8 installed for the arena; any world with three young adult or adult NPCs instantiated)",
+    "note": "Case trace: each arm calls EA's own method synchronously with the exact event EA's sender builds (Urnstone+ResurrectSim: kResurrectedSim, ghost actor, no target; Autonomy: kSimHeartbeat, owner actor, no target) or EA's own sender (SnowWaterFightArena.DoScoring ending a game). The betrayer state is made with EA's ForceChangeState and EnsureRomanceVisibilityStatesForRomanticLtrs; the setup step fails unless EA's TryGetBetrayer is then true. The arena arm needs a placed arena (LotCurrent read by DoScoring); slots, scores and game-over flag are put back after the call. Hooks go in at load (all three default on); the arms flip the runtime switch.",
+    "expect": "per switch: off 'verdict: BROKEN' (would up, EA's answer false / no win event), on 'verdict: FIXED' (fixed up, answer true / one win event); errors 0; pure check rows=True.",
+    "switches": [
+      "wishresurrect",
+      "wishbetrayer",
+      "wisharenawin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SnowWaterFightArena",
+          "name": "arena",
+          "free": true,
+          "must_place": true,
+          "label": "arena"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "EP8 ball fight arena on the active lot (EA's DoScoring needs a placed arena: LotCurrent)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishresurrect": false
+        },
+        "mustMatch": "\"wishresurrect\":false",
+        "waitS": 1,
+        "note": "wishresurrect arm off"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "resurrect"
+        },
+        "note": "wishresurrect off arm: EA's ResurrectSimFeedbackFunction with kResurrectedSim (subject as actor, no target), as Urnstone+ResurrectSim sends it",
+        "mustMatch": "wishresurrect force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wishresurrect"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "wishresurrect off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishresurrect": true
+        },
+        "mustMatch": "\"wishresurrect\":true",
+        "waitS": 1,
+        "note": "wishresurrect arm on"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "resurrect"
+        },
+        "note": "wishresurrect on arm: EA's ResurrectSimFeedbackFunction with kResurrectedSim (subject as actor, no target), as Urnstone+ResurrectSim sends it",
+        "mustMatch": "wishresurrect force \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wishresurrect"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "wishresurrect on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "betrayer_setup"
+        },
+        "note": "three NPCs: A-B and B-C romantic interest with EA's ForceChangeState, B-C at EA's level-two visibility: EA's TryGetBetrayer(A) true",
+        "mustMatch": "\"betrayed\":true"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishbetrayer": false
+        },
+        "mustMatch": "\"wishbetrayer\":false",
+        "waitS": 1,
+        "note": "wishbetrayer arm off"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "betrayer"
+        },
+        "note": "wishbetrayer off arm: EA's SimIsBeingCheatedOnFeedbackFunction with the owner's kSimHeartbeat, subject betrayed per EA's TryGetBetrayer",
+        "mustMatch": "wishbetrayer force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wishbetrayer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "wishbetrayer off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishbetrayer": true
+        },
+        "mustMatch": "\"wishbetrayer\":true",
+        "waitS": 1,
+        "note": "wishbetrayer arm on"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "betrayer"
+        },
+        "note": "wishbetrayer on arm: EA's SimIsBeingCheatedOnFeedbackFunction with the owner's kSimHeartbeat, subject betrayed per EA's TryGetBetrayer",
+        "mustMatch": "wishbetrayer force \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wishbetrayer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "wishbetrayer on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the two relationships back to their old states",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wisharenawin": false
+        },
+        "mustMatch": "\"wisharenawin\":false",
+        "waitS": 1,
+        "note": "wisharenawin arm off"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "arena"
+        },
+        "note": "wisharenawin off arm: EA's SnowWaterFightArena.DoScoring ends a snowball game won by the active Sim; listener counts kWinSnowballFight",
+        "mustMatch": "wisharenawin force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wisharenawin"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "wisharenawin off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wisharenawin": true
+        },
+        "mustMatch": "\"wisharenawin\":true",
+        "waitS": 1,
+        "note": "wisharenawin arm on"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "arena"
+        },
+        "note": "wisharenawin on arm: EA's SnowWaterFightArena.DoScoring ends a snowball game won by the active Sim; listener counts kWinSnowballFight",
+        "mustMatch": "wisharenawin force \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "result wisharenawin"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "wisharenawin on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDeadTriggersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows (arena event per fight type, team mate slot, actor read as target)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishresurrect": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishbetrayer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wisharenawin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishresurrect": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishbetrayer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wisharenawin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wishdeadtriggers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "relationships back if the betrayer arm stopped early"
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "note": "the bought arena"
+      }
+    ],
+    "regexCases": {
+      "wishresurrect force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wishresurrect force (switch off): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishresurrect force (switch on): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"wishresurrect force (switch off): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "wishresurrect force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wishresurrect force (switch on): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishresurrect force (switch off): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"wishresurrect force (switch on): owner Ann Lee, subject Bo Kim, kResurrectedSim with the subject as actor and no target; EA's answer True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"wishresurrect\":false": {
+        "match": [
+          "{\"wishresurrect\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishresurrect\":true}"
+        ]
+      },
+      "\"wishresurrect\":true": {
+        "match": [
+          "{\"wishresurrect\":true}"
+        ],
+        "noMatch": [
+          "{\"wishresurrect\":false}"
+        ]
+      },
+      "wishbetrayer force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wishbetrayer force (switch off): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishbetrayer force (switch on): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"wishbetrayer force (switch off): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "wishbetrayer force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wishbetrayer force (switch on): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishbetrayer force (switch off): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"wishbetrayer force (switch on): owner Ann Lee, subject Bo Kim (betrayed per EA's TryGetBetrayer), owner's kSimHeartbeat; EA's answer True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"wishbetrayer\":false": {
+        "match": [
+          "{\"wishbetrayer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishbetrayer\":true}"
+        ]
+      },
+      "\"wishbetrayer\":true": {
+        "match": [
+          "{\"wishbetrayer\":true}"
+        ],
+        "noMatch": [
+          "{\"wishbetrayer\":false}"
+        ]
+      },
+      "wisharenawin force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wisharenawin force (switch off): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wisharenawin force (switch on): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"wisharenawin force (switch off): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "wisharenawin force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wisharenawin force (switch on): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wisharenawin force (switch off): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"wisharenawin force (switch on): Ann Lee wins a snowball arena game, DoScoring ran; kWinSnowballFight seen 1; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"wisharenawin\":false": {
+        "match": [
+          "{\"wisharenawin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wisharenawin\":true}"
+        ]
+      },
+      "\"wisharenawin\":true": {
+        "match": [
+          "{\"wisharenawin\":true}"
+        ],
+        "noMatch": [
+          "{\"wisharenawin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishresurrect result (switch off): would 30421=1, fixed 30420=0, errors 30422=0",
+          "wisharenawin result (switch off): would 30427=2, fixed 30426=0, errors 30428=0"
+        ],
+        "noMatch": [
+          "wishresurrect result (switch on): would 30421=1, fixed 30420=1, errors 30422=0",
+          "wishbetrayer result (switch off): would 30424=0, fixed 30423=0, errors 30425=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=0"
+        ],
+        "noMatch": [
+          "wishbetrayer result (switch off): would 30424=1, fixed 30423=0, errors 30425=0",
+          "wishbetrayer result (switch on): would 30424=1, fixed 30423=1, errors 30425=2",
+          "wishbetrayer result (switch on): would 30424=1, fixed 30423=0, errors 30425=0"
+        ]
+      },
+      "\"betrayed\":true": {
+        "match": [
+          "{\"victim\":\"Ann Lee\",\"betrayer\":\"Bo Kim\",\"betrayed\":true}"
+        ],
+        "noMatch": [
+          "{\"victim\":\"Ann Lee\",\"betrayer\":\"\",\"betrayed\":false}"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishdeadtriggers check: rows=True; resurrect would 1 fixed 1 errors 0; betrayer would 1 fixed 1 errors 0; arena would 1 fixed 1 errors 0"
+        ],
+        "noMatch": [
+          "wishdeadtriggers check: rows=False; resurrect would 1 fixed 1 errors 0; betrayer would 1 fixed 1 errors 0; arena would 1 fixed 1 errors 0"
+        ]
+      }
+    }
   }
 ]
