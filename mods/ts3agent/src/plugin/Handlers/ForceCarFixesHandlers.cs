@@ -20,7 +20,7 @@ using Sims3.Gameplay.Socializing;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/9302 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/9302 (one agent step per switch; ops setup|trigger|over|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Cars are made for the test and removed in undo.
     public static partial class Handlers
@@ -76,7 +76,7 @@ namespace Ts3Agent
         delegate void FcxVoidFn();
         static object FcxGet(object o, Type t, string f) { return t.GetField(f, kFcxAll).GetValue(o); }
         static void FcxSet(object o, Type t, string f, object v) { t.GetField(f, kFcxAll).SetValue(o, v); }
-        static Delegate FcxFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFcxAll)); }  // bind-ok: EA's concrete methods
+        static Delegate FcxFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFcxAll | BindingFlags.DeclaredOnly)); }  // the class's own one, its base may have others of the name; bind-ok: EA's concrete methods
         static InteractionInstance FcxMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFcxAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -147,7 +147,9 @@ namespace Ts3Agent
         static readonly Sim[] sFcxSims = new Sim[2];
         static readonly Vector3[] sFcxHome = new Vector3[2];
         static CarOwnable sFcxCar;
-        static bool sFcxTrait, sFcxBug;
+        static bool sFcxTrait, sFcxBug, sFcxBusy;
+        static float sFcxWay;
+        static TraitNames sFcxTook;  // taken for the test, given back by undo
         static string sFcxWhat;
 
         static object FcxRun(Args a, int part)
@@ -161,8 +163,9 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 80092) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFcxBase = (int[])c.Clone(); FcxTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read" && op != "over") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sFcxBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (op == "over") { r["over"] = !sFcxBusy; return r; }
             int ws = kFcxWould[part];
             int would = c[ws] - sFcxBase[ws], fixd = c[ws + 1] - sFcxBase[ws + 1], err = c[ws + 2] - sFcxBase[ws + 2];
             bool bug;
@@ -207,8 +210,9 @@ namespace Ts3Agent
                 }
                 case "oppworkplacenull":
                 {
-                    sFcxSims[0] = FcxPick();
-                    if (sFcxSims[0].OpportunityManager == null) throw new McpException("oppworkplacenull_force: no opportunity manager");
+                    // an NPC has no opportunity manager, and for a teen EA asks for the school in place of the job
+                    if (Household.ActiveHousehold != null) foreach (Sim s in Household.ActiveHousehold.Sims) if (sFcxSims[0] == null && s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.OpportunityManager != null) sFcxSims[0] = s;
+                    if (sFcxSims[0] == null || sFcxSims[0].OpportunityManager == null) throw new McpException("oppworkplacenull_force: no opportunity manager");
                     break;
                 }
                 case "ecocarpool":
@@ -216,7 +220,14 @@ namespace Ts3Agent
                     sFcxSims[0] = FcxPick(); sFcxSims[1] = FcxPick(sFcxSims);
                     sFcxCar = FcxCar("CarSedan", sFcxSims[0].LotHome);
                     sFcxTrait = !sFcxSims[0].HasTrait(TraitNames.EnvironmentallyConscious);
-                    if (sFcxTrait && !sFcxSims[0].TraitManager.AddElement(TraitNames.EnvironmentallyConscious)) sFcxSims[0].TraitManager.AddHiddenElement(TraitNames.EnvironmentallyConscious);
+                    TraitManager tm = sFcxSims[0].TraitManager;
+                    if (sFcxTrait && !tm.AddElement(TraitNames.EnvironmentallyConscious))
+                    {
+                        // no room for it, or a trait that excludes it: that one, else any of his own traits, makes way until undo
+                        Trait way;
+                        if (!tm.IsConflictingTrait(TraitNames.EnvironmentallyConscious, out way)) foreach (Trait t in tm.List) if (way == null && !t.IsReward && t.CasGroup != Sims3.UI.CAS.TraitGroup.None) way = t;
+                        if (way != null) { sFcxTook = way.Guid; tm.RemoveElement(way.Guid); tm.AddElement(TraitNames.EnvironmentallyConscious); }
+                    }
                     if (!sFcxSims[0].HasTrait(TraitNames.EnvironmentallyConscious)) throw new McpException("ecocarpool_force: the trait was not given");
                     break;
                 }
@@ -358,13 +369,43 @@ namespace Ts3Agent
                     Matrix44 to = way[0].ToMatrix();
                     to.pos = at[0].P4;
                     float t = SimClock.ElapsedTime(TimeUnit.Minutes);
-                    sFcxWhat = "the car has not arrived";
+                    sFcxWhat = "the car has not arrived"; sFcxWay = 0f;
+                    sFcxBusy = true;
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        drive(car, at[4], to, 1f);  // it needs more than one sim-minute for this
-                        float m = SimClock.ElapsedTime(TimeUnit.Minutes) - t;
-                        sFcxBug = m < 1.3f;
-                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (under way " + m + " sim-minutes)";
+                        try
+                        {
+                            // first without a limit: how long the way takes; then with 60% of that, so it is late, and twice that is enough to arrive
+                            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
+                            drive(car, at[4], to, 60f);
+                            sFcxWay = SimClock.ElapsedTime(TimeUnit.Minutes) - t0;
+                            t = SimClock.ElapsedTime(TimeUnit.Minutes);
+                            drive(car, at[4], to, sFcxWay * 0.6f);
+                        }
+                        finally { sFcxBusy = false; }
+                    }));
+                    // watches the way: the camera stays on the car, and a step longer than it can drive is a jump
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        while (sFcxBusy && sFcxWay == 0f) Simulator.Sleep(0u);
+                        Vector3 last = car.Position;
+                        float was = SimClock.ElapsedTime(TimeUnit.Minutes), jump = 0f, now = was;
+                        int ticks = 0, seen = 0;
+                        while (sFcxBusy && !car.HasBeenDestroyed)
+                        {
+                            Simulator.Sleep(0u);
+                            if (car.HasBeenDestroyed) return;
+                            now = SimClock.ElapsedTime(TimeUnit.Minutes);
+                            Vector3 p = car.Position;
+                            float step = (p - last).Length();
+                            if (ticks > 0 && step > (now - was) * car.CarSpeed * 2f + 3f && step > jump) jump = step;
+                            last = p; was = now;
+                            if (!car.InWorld || !car.RoutingComponent.IsRouting) continue;
+                            if (ticks++ % 10 == 0) Camera.FocusOnGivenPosition(p, 0f);
+                            if (World.IsObjectOnScreen(car.ObjectId)) seen++;
+                        }
+                        sFcxBug = jump > 0f;
+                        sFcxWhat = "a late car in view jumps to the curb " + sFcxBug + " (" + jump.ToString("0.0") + " m in one go, in view " + seen + " of " + ticks + " ticks, under way " + (now - t).ToString("0.00") + " sim-minutes, the way takes " + sFcxWay.ToString("0.00") + ")";
                     }));
                     break;
                 }
@@ -401,13 +442,13 @@ namespace Ts3Agent
         static void FcxUndo()
         {
             FcxClear();
-            if (sFcxTrait && sFcxSims[0] != null) { sFcxSims[0].TraitManager.RemoveElement(TraitNames.EnvironmentallyConscious); sFcxSims[0].BuffManager.RemoveElement(BuffNames.Carpooling); sFcxSims[0].BuffManager.RemoveElement(BuffNames.WastingNaturalResources); }
+            if (sFcxTrait && sFcxSims[0] != null) { sFcxSims[0].TraitManager.RemoveElement(TraitNames.EnvironmentallyConscious); if (sFcxTook != TraitNames.Unknown) sFcxSims[0].TraitManager.AddElement(sFcxTook); sFcxSims[0].BuffManager.RemoveElement(BuffNames.Carpooling); sFcxSims[0].BuffManager.RemoveElement(BuffNames.WastingNaturalResources); }
             for (int i = 0; i < 2; i++)
             {
                 if (sFcxSims[i] != null && !sFcxSims[i].HasBeenDestroyed && sFcxHome[i] != Vector3.Zero) sFcxSims[i].SetPosition(sFcxHome[i]);
                 sFcxSims[i] = null; sFcxHome[i] = Vector3.Zero;
             }
-            sFcxCar = null; sFcxTrait = false; sFcxWhat = null; sFcxBug = false;
+            sFcxCar = null; sFcxTrait = false; sFcxTook = TraitNames.Unknown; sFcxWhat = null; sFcxBug = false;
             sFcxSet = false; sFcxBase = null;
         }
     }

@@ -275334,8 +275334,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: drives a cab 64 m with one sim-minute to do it"
+        "note": "off arm: drives a cab 64 m in view, once without a limit and once with 60% of that time",
+        "until": {
+          "cmd": "svcarrivesmooth_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "svcarrivesmooth_force",
@@ -275386,8 +275399,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: drives a cab 64 m with one sim-minute to do it"
+        "note": "on arm: drives a cab 64 m in view, once without a limit and once with 60% of that time",
+        "until": {
+          "cmd": "svcarrivesmooth_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "svcarrivesmooth_force",
