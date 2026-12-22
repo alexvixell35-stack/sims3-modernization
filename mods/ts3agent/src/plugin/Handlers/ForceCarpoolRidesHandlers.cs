@@ -279,7 +279,12 @@ namespace Ts3Agent
                     sFcpLot = start; sFcpCurb = start.StreetParking; sFcpAsked = 0; sFcpGotIn = false;
                     sFcpRide = CarpoolManager.CarpoolData.CreateOneShotCarpool(CarNpcManager.NpcCars.CarBusSchool, delegate(Lot a, Lot b, bool here)
                     {
-                        if (++sFcpAsked == 2) start.StreetParking = null;  // 1: before the bus sets off, 2: it has arrived
+                        if (++sFcpAsked == 2)
+                        {
+                            start.StreetParking = null;
+                            // back before anybody else looks: EA's traffic reads it without a test (NullReferenceException in LiteDriver.Simulate, r22-tr1)
+                            Simulator.AddObject(new OneShotFunctionTask(delegate { start.StreetParking = sFcpCurb; }));
+                        }  // 1: before the bus sets off, 2: it has arrived
                         return new List<Sim>(new Sim[] { pupil });
                     }, when, start, dest, delegate(Sim s, Lot l, bool entered) { sFcpGotIn |= s == pupil && entered; return false; }, "Gameplay/Objects/Vehicles/CarpoolManager:GoToSchool");
                     break;

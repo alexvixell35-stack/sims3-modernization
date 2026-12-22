@@ -57,3 +57,6 @@ error itself. Both steps run at 17:00 and make a teen in a family of the town wh
 r22-gc1 (2026-12-22): `schoolbusskip` off arm BROKEN with EA's script error; on arm the fix acted (fixed 1) and the student got in, but the test's own answer to "he has got in"
 sent him out again before the step looked. It now remembers that he got in. `teenjobcarpool` ended in a NullReferenceException in the trigger. The step took the road at the
 place where the teen was at that moment [inferred cause: he had no lot any more]; it now keeps the lot from the set-up, and any such error says where it came from.
+
+r22-tr1 (2026-12-22): `schoolbusskip` BROKEN, then FIXED. `teenjobcarpool` BROKEN; its on arm did not run, because the test build lacked #1338. The missing street parking of the bus step
+lasted until the end of the step and made EA's traffic throw (NullReferenceException in `LiteDriver.Simulate`); it is back in the next tick now.
