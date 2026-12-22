@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hhbabymotive-force",
+    "bug": "Household.Add updates the look-after-baby motive but the private Household.Remove updates only the pet ones, so teens and adults keep LookAfterBabyOrToddler after the last baby or toddler leaves (docs/3808)",
+    "fix": "ts3fixes HhBabyMotive.cs: hhbabymotive (default on), docs/3808",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: Household.Add ends with UpdateMotivesToLookAfterBabiesAndToddlers(); Remove(SimDescription, bool) ends with UpdateMotivesToLookAfterPets() only. The force step makes a household (EA Household.Create) with one NPC adult moved in and a toddler description added with EA's Add (the adult gets the motive), then removes the toddler with EA's RemoveSimKeepHousehold and reads the adult's motive. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'motive before True, after True ... verdict: BROKEN' (would 36480 up). on: 'after False ... verdict: FIXED' (fixed 36481 up). errors 0.",
+    "switches": [
+      "hhbabymotive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbabymotive": false
+        },
+        "mustMatch": "\"hhbabymotive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a made household (EA Household.Create) with an NPC adult moved in and a toddler description added (adult gets the motive)"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Household.RemoveSimKeepHousehold of the toddler"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhBabyMotiveResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbabymotive": true
+        },
+        "mustMatch": "\"hhbabymotive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a made household (EA Household.Create) with an NPC adult moved in and a toddler description added (adult gets the motive)"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Household.RemoveSimKeepHousehold of the toddler"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhBabyMotiveResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbabymotive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbabymotive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhbabymotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhbabymotive force (switch off): last toddler removed from Ann Lee's household: motive before True, after True; left by EA 1, removed 0, errors 0; verdict: BROKEN\",\"would_36480\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhbabymotive force (switch on): last toddler removed from Ann Lee's household: motive before True, after False; left by EA 0, removed 1, errors 0; verdict: FIXED\",\"would_36480\":0}",
+          "{\"line\":\"hhbabymotive force (switch off): last toddler removed from Ann Lee's household: motive before True, after True; left by EA 1, removed 0, errors 0; verdict: NOBUG\",\"would_36480\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhbabymotive force (switch on): last toddler removed from Ann Lee's household: motive before True, after False; left by EA 0, removed 1, errors 0; verdict: FIXED\",\"would_36480\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhbabymotive force (switch off): last toddler removed from Ann Lee's household: motive before True, after True; left by EA 1, removed 0, errors 0; verdict: BROKEN\",\"would_36480\":1}",
+          "{\"line\":\"hhbabymotive force (switch on): last toddler removed from Ann Lee's household: motive before True, after False; left by EA 0, removed 1, errors 0; verdict: NOBUG\",\"would_36480\":0}"
+        ]
+      },
+      "\"hhbabymotive\":false": {
+        "match": [
+          "{\"hhbabymotive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhbabymotive\":true}"
+        ]
+      },
+      "\"hhbabymotive\":true": {
+        "match": [
+          "{\"hhbabymotive\":true}"
+        ],
+        "noMatch": [
+          "{\"hhbabymotive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0"
+        ],
+        "noMatch": [
+          "hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0",
+          "hhbabymotive result (switch off): would 36480=0, fixed 36481=0, errors 36482=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0"
+        ],
+        "noMatch": [
+          "hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0",
+          "hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=1",
+          "hhbabymotive result (switch on): would 36480=1, fixed 36481=0, errors 36482=0"
+        ]
+      }
+    }
   }
 ]

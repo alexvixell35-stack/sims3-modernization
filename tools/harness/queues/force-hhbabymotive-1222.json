@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hhbabymotive-force (2026-12-22): hhbabymotive off then on (runtime switch, default on): the last toddler is removed from a made household with one NPC adult; off = adult keeps LookAfterBabyOrToddler (would 36480), on = removed (fixed 36481), errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hhbabymotive",
+      "note": "[est 6 min] hhbabymotive off then on (runtime switch, default on): the last toddler is removed from a made household with one NPC adult; off = adult keeps LookAfterBabyOrToddler (would 36480), on = removed (fixed 36481), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hhbabymotive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHhBabyMotive(, |$)": 1,
+        "^ts3fixes: hhbabymotive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hhbabymotive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hhbabymotive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHhBabyMotive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHhBabyMotive, kZzz",
+            "ts3fixes: settings on: kHhBabyMotive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHhBabyMotiveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hhbabymotive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbabymotive result (switch off): would 36480=0, fixed 36481=0, errors 36482=0",
+            "ts3fixes: hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0",
+            "hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0"
+          ]
+        },
+        "^ts3fixes: hhbabymotive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbabymotive result (switch on): would 36480=1, fixed 36481=0, errors 36482=0",
+            "ts3fixes: hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0",
+            "hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0"
+          ]
+        },
+        "^ts3fixes: hhbabymotive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbabymotive result (switch on): would 36480=1, fixed 36481=1, errors 36482=0",
+            "ts3fixes: hhbabymotive result (switch off): would 36480=1, fixed 36481=0, errors 36482=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
