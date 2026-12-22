@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "storecalltomeal-force",
+    "bug": "The store teppanyaki grill, wood fire oven and deep fryer call every actor on the lot to the meal (Lot.GetAllActors, empty menu text), past the filters of EA's own Call To Meal lists; the fryer keeps the cook in the list, so the cook queues two servings (docs/2112)",
+    "fix": "ts3fixes CallToMealStore.cs: storecalltomeal (default on, restores EA intent), docs/2112",
+    "save": "Baseline-BP-Spring (any save with an active Sim on a lot)",
+    "note": "Case trace: the three store objects build CallToMeal.Definition(lot.GetAllActors(), \"\", no path); CallToMeal.Run queues Grab A Serving with InteractionQueue.AddNext on every listed Sim and one more on the cook, and AddNext has no duplicate check, so nothing later drops the extra entries (Grab A Serving's own Test has no service or greeting check). The force step builds the fryer's call itself (the store objects need not be installed): every actor on the active Sim's lot with the cook included, on a group serving made with EA's Recipe.CreateFinishedFood, and runs it with EA's RunInteractionWithoutCleanup (the call EA's ImmediateInteractionTask makes), so the hooked Run is the real one. The cook is always in the list, so the off arm shows the case even when the cook is alone on the lot (cook 2 entries). The entries are cancelled in the same step and the dish is destroyed in cleanup. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (cook 2 entries). on: 'verdict: FIXED' (cook 1 entry, nobody outside EA's list). errors 0. Counters: off would 27400 up; on fixed 27401 up; errors 27403 = 0.",
+    "switches": [
+      "storecalltomeal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storecalltomeal": false
+        },
+        "mustMatch": "\"storecalltomeal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is the cook, its queue cleared, a group serving next to it"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the fryer's CallToMeal (every actor on the lot, the cook included, empty menu text) run with EA's RunInteractionWithoutCleanup; queued Grab A Serving entries counted, then cancelled"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreCallToMealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storecalltomeal": true
+        },
+        "mustMatch": "\"storecalltomeal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is the cook, its queue cleared, a group serving next to it"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fryer's CallToMeal (every actor on the lot, the cook included, empty menu text) run with EA's RunInteractionWithoutCleanup; queued Grab A Serving entries counted, then cancelled"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreCallToMealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storecalltomeal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storecalltomeal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the dish, cancel leftover entries"
+      }
+    ],
+    "regexCases": {
+      "\"storecalltomeal\":false": {
+        "match": [
+          "{\"storecalltomeal\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storecalltomeal\":true,\"counters\":{}}",
+          "{\"storecalltomealhh\":false}"
+        ]
+      },
+      "\"storecalltomeal\":true": {
+        "match": [
+          "{\"storecalltomeal\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storecalltomeal\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"storecalltomeal force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 1, trimmed 0 (Sims taken out 0), errors 0; verdict: BROKEN\",\"would_27400\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"storecalltomeal force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 1 (Sims taken out 3), errors 0; verdict: FIXED\",\"would_27400\":0}",
+          "{\"line\":\"storecalltomeal force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 0 (Sims taken out 0), errors 0; verdict: NOBUG\",\"would_27400\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"storecalltomeal force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 1 (Sims taken out 3), errors 0; verdict: FIXED\",\"would_27400\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"storecalltomeal force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 1, trimmed 0 (Sims taken out 0), errors 0; verdict: BROKEN\",\"would_27400\":1}",
+          "{\"line\":\"storecalltomeal force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 0, trimmed 0 (Sims taken out 0), errors 1; verdict: NOBUG\",\"would_27400\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "storecalltomeal result (switch off): would 27400=1, fixed 27401=0, dropped 27402=0, errors 27403=0"
+        ],
+        "noMatch": [
+          "storecalltomeal result (switch off): would 27400=0, fixed 27401=0, dropped 27402=0, errors 27403=0",
+          "storecalltomeal result (switch on): would 27400=1, fixed 27401=1, dropped 27402=3, errors 27403=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storecalltomeal result (switch on): would 27400=1, fixed 27401=1, dropped 27402=3, errors 27403=0"
+        ],
+        "noMatch": [
+          "storecalltomeal result (switch on): would 27400=1, fixed 27401=0, dropped 27402=0, errors 27403=0",
+          "storecalltomeal result (switch on): would 27400=1, fixed 27401=1, dropped 27402=3, errors 27403=2",
+          "storecalltomeal result (switch off): would 27400=1, fixed 27401=0, dropped 27402=0, errors 27403=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
