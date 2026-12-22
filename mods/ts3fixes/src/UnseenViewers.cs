@@ -331,7 +331,13 @@ namespace Ts3Fixes
 
         public class RideRunHook
         {
-            public bool MountHook() { RideNoteRun(this); return MountOrig(); }
+            public bool MountHook()
+            {
+                RideNoteRun(this);
+                if (PfMountBefore(this)) return false;  // docs/2038 horsemountltr (PetFix.cs): refused at the mount threshold
+                return MountOrig();
+            }
+
             public bool MountOrig() { return false; }  // receives Sim.Mount.Run
             public bool DismountHook() { RideNoteRun(this); return DismountOrig(); }
             public bool DismountOrig() { return false; }  // receives Sim.Dismount.Run
