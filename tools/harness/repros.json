@@ -273863,5 +273863,250 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hhmembercache-force",
+    "bug": "Household.Sims / AllActors / Pets (Members.GetActorsOfType) allocate a pruned list and a result list on every read (~770 call sites, some per 3 sim-minutes per lot); the members rarely change between reads (docs/3801, docs/618 #4)",
+    "fix": "ts3fixes HhMemberCache.cs: hhmembercache (default on), docs/3801",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: every Sims/AllActors/Pets read goes through Members.GetActorsOfType; the force step reads them 20 times on the active household and an NPC household, then moves one NPC member out with EA's Household.RemoveSimKeepHousehold and back with Household.Add, reading after each change. Every read is compared with a list the step builds itself from SimDescriptions/PetSimDescriptions (CreatedSim set, HasSameCASAGSFlags), and hhmembercacheverify compares each cache hit with EA's own GetActorsOfType. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (reads the cache would serve rebuilt by EA). on: 'verdict: FIXED' (served from the cache, invalidated by the membership change, no wrong list). errors 0, verify mismatches 0.",
+    "switches": [
+      "hhmembercache",
+      "hhmembercacheverify"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercache": false
+        },
+        "mustMatch": "\"hhmembercache\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercacheverify": true
+        },
+        "mustMatch": "\"hhmembercacheverify\":true",
+        "waitS": 1,
+        "note": "debug verify mode on (each cache hit also built by EA)"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active household and an NPC household with 2+ members"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 20 rounds of Sims/AllActors/Pets, one NPC member out (EA RemoveSimKeepHousehold) and back (EA Add), reads after each"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhMemberCacheResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercache": true
+        },
+        "mustMatch": "\"hhmembercache\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercacheverify": true
+        },
+        "mustMatch": "\"hhmembercacheverify\":true",
+        "waitS": 1,
+        "note": "debug verify mode on (each cache hit also built by EA)"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active household and an NPC household with 2+ members"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 20 rounds of Sims/AllActors/Pets, one NPC member out (EA RemoveSimKeepHousehold) and back (EA Add), reads after each"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhMemberCacheResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercacheverify": false
+        },
+        "note": "verify mode back to its default (off)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercache": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercache": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhmembercache_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhmembercacheverify": false
+        },
+        "note": "verify mode back to its default (off)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhmembercache force (switch off): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 250, served from the cache 0, invalidations 2, verify mismatches 0, errors 0; verdict: BROKEN\",\"would_36410\":250}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhmembercache force (switch on): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 0, served from the cache 250, invalidations 2, verify mismatches 0, errors 0; verdict: FIXED\",\"would_36410\":0}",
+          "{\"line\":\"hhmembercache force (switch off): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 250, served from the cache 0, invalidations 2, verify mismatches 0, errors 0; verdict: NOBUG\",\"would_36410\":250}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhmembercache force (switch on): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 0, served from the cache 250, invalidations 2, verify mismatches 0, errors 0; verdict: FIXED\",\"would_36410\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhmembercache force (switch off): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 250, served from the cache 0, invalidations 2, verify mismatches 0, errors 0; verdict: BROKEN\",\"would_36410\":250}",
+          "{\"line\":\"hhmembercache force (switch on): 270 member-list reads (active household and Lee, one member out and back), wrong lists 0; rebuilt by EA though cached 0, served from the cache 250, invalidations 2, verify mismatches 0, errors 0; verdict: NOBUG\",\"would_36410\":0}"
+        ]
+      },
+      "\"hhmembercache\":false": {
+        "match": [
+          "{\"hhmembercache\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhmembercache\":true}"
+        ]
+      },
+      "\"hhmembercache\":true": {
+        "match": [
+          "{\"hhmembercache\":true}"
+        ],
+        "noMatch": [
+          "{\"hhmembercache\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhmembercache result (switch off): would 36410=250, fixed 36411=0, errors 36412=0, rebuilds 36413=14, verify mismatches 36414=0, invalidations 36415=2, verified 36416=0, uncached 36417=0"
+        ],
+        "noMatch": [
+          "hhmembercache result (switch on): would 36410=250, fixed 36411=250, errors 36412=0, rebuilds 36413=20, verify mismatches 36414=0, invalidations 36415=4, verified 36416=250, uncached 36417=0",
+          "hhmembercache result (switch off): would 36410=0, fixed 36411=0, errors 36412=0, rebuilds 36413=14, verify mismatches 36414=0, invalidations 36415=2, verified 36416=0, uncached 36417=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhmembercache result (switch on): would 36410=250, fixed 36411=250, errors 36412=0, rebuilds 36413=20, verify mismatches 36414=0, invalidations 36415=4, verified 36416=250, uncached 36417=0"
+        ],
+        "noMatch": [
+          "hhmembercache result (switch off): would 36410=250, fixed 36411=0, errors 36412=0, rebuilds 36413=14, verify mismatches 36414=0, invalidations 36415=2, verified 36416=0, uncached 36417=0",
+          "hhmembercache result (switch on): would 36410=250, fixed 36411=250, errors 36412=2, rebuilds 36413=20, verify mismatches 36414=0, invalidations 36415=4, verified 36416=250, uncached 36417=0",
+          "hhmembercache result (switch on): would 36410=250, fixed 36411=0, errors 36412=0, rebuilds 36413=20, verify mismatches 36414=0, invalidations 36415=4, verified 36416=0, uncached 36417=0"
+        ]
+      },
+      "\"hhmembercacheverify\":true": {
+        "match": [
+          "{\"hhmembercacheverify\":true}"
+        ],
+        "noMatch": [
+          "{\"hhmembercacheverify\":false}"
+        ]
+      }
+    }
   }
 ]
