@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro impressnew-force (2026-12-22): impressnew off then on (runtime switch, default on): gives the points for a round of drinks; off = BROKEN (would 96030), on = FIXED (fixed 96031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-impressnew",
+      "note": "[est 8 min] impressnew off then on (runtime switch, default on): gives the points for a round of drinks; off = BROKEN (would 96030), on = FIXED (fixed 96031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "impressnew-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kImpressnew(, |$)": 1,
+        "^ts3fixes: impressnew result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: impressnew result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: impressnew result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kImpressnew(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kImpressnew, kZzz",
+            "ts3fixes: settings on: kImpressnew"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kImpressnewX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: impressnew result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: impressnew result (switch off): would 96030=0, fixed 96031=0, errors 96032=0",
+            "ts3fixes: impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0",
+            "impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0"
+          ]
+        },
+        "^ts3fixes: impressnew result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: impressnew result (switch on): would 96030=1, fixed 96031=0, errors 96032=0",
+            "ts3fixes: impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0",
+            "impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0"
+          ]
+        },
+        "^ts3fixes: impressnew result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: impressnew result (switch on): would 96030=1, fixed 96031=1, errors 96032=0",
+            "ts3fixes: impressnew result (switch off): would 96030=1, fixed 96031=0, errors 96032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

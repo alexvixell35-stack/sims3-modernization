@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro barsvisited-force (2026-12-22): barsvisited off then on (runtime switch, default on): brings him to a lounge or a dance club; off = BROKEN (would 96036), on = FIXED (fixed 96037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-barsvisited",
+      "note": "[est 8 min] barsvisited off then on (runtime switch, default on): brings him to a lounge or a dance club; off = BROKEN (would 96036), on = FIXED (fixed 96037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "barsvisited-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBarsvisited(, |$)": 1,
+        "^ts3fixes: barsvisited result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: barsvisited result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: barsvisited result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBarsvisited(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBarsvisited, kZzz",
+            "ts3fixes: settings on: kBarsvisited"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBarsvisitedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: barsvisited result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barsvisited result (switch off): would 96036=0, fixed 96037=0, errors 96038=0",
+            "ts3fixes: barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0",
+            "barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0"
+          ]
+        },
+        "^ts3fixes: barsvisited result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barsvisited result (switch on): would 96036=1, fixed 96037=0, errors 96038=0",
+            "ts3fixes: barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0",
+            "barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0"
+          ]
+        },
+        "^ts3fixes: barsvisited result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: barsvisited result (switch on): would 96036=1, fixed 96037=1, errors 96038=0",
+            "ts3fixes: barsvisited result (switch off): would 96036=1, fixed 96037=0, errors 96038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

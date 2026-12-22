@@ -315,7 +315,7 @@ namespace Ts3Fixes
 
             public float LevelHook(Lot lot)
             {
-                float v = LevelOrig(lot);
+                float v = StrStreet(lot, LevelOrig(lot));  // papstreet (StarNights.cs, docs/10901)
                 if (sFfmPapOn) sFfmPapSum += v;  // the weights in EA's list order, summed as EA's weighted pick sums them
                 return v;
             }

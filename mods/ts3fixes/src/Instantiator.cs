@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kImpressnew = true;  // ON by default (EA bug fix); impressnew (docs/10901): a round, a gig, a drink or a pass impresses a star the Sim has not met yet
+        [Tunable] public static bool kPapstreet = true;  // ON by default (EA bug fix); papstreet (docs/10901): a paparazzo does not choose the street as the lot where he waits
+        [Tunable] public static bool kBarsvisited = true;  // ON by default (EA counts the other bars only by the ropes); barsvisited (docs/10901): a lounge or a dance club counts as a visited bar in the fame journal
+        [Tunable] public static bool kImpresson = true;  // ON by default (fewer clicks); impresson (docs/10901): after an order to impress a star the Sim goes on with the topics that work
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
