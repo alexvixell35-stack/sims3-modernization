@@ -273866,10 +273866,10 @@
   },
   {
     "id": "datecallhours-force",
-    "bug": "AttractionNPCBehaviorController.SetDateAlarm sets the attraction date call for after work at FinishTime + [1, 5] h with no clamp, so a work day ending at 20:00 or later puts the call past PhoneService's calling window, from 24 h on after midnight of the next day (docs/3011)",
+    "bug": "AttractionNPCBehaviorController.SetDateAlarm sets the attraction date call for after work at FinishTime + [1, 3] h with no clamp, so a work day ending after 21:00 can put the call past PhoneService's calling window, from 24 h on after midnight of the next day (docs/3011)",
     "fix": "ts3fixes DateCallHours.cs: datecallhours (default on, keeps EA's own calling window), docs/3011",
     "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: SetDateAlarm reads the selectable Sim's Occupation; when IsFollowingDayInTheWorkDayList(today) the hour is RandomUtil.GetFloat(FinishTime + 1, FinishTime + 5) (kDateHoursToCallAfterWork), else GetFloat(HourItsTooEarlyToCall, HourItsTooLateToCall); AlarmManager.AddAlarmDay adds the hour to tomorrow's start with no wrap. CareerLevel.FinishTime is (StartTime + DayLength) % 24. The force step makes the selected Sim's career level (joined if the Sim has none) run 15:00 + 8 h every day, so FinishTime is 23 and every draw is 24-28 h: past the window for any draw. The test hours are restored by undo. The trigger builds EA's controller (its constructor calls SetDateAlarm; it is not attached to the relationship) and reads the alarm hour back from tomorrow's start.",
+    "note": "Case trace: SetDateAlarm reads the selectable Sim's Occupation; when IsFollowingDayInTheWorkDayList(today) the hour is RandomUtil.GetFloat(FinishTime + 1, FinishTime + 3) (kDateHoursToCallAfterWork), else GetFloat(HourItsTooEarlyToCall, HourItsTooLateToCall); AlarmManager.AddAlarmDay adds the hour to tomorrow's start with no wrap. CareerLevel.FinishTime is (StartTime + DayLength) % 24. The force step makes the selected Sim's career level (joined if the Sim has none) run 15:00 + 8 h every day, so FinishTime is 23 and every draw is 24-26 h: past the window (it ends at 24) for any draw. The test hours are restored by undo. The trigger builds EA's controller (its constructor calls SetDateAlarm; it is not attached to the relationship) and reads the alarm hour back from tomorrow's start.",
     "expect": "off: 'verdict: BROKEN' (alarm past the window). on: 'verdict: FIXED' (alarm at the window's end). errors 0. Counters: off would 31690 up; on fixed 31691 up; errors 31692 = 0.",
     "switches": [
       "datecallhours"
@@ -274015,20 +274015,20 @@
     "regexCases": {
       "\\(switch off\\).*inside False\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 26.31 h from tomorrow's start (calling window 4-22, inside False); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_31690\":1}"
+          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 25.31 h from tomorrow's start (calling window 6-24, inside False); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_31690\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 22.00 h from tomorrow's start (calling window 4-22, inside True); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_31690\":0}",
-          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 26.31 h from tomorrow's start (calling window 4-22, inside False); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_31690\":1}"
+          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 24.00 h from tomorrow's start (calling window 6-24, inside True); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_31690\":0}",
+          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 25.31 h from tomorrow's start (calling window 6-24, inside False); would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_31690\":1}"
         ]
       },
       "\\(switch on\\).*inside True\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 22.00 h from tomorrow's start (calling window 4-22, inside True); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_31690\":0}"
+          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 24.00 h from tomorrow's start (calling window 6-24, inside True); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_31690\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 26.31 h from tomorrow's start (calling window 4-22, inside False); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_31690\":1}",
-          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 22.00 h from tomorrow's start (calling window 4-22, inside True); would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_31690\":0}"
+          "{\"line\":\"datecallhours force (switch off): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 25.31 h from tomorrow's start (calling window 6-24, inside False); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_31690\":1}",
+          "{\"line\":\"datecallhours force (switch on): Ann Lee's work day ends at 23:00 tomorrow; date call alarm at 24.00 h from tomorrow's start (calling window 6-24, inside True); would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_31690\":0}"
         ]
       },
       "\"datecallhours\":false": {

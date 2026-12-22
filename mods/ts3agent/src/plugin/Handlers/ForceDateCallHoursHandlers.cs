@@ -13,7 +13,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // datecallhours_force (repro datecallhours-force, docs/3011): EA's attraction date call alarm on a work day is
-    // FinishTime + [1, 5] h with no clamp, so a work day ending at 23:00 gives 24-28 h (after midnight of the next day).
+    // FinishTime + [1, 3] h with no clamp, so a work day ending at 23:00 gives 24-26 h (after midnight of the next day).
     //   {op: "setup"}   S = the selected Sim; if S has no career, S joins the first career with a workplace in this world
     //                   (EA's AcquireOccupation). S's current career level is made to run 15:00 + 8 h (ends 23:00), every
     //                   day (test only: the level's StartTime / DayLength / DaysToWork, restored by undo). P = an NPC

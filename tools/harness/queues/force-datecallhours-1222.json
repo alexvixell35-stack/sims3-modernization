@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-datecallhours",
-      "note": "[est 8 min] datecallhours off then on (runtime switch, default on): the selected Sim's work day ends at 23:00; off = the date call alarm lands 24-28 h after tomorrow's start (would 31690), on = at the window's end, 22:00 (fixed 31691).",
+      "note": "[est 8 min] datecallhours off then on (runtime switch, default on): the selected Sim's work day ends at 23:00; off = the date call alarm lands 24-26 h after tomorrow's start (would 31690), on = at the window's end, 24:00 (fixed 31691).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -6,20 +6,20 @@
 
 `AttractionNPCBehaviorController.SetDateAlarm` sets the alarm for the next "come on a date" call for tomorrow:
 
-- When tomorrow is a work day of the selectable Sim's occupation, the hour is `FinishTime + RandomUtil.GetFloat(1, 5)` (`kDateHoursToCallAfterWork`), with no clamp.
-- On other days, the hour is `GetFloat(PhoneService.HourItsTooEarlyToCall, PhoneService.HourItsTooLateToCall)`, EA's calling window (4-22 by default).
+- When tomorrow is a work day of the selectable Sim's occupation, the hour is `FinishTime + RandomUtil.GetFloat(1, 3)` (`kDateHoursToCallAfterWork`, shipped 1 to 3), with no clamp.
+- On other days, the hour is `GetFloat(PhoneService.HourItsTooEarlyToCall, PhoneService.HourItsTooLateToCall)`, EA's calling window (6-24 in the shipped tuning).
 
 `CareerLevel.FinishTime` is `(start + day length) % 24`. `AlarmManager.AddAlarmDay` adds the hour to the start of tomorrow and never wraps it. So:
 
-- A work day ending at 20:00 or later puts the call past the window.
-- A work day ending at 23:00 gives 24-28 h. The phone then rings between 00:00 and 04:00 on the day after tomorrow.
-- A night shift ending between 00:00 and 02:59 can ring before 04:00.
+- A work day ending after 21:00 can put the call past the window.
+- A work day ending at 23:00 gives 24-26 h. The phone then rings between 00:00 and 02:00 on the day after tomorrow.
+- A night shift ending between 00:00 and 04:59 can ring before 06:00.
 
 ## Fix
 
 After EA's body, the hour of the alarm is read back, counted from the start of tomorrow as EA counts it. When that hour falls outside PhoneService's window (EA's values, read at run time, no tuning changed), the alarm is set again for tomorrow at the nearest end of the window. It keeps EA's own callback (`AttractionDateAlarm`), alarm name and alarm type. Calls already inside the window, with a one-minute slack for tick rounding, are left alone. The non-work-day branch is never touched.
 
-Switch `datecallhours` is **default ON**. The fix applies EA's own calling window to the one branch that skipped it, and nothing else changes: the chance, the date lot and the reject counter stay EA's. Gameplay change: after a late work day, the date call comes at the latest allowed calling hour of the next day (22:00 by default) instead of in the middle of the night. The hook goes in only when the switch is on at load.
+Switch `datecallhours` is **default ON**. The fix applies EA's own calling window to the one branch that skipped it, and nothing else changes: the chance, the date lot and the reject counter stay EA's. Gameplay change: after a late work day, the date call comes at the latest allowed calling hour of the next day (24:00 in the shipped tuning) instead of in the middle of the night. The hook goes in only when the switch is on at load.
 
 ## Not built: lead B1 part 2 (prefer open venues for the date lot)
 
@@ -33,7 +33,7 @@ Switch `datecallhours` is **default ON**. The fix applies EA's own calling windo
 
 - Check: `Ts3Fixes.Fixes.DateCallHoursCheck("run")` tests the clamp rows against the live window; `("result")` writes the counters line, which also goes to ts3native.log.
 - Forced repro `datecallhours-force` (agent step `datecallhours_force`, `ForceDateCallHoursHandlers.cs`), queue `tools/harness/queues/force-datecallhours-1222.json`:
-  - Setup: the selected Sim's career level is made to run 15:00 + 8 h every day. This is test only, and undo restores it. The Sim joins a career first if it has none. With these hours `FinishTime` is 23, so every EA draw falls at 24-28 h.
+  - Setup: the selected Sim's career level is made to run 15:00 + 8 h every day. This is test only, and undo restores it. The Sim joins a career first if it has none. With these hours `FinishTime` is 23, so every EA draw falls at 24-26 h.
   - Trigger: the step builds EA's controller for a relationship with an NPC. Its constructor calls `SetDateAlarm`. The controller is not attached to the relationship.
   - Off: the alarm is past the window (verdict BROKEN, would 31690). On: it is at the end of the window (verdict FIXED, fixed 31691).
 

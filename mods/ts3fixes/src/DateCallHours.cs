@@ -11,9 +11,9 @@ namespace Ts3Fixes
     //
     // [verified, decompiled Sims3.Gameplay.Socializing.AttractionNPCBehaviorController.SetDateAlarm] The attraction date
     // call alarm is set for tomorrow. When tomorrow is a work day of the selectable Sim's occupation the hour is
-    // FinishTime + [1, 5] (kDateHoursToCallAfterWork), with no clamp; otherwise it is PhoneService's calling window
-    // [HourItsTooEarlyToCall, HourItsTooLateToCall]. FinishTime is (start + day length) % 24, so a work day ending at 20:00
-    // or later gives 21:00-28:00: past the window, and from 24 on the alarm lands in the small hours of the day after
+    // FinishTime + [1, 3] (kDateHoursToCallAfterWork), with no clamp; otherwise it is PhoneService's calling window
+    // [HourItsTooEarlyToCall, HourItsTooLateToCall]. FinishTime is (start + day length) % 24, so a work day ending at 22:00
+    // or later gives 23:00-26:59: past the window (6-24 as shipped), and from 24 on the alarm lands in the small hours of the day after
     // tomorrow (AlarmManager.AddAlarmDay adds the hour to the day's start). A night shift ending at 00:00-02:59 gives a call
     // before 04:00.
     // Fix: after EA's body the alarm's hour (counted from tomorrow's start, as EA counts it) is read back; when it lies
