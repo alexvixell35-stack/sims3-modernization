@@ -20,8 +20,11 @@ namespace Ts3Agent
     //                   the wrong shooer) and P (the peeper). S and P are valid hug partners, so no second household Sim is needed.
     //   {op: "trigger"} (1) the store cauldron's Warm Fuzzy callback for A: a new BuffInstanceCurioslyCompulsive with A and
     //                   WarmFuzzy, EA's PotionCallback called; (2) EA's shoo push from Windows.LookInWindow.Run with S as list[0]:
-    //                   RunTowardsPeepingSimAndShooAway(P) added to S's queue at user-directed priority. Records who now holds
-    //                   CauldronWaitForHug (the hug partner) and who holds the shoo.
+    //                   RunTowardsPeepingSimAndShooAway(P) added to S's queue at user-directed priority. Records who holds
+    //                   CauldronWaitForHug (the hug partner) right after (1), before (2): the shoo is user-directed and EA's
+    //                   InteractionQueue.RemoveLowerPriorityInteractions drops the wait at once when the shoo lands on the hug
+    //                   partner (with peepshoopick on it goes to the nearest household member, who may be that partner; the
+    //                   first run read "partner none" for that reason). Then records who holds the shoo.
     //   {op: "read"}    line "wrongpicks force (hug off|on, peep off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the call's counter deltas.
     //                   BROKEN = hug would up and the shoo stays on S (peep would up); FIXED = hug fixed up with a human child or
     //                   older partner other than A, and the shoo moved from S to a teen or older member of A's household.
@@ -32,7 +35,7 @@ namespace Ts3Agent
 
         static Sim sWpA, sWpS, sWpP, sWpPartner, sWpShooer;
         static int[] sWpBase, sWpAfter;
-        const int kWpHugWould = 29672, kWpHugFixed = 29673, kWpPeepWould = 29675, kWpPeepFixed = 29676, kWpErr = 29678;
+        const int kWpHugWould = 29672, kWpHugFixed = 29673, kWpHugNone = 29674, kWpPeepWould = 29675, kWpPeepFixed = 29676, kWpErr = 29678;
         const BindingFlags kWpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static int[] WpCounters()
@@ -127,12 +130,12 @@ namespace Ts3Agent
                 MethodInfo cb = b.GetType().GetMethod("PotionCallback", kWpAll);
                 if (cb == null) throw new McpException("wrongpicks_force: no PotionCallback");
                 ((WpVoidFn)Delegate.CreateDelegate(typeof(WpVoidFn), b, cb))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                sWpPartner = WpHolder(lot, "CauldronWaitForHug");  // before the shoo push, which may cancel the wait (see above)
                 Type shoo = typeof(Windows).GetNestedType("RunTowardsPeepingSimAndShooAway", kWpAll);
                 InteractionDefinition def = shoo == null ? null : shoo.GetField("Singleton", BindingFlags.Static | BindingFlags.Public).GetValue(null) as InteractionDefinition;
                 if (def == null) throw new McpException("wrongpicks_force: no RunTowardsPeepingSimAndShooAway.Singleton");
                 bool added = sWpS.InteractionQueue.Add(def.CreateInstance(sWpP, sWpS, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                 sWpAfter = (int[])WpCounters().Clone();
-                sWpPartner = WpHolder(lot, "CauldronWaitForHug");
                 sWpShooer = WpHolder(lot, "RunTowardsPeepingSimAndShooAway");
                 Dictionary<string, object> t = Util.Obj();
                 t["hug_partner"] = sWpPartner == null ? "none" : sWpPartner.FullName;
@@ -144,19 +147,19 @@ namespace Ts3Agent
             if (sWpAfter == null) throw new McpException("wrongpicks_force: run op trigger before read");
             int hw = sWpAfter[kWpHugWould] - sWpBase[kWpHugWould], hf = sWpAfter[kWpHugFixed] - sWpBase[kWpHugFixed];
             int pw = sWpAfter[kWpPeepWould] - sWpBase[kWpPeepWould], pf = sWpAfter[kWpPeepFixed] - sWpBase[kWpPeepFixed];
-            int err = sWpAfter[kWpErr] - sWpBase[kWpErr];
+            int err = sWpAfter[kWpErr] - sWpBase[kWpErr], hn = sWpAfter[kWpHugNone] - sWpBase[kWpHugNone];
             bool partnerOk = sWpPartner != null && sWpPartner != sWpA && sWpPartner.SimDescription.IsHuman && sWpPartner.SimDescription.ChildOrAbove;
             bool shooerOk = sWpShooer != null && sWpShooer.Household == sWpA.Household && sWpShooer.SimDescription.IsHuman && sWpShooer.SimDescription.TeenOrAbove;
             bool? hugOn = ModOn("hugpotionpartner"), peepOn = ModOn("peepshoopick");
             string verdict = err > 0 ? "NOBUG"
                 : hw > 0 && hf == 0 && pw > 0 && pf == 0 && sWpShooer == sWpS ? "BROKEN"
-                : hf > 0 && hw == 0 && partnerOk && pf > 0 && pw == 0 && shooerOk ? "FIXED" : "NOBUG";
+                : hf > 0 && hw == 0 && hn == 0 && partnerOk && pf > 0 && pw == 0 && shooerOk ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "wrongpicks force (hug " + (hugOn == true ? "on" : "off") + ", peep " + (peepOn == true ? "on" : "off") + "): drinker " + sWpA.FullName
-                + ", hug partner " + (sWpPartner == null ? "none" : sWpPartner.FullName) + " (valid " + partnerOk + "; would " + hw + ", fixed " + hf + "); guest "
+                + ", hug partner " + (sWpPartner == null ? "none" : sWpPartner.FullName) + " (valid " + partnerOk + "; would " + hw + ", fixed " + hf + ", nobody left " + hn + "); guest "
                 + sWpS.FullName + " pushed to shoo, shooer " + (sWpShooer == null ? "none" : sWpShooer.FullName) + " (household " + shooerOk + "; would " + pw
                 + ", replaced " + pf + "); errors " + err + "; verdict: " + verdict;
-            res["hug_would_29672"] = hw; res["hug_fixed_29673"] = hf; res["peep_would_29675"] = pw; res["peep_fixed_29676"] = pf; res["errors_29678"] = err;
+            res["hug_would_29672"] = hw; res["hug_fixed_29673"] = hf; res["hug_none_29674"] = hn; res["peep_would_29675"] = pw; res["peep_fixed_29676"] = pf; res["errors_29678"] = err;
             return res;
         }
     }

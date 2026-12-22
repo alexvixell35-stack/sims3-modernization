@@ -73,9 +73,13 @@ Two method-body swaps with original stubs, each installed only when its switch i
   when S is not on A's lot (gate).
 - trigger: a new `BuffInstanceCurioslyCompulsive` with A and Warm Fuzzy, EA's `PotionCallback` called by reflection; then
   EA's exact push from `LookInWindow.Run` with S as `list[0]`: the shoo of P added to S's queue at user-directed
-  priority. The step records who holds `CauldronWaitForHug` and who holds the shoo.
+  priority. The step records who holds `CauldronWaitForHug` right after the callback, before the shoo push, and then
+  who holds the shoo. Order matters: the shoo is user-directed, and EA's `InteractionQueue.RemoveLowerPriorityInteractions`
+  drops a lower-priority wait at once when the shoo lands on the hug partner. With `peepshoopick` on, the shoo goes to the
+  nearest household member, who can be the partner the hug drew. The first run (2026-12-22) read the partner after the
+  shoo and saw "partner none" in the on arm for that reason (hug fixed +1, errors 0); the fix's push was there.
 - off arm (both switches off at runtime): `verdict: BROKEN`, hug would 29672 and shoo would 29675 up, the shoo stays on S.
-- on arm: `verdict: FIXED`, hug fixed 29673 up with a human child-or-older partner other than A, shooer replaced 29676 up
+- on arm: `verdict: FIXED`, hug fixed 29673 up and nobody-left 29674 not, with a human child-or-older partner other than A, shooer replaced 29676 up
   and the shoo held by a teen-or-older member of A's household.
 - errors 29678 stay 0; the queue also requires the `settings on` line to name both tunings.
 
