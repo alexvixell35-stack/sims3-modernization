@@ -45,6 +45,15 @@ export function checkRequireDelta(s: string, start: Record<string, unknown> | nu
   return fails;
 }
 
+// The delta rules whose counter the start reading lacks: checkRequireDelta FAILs them at the end whatever the run does, so
+// profile-world stops at once (plan-loops-1204d, 2026-12-05: slot6184, never exported by the agent, read "missing" after a
+// 37 min profile). [] without a start reading (the end check reports that).
+export function missingAtStart(s: string, start: Record<string, unknown> | null | undefined): string[] {
+  if (!start) return [];
+  return parseRequire(s).filter(r => !(r.abs || r.name.startsWith('@') || /_ready$/.test(r.name))).map(r => r.name)
+    .filter(n => typeof (start[n] ?? start[n.replace(/\.(\d+)$/, '_$1')]) !== 'number');
+}
+
 // Failed rules as text; [] = all hold. A counter missing from the answer fails (old agent or wrong name).
 export function checkRequire(s: string, answer: Record<string, unknown> | null | undefined): string[] {
   const fails: string[] = [];
@@ -93,6 +102,13 @@ export function flatDelta(a: any, b: any): Record<string, number> {
   return out;
 }
 
+// a job that reloaded the game mid-run: each game's flatDelta, added up; `@` and `*Ready` keys are after values, the last game's
+export function sumDeltas(ds: Record<string, number>[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const d of ds) for (const [k, v] of Object.entries(d)) out[k] = k.startsWith('@') || /Ready$/.test(k) ? v : (out[k] ?? 0) + v;
+  return out;
+}
+
 // Repro steps native_mark / native_check {name?, require, untilS?} (docs/202 §6): the /native delta over a window inside one repro, e.g.
 // only while Build/Buy runs (whole-job nativeRequire also counts the live-mode minutes). A failed rule fails the step, so
 // profile-world.ts fails the job. Marks are per name ('' when none is given). untilS: poll once a second until the rules hold,
@@ -112,6 +128,39 @@ export async function nativeWindowStep(s: { cmd: string; args?: any }, native: (
   return { ok: true, result: Object.fromEntries(parseRequire(rule).map(r => [r.name, d[r.name] ?? d[r.name.replace(/\.(\d+)$/, '_$1')]])) };
 }
 
+// Repro steps value_mark / value_check {name, log?, beat?, agent?, path?, atLeast?, atMost?, untilS?} (docs/664 §8): one number over a
+// window of the repro, for values /native and `patches` do not export. log: group 1 of the LAST ts3native.log line that matches (0 = no
+// such line yet); beat: first wait up to untilS s for a NEW log line matching it, written right before the value's line, so a
+// once-a-minute counter line is read after the window and not before it. agent {cmd, args} + path: a number from an agent answer.
+// value_check: value - mark must meet atLeast / atMost; polled every 1 s up to untilS s. A never-fired case says "hollow": "<text>".
+// mutant: ["upper bound ignored", "&& v - m <= (a.atMost ?? Infinity)", ""]
+// mutant: ["lower bound ignored", "v - m >= (a.atLeast ?? -Infinity) &&", ""]
+// mutant: ["beat not waited for", "if (a.beat) {", "if (false) {"]
+// mutant: ["first log line read, not the last", "'gm'))].at(-1)", "'gm'))].at(0)"]
+// mutant: ["check without a mark passes", "s.cmd === 'value_check' && !marks.has(name)", "false"]
+export async function valueWindowStep(s: { cmd: string; args?: any; hollow?: string }, io: { log: () => string; ag: (cmd: string, args?: any) => Promise<any> },
+  marks: Map<string, number>, pollMs = 1000): Promise<{ ok: boolean; result?: unknown; error?: string }> {
+  const a = s.args ?? {}, name = String(a.name ?? ''), t0 = Date.now(), until = Number(a.untilS ?? 0) * 1000;
+  const wait = () => new Promise(r => setTimeout(r, pollMs)), left = () => Date.now() - t0 < until;
+  const read = async (): Promise<number> => {
+    if (a.log) { const m = [...io.log().matchAll(new RegExp(a.log, 'gm'))].at(-1); return m ? Number(m[1]) : 0; }
+    const r = await io.ag(a.agent.cmd, a.agent.args), v = a.path ? String(a.path).split('.').reduce((x: any, k) => x?.[k], r?.result) : r?.result;
+    return r?.ok && typeof v === 'number' ? v : NaN;
+  };
+  if (s.cmd === 'value_check' && !marks.has(name)) return { ok: false, error: `value_check: no value_mark "${name}" before it` };
+  if (a.beat) {
+    const count = () => [...io.log().matchAll(new RegExp(a.beat, 'gm'))].length, n0 = count();
+    while (count() <= n0) { if (!left()) return { ok: false, error: `${s.cmd} ${name}: no new log line /${a.beat}/ in ${a.untilS ?? 0} s` }; await wait(); }
+    await wait();
+  }
+  let v = await read();
+  if (s.cmd === 'value_mark') { if (Number.isNaN(v)) return { ok: false, error: `value_mark ${name}: no number` }; marks.set(name, v); return { ok: true, result: { mark: name, value: v } }; }
+  const m = marks.get(name)!, good = () => v - m >= (a.atLeast ?? -Infinity) && v - m <= (a.atMost ?? Infinity);
+  while (!good() && left()) { await wait(); v = await read(); }
+  return good() ? { ok: true, result: { name, value: v, change: v - m } }
+    : { ok: false, error: `${s.hollow ? `hollow repro: ${s.hollow}; ` : ''}value_check ${name}: change ${v - m} (${m} -> ${v}), want ${a.atLeast !== undefined ? `>= ${a.atLeast}` : ''}${a.atMost !== undefined ? ` <= ${a.atMost}` : ''}` };
+}
+
 // Repro step "mustMatch": "<regex>": the step's answer (result text, or JSON when not a string) must match, else the step FAILs
 // (2026-11-15 bp-unseen-tp-goal PASSed hollow: trap "N/A", mark "no trapped NPC", cleanup "moved 0" were only logged)
 // "hollow": "<text>" next to mustMatch names the case that never happened: "hollow repro: <text>; ..." (profile-world FAIL line)
@@ -119,6 +168,32 @@ export function mustMatchFail(s: { cmd: string; mustMatch?: string; hollow?: str
   if (!s.mustMatch || !r?.ok) return null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
   return new RegExp(s.mustMatch).test(text) ? null : `${s.hollow ? `hollow repro: ${s.hollow}; ` : ''}repro step ${s.cmd} answer does not match /${s.mustMatch}/: ${String(text).slice(0, 300)}`;
+}
+
+// "left 0" race (2026-12-11, ~150 repros): a mustMatch that wants `status left 0` can read while a second mark re-clouds lots
+// (left 1..n, the fill still draining). Such a step is re-asked every 3 s for up to 60 s (or "mustMatchRetryS": N, 0 = off)
+// before it FAILs; the assertion keeps its strength (the fill must reach 0), only the read is no longer a single sample.
+export const mustMatchRetryS = (s: { mustMatch?: string; mustMatchRetryS?: number }): number =>
+  s.mustMatch ? (s.mustMatchRetryS ?? (/\bleft 0\b/.test(s.mustMatch) ? 60 : 0)) : 0;
+export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown }>(s: { cmd: string; mustMatch?: string; hollow?: string; mustMatchRetryS?: number }, r: R,
+  redo: () => Promise<R>, sleep: (ms: number) => Promise<unknown>, now: () => number = Date.now, everyS = 3): Promise<{ r: R; fail: string | null }> {
+  const limit = mustMatchRetryS(s) * 1000, t0 = now();
+  let cur = r, fail = mustMatchFail(s, cur);
+  while (fail && now() - t0 < limit) { await sleep(everyS * 1000); cur = await redo(); fail = mustMatchFail(s, cur); }
+  return { r: cur, fail };
+}
+// "expect" verdicts: an answer that names its switch state ("check (switch off)") and a verdict must give the verdict the
+// repro's expect text names for that state ("off: 'verdict: BROKEN'. on: 'verdict: FIXED'."). 2026-12-09: five docs/623
+// checks PASSed on "steps done" while their verdicts were cut from the 160-char log line and never tested.
+// mutant: ["wrong verdict passes", "want && got !== want ?", "false ?"]
+// mutant: ["missing verdict passes", "want && got !== want ?", "want && got && got !== want ?"]
+export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
+  if (!expect || !r?.ok) return null;
+  const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
+  const st = /\(switch (off|on)\)/.exec(text)?.[1];
+  const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
+  const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];
+  return want && got !== want ? `switch ${st} verdict is ${got ?? 'missing'}, expect says ${want}` : null;
 }
 
 // repros.json regex lint (2026-11-24 bp-dmx2s-venueclock-1 FAILed twice on an unescaped mustMatch /"adopted":[{/): every
@@ -134,6 +209,9 @@ export function reproRegexErrors(entries: any[]): string[] {
       if (typeof o.mustMatch === 'string') {
         try { new RegExp(o.mustMatch); res.add(o.mustMatch); } catch (x) { errs.push(`${e.id}: ${o.cmd ?? 'step'} mustMatch: ${(x as Error).message}`); }
       }
+      if (typeof o.matches === 'string') {  // an until condition's regex (repro-loop condMet), same lint and regexCases
+        try { new RegExp(o.matches); res.add(o.matches); } catch (x) { errs.push(`${e.id}: until matches: ${(x as Error).message}`); }
+      }
       for (const [k, v] of Object.entries(o)) if (k !== 'regexCases') walk(v);
     };
     walk(e);
@@ -148,7 +226,23 @@ export function reproRegexErrors(entries: any[]): string[] {
   return errs;
 }
 
-if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(/^\//, '')}`) {
+if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(/^\//, '')}`) await (async () => {
+  // value_mark / value_check: a minute line read only after a new beat, no line = 0, hollow text, agent number
+  let vlog = 'own: 4 x\nbeat\n', vn = 5;
+  const vio = { log: () => vlog, ag: async () => ({ ok: true, result: { m: { t: vn } } }) }, vm = new Map<string, number>();
+  const own = { name: 'own', log: '^own: (\\d+) x$' };
+  assert.match((await valueWindowStep({ cmd: 'value_check', args: own }, vio, vm, 1)).error ?? '', /no value_mark "own"/);
+  assert.deepEqual(await valueWindowStep({ cmd: 'value_mark', args: own }, vio, vm, 1), { ok: true, result: { mark: 'own', value: 4 } });
+  assert.match((await valueWindowStep({ cmd: 'value_check', args: { ...own, beat: '^beat$', atLeast: 1, untilS: 0.01 } }, vio, vm, 1)).error ?? '', /no new log line/);
+  setTimeout(() => { vlog += 'beat\nown: 6 x\n'; }, 5);
+  assert.deepEqual((await valueWindowStep({ cmd: 'value_check', args: { ...own, beat: '^beat$', atLeast: 1, untilS: 5 } }, vio, vm, 10)).result, { name: 'own', value: 6, change: 2 });
+  assert.match((await valueWindowStep({ cmd: 'value_check', hollow: 'never ran', args: { ...own, atLeast: 3 } }, vio, vm, 1)).error ?? '', /^hollow repro: never ran; value_check own: change 2 \(4 -> 6\)/);
+  assert.equal((await valueWindowStep({ cmd: 'value_check', args: { ...own, atMost: 0 } }, vio, vm, 1)).ok, false);
+  assert.deepEqual((await valueWindowStep({ cmd: 'value_mark', args: { name: 'none', log: '^nope (\\d+)' } }, vio, vm, 1)).result, { mark: 'none', value: 0 });
+  await valueWindowStep({ cmd: 'value_mark', args: { name: 't', agent: { cmd: 'time' }, path: 'm.t' } }, vio, vm, 1);
+  vn = 36;
+  assert.equal((await valueWindowStep({ cmd: 'value_check', args: { name: 't', agent: { cmd: 'time' }, path: 'm.t', atLeast: 31 } }, vio, vm, 1)).ok, true);
+  assert.equal((await valueWindowStep({ cmd: 'value_mark', args: { name: 'x', agent: { cmd: 'time' }, path: 'm.q' } }, vio, vm, 1)).ok, false);
   // every repros.json regex compiles and its regexCases hold; the 2026-11-24 unescaped key is caught
   assert.deepEqual(reproRegexErrors(JSON.parse(readFileSync(new URL('./repros.json', import.meta.url), 'utf8'))), []);
   assert.match(reproRegexErrors([{ id: 'x', steps: [{ cmd: 'pet_adopt', mustMatch: '"adopted":[{' }] }])[0] ?? '', /^x: pet_adopt mustMatch: Invalid regular expression/);
@@ -165,6 +259,8 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.deepEqual(checkRequireDelta('a>=1,b<5000', { a: 5, b: 1 }, { a: 7, b: 4000 }), []);
   assert.match(checkRequireDelta('a>=1', null, { a: 7 })[0], /UNKNOWN, no start reading/);
   assert.match(checkRequireDelta('a>=1', { b: 1 }, { a: 7 })[0], /UNKNOWN, a missing at start/);
+  assert.deepEqual(missingAtStart('a<1,slot6184>=1,c:abs>=1,x_ready>=1,s.1>=1', { a: 0, s_1: 0 }), ['slot6184']);
+  assert.deepEqual(missingAtStart('slot6184>=1', null), []);
   assert.deepEqual(checkRequireDelta('a:abs>=1', null, { a: 5 }), []);
   assert.deepEqual(checkRequireDelta('a:abs>=9', { a: 5 }, { a: 5 }), ['a=5 (want >=9)']);
   assert.deepEqual(checkRequireDelta('x_ready>=1', { x_ready: 1 }, { x_ready: 1 }), []);
@@ -214,6 +310,14 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.match((await nativeWindowStep({ cmd: 'native_check', args: { name: 'live', require: '@ufwHeldNow>=2', untilS: 0.01 } }, async () => hs[1], hm, 1)).error ?? '',
     /@ufwHeldNow=0 \(want >=2\) \(not met in 0\.01 s\)/);
   // mustMatch on the real 2026-11-15 answers: the hollow ones fail, the wanted ones pass
+  const ex = "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.";
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): a=False; verdict: BROKEN' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): a=True; verdict: FIXED (2 of 2)' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): verdict: NO CASE' }), 'switch off verdict is NO CASE, expect says BROKEN');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
+  assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
   const mm = (re: string, result: unknown) => mustMatchFail({ cmd: 'reflect_call', mustMatch: re }, { ok: true, result });
   assert.match(mm('\\(in the room\\) hidden=True exit=closed', 'trap: N/A (lot Air Spray - 2br, 2ba has no hidden room; lots ...') ?? '', /does not match/);
   assert.equal(mm('\\(in the room\\) hidden=True exit=closed', 'trap: X -> hidden room 26 level 0 on F; now room 26 lot F (in the room) hidden=True exit=closed'), null);
@@ -244,5 +348,20 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   const vh = (result: unknown) => mustMatchFail({ cmd: 'venue_hours', mustMatch: '"flipped":true', hollow: 'venue hour crossed without an open-state flip' }, { ok: true, result });
   assert.equal(vh({ pair_role: 'after', pair_open_before: false, flipped: true, open_now: true }), null);
   assert.match(vh({ pair_role: 'after', pair_open_before: true, flipped: false, open_now: true, advanced_min: 0 }) ?? '', /^hollow repro: venue hour crossed without an open-state flip; /);  // a failed step is the optional/failed rule's job
+  // left 0 race: a read of left 2 retries until the fill drains; no left 0 in the regex = no retry; a stuck fill still FAILs
+  {
+    const seq = ['status left 2 marks 1', 'status left 1 marks 1', 'status left 0 marks 1'];
+    let i = 0, clock = 0, calls = 0;
+    const redo = async () => (calls++, { ok: true, result: seq[++i] });
+    const o = await mustMatchRetry({ cmd: 'reflect_call', mustMatch: 'status left 0 marks [1-9]' }, { ok: true, result: seq[0] }, redo, async ms => { clock += ms; }, () => clock);
+    assert.equal(o.fail, null); assert.equal(calls, 2);
+    calls = 0; clock = 0;
+    const stuck = await mustMatchRetry({ cmd: 'reflect_call', mustMatch: 'status left 0 ' }, { ok: true, result: 'status left 3' }, async () => (calls++, { ok: true, result: 'status left 3' }), async ms => { clock += ms; }, () => clock);
+    assert.match(stuck.fail ?? '', /does not match/); assert.equal(calls, 20);
+    calls = 0;
+    const plain = await mustMatchRetry({ cmd: 'reflect_call', mustMatch: 'left [1-9]' }, { ok: true, result: 'left 0' }, async () => (calls++, { ok: true, result: 'left 0' }), async () => {}, () => 0);
+    assert.match(plain.fail ?? '', /does not match/); assert.equal(calls, 0);
+    assert.equal(mustMatchRetryS({ mustMatch: 'x left 0 y' }), 60); assert.equal(mustMatchRetryS({ mustMatch: 'left 0', mustMatchRetryS: 0 }), 0); assert.equal(mustMatchRetryS({ mustMatch: 'left [0-9]+' }), 0);
+  }
   console.log('fixes-require selftest: PASS');
-}
+})();

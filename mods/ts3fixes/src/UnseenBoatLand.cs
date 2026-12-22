@@ -10,7 +10,7 @@ namespace Ts3Fixes
     // shorter than the straight line, so straight >= kUnseenBoatLandRatio x land length proves the water trip is not under
     // that share of the road. Otherwise, or when the land plan fails or swims, the option goes back on and EA's plan runs as
     // before. Only trips whose ends share one land component (UfSameComponent 1): across water the land plan would fail after
-    // a full search. Household, selected and unknown-scope Sims (Fixes.HouseholdExempt, no household) are never touched.
+    // a full search. Household Sims plan the same way (docs/1024 §1: a route choice, no teleport); Sims without a household are never touched.
     // Counters [4642-4650], see Fixes.cs.
     public static partial class Fixes
     {
@@ -92,13 +92,13 @@ namespace Ts3Fixes
                 return false;
             }
 
-            // household rule plus the trips that need the boat itself
+            // the trips that need the boat itself
             static bool UblRefused(Sim sim)
             {
-                if (sim.Household == null || HouseholdExempt(sim)) return true;  // household, selected, unknown scope
-                if (UfWhy(sim) != 0 || !TownieUnseen(sim, null)) return true;
+                if (sim.Household == null) return true;  // no household; household Sims are not exempt (docs/1024 §1)
+                if (UfWhyCut(sim) != 0 || !TownieUnseenCut(sim)) return true;
                 if (sim.Posture != null && UbCore.WaterPosture(sim.Posture.GetType().Name)) return true;
-                if (sim.CurrentInteraction != null && UbCore.Denied(sim.CurrentInteraction.GetType().FullName)) return true;  // Boat Here, sail, fish, ...
+                if (sim.CurrentInteraction != null && DeniedOrSub(sim.CurrentInteraction.GetType(), UbCore.Denied)) return true;  // Boat Here, sail, fish, ...
                 return UbOwnsBoat(sim);  // its own boat must come along (a generated NPC boat in its inventory: not, with unseenboatgenboat)
             }
         }
