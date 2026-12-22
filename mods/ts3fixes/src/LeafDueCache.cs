@@ -25,6 +25,8 @@ namespace Ts3Fixes
     // [41843] full walks (on), [41844] due lots seen on a skipped tick by the check (must stay 0).
     public static partial class Fixes
     {
+        delegate void LdcDropFn(DateAndTime now);
+
         const int kLdcSkipped = 41840, kLdcWould = 41841, kLdcErrors = 41842, kLdcWalks = 41843, kLdcMismatch = 41844;
         static readonly long kLdcFullTicks = SimClock.ConvertToTicks(1f, TimeUnit.Hours);
         const BindingFlags kLdcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -186,7 +188,9 @@ namespace Ts3Fixes
             MethodInfo drop = sLdcTree.GetMethod("DropLeaves", kLdcAll);
             int s0 = c[kLdcSkipped], w0 = c[kLdcWould], k0 = c[kLdcWalks], e0 = c[kLdcErrors];
             DateAndTime now = SimClock.CurrentTime();
-            for (int i = 0; i < 3; i++) drop.Invoke(tm, new object[] { now });
+            // bind-ok: EA's concrete TreeManager.DropLeaves (hooked: Invoke threw TargetException in the 12-22 load)
+            LdcDropFn dropFn = (LdcDropFn)Delegate.CreateDelegate(typeof(LdcDropFn), tm, drop);
+            for (int i = 0; i < 3; i++) dropFn(now);
             // nothing may be due after a walk at this time: a due lot here means a skipped tick missed work
             int due = 0;
             foreach (Lot lot in LotManager.AllLots) if (lot.NextLeavesUpdateTime < now) due++;
