@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPlantCurePays = true;  // ON by default (EA bug fix); plantcurepays (docs/7101): the science lab's PlantSim cure takes the price that EA's menu shows
+        [Tunable] public static bool kPlantCureHair = true;  // ON by default (EA bug fix); plantcurehair (docs/7101): a cured PlantSim gets its old hairstyle back in every outfit instead of a random one for each
+        [Tunable] public static bool kPlantCureBorn = true;  // ON by default (EA bug fix); plantcureborn (docs/7101): a PlantSim born from a fruit or a sample is cured to a parent's skin and hair colour, and the leaf clothes are found and removed
+        [Tunable] public static bool kCurePlant = true;  // ON by default (EA bug fix); cureplant (docs/7101): the Cure elixir also stops the PlantSim infection, and curing a PlantSim with it counts
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
