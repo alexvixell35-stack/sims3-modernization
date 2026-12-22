@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro photopets-force (2026-12-22): photopets off then on (runtime switch, default on): asks EA's picker; off = BROKEN (would 99023), on = FIXED (fixed 99024). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-photopets",
+      "note": "[est 8 min] photopets off then on (runtime switch, default on): asks EA's picker; off = BROKEN (would 99023), on = FIXED (fixed 99024).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "photopets-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhotopets(, |$)": 1,
+        "^ts3fixes: photopets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: photopets result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: photopets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhotopets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhotopets, kZzz",
+            "ts3fixes: settings on: kPhotopets"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhotopetsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: photopets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photopets result (switch off): would 99023=1, fixed 99024=0, errors 99025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photopets result (switch off): would 99023=0, fixed 99024=0, errors 99025=0",
+            "ts3fixes: photopets result (switch on): would 99023=1, fixed 99024=1, errors 99025=0",
+            "photopets result (switch off): would 99023=1, fixed 99024=0, errors 99025=0"
+          ]
+        },
+        "^ts3fixes: photopets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photopets result (switch on): would 99023=1, fixed 99024=1, errors 99025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photopets result (switch on): would 99023=1, fixed 99024=0, errors 99025=0",
+            "ts3fixes: photopets result (switch off): would 99023=1, fixed 99024=0, errors 99025=0",
+            "photopets result (switch on): would 99023=1, fixed 99024=1, errors 99025=0"
+          ]
+        },
+        "^ts3fixes: photopets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photopets result (switch on): would 99023=1, fixed 99024=1, errors 99025=2"
+          ],
+          "noMatch": [
+            "ts3fixes: photopets result (switch on): would 99023=1, fixed 99024=1, errors 99025=0",
+            "ts3fixes: photopets result (switch off): would 99023=1, fixed 99024=0, errors 99025=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

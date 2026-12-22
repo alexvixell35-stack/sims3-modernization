@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPhotogroup = true;  // ON by default (EA bug fix); photogroup (docs/11201): when a Sim drops out of a group photo, it is taken with those who are there
+        [Tunable] public static bool kPhotopets = true;  // ON by default (EA bug fix); photopets (docs/11201): pets are not offered for a group photo
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
