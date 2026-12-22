@@ -31,7 +31,8 @@ No verdict from the game yet (2026-12-22 load: the household had no teen, so no 
 ## Overlap
 - `phonecallrearm` (docs/573 §3) hooks `ConsiderGeneratingPhoneCall`, this fix hooks `FindCallParticipants`; they chain cleanly and both stay on.
 - `datecallhours` (#1456) touches the date-call alarm only.
-- No NRaas, zoezoe or simler90 code read.
+- A widely used gameplay core mod (simler90's Gameplay Core Mod) replaces `Phone.FindCallParticipants`: for the prom only teens call who suit each other's gender preference. The throw is in its body too. Our own draw left that condition out, so the wrong teens called. Since 2026-12-22 the draw asks EA's `CheckAutonomousGenderPreference` as well when that body is installed (`BodyOwner.cs`, docs/11900). Without the mod EA's rule stays: no such test. On any other body the fix is not installed.
+- No code of a third-party mod is used.
 
 Load of 2026-12-22: no verdict, the step threw `ArgumentException: parameters`. While the hook is in, reflection shows its signature, with an int in
 place of EA's private enum. The step now passes the type that is asked for.

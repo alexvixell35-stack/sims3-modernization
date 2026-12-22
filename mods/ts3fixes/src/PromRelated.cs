@@ -26,6 +26,9 @@ namespace Ts3Fixes
     // (Genealogy.IsBloodRelated || IsStepRelated, which is what Sim.IsRelated does with the Sims' descriptions), so an
     // uninstantiated teen is tested instead of throwing. Every other call type runs EA's method unchanged. No tuning changes.
     // phonecallrearm stays as the safety net for anything else that throws.
+    // Beside a widely used gameplay core mod (simler90's), whose body lets only teens call who suit each other's gender
+    // preference, the same EA test (SimDescription.CheckAutonomousGenderPreference) is asked here too. On a body that is
+    // neither EA's nor that mod's the fix is not installed (BodyOwner.cs, docs/11900).
     //
     // Counters: [35210] would (EA's prom branch threw on an uninstantiated caller, runtime switch off; the exception goes on as
     // in EA's code), [35211] uninstantiated prom callers tested instead of throwing, [35212] prom selections run by the fix,
@@ -35,9 +38,13 @@ namespace Ts3Fixes
         const int kPrWould = 35210, kPrFixed = 35211, kPrRuns = 35212, kPrErrors = 35213;
         const int kPrAskToProm = 4;  // Phone.RandomCallType.kAskToProm (a private enum, passed as an int)
 
+        static BodyOf sPrBody = BodyOf.Other;
+
         static void ApplyPromRelated()
         {
             if (!ShortcutOn("promrelated")) return;
+            sPrBody = BodyOwner(typeof(Phone), "FindCallParticipants", null);
+            if (sPrBody == BodyOf.Other) { AppliedLog().Add("promrelated: stood down, not a body it knows"); return; }
             Patch(typeof(Phone), "FindCallParticipants", typeof(PromRelHook), "FindHook", "FindOrig");
         }
 
@@ -73,6 +80,7 @@ namespace Ts3Fixes
                     if (!PromSituation.IsGoingToProm(sim) || !PromSituation.IsGoingToProm(d)) continue;
                     if (d.CreatedSim == null) c[kPrFixed]++;  // EA's test throws here
                     if (PrRelatedDesc(sd, d) || PromSituation.HasPromDate(sim) || PromSituation.HasPromDate(d)) continue;
+                    if (sPrBody == BodyOf.CoreMod && !d.CheckAutonomousGenderPreference(sd)) continue;  // the core mod's own condition
                     callees.Add(sim); callers.Add(d); weights.Add(RomanceVisibilityState.GetWeightToPlaceCallOrInviteOver(sd, d));
                 }
             }
@@ -129,7 +137,7 @@ namespace Ts3Fixes
                     if (d != null && d.Teen) { teens++; if (d.CreatedSim == null) uninst++; }
             }
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
-            return "promrelated check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + teens + " teens, " + uninst
+            return "promrelated check (switch " + (on ? "on" : "off") + ", body " + BodyWord(sPrBody) + "): rows=" + rows + "; live: " + teens + " teens, " + uninst
                 + " not instantiated (EA's prom branch throws on these); verdict: " + verdict + "; would 35210=" + c[kPrWould]
                 + ", fixed 35211=" + c[kPrFixed] + ", runs 35212=" + c[kPrRuns] + ", errors 35213=" + c[kPrErrors];
         }
