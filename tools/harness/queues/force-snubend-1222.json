@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro snubend-force (2026-12-22): snubend off then on (runtime switch, default on): an NPC's snub after EA's own timeout; off = still snubbing and StopSnubbing cannot end it (would 28405), on = the timeout ends it (fixed 28400). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-snubend",
+      "note": "[est 8 min] snubend off then on (runtime switch, default on): an NPC's snub after EA's own timeout; off = still snubbing and StopSnubbing cannot end it (would 28405), on = the timeout ends it (fixed 28400).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snubend-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnubEnd(, |$)": 1,
+        "^ts3fixes: snubend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snubend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snubend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnubEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnubEnd, kZzz",
+            "ts3fixes: settings on: kSnubEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnubEndX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snubend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snubend result (switch off): would 28405=0, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+            "ts3fixes: snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+            "snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+          ]
+        },
+        "^ts3fixes: snubend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snubend result (switch on): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+            "ts3fixes: snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+            "snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+          ]
+        },
+        "^ts3fixes: snubend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+            "ts3fixes: snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

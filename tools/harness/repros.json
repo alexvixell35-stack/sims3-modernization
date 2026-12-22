@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "snubend-force",
+    "bug": "EA's NPC snub timeout (SnubManager.OnSnubTimeout) only stops the buff broadcaster: the target stays in the snubber's list, so IsSnubbing stays true for good, and StopSnubbing (Stop Snub, the apology) returns before it removes the target once the broadcaster is gone (docs/2109)",
+    "fix": "ts3fixes SnubEnd.cs: snubend (default on, restores EA intent), docs/2109",
+    "save": "Baseline-BP-Spring (any world with an instantiated human NPC and a second human Sim)",
+    "note": "Case trace: StartSnubbing adds the target's id to mListOfSnubTargets, sets the start time, the topic and the broadcaster, and for an NPC arms the 'Snub - Timeout' alarm on OnSnubTimeout. OnSnubTimeout calls only StopSnubBroadcaster (broadcaster disposed, alarm removed). IsSnubbing, InterruptSocial and autonomy read only the list, and nothing else removes from it: StopSnubbing is the one remover and it returns false at 'mSnubEffectBroadcaster == null' before the Remove, so there is no fallback that ends the snub after the timeout. The force step runs that same chain: EA's StartSnubbing(npc, other), then EA's OnSnubTimeout (the alarm's own callback), EA's IsSnubbing, EA's StopSnubbing, EA's IsSnubbing. Off: both IsSnubbing answers true (BROKEN; would 28405 counts at the timeout and at StopSnubbing). On: the timeout ends the snub through EA's StopSnubbing, both answers false (FIXED; fixed 28400). Each arm removes its test snub (op undo). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28405 up; on fixed 28400 up; errors 28406 = 0.",
+    "switches": [
+      "snubend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snubend": false
+        },
+        "mustMatch": "\"snubend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's StartSnubbing: an NPC snubs a second Sim"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OnSnubTimeout, IsSnubbing, StopSnubbing, IsSnubbing"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnubEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snubend": true
+        },
+        "mustMatch": "\"snubend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's StartSnubbing: an NPC snubs a second Sim"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's OnSnubTimeout, IsSnubbing, StopSnubbing, IsSnubbing"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnubEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snubend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snubend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snubend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "end the test snub if one is left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"snubend force (switch off): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing True, StopSnubbing returned False, then IsSnubbing True; would 28405 +2, fixed 28400 +0, fixed_stop 28401 +0, errors 28406 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snubend force (switch on): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing False, StopSnubbing returned False, then IsSnubbing False; would 28405 +0, fixed 28400 +1, fixed_stop 28401 +0, errors 28406 +0; verdict: FIXED\"}",
+          "{\"line\":\"snubend force (switch off): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing True, StopSnubbing returned False, then IsSnubbing True; would 28405 +2, fixed 28400 +0, fixed_stop 28401 +0, errors 28406 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"snubend force (switch on): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing False, StopSnubbing returned False, then IsSnubbing False; would 28405 +0, fixed 28400 +1, fixed_stop 28401 +0, errors 28406 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snubend force (switch off): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing True, StopSnubbing returned False, then IsSnubbing True; would 28405 +2, fixed 28400 +0, fixed_stop 28401 +0, errors 28406 +0; verdict: BROKEN\"}",
+          "{\"line\":\"snubend force (switch on): Ann Lee snubs Bo Ray; after EA's OnSnubTimeout IsSnubbing False, StopSnubbing returned False, then IsSnubbing False; would 28405 +0, fixed 28400 +1, fixed_stop 28401 +0, errors 28406 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"snubend\":false": {
+        "match": [
+          "{\"snubend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snubend\":true}"
+        ]
+      },
+      "\"snubend\":true": {
+        "match": [
+          "{\"snubend\":true}"
+        ],
+        "noMatch": [
+          "{\"snubend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+        ],
+        "noMatch": [
+          "snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+          "snubend result (switch off): would 28405=0, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+        ],
+        "noMatch": [
+          "snubend result (switch off): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0",
+          "snubend result (switch on): would 28405=1, fixed 28400=1, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=2",
+          "snubend result (switch on): would 28405=1, fixed 28400=0, fixed stop 28401=0, fixed expiry 28402=0, fixed ageup 28403=0, fixed startup 28404=0, errors 28406=0"
+        ]
+      }
+    }
   }
 ]
