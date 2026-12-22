@@ -85,6 +85,8 @@ namespace Ts3Fixes
             return "ScrapTestNullCheck check: answered false " + c[5846] + ", errors " + c[5847] + ", switch scraptestnull " + (ShortcutOn("scraptestnull") ? "on" : "off");
         }
 
+        delegate bool StnTestFn(Sim a, Computer target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+
         static string StnForce(int[] c)
         {
             Sim sim = null; Computer pc = null;
@@ -101,8 +103,11 @@ namespace Ts3Fixes
                 new Type[] { typeof(Sim), typeof(Computer), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
             int w0 = c[26122], f0 = c[5846];
             string outcome; bool threw = false;
-            try { outcome = "returned " + test.Invoke(Computer.ScrapCurrentWriting.Singleton, new object[] { sim, pc, false, null }); }
-            catch (TargetInvocationException e) { threw = true; outcome = "threw " + (e.InnerException == null ? "?" : e.InnerException.GetType().Name); }
+            GreyedOutTooltipCallback tip = null;
+            StnTestFn ask = (StnTestFn)Bind(typeof(StnTestFn), Computer.ScrapCurrentWriting.Singleton, test);  // hooked: MethodInfo.Invoke would throw
+            try { outcome = "returned " + ask(sim, pc, false, ref tip); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { threw = true; outcome = "threw " + e.GetType().Name; }
             return "scraptestnull force (switch " + (ShortcutOn("scraptestnull") ? "on" : "off") + "): " + sim.FullName + " (no Writing) on " + pc.GetType().Name + ": Test " + outcome
                 + ", would +" + (c[26122] - w0) + ", fixed +" + (c[5846] - f0) + ", errors " + c[5847] + "; verdict: " + (threw ? "BROKEN" : c[5846] > f0 ? "FIXED" : "NOBUG");
         }
