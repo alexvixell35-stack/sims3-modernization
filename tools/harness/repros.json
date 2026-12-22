@@ -273890,7 +273890,7 @@
           "op": "setup"
         },
         "setup": true,
-        "waitS": 5,
+        "waitS": 30,
         "note": "a townie teleported to the farthest community lot, autonomy off"
       },
       {
