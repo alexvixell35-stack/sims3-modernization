@@ -1,0 +1,79 @@
+{
+  "note": "Pure-check repro of rhjobnext (kRhJobNext, default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rhjobnext",
+      "note": "[est 5 min] rhjobnext-force: pure check on constructed state, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rhjobnext-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRhJobNext(, |$)": 1,
+        "^ts3fixes: rhjobnext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rhjobnext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rhjobnext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRhJobNext(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kRhJobNext, kZ",
+            "ts3fixes: settings on: kRhJobNext"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kRhJobNextX, kZ",
+            "ts3fixes: settings off: kRhJobNext"
+          ]
+        },
+        "^ts3fixes: rhjobnext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rhjobnext result (switch off): would 42500=0, fixed 42501=0, errors 42502=0, piece 42503=0",
+            "ts3fixes: rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0"
+          ]
+        },
+        "^ts3fixes: rhjobnext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rhjobnext result (switch on): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0",
+            "ts3fixes: rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0"
+          ]
+        },
+        "^ts3fixes: rhjobnext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=1, piece 42503=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0",
+            "ts3fixes: rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

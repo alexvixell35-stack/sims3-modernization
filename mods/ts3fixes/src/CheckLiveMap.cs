@@ -739,6 +739,7 @@ namespace Ts3Fixes
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
+                case "rhjobnext": return EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);

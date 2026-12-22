@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4810",
+      "kind": "doc",
+      "from": 4810,
+      "to": 4810,
+      "by": "ambitions-1222b",
+      "what": "rhjobnext: a random rabbit-hole job (Ghost Hunter investigation, Firefighter rabbit-hole rescue) goes on to the next valid rabbit hole when the household already works the first one, instead of no job; rides combojob's InitializeBaseJobCreationSpec hook",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-42500",
+      "kind": "fixes",
+      "from": 42500,
+      "to": 42509,
+      "by": "ambitions-1222b",
+      "what": "rhjobnext 42500-42509 (42500 would (switch off: EA gave no job although an untaken valid rabbit hole existed), 42501 fixed (jobs placed at a later rabbit hole), 42502 errors, 42503 combo-piece jobs placed after a worked piece was passed over, 42504-42509 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

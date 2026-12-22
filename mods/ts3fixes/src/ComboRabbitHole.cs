@@ -223,8 +223,11 @@ namespace Ts3Fixes
             public bool InitSpecHook(ref JobCreationSpec jobCreationSpec, JobId jobId, JobStaticData jobStaticData, bool enableValidationOnJob)
             {
                 if (InitSpecOrig(ref jobCreationSpec, jobId, jobStaticData, enableValidationOnJob)) return true;
+                Occupation occ = (Occupation)(object)this;
+                JobCreationSpec spec = RjnAfterEa(occ, jobId, jobStaticData, enableValidationOnJob);  // rhjobnext (RhJobNext.cs)
+                if (spec != null) { jobCreationSpec = spec; return true; }
                 if (!ShortcutOn("combojob")) return false;
-                JobCreationSpec spec = RhJobAtPiece((Occupation)(object)this, jobId, jobStaticData, enableValidationOnJob);
+                spec = RhJobAtPiece(occ, jobId, jobStaticData, enableValidationOnJob, ShortcutOn("rhjobnext"));
                 if (spec == null) return false;
                 jobCreationSpec = spec;
                 return true;
@@ -503,8 +506,9 @@ namespace Ts3Fixes
         // combojob: EA's RabbitHole-destination selection (Occupation.InitializeBaseJobCreationSpec) over the pieces of the
         // job's rabbit hole type, with the building's lot, as EA's RabbitHoleLot branch does. Runs only when EA found
         // nothing and no stand-alone rabbit hole of the type is valid, so EA's own pick and its household-job stop stand.
-        // Null = no job, as EA.
-        static JobCreationSpec RhJobAtPiece(Occupation occ, JobId jobId, JobStaticData data, bool validate)
+        // Null = no job, as EA. next (rhjobnext on): a piece the household works is passed over, and a stand-alone rabbit hole
+        // no longer ends the search (RjnAfterEa already found every valid stand-alone worked by the household).
+        static JobCreationSpec RhJobAtPiece(Occupation occ, JobId jobId, JobStaticData data, bool validate, bool next)
         {
             try
             {
@@ -516,20 +520,27 @@ namespace Ts3Fixes
                 {
                     Lot lot = rh.RabbitHoleProxy == null ? null : rh.RabbitHoleProxy.LotCurrent;
                     if (lot == null || lot.IsWorldLot || rh.Guid == RabbitHoleType.Subway) continue;  // RemoveRabbitHolesThatCantHaveJobs
-                    if (!RhPiece(rh)) { if (RhJobValid(occ, jobId, lot)) return null; continue; }  // EA had a stand-alone: its result stands
+                    if (!RhPiece(rh)) { if (!next && RhJobValid(occ, jobId, lot)) return null; continue; }  // EA had a stand-alone: its result stands
                     pieces.Add(rh);
                 }
                 RandomUtil.RandomizeListOfObjects(pieces);
+                bool passed = false;
                 foreach (RabbitHole piece in pieces)
                 {
                     Lot lot = piece.RabbitHoleProxy.LotCurrent;
                     if (!RhJobValid(occ, jobId, lot)) continue;
-                    if (validate && (bool)sRhHouseholdJobOnLot.Invoke(occ, new object[] { Household.ActiveHousehold, lot })) return null;  // EA stops at the first valid lot
+                    if (validate && (bool)sRhHouseholdJobOnLot.Invoke(occ, new object[] { Household.ActiveHousehold, lot }))
+                    {
+                        if (!next) return null;  // EA stops at the first valid lot
+                        passed = true;  // rhjobnext: on to the next piece
+                        continue;
+                    }
                     JobCreationSpec spec = new JobCreationSpec(occ, jobId);
                     spec.mLot = lot;
                     spec.mRabbitHole = piece;
                     if (data.JobStartTime != -1f) spec.mStartTime = SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, SimClock.HoursUntil(data.JobStartTime));
                     PatchCounters()[2374]++;
+                    if (passed) PatchCounters()[kRjnPiece]++;
                     return spec;
                 }
             }
