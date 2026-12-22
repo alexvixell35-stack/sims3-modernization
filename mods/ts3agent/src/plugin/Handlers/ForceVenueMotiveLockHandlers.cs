@@ -54,6 +54,7 @@ namespace Ts3Agent
             return n;
         }
 
+        delegate void VmlFreezeFn(Lot oldLot, MetaAutonomyVenueType venueType);
         static object ForceVenueMotiveLock(Args a)
         {
             RequireLive();
@@ -95,7 +96,7 @@ namespace Ts3Agent
                     if (mi == null) throw new McpException("venuemotivelock_force: Sim.FreezeVenueSpecificMotivesForNpcs not found");
                     if (sVmlSim.LotCurrent == null) throw new McpException("venuemotivelock_force: the Sim is on no lot");
                     MetaAutonomyVenueType own = sVmlSim.LotCurrent.GetMetaAutonomyVenueType();
-                    mi.Invoke(sVmlSim, new object[] { sVmlLot, own });
+                    ((VmlFreezeFn)Delegate.CreateDelegate(typeof(VmlFreezeFn), sVmlSim, mi))(sVmlLot, own);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 }
                 else
                 {
@@ -147,9 +148,10 @@ namespace Ts3Agent
             npc.Motives.RestoreDecay(CommodityKind.Energy);
             npc.Motives.FreezeDecay(CommodityKind.Hygiene, false); // another owner's freeze
             int[] b = (int[])VmlCounters().Clone();
-            mi.Invoke(npc, new object[] { null, sVmlLot.GetMetaAutonomyVenueType() }); // enters a lock venue
+            VmlFreezeFn freeze = (VmlFreezeFn)Delegate.CreateDelegate(typeof(VmlFreezeFn), npc, mi);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+            freeze(null, sVmlLot.GetMetaAutonomyVenueType()); // enters a lock venue
             bool eFrozen = !energy.HasDecay;
-            mi.Invoke(npc, new object[] { sVmlLot, free }); // leaves it
+            freeze(sVmlLot, free); // leaves it
             int[] c = VmlCounters();
             bool eOn = energy.HasDecay, hOn = hygiene.HasDecay;
             int kept = c[29613] - b[29613], err = c[29615] - b[29615];
