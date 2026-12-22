@@ -14176,9 +14176,9 @@
       "id": "fixes-28720",
       "kind": "fixes",
       "from": 28720,
-      "to": 28729,
+      "to": 28727,
       "by": "water-boats-1222",
-      "what": "hbdockretry (fix/hbdockretry): fixed, would, errors and the rest per docs/2652; entered by hand above every origin branch",
+      "what": "hbdockretry (fix/hbdockretry): 28720-28727: docked, left, would, errors, gave up, exit, no driver, retries (docs/2652); entered by hand above every origin branch",
       "at": "2026-12-22T02:22:09.752Z",
       "worktree": "<worktree>"
     }
