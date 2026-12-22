@@ -27,6 +27,7 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kMagichomework value="True" />
     <kSchoolmovekeep value="True" />
     <kHomeworkbed value="True" />
     <kHomeworkwithcount value="True" />

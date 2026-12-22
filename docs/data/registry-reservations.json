@@ -14181,6 +14181,26 @@
       "what": "schoolmovekeep 84040-84042, homeworkbed 84043-84045, homeworkwithcount 84046-84048, schoolstaylate 84049-84051, schoolclubdone 84052-84054, schoolresetday 84055-84057, detentionhome 84058-84060, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-10402",
+      "kind": "doc",
+      "from": 10402,
+      "to": 10402,
+      "by": "family-build-1222",
+      "what": "magichomework",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-91120",
+      "kind": "fixes",
+      "from": 91120,
+      "to": 91179,
+      "by": "family-build-1222",
+      "what": "magichomework 91120-91122, the rest spare",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
