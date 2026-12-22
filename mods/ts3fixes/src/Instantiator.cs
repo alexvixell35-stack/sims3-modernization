@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFairyTagLink = true;  // ON by default (EA bug fix); fairytaglink (docs/6400): the werewolf in fairy tag no longer waits forever when the fairy's half ends, and the player can cancel until both stand in place
+        [Tunable] public static bool kTagJigLeak = true;  // ON by default (EA bug fix); tagjigleak (docs/6400): the invisible social jig of a fairy tag game is destroyed when the game ends
+        [Tunable] public static bool kTutorJigLeak = true;  // ON by default (EA bug fix); tutorjigleak (docs/6400): the invisible social jig of a tutoring session is destroyed when the session ends
+        [Tunable] public static bool kTutorJigSpot = true;  // ON by default (EA bug fix); tutorjigspot (docs/6400): tutoring looks for a free spot with the shape of its jig, not of the student
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

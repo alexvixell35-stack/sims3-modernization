@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fairytaglink-force",
+    "bug": "Sim.FairyWerewolfPlayTag queues the werewolf's half without LinkedInteractionInstance and not cancellable, so it stays and waits for a Finished nobody sends when the fairy's half ends first (docs/6400)",
+    "fix": "ts3fixes FairyTag.cs: fairytaglink (default on, EA bug fix), docs/6400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the abort branch only does mWerewolf.AddExitReason(Canceled), which ends the Go Here he does now; CleanupInteraction cancels only a linked half; the queued half then runs DoLoop(ExitReason.Default). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53000 up). on: 'verdict: FIXED' (fixed 53001 up). errors 53002 = 0.",
+    "switches": [
+      "fairytaglink"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairytaglink": false
+        },
+        "mustMatch": "\"fairytaglink\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test and a second NPC, autonomy held"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: sends the second NPC far away, queues EA's tag on the fairy and ends her half by script once the other half is queued"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyTagLinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairytaglink": true
+        },
+        "mustMatch": "\"fairytaglink\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test and a second NPC, autonomy held"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: sends the second NPC far away, queues EA's tag on the fairy and ends her half by script once the other half is queued"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyTagLinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairytaglink": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairytaglink": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fairytaglink_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairytaglink force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairytaglink force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fairytaglink force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairytaglink force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairytaglink force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fairytaglink force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left true, jig left false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fairytaglink\":false": {
+        "match": [
+          "{\"fairytaglink\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairytaglink\":true}"
+        ]
+      },
+      "\"fairytaglink\":true": {
+        "match": [
+          "{\"fairytaglink\":true}"
+        ],
+        "noMatch": [
+          "{\"fairytaglink\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairytaglink result (switch off): would 53000=1, fixed 53001=0, errors 53002=0"
+        ],
+        "noMatch": [
+          "fairytaglink result (switch on): would 53000=1, fixed 53001=1, errors 53002=0",
+          "fairytaglink result (switch off): would 53000=0, fixed 53001=0, errors 53002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairytaglink result (switch on): would 53000=1, fixed 53001=1, errors 53002=0"
+        ],
+        "noMatch": [
+          "fairytaglink result (switch off): would 53000=1, fixed 53001=0, errors 53002=0",
+          "fairytaglink result (switch on): would 53000=1, fixed 53001=1, errors 53002=2",
+          "fairytaglink result (switch on): would 53000=1, fixed 53001=0, errors 53002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tagjigleak-force",
+    "bug": "Sim.FairyWerewolfPlayTag creates a SocialJigTwoPerson and no line of the class destroys it (docs/6400)",
+    "fix": "ts3fixes FairyTag.cs: tagjigleak (default on, EA bug fix), docs/6400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cleanup disposes only mVfxTrueFairyForm, which is never set; InteractionInstance.Cleanup knows no jig. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53003 up). on: 'verdict: FIXED' (fixed 53004 up). errors 53005 = 0.",
+    "switches": [
+      "tagjigleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tagjigleak": false
+        },
+        "mustMatch": "\"tagjigleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test and a second NPC, autonomy held"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: starts EA's tag, keeps its jig and ends the fairy's half by script once the other half is queued"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TagJigLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tagjigleak": true
+        },
+        "mustMatch": "\"tagjigleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test and a second NPC, autonomy held"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: starts EA's tag, keeps its jig and ends the fairy's half by script once the other half is queued"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TagJigLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tagjigleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tagjigleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tagjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tagjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tagjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tagjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tagjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tagjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tagjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tagjigleak\":false": {
+        "match": [
+          "{\"tagjigleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tagjigleak\":true}"
+        ]
+      },
+      "\"tagjigleak\":true": {
+        "match": [
+          "{\"tagjigleak\":true}"
+        ],
+        "noMatch": [
+          "{\"tagjigleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tagjigleak result (switch off): would 53003=1, fixed 53004=0, errors 53005=0"
+        ],
+        "noMatch": [
+          "tagjigleak result (switch on): would 53003=1, fixed 53004=1, errors 53005=0",
+          "tagjigleak result (switch off): would 53003=0, fixed 53004=0, errors 53005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tagjigleak result (switch on): would 53003=1, fixed 53004=1, errors 53005=0"
+        ],
+        "noMatch": [
+          "tagjigleak result (switch off): would 53003=1, fixed 53004=0, errors 53005=0",
+          "tagjigleak result (switch on): would 53003=1, fixed 53004=1, errors 53005=2",
+          "tagjigleak result (switch on): would 53003=1, fixed 53004=0, errors 53005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tutorjigleak-force",
+    "bug": "Sim.Tutoring creates a SocialJigTwoPerson and no line of the class destroys it (docs/6400)",
+    "fix": "ts3fixes FairyTag.cs: tutorjigleak (default on, EA bug fix), docs/6400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cleanup destroys only the two books; InteractionInstance.Cleanup knows no jig. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53006 up). on: 'verdict: FIXED' (fixed 53007 up). errors 53008 = 0.",
+    "switches": [
+      "tutorjigleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigleak": false
+        },
+        "mustMatch": "\"tutorjigleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, autonomy held"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorJigLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigleak": true
+        },
+        "mustMatch": "\"tutorjigleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, autonomy held"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: starts EA's Tutoring, keeps its jig and ends the first half by script once the other half is queued"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorJigLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tutorjigleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tutorjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tutorjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tutorjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorjigleak force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tutorjigleak force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tutorjigleak\":false": {
+        "match": [
+          "{\"tutorjigleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorjigleak\":true}"
+        ]
+      },
+      "\"tutorjigleak\":true": {
+        "match": [
+          "{\"tutorjigleak\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorjigleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tutorjigleak result (switch off): would 53006=1, fixed 53007=0, errors 53008=0"
+        ],
+        "noMatch": [
+          "tutorjigleak result (switch on): would 53006=1, fixed 53007=1, errors 53008=0",
+          "tutorjigleak result (switch off): would 53006=0, fixed 53007=0, errors 53008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tutorjigleak result (switch on): would 53006=1, fixed 53007=1, errors 53008=0"
+        ],
+        "noMatch": [
+          "tutorjigleak result (switch off): would 53006=1, fixed 53007=0, errors 53008=0",
+          "tutorjigleak result (switch on): would 53006=1, fixed 53007=1, errors 53008=2",
+          "tutorjigleak result (switch on): would 53006=1, fixed 53007=0, errors 53008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tutorjigspot-force",
+    "bug": "Sim.Tutoring.Run passes the student Sim to FindGoodLocationNearby and then places the two-Sim jig there (docs/6400)",
+    "fix": "ts3fixes FairyTag.cs: tutorjigspot (default on, EA bug fix), docs/6400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: FindGoodLocationNearby tests the footprint of the object it is given; FairyWerewolfPlayTag, with the same jig, passes the jig. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53009 up). on: 'verdict: FIXED' (fixed 53010 up). errors 53011 = 0.",
+    "switches": [
+      "tutorjigspot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigspot": false
+        },
+        "mustMatch": "\"tutorjigspot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, autonomy held"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: starts EA's Tutoring, which searches the spot for its jig"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorJigSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigspot": true
+        },
+        "mustMatch": "\"tutorjigspot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, autonomy held"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: starts EA's Tutoring, which searches the spot for its jig"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorJigSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigspot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorjigspot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tutorjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tutorjigspot force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorjigspot force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tutorjigspot force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tutorjigspot force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorjigspot force (switch off): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tutorjigspot force (switch on): Ann Lee and Bo Ray, first half ended by script true, first half left false, second half left false, jig left false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tutorjigspot\":false": {
+        "match": [
+          "{\"tutorjigspot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorjigspot\":true}"
+        ]
+      },
+      "\"tutorjigspot\":true": {
+        "match": [
+          "{\"tutorjigspot\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorjigspot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tutorjigspot result (switch off): would 53009=1, fixed 53010=0, errors 53011=0"
+        ],
+        "noMatch": [
+          "tutorjigspot result (switch on): would 53009=1, fixed 53010=1, errors 53011=0",
+          "tutorjigspot result (switch off): would 53009=0, fixed 53010=0, errors 53011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tutorjigspot result (switch on): would 53009=1, fixed 53010=1, errors 53011=0"
+        ],
+        "noMatch": [
+          "tutorjigspot result (switch off): would 53009=1, fixed 53010=0, errors 53011=0",
+          "tutorjigspot result (switch on): would 53009=1, fixed 53010=1, errors 53011=2",
+          "tutorjigspot result (switch on): would 53009=1, fixed 53010=0, errors 53011=0"
+        ]
+      }
+    }
   }
 ]
