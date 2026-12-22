@@ -273863,5 +273863,168 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "chasevoxname-force",
+    "bug": "Sim+ChaseBaseClass.PlayVoxCallback and Sim+ChaseSocialInteractionB.PlayVoxCallback pick \"\\tvo_playchase_meanA\" (a leading TAB) for a teen-or-older Sim on the mean-chase coin flip; every other voice name has none",
+    "fix": "ts3fixes ChaseVoxName.cs (switch chasevoxname, default on, docs/5603): EA's callback body with the name vo_playchase_meanA; counters 47231 would, 47230 fixed, 47232 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PlayVoxCallback is the route callback StartRouteSounds registers for a human chaser; on a mean chase one coin flip picks the playchase line (adult: the TAB name) or the mean_chased line. The force step makes a mean chase with EA's ChaseMean definition (never queued) for an active-household teen or older and calls its PlayVoxCallback 30 times: about 15 calls pick the adult line. Off: the TAB name is played (would). On: the real name (fixed). Only voice lines play. Whether the engine trims names is not checked (then the fix changes nothing audible). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 47231 >= 1). on: 'verdict: FIXED' (fixed 47230 >= 1, would 0). errors 0.",
+    "switches": [
+      "chasevoxname"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chasevoxname": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"chasevoxname\":false"
+      },
+      {
+        "cmd": "chasevoxname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's ChaseMean instance, 30 PlayVoxCallback calls"
+      },
+      {
+        "cmd": "chasevoxname_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChaseVoxNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chasevoxname": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"chasevoxname\":true"
+      },
+      {
+        "cmd": "chasevoxname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's ChaseMean instance, 30 PlayVoxCallback calls"
+      },
+      {
+        "cmd": "chasevoxname_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChaseVoxNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chasevoxname": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"chasevoxname\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chasevoxname": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"chasevoxname\":false": {
+        "match": [
+          "{\"chasevoxname\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"chasevoxname\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"chasevoxname\":true": {
+        "match": [
+          "{\"chasevoxname\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"chasevoxname\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "chasevoxname force (switch off): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=1, fixed 47230=0, errors 47232=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "chasevoxname force (switch on): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=0, fixed 47230=1, errors 47232=0; verdict: FIXED",
+          "chasevoxname force (switch off): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=0, fixed 47230=0, errors 47232=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "chasevoxname force (switch on): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=0, fixed 47230=1, errors 47232=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "chasevoxname force (switch off): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=1, fixed 47230=0, errors 47232=0; verdict: BROKEN",
+          "chasevoxname force (switch on): 30 PlayVoxCallback calls of a mean chase by Ann on Bob; deltas would 47231=0, fixed 47230=0, errors 47232=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chasevoxname result (switch off): would 47231=1, fixed 47230=0, errors 47232=0"
+        ],
+        "noMatch": [
+          "chasevoxname result (switch off): would 47231=0, fixed 47230=0, errors 47232=0",
+          "chasevoxname result (switch on): would 47231=1, fixed 47230=1, errors 47232=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chasevoxname result (switch on): would 47231=0, fixed 47230=1, errors 47232=0"
+        ],
+        "noMatch": [
+          "chasevoxname result (switch on): would 47231=1, fixed 47230=0, errors 47232=0",
+          "chasevoxname result (switch on): would 47231=0, fixed 47230=1, errors 47232=2",
+          "chasevoxname result (switch off): would 47231=1, fixed 47230=0, errors 47232=0"
+        ]
+      }
+    }
   }
 ]
