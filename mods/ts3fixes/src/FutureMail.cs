@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // futuremail (tuning kFutureMail, ON by default, restores EA intent + crash guard; docs/1057).
+    // futuremail (tuning kFutureMail, ON by default, restores EA intent + crash guard; docs/2749).
     //
     // 1. [verified, decompiled Mailbox, GameStates, TravelUtil] On arrival in a travel world EA subscribes the travellers' home-lot
     //    mailbox to GameStates.PreReturnHome (TravelUtil.ProcessDeedsAndMoveInHousehold for World Adventures and the Future
@@ -152,7 +152,7 @@ namespace Ts3Fixes
             public void ReturnOrig() { } // receives Mailbox.PreReturnHome
         }
 
-        // FutureMailCheck (harness, docs/1057).
+        // FutureMailCheck (harness, docs/2749).
         //   force   forced repro, any world: the active Sim's home-lot mailbox is taken off GameStates.PreReturnHome (the state
         //           after a load in the Future world), then the per-load step runs on it. One line "futuremail force (switch
         //           off|on): ...; verdict: BROKEN|FIXED|NOBUG". The mailbox's subscription is put back as it was.

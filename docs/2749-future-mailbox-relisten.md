@@ -1,4 +1,4 @@
-# 1057. Future-world home mailbox: listens for the trip end again after a load (futuremail, 2026-12-22)
+# 2749. Future-world home mailbox: listens for the trip end again after a load (futuremail, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `futuremail` (tuning `kFutureMail`), default ON because it restores EA's intended behavior and adds a crash guard. Source: `mods/ts3fixes/src/FutureMail.cs`. Counters 28736-28743.
 
@@ -36,7 +36,7 @@ The harness cannot travel, so the repro builds the post-load state in the loaded
 
 ## Siblings checked
 
-Other `PreReturnHome` listeners: `UniqueObject`, `PostBoxJobBoard`, `TreasureComponent` and the consignment / bot shop / potion shop registers subscribe from their own per-load start-up code; the role listeners (tourist, explorer, future hobo, time traveller) do not and are fixed in docs/1058 (`rolekillrelisten`).
+Other `PreReturnHome` listeners: `UniqueObject`, `PostBoxJobBoard`, `TreasureComponent` and the consignment / bot shop / potion shop registers subscribe from their own per-load start-up code; the role listeners (tourist, explorer, future hobo, time traveller) do not and are fixed in docs/2750 (`rolekillrelisten`).
 
 ## Overlap
 
