@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro descalmanacsafe-force (2026-12-22): descalmanacsafe off then on (runtime switch, default on): opens the almanac data once; off = BROKEN (would 71033), on = FIXED (fixed 71034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-descalmanacsafe",
+      "note": "[est 8 min] descalmanacsafe off then on (runtime switch, default on): opens the almanac data once; off = BROKEN (would 71033), on = FIXED (fixed 71034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "descalmanacsafe-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDescalmanacsafe(, |$)": 1,
+        "^ts3fixes: descalmanacsafe result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: descalmanacsafe result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: descalmanacsafe result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDescalmanacsafe(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDescalmanacsafe, kZzz",
+            "ts3fixes: settings on: kDescalmanacsafe"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDescalmanacsafeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: descalmanacsafe result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: descalmanacsafe result (switch off): would 71033=0, fixed 71034=0, errors 71035=0",
+            "ts3fixes: descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0",
+            "descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0"
+          ]
+        },
+        "^ts3fixes: descalmanacsafe result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: descalmanacsafe result (switch on): would 71033=1, fixed 71034=0, errors 71035=0",
+            "ts3fixes: descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0",
+            "descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0"
+          ]
+        },
+        "^ts3fixes: descalmanacsafe result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0",
+            "ts3fixes: descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

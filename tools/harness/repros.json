@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "descwealthkeep-force",
+    "bug": "the almanac uses the same method as a trip, and that method copies the current worth to \"previous\" each time; on arrival the family moves only when the two differ (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: descwealthkeep (default on, EA bug fix), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You get rich, look into the almanac, then travel: both values are the new worth, and the descendants stay in their old home for good. Without the look they would have moved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71030 up). on: 'verdict: FIXED' (fixed 71031 up). errors 71032 = 0.",
+    "switches": [
+      "descwealthkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthkeep": false
+        },
+        "mustMatch": "\"descwealthkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the descendants entry of the active household"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets the worth of the last trip, opens the almanac data once and begins a trip"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescwealthkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthkeep": true
+        },
+        "mustMatch": "\"descwealthkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the descendants entry of the active household"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets the worth of the last trip, opens the almanac data once and begins a trip"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescwealthkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "descwealthkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"descwealthkeep force (switch off): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descwealthkeep force (switch on): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"descwealthkeep force (switch off): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"descwealthkeep force (switch on): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descwealthkeep force (switch off): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"descwealthkeep force (switch on): after a look at the almanac the trip compares the new worth 25000 with 25000 (1000 is the worth they were housed by); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"descwealthkeep\":false": {
+        "match": [
+          "{\"descwealthkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"descwealthkeep\":true}"
+        ]
+      },
+      "\"descwealthkeep\":true": {
+        "match": [
+          "{\"descwealthkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"descwealthkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "descwealthkeep result (switch off): would 71030=1, fixed 71031=0, errors 71032=0"
+        ],
+        "noMatch": [
+          "descwealthkeep result (switch on): would 71030=1, fixed 71031=1, errors 71032=0",
+          "descwealthkeep result (switch off): would 71030=0, fixed 71031=0, errors 71032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "descwealthkeep result (switch on): would 71030=1, fixed 71031=1, errors 71032=0"
+        ],
+        "noMatch": [
+          "descwealthkeep result (switch off): would 71030=1, fixed 71031=0, errors 71032=0",
+          "descwealthkeep result (switch on): would 71030=1, fixed 71031=1, errors 71032=2",
+          "descwealthkeep result (switch on): would 71030=1, fixed 71031=0, errors 71032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "descalmanacsafe-force",
+    "bug": "the almanac runs the clean-up of a trip: each family without an ancestor in the active household is put on the list of families to remove, and in the future the active household is only the travellers (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: descalmanacsafe (default on, EA bug fix), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One of a couple or of two siblings travels alone and opens the almanac in Oasis Landing. The descendants of those who stayed at home are marked, and the next trip kills them and makes strangers in their place. Friendships and marriages with them are lost. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71033 up). on: 'verdict: FIXED' (fixed 71034 up). errors 71035 = 0.",
+    "switches": [
+      "descalmanacsafe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descalmanacsafe": false
+        },
+        "mustMatch": "\"descalmanacsafe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a descendants entry of a Sim outside the active household"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the almanac data once"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescalmanacsafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descalmanacsafe": true
+        },
+        "mustMatch": "\"descalmanacsafe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a descendants entry of a Sim outside the active household"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the almanac data once"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescalmanacsafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descalmanacsafe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descalmanacsafe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "descalmanacsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"descalmanacsafe force (switch off): after a look at the almanac: still a living family False, marked for removal True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descalmanacsafe force (switch on): after a look at the almanac: still a living family False, marked for removal True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"descalmanacsafe force (switch off): after a look at the almanac: still a living family False, marked for removal True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"descalmanacsafe force (switch on): after a look at the almanac: still a living family False, marked for removal True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descalmanacsafe force (switch off): after a look at the almanac: still a living family False, marked for removal True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"descalmanacsafe force (switch on): after a look at the almanac: still a living family False, marked for removal True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"descalmanacsafe\":false": {
+        "match": [
+          "{\"descalmanacsafe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"descalmanacsafe\":true}"
+        ]
+      },
+      "\"descalmanacsafe\":true": {
+        "match": [
+          "{\"descalmanacsafe\":true}"
+        ],
+        "noMatch": [
+          "{\"descalmanacsafe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0"
+        ],
+        "noMatch": [
+          "descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0",
+          "descalmanacsafe result (switch off): would 71033=0, fixed 71034=0, errors 71035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=0"
+        ],
+        "noMatch": [
+          "descalmanacsafe result (switch off): would 71033=1, fixed 71034=0, errors 71035=0",
+          "descalmanacsafe result (switch on): would 71033=1, fixed 71034=1, errors 71035=2",
+          "descalmanacsafe result (switch on): would 71033=1, fixed 71034=0, errors 71035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "descoccultkeep-force",
+    "bug": "FixupOccults marks the family as done before it looks for the ancestors, and it looks only among the Sims of the current world; a member added on a later trip is never rolled, and one missing member ends the step with an error that also skips the families after it (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: descoccultkeep (default on, EA bug fix), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The human of a vampire and human couple makes the first trip. The roll is spent with no occult ancestor found, and no descendant will ever be a vampire, also when the vampire travels later. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71036 up). on: 'verdict: FIXED' (fixed 71037 up). errors 71038 = 0.",
+    "switches": [
+      "descoccultkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descoccultkeep": false
+        },
+        "mustMatch": "\"descoccultkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a one-person family with four vampire ancestors who are not in this world"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the occult step of the arrival"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescoccultkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descoccultkeep": true
+        },
+        "mustMatch": "\"descoccultkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a one-person family with four vampire ancestors who are not in this world"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the occult step of the arrival"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescoccultkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descoccultkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descoccultkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "descoccultkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"descoccultkeep force (switch off): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descoccultkeep force (switch on): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"descoccultkeep force (switch off): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"descoccultkeep force (switch on): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descoccultkeep force (switch off): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"descoccultkeep force (switch on): four vampire ancestors at home: the descendant is a vampire False, roll spent True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"descoccultkeep\":false": {
+        "match": [
+          "{\"descoccultkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"descoccultkeep\":true}"
+        ]
+      },
+      "\"descoccultkeep\":true": {
+        "match": [
+          "{\"descoccultkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"descoccultkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "descoccultkeep result (switch off): would 71036=1, fixed 71037=0, errors 71038=0"
+        ],
+        "noMatch": [
+          "descoccultkeep result (switch on): would 71036=1, fixed 71037=1, errors 71038=0",
+          "descoccultkeep result (switch off): would 71036=0, fixed 71037=0, errors 71038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "descoccultkeep result (switch on): would 71036=1, fixed 71037=1, errors 71038=0"
+        ],
+        "noMatch": [
+          "descoccultkeep result (switch off): would 71036=1, fixed 71037=0, errors 71038=0",
+          "descoccultkeep result (switch on): would 71036=1, fixed 71037=1, errors 71038=2",
+          "descoccultkeep result (switch on): would 71036=1, fixed 71037=0, errors 71038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "descemptyhome-force",
+    "bug": "the list of homes holds empty and occupied ones, and the choice is by chance (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: descemptyhome (default on, improvement: the class of the home and the number of moves stay EA's), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The residents of the chosen home are put on the street and sent to a community lot, while empty homes of the same class stand next to it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71039 up). on: 'verdict: FIXED' (fixed 71040 up). errors 71041 = 0.",
+    "switches": [
+      "descemptyhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descemptyhome": false
+        },
+        "mustMatch": "\"descemptyhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test families and two empty lots"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the descendants choose between an occupied home and an empty one"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescemptyhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descemptyhome": true
+        },
+        "mustMatch": "\"descemptyhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test families and two empty lots"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the descendants choose between an occupied home and an empty one"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescemptyhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descemptyhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descemptyhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "descemptyhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"descemptyhome force (switch off): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descemptyhome force (switch on): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"descemptyhome force (switch off): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"descemptyhome force (switch on): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descemptyhome force (switch off): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"descemptyhome force (switch on): an empty home was free: the residents of the other one are homeless True, the descendants live in the empty one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"descemptyhome\":false": {
+        "match": [
+          "{\"descemptyhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"descemptyhome\":true}"
+        ]
+      },
+      "\"descemptyhome\":true": {
+        "match": [
+          "{\"descemptyhome\":true}"
+        ],
+        "noMatch": [
+          "{\"descemptyhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "descemptyhome result (switch off): would 71039=1, fixed 71040=0, errors 71041=0"
+        ],
+        "noMatch": [
+          "descemptyhome result (switch on): would 71039=1, fixed 71040=1, errors 71041=0",
+          "descemptyhome result (switch off): would 71039=0, fixed 71040=0, errors 71041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "descemptyhome result (switch on): would 71039=1, fixed 71040=1, errors 71041=0"
+        ],
+        "noMatch": [
+          "descemptyhome result (switch off): would 71039=1, fixed 71040=0, errors 71041=0",
+          "descemptyhome result (switch on): would 71039=1, fixed 71040=1, errors 71041=2",
+          "descemptyhome result (switch on): would 71039=1, fixed 71040=0, errors 71041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "descleaveoldhome-force",
+    "bug": "UpdateHouseholdHomeLot moves the family in without moving it out: the old lot keeps the family as its household (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: descleaveoldhome (default on, EA bug fix), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Each change of the wealth class leaves an empty house in Oasis Landing that nobody else can move into and that later rounds skip as \"a home of descendants\". It is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71042 up). on: 'verdict: FIXED' (fixed 71043 up). errors 71044 = 0.",
+    "switches": [
+      "descleaveoldhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descleaveoldhome": false
+        },
+        "mustMatch": "\"descleaveoldhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test family that moved from one empty lot to another as EA moves descendants"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the arrival step that lists the free homes"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescleaveoldhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descleaveoldhome": true
+        },
+        "mustMatch": "\"descleaveoldhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test family that moved from one empty lot to another as EA moves descendants"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the arrival step that lists the free homes"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DescleaveoldhomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descleaveoldhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descleaveoldhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "descleaveoldhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"descleaveoldhome force (switch off): after one move the family is the household of 2 lots, home right True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descleaveoldhome force (switch on): after one move the family is the household of 2 lots, home right True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"descleaveoldhome force (switch off): after one move the family is the household of 2 lots, home right True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"descleaveoldhome force (switch on): after one move the family is the household of 2 lots, home right True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"descleaveoldhome force (switch off): after one move the family is the household of 2 lots, home right True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"descleaveoldhome force (switch on): after one move the family is the household of 2 lots, home right True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"descleaveoldhome\":false": {
+        "match": [
+          "{\"descleaveoldhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"descleaveoldhome\":true}"
+        ]
+      },
+      "\"descleaveoldhome\":true": {
+        "match": [
+          "{\"descleaveoldhome\":true}"
+        ],
+        "noMatch": [
+          "{\"descleaveoldhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "descleaveoldhome result (switch off): would 71042=1, fixed 71043=0, errors 71044=0"
+        ],
+        "noMatch": [
+          "descleaveoldhome result (switch on): would 71042=1, fixed 71043=1, errors 71044=0",
+          "descleaveoldhome result (switch off): would 71042=0, fixed 71043=0, errors 71044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "descleaveoldhome result (switch on): would 71042=1, fixed 71043=1, errors 71044=0"
+        ],
+        "noMatch": [
+          "descleaveoldhome result (switch off): would 71042=1, fixed 71043=0, errors 71044=0",
+          "descleaveoldhome result (switch on): would 71042=1, fixed 71043=1, errors 71044=2",
+          "descleaveoldhome result (switch on): would 71042=1, fixed 71043=0, errors 71044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deschomebands-force",
+    "bug": "the loop that sorts homes by cost reads entries 1 to 3 of kHouseholdWorthUiIndices; EA's text for that tuning names four classes with entries 0 to 2 as the borders (\"2 = ultrapoor, 3 = poor, 5 = average, 9 = rich\") (docs/8401)",
+    "fix": "ts3fixes DescendantFixes.cs: deschomebands (default on, EA intent, from the text in EA's tuning file; the numbers stay), docs/8401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A home counts as rich only from 2,360,000 on, so there are practically no rich homes, and rich and average descendants draw from the same list. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71045 up). on: 'verdict: FIXED' (fixed 71046 up). errors 71047 = 0.",
+    "switches": [
+      "deschomebands"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deschomebands": false
+        },
+        "mustMatch": "\"deschomebands\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds the lists of homes by class for this world"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeschomebandsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deschomebands": true
+        },
+        "mustMatch": "\"deschomebands\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds the lists of homes by class for this world"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeschomebandsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deschomebands": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deschomebands": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "deschomebands_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"deschomebands force (switch off): homes in another class than the tuning text says 31 of 60, rich homes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deschomebands force (switch on): homes in another class than the tuning text says 31 of 60, rich homes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"deschomebands force (switch off): homes in another class than the tuning text says 31 of 60, rich homes 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"deschomebands force (switch on): homes in another class than the tuning text says 31 of 60, rich homes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deschomebands force (switch off): homes in another class than the tuning text says 31 of 60, rich homes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"deschomebands force (switch on): homes in another class than the tuning text says 31 of 60, rich homes 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"deschomebands\":false": {
+        "match": [
+          "{\"deschomebands\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"deschomebands\":true}"
+        ]
+      },
+      "\"deschomebands\":true": {
+        "match": [
+          "{\"deschomebands\":true}"
+        ],
+        "noMatch": [
+          "{\"deschomebands\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deschomebands result (switch off): would 71045=1, fixed 71046=0, errors 71047=0"
+        ],
+        "noMatch": [
+          "deschomebands result (switch on): would 71045=1, fixed 71046=1, errors 71047=0",
+          "deschomebands result (switch off): would 71045=0, fixed 71046=0, errors 71047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "deschomebands result (switch on): would 71045=1, fixed 71046=1, errors 71047=0"
+        ],
+        "noMatch": [
+          "deschomebands result (switch off): would 71045=1, fixed 71046=0, errors 71047=0",
+          "deschomebands result (switch on): would 71045=1, fixed 71046=1, errors 71047=2",
+          "deschomebands result (switch on): would 71045=1, fixed 71046=0, errors 71047=0"
+        ]
+      }
+    }
   }
 ]
