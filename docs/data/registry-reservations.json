@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4403",
+      "kind": "doc",
+      "from": 4403,
+      "to": 4403,
+      "by": "interactions-1222",
+      "what": "inserttraitorder: InsertInteraction assigns the last-decision trait before Test",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-40030",
+      "kind": "fixes",
+      "from": 40030,
+      "to": 40039,
+      "by": "interactions-1222",
+      "what": "inserttraitorder 40030-40033 (assignment dropped for a failed insert (NPC) / assignment dropped for a failed insert (household or selected Sim) / errors / would (switch off: EA assigned it for an entry that failed its Test)), 40034-40039 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

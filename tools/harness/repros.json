@@ -273863,5 +273863,194 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "inserttraitorder-force",
+    "bug": "InteractionQueue.InsertInteraction runs Autonomy.AssignTraitDeterminingLastDecision before the entry's Test, so an autonomous push that fails and never enters the queue still changes the trait the UI shows and the trait tips (docs/4403)",
+    "fix": "ts3fixes InsertTraitOrder.cs: inserttraitorder (default on, EA logic fix), docs/4403",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: InsertInteraction calls AssignTraitDeterminingLastDecision unconditionally before entry.Test(); the failure branch only calls the entry's failure callback, nothing undoes the assignment. The step pushes an autonomous social whose Test fails onto the selectable active Sim with EA's InteractionQueue.Add and counts the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (assigned for a failed insert). on: 'verdict: FIXED' (held and dropped). errors 0. Counters: off would 40033 up; on fixed 40031 up; errors 40032 = 0.",
+    "switches": [
+      "inserttraitorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inserttraitorder": false
+        },
+        "mustMatch": "\"inserttraitorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and a social whose autonomous Test fails on an NPC target"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InteractionQueue.Add of that social (autonomous) on the active Sim"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsertTraitOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inserttraitorder": true
+        },
+        "mustMatch": "\"inserttraitorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and a social whose autonomous Test fails on an NPC target"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InteractionQueue.Add of that social (autonomous) on the active Sim"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsertTraitOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inserttraitorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inserttraitorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "inserttraitorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (the failed push leaves the queue as it was)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"inserttraitorder force (switch off): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"inserttraitorder force (switch on): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"inserttraitorder force (switch off): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"inserttraitorder force (switch on): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"inserttraitorder force (switch off): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"inserttraitorder force (switch on): Ann Lee autonomous Flirt on Bo Kim: queued False, trait shown Unknown -> Flirty; assigned for a failed insert 1, held and dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"inserttraitorder\":false": {
+        "match": [
+          "{\"inserttraitorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"inserttraitorder\":true}"
+        ]
+      },
+      "\"inserttraitorder\":true": {
+        "match": [
+          "{\"inserttraitorder\":true}"
+        ],
+        "noMatch": [
+          "{\"inserttraitorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "inserttraitorder result (switch off): would 40033=1, fixed 40030=0, fixed hh 40031=0, errors 40032=0"
+        ],
+        "noMatch": [
+          "inserttraitorder result (switch on): would 40033=1, fixed 40030=1, fixed hh 40031=0, errors 40032=0",
+          "inserttraitorder result (switch off): would 40033=0, fixed 40030=0, fixed hh 40031=0, errors 40032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "inserttraitorder result (switch on): would 40033=1, fixed 40030=1, fixed hh 40031=0, errors 40032=0",
+          "inserttraitorder result (switch on): would 40033=0, fixed 40030=0, fixed hh 40031=2, errors 40032=0"
+        ],
+        "noMatch": [
+          "inserttraitorder result (switch off): would 40033=1, fixed 40030=0, fixed hh 40031=0, errors 40032=0",
+          "inserttraitorder result (switch on): would 40033=1, fixed 40030=1, fixed hh 40031=0, errors 40032=2",
+          "inserttraitorder result (switch on): would 40033=1, fixed 40030=0, fixed hh 40031=0, errors 40032=0"
+        ]
+      }
+    }
   }
 ]
