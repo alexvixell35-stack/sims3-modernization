@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "snownobus-force",
+    "bug": "the snow day notice sits inside the branch for children with a bus. The other branch does not look at the snow and plans the trip to school (docs/11203)",
+    "fix": "ts3fixes SchoolDaysOff.cs: snownobus (default on, EA bug fix), docs/11203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A family without a carpool on a snow day: no notice, no sound, no snow day event, and at the usual time the child is sent to a school that refuses him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99050 up). on: 'verdict: FIXED' (fixed 99051 up). errors 99052 = 0.",
+    "switches": [
+      "snownobus"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snownobus": false
+        },
+        "mustMatch": "\"snownobus\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC child with a school and no bus, 7:00 on a school day"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: heavy snow, then EA's decision two hours before school"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnownobusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snownobus": true
+        },
+        "mustMatch": "\"snownobus\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC child with a school and no bus, 7:00 on a school day"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: heavy snow, then EA's decision two hours before school"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnownobusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snownobus": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snownobus": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snownobus_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snownobus force (switch off): a snow day for a child without a bus: the trip to school is planned anyway True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snownobus force (switch on): a snow day for a child without a bus: the trip to school is planned anyway True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snownobus force (switch off): a snow day for a child without a bus: the trip to school is planned anyway True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snownobus force (switch on): a snow day for a child without a bus: the trip to school is planned anyway True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snownobus force (switch off): a snow day for a child without a bus: the trip to school is planned anyway True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snownobus force (switch on): a snow day for a child without a bus: the trip to school is planned anyway True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snownobus\":false": {
+        "match": [
+          "{\"snownobus\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snownobus\":true}"
+        ]
+      },
+      "\"snownobus\":true": {
+        "match": [
+          "{\"snownobus\":true}"
+        ],
+        "noMatch": [
+          "{\"snownobus\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snownobus result (switch off): would 99050=1, fixed 99051=0, errors 99052=0"
+        ],
+        "noMatch": [
+          "snownobus result (switch on): would 99050=1, fixed 99051=1, errors 99052=0",
+          "snownobus result (switch off): would 99050=0, fixed 99051=0, errors 99052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snownobus result (switch on): would 99050=1, fixed 99051=1, errors 99052=0"
+        ],
+        "noMatch": [
+          "snownobus result (switch off): would 99050=1, fixed 99051=0, errors 99052=0",
+          "snownobus result (switch on): would 99050=1, fixed 99051=1, errors 99052=2",
+          "snownobus result (switch on): would 99050=1, fixed 99051=0, errors 99052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clubdayoff-force",
+    "bug": "the text asks for the weekday and the hour. Only a snow day is left out (docs/11203)",
+    "fix": "ts3fixes SchoolDaysOff.cs: clubdayoff (default on, EA bug fix), docs/11203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: On Snowflake Day, a day of vacation or a sick day the panel of a child with a club says from 15:00 to 17:00 that he is missing it. Text only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99053 up). on: 'verdict: FIXED' (fixed 99054 up). errors 99055 = 0.",
+    "switches": [
+      "clubdayoff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubdayoff": false
+        },
+        "mustMatch": "\"clubdayoff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC child with a club, 15:00 on a club day"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the day was taken off; asks for the text of the panel"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClubdayoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubdayoff": true
+        },
+        "mustMatch": "\"clubdayoff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC child with a club, 15:00 on a club day"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the day was taken off; asks for the text of the panel"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClubdayoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubdayoff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clubdayoff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clubdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clubdayoff force (switch off): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clubdayoff force (switch on): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clubdayoff force (switch off): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clubdayoff force (switch on): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clubdayoff force (switch off): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clubdayoff force (switch on): a child with a club after a day off, 15:00: the panel says 'Missing After-School Activity'; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clubdayoff\":false": {
+        "match": [
+          "{\"clubdayoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clubdayoff\":true}"
+        ]
+      },
+      "\"clubdayoff\":true": {
+        "match": [
+          "{\"clubdayoff\":true}"
+        ],
+        "noMatch": [
+          "{\"clubdayoff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clubdayoff result (switch off): would 99053=1, fixed 99054=0, errors 99055=0"
+        ],
+        "noMatch": [
+          "clubdayoff result (switch on): would 99053=1, fixed 99054=1, errors 99055=0",
+          "clubdayoff result (switch off): would 99053=0, fixed 99054=0, errors 99055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clubdayoff result (switch on): would 99053=1, fixed 99054=1, errors 99055=0"
+        ],
+        "noMatch": [
+          "clubdayoff result (switch off): would 99053=1, fixed 99054=0, errors 99055=0",
+          "clubdayoff result (switch on): would 99053=1, fixed 99054=1, errors 99055=2",
+          "clubdayoff result (switch on): would 99053=1, fixed 99054=0, errors 99055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "latejobcurfew-force",
+    "bug": "EA wants a teen at work not to break the curfew, but asks only whether the hours of the job touch it, not whether he is at work (docs/11203)",
+    "fix": "ts3fixes SchoolDaysOff.cs: latejobcurfew (default on, EA bug fix, rare), docs/11203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen with an evening job is never out after curfew: no moodlet, no police, not on days off either. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99056 up). on: 'verdict: FIXED' (fixed 99057 up). errors 99058 = 0.",
+    "switches": [
+      "latejobcurfew"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latejobcurfew": false
+        },
+        "mustMatch": "\"latejobcurfew\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC teen alone at a park, 1:00"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: he gets a job that ended at 23:00, then EA is asked"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LatejobcurfewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latejobcurfew": true
+        },
+        "mustMatch": "\"latejobcurfew\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC teen alone at a park, 1:00"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: he gets a job that ended at 23:00, then EA is asked"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LatejobcurfewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "latejobcurfew": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "latejobcurfew": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "latejobcurfew_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"latejobcurfew force (switch off): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"latejobcurfew force (switch on): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"latejobcurfew force (switch off): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"latejobcurfew force (switch on): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"latejobcurfew force (switch off): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"latejobcurfew force (switch on): a teen at a park at 1:00, his job ended at 23:00: free from the curfew True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"latejobcurfew\":false": {
+        "match": [
+          "{\"latejobcurfew\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"latejobcurfew\":true}"
+        ]
+      },
+      "\"latejobcurfew\":true": {
+        "match": [
+          "{\"latejobcurfew\":true}"
+        ],
+        "noMatch": [
+          "{\"latejobcurfew\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "latejobcurfew result (switch off): would 99056=1, fixed 99057=0, errors 99058=0"
+        ],
+        "noMatch": [
+          "latejobcurfew result (switch on): would 99056=1, fixed 99057=1, errors 99058=0",
+          "latejobcurfew result (switch off): would 99056=0, fixed 99057=0, errors 99058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "latejobcurfew result (switch on): would 99056=1, fixed 99057=1, errors 99058=0"
+        ],
+        "noMatch": [
+          "latejobcurfew result (switch off): would 99056=1, fixed 99057=0, errors 99058=0",
+          "latejobcurfew result (switch on): would 99056=1, fixed 99057=1, errors 99058=2",
+          "latejobcurfew result (switch on): would 99056=1, fixed 99057=0, errors 99058=0"
+        ]
+      }
+    }
   }
 ]

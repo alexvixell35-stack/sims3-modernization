@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSnownobus = true;  // ON by default (EA bug fix); snownobus (docs/11203): a snow day without a school bus: the notice comes and nobody is sent to school
+        [Tunable] public static bool kClubdayoff = true;  // ON by default (EA bug fix); clubdayoff (docs/11203): the panel does not say "missing the after-school activity" on a holiday or a day off
+        [Tunable] public static bool kLatejobcurfew = true;  // ON by default (EA bug fix, rare); latejobcurfew (docs/11203): a job with late hours frees a teen from the curfew only while at work or on the way
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
