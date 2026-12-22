@@ -12,6 +12,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
@@ -20,14 +21,15 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Guests of the household (docs/9501). Two switches, both ON by default. No tuning value changes. [verified, decompiled].
+    // Guests of the household (docs/9501). Three switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   invitedletin   [82030-82032] a guest the player called over is let in when he arrives
     //   callmealgroup  [82033-82035] calling to a meal: family and guests stay on the menu while the cook is in a group, and nobody is called across town
+    //   callboxguests  [82036-82038] a guest the player called over is buzzed in at the callbox of a high-rise
     public static partial class Fixes
     {
-        const int kGstLetIn = 82030, kGstMeal = 82033;
+        const int kGstLetIn = 82030, kGstMeal = 82033, kGstBuzz = 82036;
         const BindingFlags kGstAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). GstDone counts fixed, or an error when the changed state
@@ -49,6 +51,10 @@ namespace Ts3Fixes
         }
         static readonly FieldInfo sGstDone = typeof(IopWithCallbacks).GetField("mCallbackOnCompletion", kGstAll), sGstPlayLot = typeof(PlayDateManager).GetField("mPlayDateLot", kGstAll),
             sGstPlayers = typeof(PlayDateManager).GetField("mPlayDateVisitors", kGstAll), sGstCalled = typeof(ServingContainerGroup.CallToMeal.Definition).GetField("SelectedSims", kGstAll);
+        static readonly Type sGstCallbox = typeof(Sims3.Gameplay.Controllers.SimPhoneCall).Assembly.GetType("Sims3.Gameplay.Objects.Electronics.CallboxPhoneCall");
+        static readonly FieldInfo sGstVisitor = sGstCallbox == null ? null : sGstCallbox.GetField("mCaller", kGstAll);
+        static readonly MethodInfo sGstBuzzM = sGstCallbox == null ? null : sGstCallbox.GetMethod("OnBuzzIn", kGstAll);
+        delegate void GstVoidFn();
         static readonly MethodInfo sGstInviteM = typeof(SocialCallback).GetMethod("InviteInSingleTarget", kGstAll);
         static readonly Type sGstChess = typeof(Phone).GetNestedType("CallInviteOverChessOpponent", kGstAll), sGstSpar = typeof(Phone).GetNestedType("CallInviteOverSparTournamentChallenger", kGstAll),
             sGstSoccer = typeof(Phone).GetNestedType("CallInviteOverSoccerOpponent", kGstAll);
@@ -65,7 +71,10 @@ namespace Ts3Fixes
                 Patch(sGstSpar, "OnCallFinished", Type.EmptyTypes, typeof(GstSparHook), "CallHook", "CallOrig");
                 Patch(sGstSoccer, "OnCallFinished", Type.EmptyTypes, typeof(GstSoccerHook), "CallHook", "CallOrig");
                 Patch(typeof(PlayDateManager), "StartPlayDate", Type.EmptyTypes, typeof(GstPlayHook), "PlayHook", "PlayOrig");
+                Patch(typeof(BandInstrumentSituation.GetMemberToLot), "PushGoToLot", Type.EmptyTypes, typeof(GstBandHook), "BandHook", "BandOrig");
             }
+            if (ShortcutOn("callboxguests") && GstHave("callboxguests", sGstDone, "IopWithCallbacks.mCallbackOnCompletion") && GstHave("callboxguests", sGstVisitor, "CallboxPhoneCall.mCaller") && GstHave("callboxguests", sGstBuzzM, "CallboxPhoneCall.OnBuzzIn"))
+                Patch(sGstCallbox, "OnAnswered", Type.EmptyTypes, typeof(GstBuzzHook), "BuzzHook", "BuzzOrig");
             if (ShortcutOn("callmealgroup") && GstHave("callmealgroup", sGstCalled, "ServingContainerGroup+CallToMeal+Definition.SelectedSims"))
                 Patch(typeof(ServingContainerGroup.CallToMeal.Definition), "AddInteractions", new Type[] { typeof(InteractionObjectPair), typeof(Sim), typeof(ServingContainerGroup), typeof(List<InteractionObjectPair>) }, typeof(GstMealHook), "MealHook", "MealOrig");
         }
@@ -225,6 +234,58 @@ namespace Ts3Fixes
                 if (all != null && lot != null) foreach (Sim s in all) GstNote(s);
             }
             public static void PlayOrig() { }
+        }
+
+        // "Call band to location", "Get band here" and the invitation to a jam send the member by a situation of their own.
+        public class GstBandHook
+        {
+            public void BandHook()
+            {
+                BandOrig();
+                try
+                {
+                    BandInstrumentSituation b = ((BandInstrumentSituation.GetMemberToLot)(object)this).Parent;
+                    Sim g = b != null && b.Invitee != null ? b.Invitee.CreatedSim : null;
+                    if (g == null || b.Inviter == null || !b.Inviter.IsSelectable || g.InteractionQueue == null || !ShortcutOn("invitedletin")) return;
+                    foreach (InteractionInstance i in g.InteractionQueue.InteractionList)
+                        if (i is VisitLot && i.Target == b.Lot && b.Lot.Household != null && b.Lot.Household.IsActive) g.SocialComponent.SetInvitedOver(b.Lot);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGstLetIn + 2]++; }
+            }
+            public void BandOrig() { }
+        }
+
+        // ---- callboxguests -----------------------------------------------------------------------------------------------
+
+        // The visitor pressed the callbox and somebody at home answers. Same conditions as invitedletin; "come on up" is EA's own step.
+        static bool GstBuzz(Sims3.Gameplay.Controllers.SimPhoneCall call)
+        {
+            Sim home = call.TargetSim;
+            SimDescription d = sGstVisitor.GetValue(call) as SimDescription;
+            Sim g = d != null ? d.CreatedSim : null;
+            Lot lot = home != null ? home.LotHome : null;
+            if (g == null || g.HasBeenDestroyed || lot == null || !home.IsSelectable || g.IsGreetedOnLot(lot)) return false;
+            Sim caller = GstCaller(g);
+            bool invited = caller != null ? caller.IsSelectable : g.SocialComponent.IsInvitedOver(lot);
+            Sim host = invited ? GstHost(lot, g, caller) : null;
+            if (!GstLetIn(true, invited, host != null, host != null ? GstLiking(host, g) : 0f, VisitSituation.kLTRThresholdForInviteIn) || !GstTry("callboxguests", kGstBuzz)) return false;
+            ((GstVoidFn)Bind(typeof(GstVoidFn), call, sGstBuzzM))();
+            GstDone(g.IsGreetedOnLot(lot), kGstBuzz);
+            return true;
+        }
+
+        public class GstBuzzHook
+        {
+            public void BuzzHook()
+            {
+                bool done = false;
+                try { done = GstBuzz((Sims3.Gameplay.Controllers.SimPhoneCall)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGstBuzz + 2]++; }
+                if (!done) BuzzOrig();
+            }
+            public void BuzzOrig() { }
         }
 
         // ---- callmealgroup -----------------------------------------------------------------------------------------------

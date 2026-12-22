@@ -8,14 +8,22 @@ otherwise.
 |---|---|---|---|
 | `invitedletin` | on | 82030 / 82031 / 82032 | a guest the player called over is let in when he arrives |
 | `callmealgroup` | on | 82033 / 82034 / 82035 | calling to a meal: family and guests stay on the menu while the cook is in a group, and nobody is called across town |
+| `callboxguests` | on | 82036 / 82037 / 82038 | a guest the player called over is buzzed in at the callbox of a high-rise |
 
-82036-82059 are spare.
+82039-82059 are spare.
 
 ## invitedletin
 
 - Cause: a phoned guest is greeted only when his call could form a group, and calls for chess, sparring, soccer and play dates never greet at all.
 - When: Children, a second guest, a tired guest or one who has to work soon wait at the door until the player clicks Invite In, and leave after two hours.
-- Fix: a guest who came because a member of this household phoned (a call or text to come over, a chess, sparring or soccer opponent, or a play date the parent agreed to) is let in one minute after he rang, when EA has not done so. It runs EA's own "Invite In": he is greeted and comes in to the host. The one who called has to be at home; for the other calls somebody of the household has to be awake there. A guest below EA's own liking for letting somebody in waits as before. EA's patience at the door now counts from his arrival, not from the call. Locked doors stay locked. Not touched: Sims who drop by on their own, foreign visitors, services, daycare children, and houses with a callbox, where the player buzzes them in.
+- Fix: a guest who came because a member of this household phoned (a call or text to come over, a chess, sparring or soccer opponent, a play date the parent agreed to, or a band member called to the house or to a jam) is let in one minute after he rang, when EA has not done so. It runs EA's own "Invite In": he is greeted and comes in to the host. The one who called has to be at home; for the other calls somebody of the household has to be awake there. A guest below EA's own liking for letting somebody in waits as before. EA's patience at the door now counts from his arrival, not from the call. Locked doors stay locked. Not touched: Sims who drop by on their own, foreign visitors, services, daycare children, and houses with a callbox (`callboxguests`).
+- Band members (added 2026-12-22): `BandInstrumentSituation.GetMemberToLot` sends each member with `VisitLot` and ends when he has rung. He stood at the door, and an invitation to the jam from there failed in silence after four tries (`kMaxNumJoinJamFailsForNPCs`), since a Sim who is not greeted may not use the instruments. He is now noted as invited, like the other phoned guests.
+
+## callboxguests
+
+- Cause: every visitor of a high-rise stands at the callbox until the player presses "buzz in" on a notice, also one the player has just phoned.
+- When: The notice goes away after EA's time for the call, and the invited guest stands in the lobby.
+- Fix: when the visitor was called over by somebody of the household (the same calls and the same conditions as `invitedletin`), EA's own step `CallboxPhoneCall.OnBuzzIn` runs at once: "come on up", the buzzer, greeted. Everybody else (friends who drop by, the welcome wagon) keeps the notice.
 
 ## callmealgroup
 

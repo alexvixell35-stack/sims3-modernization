@@ -14178,7 +14178,7 @@
       "from": 82030,
       "to": 82059,
       "by": "events-build-1222",
-      "what": "invitedletin 82030-82032, callmealgroup 82033-82035, the rest spare",
+      "what": "invitedletin 82030-82032, callmealgroup 82033-82035, callboxguests 82036-82038, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

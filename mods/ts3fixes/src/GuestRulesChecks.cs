@@ -6,6 +6,7 @@ namespace Ts3Fixes
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
         public static object InvitedletinCheck(string what) { return GstCheck("invitedletin", what, kGstLetIn); }
+        public static object CallboxguestsCheck(string what) { return GstCheck("callboxguests", what, kGstBuzz); }
         public static object CallmealgroupCheck(string what) { return GstCheck("callmealgroup", what, kGstMeal); }
 
         // would / fixed / errors are three slots in a row

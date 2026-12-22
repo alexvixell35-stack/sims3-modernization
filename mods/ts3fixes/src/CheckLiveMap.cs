@@ -124,6 +124,7 @@ namespace Ts3Fixes
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);
                 case "cachedreflection": return EpJoin(EpJoin(EpLive(typeof(ClassDBHook), 0), EpLive(typeof(PersistedClassHook), 0)), EpLive(typeof(TypeCodeHook), 0));
+                case "callboxguests": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstBuzzHook), 0), EpLive(typeof(GstChessHook), 0)), EpLive(typeof(GstPlayHook), 0)), EpLive(typeof(GstSoccerHook), 0)), EpLive(typeof(GstSparHook), 0)), EpLive(typeof(GstWaitHook), 0));
                 case "callcensus": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CcActionData), 1), EpLive(typeof(CcAutonomy), 1)), EpLive(typeof(CcBar), 1)), EpLive(typeof(CcBuffs), 1)), EpLive(typeof(CcQueue), 1)), EpLive(typeof(CcSinging), 1)), EpLive(typeof(CcSocial), 2)), EpLive(typeof(CcStatic), 12)), EpLive(typeof(CcTraits), 1)), EpLive(typeof(CcTv), 1));
                 case "callmealgroup": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstChessHook), 0), EpLive(typeof(GstMealHook), 0)), EpLive(typeof(GstPlayHook), 0)), EpLive(typeof(GstSoccerHook), 0)), EpLive(typeof(GstSparHook), 0)), EpLive(typeof(GstWaitHook), 0));
                 case "cancelposturedef": return EpLive(typeof(BCpHook), 1);
@@ -433,7 +434,7 @@ namespace Ts3Fixes
                 case "intmultiple": return EpLive(typeof(B12ImHook), 1);
                 case "invcache": return EpLive(typeof(PortalInvCacheHook), 0, "sInvField", sInvField, null);
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
-                case "invitedletin": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstChessHook), 0), EpLive(typeof(GstPlayHook), 0)), EpLive(typeof(GstSoccerHook), 0)), EpLive(typeof(GstSparHook), 0)), EpLive(typeof(GstWaitHook), 0));
+                case "invitedletin": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstBandHook), 0), EpLive(typeof(GstChessHook), 0)), EpLive(typeof(GstPlayHook), 0)), EpLive(typeof(GstSoccerHook), 0)), EpLive(typeof(GstSparHook), 0)), EpLive(typeof(GstWaitHook), 0));
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);

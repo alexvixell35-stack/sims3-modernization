@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro callboxguests-force (2026-12-22): callboxguests off then on (runtime switch, default on): lets the guest who was called over ring at the callbox; off = BROKEN (would 82036), on = FIXED (fixed 82037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-callboxguests",
+      "note": "[est 8 min] callboxguests off then on (runtime switch, default on): lets the guest who was called over ring at the callbox; off = BROKEN (would 82036), on = FIXED (fixed 82037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "callboxguests-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCallboxguests(, |$)": 1,
+        "^ts3fixes: callboxguests result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: callboxguests result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: callboxguests result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCallboxguests(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCallboxguests, kZzz",
+            "ts3fixes: settings on: kCallboxguests"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCallboxguestsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: callboxguests result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: callboxguests result (switch off): would 82036=0, fixed 82037=0, errors 82038=0",
+            "ts3fixes: callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0",
+            "callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0"
+          ]
+        },
+        "^ts3fixes: callboxguests result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: callboxguests result (switch on): would 82036=1, fixed 82037=0, errors 82038=0",
+            "ts3fixes: callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0",
+            "callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0"
+          ]
+        },
+        "^ts3fixes: callboxguests result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0",
+            "ts3fixes: callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -28,10 +28,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("invitedletin_force", delegate (Args a) { return FgsRun(a, 0); });
             Dispatcher.Register("callmealgroup_force", delegate (Args a) { return FgsRun(a, 1); });
+            Dispatcher.Register("callboxguests_force", delegate (Args a) { return FgsRun(a, 2); });
         }
 
-        static readonly string[] kFgsSwitch = { "invitedletin", "callmealgroup" };
-        static readonly int[] kFgsWould = { 82030, 82033 };
+        static readonly string[] kFgsSwitch = { "invitedletin", "callmealgroup", "callboxguests" };
+        static readonly int[] kFgsWould = { 82030, 82033, 82036 };
         const BindingFlags kFgsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFgsBase;
         static bool sFgsSet;
@@ -80,6 +81,8 @@ namespace Ts3Agent
         static Vector3 sFgsBack;
         static bool sFgsBug;
         static string sFgsWhat;
+        static object sFgsCall;
+        static readonly Type sFgsCallType = typeof(Sims3.Gameplay.Controllers.SimPhoneCall).Assembly.GetType("Sims3.Gameplay.Objects.Electronics.CallboxPhoneCall");
         delegate void FgsMenuFn(InteractionObjectPair iop, Sim actor, ServingContainerGroup target, List<InteractionObjectPair> results);
 
         static Type FgsMod()
@@ -113,7 +116,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFgsSet; FgsUndo(); return r; }
             if (!sFgsSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 82035) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 82038) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFgsBase = (int[])c.Clone(); FgsTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFgsBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -134,6 +137,7 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "invitedletin":
+                case "callboxguests":
                 {
                     sFgsSims[0] = Sim.ActiveActor;
                     if (sFgsSims[0] == null || !sFgsSims[0].IsAtHome) throw new McpException("the selected Sim has to be at home");
@@ -161,6 +165,7 @@ namespace Ts3Agent
             string sw = kFgsSwitch[part];
             switch (sw)
             {
+                case "callboxguests": FgsBuzz(); break;
                 case "invitedletin":
                 {
                     Sim g = sFgsSims[1];
@@ -169,12 +174,21 @@ namespace Ts3Agent
                     VisitSituation old = VisitSituation.FindVisitSituationInvolvingGuest(g);
                     if (old != null) old.Exit();
                     g.RemoveSimGreetedOnLot(home);
+                    // a band member who is called home: is he noted as invited?
+                    FgsSet(g.SocialComponent, typeof(SocialComponent), "mInvitedLotId", 0uL);
+                    Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation.GetBandMemberToLot(sFgsSims[0], g.SimDescription, home);
+                    bool band = g.SocialComponent.IsInvitedOver(home);
+                    foreach (Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation b in new List<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>(Situation.GetSituations<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>())) if (b.Invitee == g.SimDescription) b.Exit();
+                    g.InteractionQueue.CancelAllInteractions();
+                    r["band"] = band;
                     g.SocialComponent.SetInvitedOver(home);  // what the call does
                     VisitSituation.SetVisitToVisitorHasRungDoorbell(g, null);
                     sFgsVisit = VisitSituation.FindVisitSituationInvolvingGuest(g);
                     if (sFgsVisit == null || !(sFgsVisit.Child is VisitSituation.VisitorWantsToComeIn)) throw new McpException("he does not wait at the door");
                     FgsFixesOpen(sFgsVisit);
-                    sFgsBug = !g.IsGreetedOnLot(home);
+                    bool stands = !g.IsGreetedOnLot(home);
+                    if (stands == band) throw new McpException("the guest is let in " + !stands + ", the band member would be " + band);
+                    sFgsBug = stands;
                     sFgsWhat = "a guest who was called over has rung the bell, he is let in " + !sFgsBug;
                     break;
                 }
@@ -201,6 +215,19 @@ namespace Ts3Agent
             }
         }
 
+        static void FgsBuzz()
+        {
+            Sim g = sFgsSims[1];
+            Lot home = sFgsSims[0].LotHome;
+            g.RemoveSimGreetedOnLot(home);
+            g.SocialComponent.SetInvitedOver(home);  // what the call does
+            sFgsCall = sFgsCallType.GetConstructors(BindingFlags.Instance | BindingFlags.Public)[0].Invoke(new object[] { sFgsSims[0], g.SimDescription, null });
+            FgsMod().GetField("sGstTestHost", kFgsAll).SetValue(null, sFgsSims[0]);
+            ((FgsVoidFn)FgsFn(typeof(FgsVoidFn), sFgsCall, sFgsCallType, "OnAnswered"))();
+            sFgsBug = !g.IsGreetedOnLot(home);
+            sFgsWhat = "a guest who was called over presses the callbox, he has to wait for the button " + sFgsBug;
+        }
+
         static string FgsRead(int part, out bool bug)
         {
             bug = sFgsBug;
@@ -210,6 +237,14 @@ namespace Ts3Agent
         static void FgsUndo()
         {
             FgsMod().GetField("sGstTestHost", kFgsAll).SetValue(null, null);
+            if (sFgsCall != null) ((FgsVoidFn)FgsFn(typeof(FgsVoidFn), sFgsCall, sFgsCallType, "OnClose"))();
+            if (sFgsCall != null && sFgsVisit == null && sFgsSims[1] != null && !sFgsSims[1].HasBeenDestroyed)
+            {
+                sFgsSims[1].InteractionQueue.CancelAllInteractions();
+                sFgsSims[1].RemoveSimGreetedOnLot(sFgsSims[0].LotHome);
+                sFgsSims[1].SetPosition(sFgsBack);
+            }
+            sFgsCall = null;
             if (sFgsVisit != null)
             {
                 Sim g = sFgsSims[1];

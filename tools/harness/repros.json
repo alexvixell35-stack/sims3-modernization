@@ -274271,5 +274271,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "callboxguests-force",
+    "bug": "every visitor of a high-rise stands at the callbox until the player presses \"buzz in\" on a notice, also one the player has just phoned (docs/9501)",
+    "fix": "ts3fixes GuestRules.cs: callboxguests (default on, fewer clicks), docs/9501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The notice goes away after EA's time for the call, and the invited guest stands in the lobby. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82036 up). on: 'verdict: FIXED' (fixed 82037 up). errors 82038 = 0.",
+    "switches": [
+      "callboxguests"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callboxguests": false
+        },
+        "mustMatch": "\"callboxguests\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim at home and an NPC beside him"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the guest who was called over ring at the callbox"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallboxguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callboxguests": true
+        },
+        "mustMatch": "\"callboxguests\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim at home and an NPC beside him"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the guest who was called over ring at the callbox"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallboxguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callboxguests": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "callboxguests": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "callboxguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"callboxguests force (switch off): a guest who was called over presses the callbox, he has to wait for the button True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callboxguests force (switch on): a guest who was called over presses the callbox, he has to wait for the button True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"callboxguests force (switch off): a guest who was called over presses the callbox, he has to wait for the button True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"callboxguests force (switch on): a guest who was called over presses the callbox, he has to wait for the button True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callboxguests force (switch off): a guest who was called over presses the callbox, he has to wait for the button True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"callboxguests force (switch on): a guest who was called over presses the callbox, he has to wait for the button True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"callboxguests\":false": {
+        "match": [
+          "{\"callboxguests\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"callboxguests\":true}"
+        ]
+      },
+      "\"callboxguests\":true": {
+        "match": [
+          "{\"callboxguests\":true}"
+        ],
+        "noMatch": [
+          "{\"callboxguests\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0"
+        ],
+        "noMatch": [
+          "callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0",
+          "callboxguests result (switch off): would 82036=0, fixed 82037=0, errors 82038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=0"
+        ],
+        "noMatch": [
+          "callboxguests result (switch off): would 82036=1, fixed 82037=0, errors 82038=0",
+          "callboxguests result (switch on): would 82036=1, fixed 82037=1, errors 82038=2",
+          "callboxguests result (switch on): would 82036=1, fixed 82037=0, errors 82038=0"
+        ]
+      }
+    }
   }
 ]
