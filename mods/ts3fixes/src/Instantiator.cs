@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTnsqueue = true;  // ON by default (EA bug fix); tnsqueue (docs/10500): a message that arrives while another one is open gets its own turn on screen
+        [Tunable] public static bool kTnsclickinv = true;  // ON by default (EA bug fix); tnsclickinv (docs/10500): a click on the picture in a message finds an item in a chest or fridge from anywhere, and the family member who carries it
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
