@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-impressdecayonce",
-      "note": "[est 6 min] impressdecayonce off then on (runtime switch, default on): two impress meter shows on a 3 h old attempt between two NPCs; off = both charge (would 23680), on = the second charges 0 (fixed 23682).",
+      "note": "[est 6 min] impressdecayonce off then on (runtime switch, default on): two impress meter shows on a 3 h old attempt between two NPCs; off = both charge (would 23680), on = the second charges 0 (fixed 23682). 12-21d retrigger: the attempt stamp is moved back EA live minimum (3 h in the game tuning) + 10 h; at exactly 3 h EA charges 0, so the 12-21 off arm read NOBUG.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

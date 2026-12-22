@@ -17,7 +17,7 @@ namespace Ts3Agent
     // same hours again.
     //   {op: "setup"}   two NPC Sims (not selectable, not in the active household): attempter and celebrity. Relationship made with
     //                   EA's Relationship.Get(create), impress points set to 500, one attempt added with EA's AddImpressAttempt
-    //                   and its stamp moved 3 sim hours back (EA's decay: (3 - 1) * 30 = 60 points). Remembers the counters.
+    //                   and its stamp moved EA's live minimum + 10 sim hours back (game tuning min 3, rate 5: 50 points). Remembers the counters.
     //   {op: "trigger"} calls EA's TryGetImpressCelebrityPoints(attempter, celebrity, true) twice in a row (two meter shows,
     //                   no sim time between them); records the points before, after the first and after the second call.
     //   {op: "read"}    line "impressdecayonce force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
@@ -32,6 +32,7 @@ namespace Ts3Agent
         static uint sIdfOldPts;
         static bool sIdfHave;
         static long[] sIdfPts;
+        static float sIdfHours;
         static int[] sIdfBase, sIdfAfter;
         const int kIdfWould = 23680, kIdfWouldHh = 23681, kIdfFixed = 23682, kIdfCharged = 23683, kIdfErr = 23684;
 
@@ -71,11 +72,15 @@ namespace Ts3Agent
                 object last = list[list.Count - 1];
                 FieldInfo ft = last.GetType().GetField("Timestamp", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (ft == null) throw new McpException("impressdecayonce_force: ImpressAttempt.Timestamp not found");
-                ft.SetValue(last, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Hours, 3f));
+                // past EA's live tuning (kMinimumTimeToDecayImpressCelebrityPoints is 3 h in the game's XML, 1 in code): a stamp
+                // only min hours old charges (min - min) * rate = 0, which made the 12-21 off arm read NOBUG
+                FieldInfo fm = typeof(CelebrityManager).GetField("kMinimumTimeToDecayImpressCelebrityPoints", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                sIdfHours = (fm == null ? 3f : (float)fm.GetValue(null)) + 10f;
+                ft.SetValue(last, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Hours, sIdfHours));
                 sIdfBase = (int[])IdfCounters().Clone();
                 sIdfPts = null; sIdfAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["attempter"] = at.FullName; r["celebrity"] = ce.FullName; r["points"] = 500;
+                r["attempter"] = at.FullName; r["celebrity"] = ce.FullName; r["points"] = 500; r["attempt_hours"] = sIdfHours;
                 return r;
             }
             if (op == "undo") { bool had = sIdfHave; IdfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
@@ -106,7 +111,7 @@ namespace Ts3Agent
             string verdict = err > 0 || d1 <= 0 ? "NOBUG" : d2 > 0 && would > 0 && fixedN == 0 ? "BROKEN" : d2 == 0 && fixedN > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "impressdecayonce force (switch " + (on == true ? "on" : "off") + "): " + sIdfA.FullName + " -> " + sIdfC.FullName
-                + ", attempt 3 h old, two meter shows: points " + sIdfPts[0] + " -> " + sIdfPts[1] + " -> " + sIdfPts[2] + " (first drop " + d1
+                + ", attempt " + sIdfHours + " h old, two meter shows: points " + sIdfPts[0] + " -> " + sIdfPts[1] + " -> " + sIdfPts[2] + " (first drop " + d1
                 + ", second drop " + d2 + "); re-charge kept " + would + ", re-charge avoided " + fixedN + ", charged " + charged + ", errors " + err
                 + "; verdict: " + verdict;
             res["would_23680"] = would; res["fixed_23682"] = fixedN; res["errors_23684"] = err;

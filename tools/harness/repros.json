@@ -255759,7 +255759,7 @@
     "bug": "CelebrityManager.TryGetImpressCelebrityPoints(decayImpressPoints: true) charges (hours since the last impress attempt - kMinimumTime) * rate on every impress meter show; nothing moves the attempt's stamp, so each re-show drains the same hours again (docs/2054)",
     "fix": "ts3fixes CelFix1214.cs: impressdecayonce / impressdecayoncehh (default on, EA bug), docs/2054",
     "save": "Baseline-BP-Spring (any world with two NPC Sims, teen or older)",
-    "note": "Case trace: TryGetImpressCelebrityPoints reads the attempter's last ImpressAttempt (index 0 when it is the only one), and when elapsed >= kMinimumTimeToDecayImpressCelebrityPoints it calls Relationship.SubtractImpressCelebrityPoints((elapsed - min) * rate); there is no record of hours already charged and no other path, so every call charges again. The force step makes the relationship of two NPCs with EA's Relationship.Get(create), sets 500 impress points, adds one attempt with EA's AddImpressAttempt and moves its stamp 3 sim hours back, then calls EA's method twice in a row: off = 60 then 60 more (would 23680), on = 60 then 0 (fixed 23682). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: TryGetImpressCelebrityPoints reads the attempter's last ImpressAttempt (index 0 when it is the only one), and when elapsed >= kMinimumTimeToDecayImpressCelebrityPoints it calls Relationship.SubtractImpressCelebrityPoints((elapsed - min) * rate); there is no record of hours already charged and no other path, so every call charges again. The force step makes the relationship of two NPCs with EA's Relationship.Get(create), sets 500 impress points, adds one attempt with EA's AddImpressAttempt and moves its stamp EA's live minimum + 10 sim hours back, then calls EA's method twice in a row: off = 50 then 50 more (would 23680), on = 50 then 0 (fixed 23682) with the game's tuning (min 3 h, rate 5). 12-21 retrigger: p1221c read 500 -> 500 -> 500 (NOBUG) because the game's tuning XML sets kMinimumTimeToDecayImpressCelebrityPoints to 3 (code default 1), so a stamp exactly 3 h old charges (3 - 3) * 5 = 0; the step now reads the live minimum and adds 10 h. Not yet run in game after this change.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23680 up; on fixed 23682 and charged 23683 up; errors 23684 = 0.",
     "switches": [
       "impressdecayonce",
@@ -255894,20 +255894,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: BROKEN\",\"would_23680\":1}"
+          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: BROKEN\",\"would_23680\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: FIXED\",\"would_23680\":0}",
-          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: NOBUG\",\"would_23680\":1}"
+          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: FIXED\",\"would_23680\":0}",
+          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: NOBUG\",\"would_23680\":1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: FIXED\",\"would_23680\":0}"
+          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: FIXED\",\"would_23680\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: BROKEN\",\"would_23680\":1}",
-          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 3 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: NOBUG\",\"would_23680\":0}"
+          "{\"line\":\"impressdecayonce force (switch off): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 380 (first drop 60, second drop 60); re-charge kept 1, re-charge avoided 0, charged 0, errors 0; verdict: BROKEN\",\"would_23680\":1}",
+          "{\"line\":\"impressdecayonce force (switch on): Ann Lee -> Bo Ray, attempt 13 h old, two meter shows: points 500 -> 440 -> 440 (first drop 60, second drop 0); re-charge kept 0, re-charge avoided 1, charged 1, errors 0; verdict: NOBUG\",\"would_23680\":0}"
         ]
       },
       "\"impressdecayonce\":false": {
