@@ -10,6 +10,16 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNpcpartycrash = true;  // ON by default (EA bug fix); npcpartycrash (docs/9502): with University installed, a party in town nobody of the house is invited to still takes place and can be crashed
+        [Tunable] public static bool kNpcpartyhost = true;  // ON by default (EA bug fix); npcpartyhost (docs/9502): planning a party in town goes on to the next host when one knows nobody
+        [Tunable] public static bool kSocialiteinvite = true;  // ON by default (EA's own rule and tuned level, never reached; nobody who is invited today loses it); socialiteinvite (docs/9502): keggers and bonfires in town invite a household member with enough social group influence
+        [Tunable] public static bool kInvitelate = true;  // ON by default (EA bug fix); invitelate (docs/9502): a guest invited after the others were called comes too, and counts
+        [Tunable] public static bool kPoolpartylate = true;  // ON by default (EA bug fix; the hour itself is not changed); poolpartylate (docs/9502): a pool party in the evening lasts as long as a party has to
+        [Tunable] public static bool kPartyleavecancel = true;  // ON by default (EA bug fix); partyleavecancel (docs/9502): a guest who leaves cancels his own party actions only
+        [Tunable] public static bool kFeastcancel = true;  // ON by default (EA bug fix); feastcancel (docs/9502): guests of a feast that is called off get hungry again
+        [Tunable] public static bool kSlumbervisitnull = true;  // ON by default (EA bug fix); slumbervisitnull (docs/9502): a slumber party starts although the first guest has no visit on record
+        [Tunable] public static bool kGiftpilenodoor = true;  // ON by default (EA bug fix); giftpilenodoor (docs/9502): a gift party in a house without a front door calls its guests
+        [Tunable] public static bool kPromdatenull = true;  // ON by default (EA bug fix); promdatenull (docs/9502): one teen who cannot be brought into town does not keep the others from the prom
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

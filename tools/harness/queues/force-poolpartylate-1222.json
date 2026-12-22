@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro poolpartylate-force (2026-12-22): poolpartylate off then on (runtime switch, default on): checks the guests of a pool party that has begun after the going home hour; off = BROKEN (would 82072), on = FIXED (fixed 82073). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolpartylate",
+      "note": "[est 8 min] poolpartylate off then on (runtime switch, default on): checks the guests of a pool party that has begun after the going home hour; off = BROKEN (would 82072), on = FIXED (fixed 82073).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolpartylate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPoolpartylate(, |$)": 1,
+        "^ts3fixes: poolpartylate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolpartylate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolpartylate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPoolpartylate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPoolpartylate, kZzz",
+            "ts3fixes: settings on: kPoolpartylate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPoolpartylateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: poolpartylate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartylate result (switch off): would 82072=0, fixed 82073=0, errors 82074=0",
+            "ts3fixes: poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0",
+            "poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0"
+          ]
+        },
+        "^ts3fixes: poolpartylate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartylate result (switch on): would 82072=1, fixed 82073=0, errors 82074=0",
+            "ts3fixes: poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0",
+            "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0"
+          ]
+        },
+        "^ts3fixes: poolpartylate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0",
+            "ts3fixes: poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

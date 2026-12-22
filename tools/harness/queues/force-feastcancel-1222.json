@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro feastcancel-force (2026-12-22): feastcancel off then on (runtime switch, default on): calls a feast off before the meal; off = BROKEN (would 82078), on = FIXED (fixed 82079). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-feastcancel",
+      "note": "[est 8 min] feastcancel off then on (runtime switch, default on): calls a feast off before the meal; off = BROKEN (would 82078), on = FIXED (fixed 82079).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "feastcancel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFeastcancel(, |$)": 1,
+        "^ts3fixes: feastcancel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: feastcancel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: feastcancel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFeastcancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFeastcancel, kZzz",
+            "ts3fixes: settings on: kFeastcancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFeastcancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: feastcancel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feastcancel result (switch off): would 82078=0, fixed 82079=0, errors 82080=0",
+            "ts3fixes: feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0",
+            "feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0"
+          ]
+        },
+        "^ts3fixes: feastcancel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feastcancel result (switch on): would 82078=1, fixed 82079=0, errors 82080=0",
+            "ts3fixes: feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0",
+            "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0"
+          ]
+        },
+        "^ts3fixes: feastcancel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=2"
+          ],
+          "noMatch": [
+            "ts3fixes: feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0",
+            "ts3fixes: feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

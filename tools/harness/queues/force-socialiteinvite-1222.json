@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro socialiteinvite-force (2026-12-22): socialiteinvite off then on (runtime switch, default on): asks who of the house is invited to the kegger of a stranger; off = BROKEN (would 82066), on = FIXED (fixed 82067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-socialiteinvite",
+      "note": "[est 8 min] socialiteinvite off then on (runtime switch, default on): asks who of the house is invited to the kegger of a stranger; off = BROKEN (would 82066), on = FIXED (fixed 82067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "socialiteinvite-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSocialiteinvite(, |$)": 1,
+        "^ts3fixes: socialiteinvite result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: socialiteinvite result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: socialiteinvite result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSocialiteinvite(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSocialiteinvite, kZzz",
+            "ts3fixes: settings on: kSocialiteinvite"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSocialiteinviteX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: socialiteinvite result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: socialiteinvite result (switch off): would 82066=0, fixed 82067=0, errors 82068=0",
+            "ts3fixes: socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0",
+            "socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0"
+          ]
+        },
+        "^ts3fixes: socialiteinvite result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: socialiteinvite result (switch on): would 82066=1, fixed 82067=0, errors 82068=0",
+            "ts3fixes: socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0",
+            "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0"
+          ]
+        },
+        "^ts3fixes: socialiteinvite result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0",
+            "ts3fixes: socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
