@@ -48,7 +48,7 @@ static void __cdecl WiCut() {
     if (n > 0 && got == kWiNStatics) SFmt(user + n, sizeof(user) - n, "g31.currentticks %llX\n", sum);
     const DWORD t0 = GetTickCount();
     const int rc = WiRequestCapture(g_wiHelper, dir, 0x400000, kWiTs3wTls, 7, kWiTs3wLocks, 16, user, WiRefNone, NULL, err, sizeof(err));
-    Log("world image %d: %s -> %s%s (%lu ms stall on the sim thread, tick %lu; G3-1 statics %d of %d read, CurrentTicks %llu)", g_wiDone, dir,
+    Log("world image %d: %s -> %s%s (%lu ms stall on the sim thread, tick %lu; G3-1 statics %d of %d read, CurrentTicks %llu)", g_wiDone, dir,  // log-path: ok [WorldImage] dev-only capture dir from the ini
         rc ? "FAILED " : "ok", err, GetTickCount() - t0, g_wiTicks, got, kWiNStatics, sum);
 }
 

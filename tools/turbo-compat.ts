@@ -18,6 +18,9 @@
 //                                                  apex-rewind uses it; --build first checks out FORK.sha, rebuilds + tests the pair on one CPU
 //                                                  and, when no green CI build of FORK.sha has the public asi, builds that asi locally
 //   node tools/turbo-compat.ts --self-check
+// Player baseline (12-05): tests run on Bin as the Apex Launcher installed it (stock Apex 4.3.6 + bridge, release ts3native pair) =
+// state base of the snapshot probe-out/baseline-player-1205; snapshots from before BASELINE_AT (player-baseline.ts) are refused by
+// state and restore. apex (our fork) / apex-rewind are opt-in per chain and come back to base at the restore.
 // TURBO_COMPAT_DRY=1 with TS3_BIN/TS3_USER on copies: dry run of snapshot/state/restore while a game runs.
 // Windows-only by nature (game Bin, 32-bit Windows PowerShell for the WOW64 thread walk). Turbo files never come from the web
 // here: game-copy/turbo-3.4 (engine rar only, sha256 pinned below). Apex: the latest GitHub release's Manual-install zip (asi + RTX Remix bridge), fetched at snapshot into game-copy/apex-<ver>.
@@ -30,6 +33,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { BIN, configBin, ensureVramSidecar, s3mmFiles } from './harness/game-exe.ts';
 import { extraMarker, extraOwned, extraSweep, iniBackupRestore, LEGACY_MARKER } from './harness/extra-asi.ts';
+import { BASELINE_AT } from './harness/player-baseline.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const USER = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
@@ -355,7 +359,15 @@ async function snapshot(dir: string) {
   say(`snapshot: ${Object.keys(snap.files).length} Bin files hashed, backed up ${present.join(', ')}; Apex Documents folder ${snap.apexDocs ? 'backed up' : 'absent'}; wininet ${snap.files['wininet.dll']?.slice(0, 12)}, d3d9 ${snap.files['d3d9.dll']?.slice(0, 12)}, ts3native.asi ${snap.files['ts3native.asi']?.slice(0, 12)}`);
 }
 
-const loadSnap = (dir: string) => JSON.parse(readFileSync(join(dir, 'snapshot.json'), 'utf8')) as { files: Record<string, string>; present: string[]; apexDocs: Record<string, string> | null };
+// player baseline (Rodney 12-05): a snapshot taken before BASELINE_AT holds the old test Bin and Apex Documents; state/restore from it
+// would overwrite his stock Apex install and settings. '' = usable, else why not
+export const oldSnapshot = (at: unknown, since = BASELINE_AT) => typeof at === 'string' && at >= since ? '' : `snapshot taken ${String(at)}, before the player baseline (${since}): never restored over it; take a fresh one (node tools/turbo-compat.ts snapshot <new dir>)`;
+const loadSnap = (dir: string) => {
+  const s = JSON.parse(readFileSync(join(dir, 'snapshot.json'), 'utf8')) as { at: string; files: Record<string, string>; present: string[]; apexDocs: Record<string, string> | null };
+  const why = oldSnapshot(s.at);
+  if (why) throw new Error(`${dir}: ${why}`);
+  return s;
+};
 
 function setState(dir: string, name: string) {
   if (!STATES[name]) throw new Error(`unknown state ${name} (${Object.keys(STATES).join(', ')})`);
@@ -555,6 +567,7 @@ function selfCheck() {
   assert.equal(noRewindMode('# rewindMode = True\n'), '# rewindMode = True\n', 'a comment stays');
   assert.ok(['apex', 'apex-rewind', 'apex-oop-atlas', 'apex-turbo'].every(k => !STOCK_STATES.has(k)) && STOCK_STATES.has('apex-stock'), 'only base, turbo, apex-stock skip the fork');
   assert.equal(STATES['apex-stock']('r/apex-unz')['ApexRadiance.asi'], join('r', 'apex-stock-unz', 'ApexRadiance.asi'));
+  assert.match(oldSnapshot('2026-11-28T10:02:44.484Z'), /before the player baseline/, 'old probe-out snapshots refused'); assert.equal(oldSnapshot('2026-12-05T07:00:00.000Z'), ''); assert.notEqual(oldSnapshot(undefined), '', 'no time = refused');
   assert.equal(STATES.apex('r/apex-unz')['ApexRadiance.asi'], join('r/apex-unz', 'ApexRadiance.asi'), 'apex = the run copy of the fork install');
   const rw = STATES['apex-rewind']('r/apex-unz');
   assert.ok(rw['bridge.conf']!.includes('rewind-bridge-1119') && rw['.trex/bridge.conf']!.includes('rewind-bridge-1119') && rw['ApexRadiance.asi'] === STATES.apex('r/apex-unz')['ApexRadiance.asi'], 'apex-rewind = apex + the rewindMode confs');
