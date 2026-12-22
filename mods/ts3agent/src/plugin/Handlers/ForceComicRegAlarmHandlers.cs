@@ -21,6 +21,7 @@ namespace Ts3Agent
     //                   (GONE: none left and no alarm; KEPT: registers elsewhere and one alarm).
     public static partial class Handlers
     {
+        delegate void CraStartFn();
         static void RegisterForceComicRegAlarm() { Dispatcher.Register("comicregalarm_force", ForceComicRegAlarm); }
 
         static HobbyShopRegister sCraR;
@@ -101,7 +102,7 @@ namespace Ts3Agent
                 MethodInfo st = typeof(HobbyShopRegister).GetMethod("OnStartup", kCraAll, null, Type.EmptyTypes, null);
                 sCraBefore = CraAlarms();
                 sCraBase = (int[])CraCounters().Clone();
-                st.Invoke(sCraR, null);
+                ((CraStartFn)Delegate.CreateDelegate(typeof(CraStartFn), sCraR, st))();  // bind-ok: EA's concrete HobbyShopRegister.OnStartup (hooked by a fix: MethodInfo.Invoke throws TargetException)
                 sCraAfter = (int[])CraCounters().Clone();
                 sCraAfterN = CraAlarms();
                 Dictionary<string, object> t = Util.Obj();
