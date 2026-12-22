@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "sproommatecap-force",
+    "bug": "story progression's AddRoommate adds a Sim with Household.Add and never asks EA's CanAddSpeciesToHousehold (8 humans, 10 total); its household test lets the active household's apartment through by operator precedence; IsValid checks only that a spec and a lot are set (docs/4002)",
+    "fix": "ts3fixes SpRoommateCap.cs: sproommatecap (default on, EA bug), docs/4002",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: the constructor's test is (University && dorm && not active) || apartment, so an active household on an apartment lot is a candidate (KillRoommate and RemoveRoommate exclude it on both branches); Execute calls Household.Add, which has no cap, and IsValid never re-tests. The force step builds the action with EA's constructor and points it at the active household and its lot, the state that branch produces, then calls EA's IsValid once. The cap and lot-changed reasons are covered by the check rows (SpRoommateCapCheck run). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (IsValid true). on: 'verdict: FIXED' (IsValid false, refused active 37621). errors 0. Counters: off would 37620 up; on fixed 37621 up; errors 37624 = 0.",
+    "switches": [
+      "sproommatecap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sproommatecap": false
+        },
+        "mustMatch": "\"sproommatecap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an AddRoommate built with EA's constructor, aimed at the active household and its lot (never executed)"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddRoommate.IsValid once"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpRoommateCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the action dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sproommatecap": true
+        },
+        "mustMatch": "\"sproommatecap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an AddRoommate built with EA's constructor, aimed at the active household and its lot (never executed)"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddRoommate.IsValid once"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpRoommateCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the action dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sproommatecap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpRoommateCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sproommatecap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sproommatecap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the action dropped"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"sproommatecap force (switch off): AddRoommate aimed at the active household, IsValid = True; would 1, refused active 0, refused other 0, errors 0; verdict: BROKEN\",\"would_37620\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sproommatecap force (switch on): AddRoommate aimed at the active household, IsValid = False; would 0, refused active 1, refused other 0, errors 0; verdict: FIXED\",\"would_37620\":0}",
+          "{\"line\":\"sproommatecap force (switch off): AddRoommate aimed at the active household, IsValid = True; would 0, refused active 0, refused other 0, errors 0; verdict: NOBUG\",\"would_37620\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sproommatecap result (switch off): would 37620=1, fixed 37621=0, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ],
+        "noMatch": [
+          "sproommatecap result (switch on): would 37620=1, fixed 37621=1, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0",
+          "sproommatecap result (switch off): would 37620=0, fixed 37621=0, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"sproommatecap force (switch on): AddRoommate aimed at the active household, IsValid = False; would 0, refused active 1, refused other 0, errors 0; verdict: FIXED\",\"would_37620\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sproommatecap force (switch off): AddRoommate aimed at the active household, IsValid = True; would 1, refused active 0, refused other 0, errors 0; verdict: BROKEN\",\"would_37620\":1}",
+          "{\"line\":\"sproommatecap force (switch on): AddRoommate aimed at the active household, IsValid = True; would 0, refused active 0, refused other 0, errors 0; verdict: NOBUG\",\"would_37620\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sproommatecap result (switch on): would 37620=1, fixed 37621=1, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ],
+        "noMatch": [
+          "sproommatecap result (switch off): would 37620=1, fixed 37621=0, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0",
+          "sproommatecap result (switch on): would 37620=1, fixed 37621=1, fixed cap 37622=0, fixed lot 37623=0, errors 37624=2",
+          "sproommatecap result (switch on): would 37620=1, fixed 37621=0, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "sproommatecap check (switch on): rows=True; live: 2 NPC households on dorm or apartment lots, 0 at EA's cap; verdict: FIXED; would 37620=1, fixed 37621=1, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ],
+        "noMatch": [
+          "sproommatecap check (switch on): rows=False; live: 2 NPC households on dorm or apartment lots, 0 at EA's cap; verdict: UNEXPECTED; would 37620=1, fixed 37621=1, fixed cap 37622=0, fixed lot 37623=0, errors 37624=0"
+        ]
+      },
+      "\"sproommatecap\":false": {
+        "match": [
+          "{\"sproommatecap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sproommatecap\":true}"
+        ]
+      },
+      "\"sproommatecap\":true": {
+        "match": [
+          "{\"sproommatecap\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sproommatecap\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
