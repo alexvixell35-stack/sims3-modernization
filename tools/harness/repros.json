@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "invitedletin-force",
+    "bug": "a phoned guest is greeted only when his call could form a group, and calls for chess, sparring, soccer and play dates never greet at all (docs/9501)",
+    "fix": "ts3fixes GuestRules.cs: invitedletin (default on, the player has said yes on the phone already; EA lets party guests and group guests in the same way), docs/9501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Children, a second guest, a tired guest or one who has to work soon wait at the door until the player clicks Invite In, and leave after two hours. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82030 up). on: 'verdict: FIXED' (fixed 82031 up). errors 82032 = 0.",
+    "switches": [
+      "invitedletin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitedletin": false
+        },
+        "mustMatch": "\"invitedletin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim at home and an adult NPC beside him"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a guest who was called over ring the bell"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitedletinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitedletin": true
+        },
+        "mustMatch": "\"invitedletin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim at home and an adult NPC beside him"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a guest who was called over ring the bell"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitedletinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitedletin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invitedletin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "invitedletin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"invitedletin force (switch off): a guest who was called over has rung the bell, he is let in False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitedletin force (switch on): a guest who was called over has rung the bell, he is let in False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"invitedletin force (switch off): a guest who was called over has rung the bell, he is let in False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"invitedletin force (switch on): a guest who was called over has rung the bell, he is let in False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitedletin force (switch off): a guest who was called over has rung the bell, he is let in False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"invitedletin force (switch on): a guest who was called over has rung the bell, he is let in False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"invitedletin\":false": {
+        "match": [
+          "{\"invitedletin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"invitedletin\":true}"
+        ]
+      },
+      "\"invitedletin\":true": {
+        "match": [
+          "{\"invitedletin\":true}"
+        ],
+        "noMatch": [
+          "{\"invitedletin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "invitedletin result (switch off): would 82030=1, fixed 82031=0, errors 82032=0"
+        ],
+        "noMatch": [
+          "invitedletin result (switch on): would 82030=1, fixed 82031=1, errors 82032=0",
+          "invitedletin result (switch off): would 82030=0, fixed 82031=0, errors 82032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invitedletin result (switch on): would 82030=1, fixed 82031=1, errors 82032=0"
+        ],
+        "noMatch": [
+          "invitedletin result (switch off): would 82030=1, fixed 82031=0, errors 82032=0",
+          "invitedletin result (switch on): would 82030=1, fixed 82031=1, errors 82032=2",
+          "invitedletin result (switch on): would 82030=1, fixed 82031=0, errors 82032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "callmealgroup-force",
+    "bug": "a cook who is in a group gets one entry, for the whole group: members at work or at home are called with the priority of an order, and the family cannot be called at all (docs/9501)",
+    "fix": "ts3fixes GuestRules.cs: callmealgroup (default on, EA bug fix for the members elsewhere; the menu gets EA's own other entries back, the player picks), docs/9501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After one friend was called over, the family has to be sent to the table one by one, and a group member at the shop crosses the town for a plate. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82033 up). on: 'verdict: FIXED' (fixed 82034 up). errors 82035 = 0.",
+    "switches": [
+      "callmealgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callmealgroup": false
+        },
+        "mustMatch": "\"callmealgroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs on two lots and food for a group"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the menu of the food while the cook is in a group"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallmealgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callmealgroup": true
+        },
+        "mustMatch": "\"callmealgroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs on two lots and food for a group"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the menu of the food while the cook is in a group"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CallmealgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "callmealgroup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "callmealgroup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "callmealgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"callmealgroup force (switch off): a member of the group is on another lot, the call to the meal is for him too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callmealgroup force (switch on): a member of the group is on another lot, the call to the meal is for him too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"callmealgroup force (switch off): a member of the group is on another lot, the call to the meal is for him too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"callmealgroup force (switch on): a member of the group is on another lot, the call to the meal is for him too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"callmealgroup force (switch off): a member of the group is on another lot, the call to the meal is for him too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"callmealgroup force (switch on): a member of the group is on another lot, the call to the meal is for him too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"callmealgroup\":false": {
+        "match": [
+          "{\"callmealgroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"callmealgroup\":true}"
+        ]
+      },
+      "\"callmealgroup\":true": {
+        "match": [
+          "{\"callmealgroup\":true}"
+        ],
+        "noMatch": [
+          "{\"callmealgroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0"
+        ],
+        "noMatch": [
+          "callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0",
+          "callmealgroup result (switch off): would 82033=0, fixed 82034=0, errors 82035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0"
+        ],
+        "noMatch": [
+          "callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0",
+          "callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=2",
+          "callmealgroup result (switch on): would 82033=1, fixed 82034=0, errors 82035=0"
+        ]
+      }
+    }
   }
 ]

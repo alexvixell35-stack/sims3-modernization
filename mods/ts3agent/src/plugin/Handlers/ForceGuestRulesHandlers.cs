@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Objects.CookingObjects;
+using Sims3.Gameplay.Situations;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/9501 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // invitedletin uses the selected Sim as the host, who is not changed; the guests are NPCs and go home afterwards.
+    public static partial class Handlers
+    {
+        static void RegisterForceGuestRules()
+        {
+            Dispatcher.Register("invitedletin_force", delegate (Args a) { return FgsRun(a, 0); });
+            Dispatcher.Register("callmealgroup_force", delegate (Args a) { return FgsRun(a, 1); });
+        }
+
+        static readonly string[] kFgsSwitch = { "invitedletin", "callmealgroup" };
+        static readonly int[] kFgsWould = { 82030, 82033 };
+        const BindingFlags kFgsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFgsBase;
+        static bool sFgsSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FgsPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T FgsObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sFgsMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sFgsMade = new List<GameObject>();
+        delegate void FgsVoidFn();
+        static object FgsGet(object o, Type t, string f) { return t.GetField(f, kFgsAll).GetValue(o); }
+        static void FgsSet(object o, Type t, string f, object v) { t.GetField(f, kFgsAll).SetValue(o, v); }
+        static Delegate FgsFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFgsAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FgsMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFgsAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        static readonly Sim[] sFgsSims = new Sim[2];
+        static VisitSituation sFgsVisit;
+        static GroupingSituation sFgsGroup;
+        static ServingContainerGroup sFgsFood;
+        static Vector3 sFgsBack;
+        static bool sFgsBug;
+        static string sFgsWhat;
+        delegate void FgsMenuFn(InteractionObjectPair iop, Sim actor, ServingContainerGroup target, List<InteractionObjectPair> results);
+
+        static Type FgsMod()
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes"); if (t != null) return t; }
+            throw new McpException("ts3fixes not loaded");
+        }
+
+        // The mod's own step that runs a minute later.
+        static void FgsFixesOpen(VisitSituation v)
+        {
+            MethodInfo m = FgsMod().GetMethod("GstOpen", kFgsAll);
+            if (m == null) throw new McpException("Ts3Fixes.Fixes.GstOpen not found");
+            m.Invoke(null, new object[] { v, v.Child, sFgsSims[0] });
+        }
+
+        // Beside the first Sim.
+        static void FgsBeside(Sim s, float metres)
+        {
+            Vector3 p = sFgsSims[0].Position;
+            p.x += metres;
+            s.SetPosition(p);
+        }
+
+        static object FgsRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFgsSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FgsUndo(); sFgsSet = true; FgsSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFgsSet; FgsUndo(); return r; }
+            if (!sFgsSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 82035) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFgsBase = (int[])c.Clone(); FgsTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFgsBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFgsWould[part];
+            int would = c[ws] - sFgsBase[ws], fixd = c[ws + 1] - sFgsBase[ws + 1], err = c[ws + 2] - sFgsBase[ws + 2];
+            bool bug;
+            string detail = FgsRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FgsSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFgsSwitch[part];
+            switch (sw)
+            {
+                case "invitedletin":
+                {
+                    sFgsSims[0] = Sim.ActiveActor;
+                    if (sFgsSims[0] == null || !sFgsSims[0].IsAtHome) throw new McpException("the selected Sim has to be at home");
+                    sFgsSims[1] = FgsPick(sFgsSims);
+                    sFgsBack = sFgsSims[1].Position;
+                    FgsBeside(sFgsSims[1], 2f);
+                    break;
+                }
+                case "callmealgroup":
+                {
+                    sFgsSims[0] = FgsPick(); sFgsSims[1] = FgsPick(sFgsSims);
+                    if (sFgsSims[0].LotCurrent == sFgsSims[1].LotCurrent) foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != sFgsSims[0] && s.IsHuman && !s.IsSelectable && s.LotCurrent != null && s.LotCurrent != sFgsSims[0].LotCurrent) sFgsSims[1] = s;
+                    ServingContainerGroup pot = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.CookingObjects.ServingContainerPlate", null) as ServingContainerGroup;  // any model will do
+                    if (pot == null) pot = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.CookingObjects.WeddingCake", null) as ServingContainerGroup;
+                    if (pot == null) throw new McpException("no food for a group");
+                    sFgsMade.Add(pot); sFgsFood = pot;
+                    pot.SetPosition(sFgsSims[0].Position); pot.AddToWorld();
+                    break;
+                }
+            }
+        }
+
+        static void FgsTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFgsSwitch[part];
+            switch (sw)
+            {
+                case "invitedletin":
+                {
+                    Sim g = sFgsSims[1];
+                    Lot home = sFgsSims[0].LotHome;
+                    FgsMod().GetField("sGstTestHost", kFgsAll).SetValue(null, sFgsSims[0]);
+                    VisitSituation old = VisitSituation.FindVisitSituationInvolvingGuest(g);
+                    if (old != null) old.Exit();
+                    g.RemoveSimGreetedOnLot(home);
+                    g.SocialComponent.SetInvitedOver(home);  // what the call does
+                    VisitSituation.SetVisitToVisitorHasRungDoorbell(g, null);
+                    sFgsVisit = VisitSituation.FindVisitSituationInvolvingGuest(g);
+                    if (sFgsVisit == null || !(sFgsVisit.Child is VisitSituation.VisitorWantsToComeIn)) throw new McpException("he does not wait at the door");
+                    FgsFixesOpen(sFgsVisit);
+                    sFgsBug = !g.IsGreetedOnLot(home);
+                    sFgsWhat = "a guest who was called over has rung the bell, he is let in " + !sFgsBug;
+                    break;
+                }
+                case "callmealgroup":
+                {
+                    Sim a = sFgsSims[0], b = sFgsSims[1];
+                    sFgsGroup = (GroupingSituation)Activator.CreateInstance(typeof(GroupingSituation), true);
+                    FieldInfo f = typeof(GroupingSituation).GetField("mParticipants", kFgsAll);
+                    object who = Activator.CreateInstance(f.FieldType);
+                    MethodInfo add = f.FieldType.GetMethod("Add", new Type[] { typeof(Sim), f.FieldType.GetGenericArguments()[1] });
+                    add.Invoke(who, new object[] { a, null }); add.Invoke(who, new object[] { b, null });
+                    f.SetValue(sFgsGroup, who);
+                    a.Autonomy.SituationComponent.Situations.Insert(0, sFgsGroup);
+                    List<InteractionObjectPair> menu = new List<InteractionObjectPair>();
+                    ServingContainerGroup.CallToMeal.Definition d = new ServingContainerGroup.CallToMeal.Definition();
+                    try { ((FgsMenuFn)FgsFn(typeof(FgsMenuFn), d, typeof(ServingContainerGroup.CallToMeal.Definition), "AddInteractions"))(new InteractionObjectPair(d, sFgsFood), a, sFgsFood, menu); }
+                    finally { a.Autonomy.SituationComponent.Situations.Remove(sFgsGroup); }
+                    bool far = false;
+                    foreach (InteractionObjectPair p in menu) if (((List<Sim>)FgsGet(p.InteractionDefinition, typeof(ServingContainerGroup.CallToMeal.Definition), "SelectedSims")).Contains(b)) far = true;
+                    sFgsBug = far;
+                    sFgsWhat = "a member of the group is on another lot, the call to the meal is for him too " + far;
+                    break;
+                }
+            }
+        }
+
+        static string FgsRead(int part, out bool bug)
+        {
+            bug = sFgsBug;
+            return sFgsWhat;
+        }
+
+        static void FgsUndo()
+        {
+            FgsMod().GetField("sGstTestHost", kFgsAll).SetValue(null, null);
+            if (sFgsVisit != null)
+            {
+                Sim g = sFgsSims[1];
+                if (!sFgsVisit.SituationExited) sFgsVisit.Exit();
+                if (g != null && !g.HasBeenDestroyed)
+                {
+                    g.InteractionQueue.CancelAllInteractions();
+                    if (sFgsSims[0] != null) g.RemoveSimGreetedOnLot(sFgsSims[0].LotHome);
+                    g.SetPosition(sFgsBack);
+                }
+            }
+            if (sFgsGroup != null) { FgsSet(sFgsGroup, typeof(GroupingSituation), "mParticipants", null); sFgsGroup.Dispose(); }
+            sFgsVisit = null; sFgsGroup = null; sFgsFood = null;
+            foreach (GameObject g in sFgsMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFgsMade.Clear();
+            sFgsSims[0] = null; sFgsSims[1] = null;
+            sFgsWhat = null; sFgsBug = false;
+            sFgsSet = false; sFgsBase = null;
+        }
+    }
+}

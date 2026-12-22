@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro callmealgroup-force (2026-12-22): callmealgroup off then on (runtime switch, default on): opens the menu of the food while the cook is in a group; off = BROKEN (would 82033), on = FIXED (fixed 82034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-callmealgroup",
+      "note": "[est 8 min] callmealgroup off then on (runtime switch, default on): opens the menu of the food while the cook is in a group; off = BROKEN (would 82033), on = FIXED (fixed 82034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "callmealgroup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCallmealgroup(, |$)": 1,
+        "^ts3fixes: callmealgroup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: callmealgroup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: callmealgroup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCallmealgroup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCallmealgroup, kZzz",
+            "ts3fixes: settings on: kCallmealgroup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCallmealgroupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: callmealgroup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: callmealgroup result (switch off): would 82033=0, fixed 82034=0, errors 82035=0",
+            "ts3fixes: callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0",
+            "callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0"
+          ]
+        },
+        "^ts3fixes: callmealgroup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: callmealgroup result (switch on): would 82033=1, fixed 82034=0, errors 82035=0",
+            "ts3fixes: callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0",
+            "callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0"
+          ]
+        },
+        "^ts3fixes: callmealgroup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: callmealgroup result (switch on): would 82033=1, fixed 82034=1, errors 82035=0",
+            "ts3fixes: callmealgroup result (switch off): would 82033=1, fixed 82034=0, errors 82035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

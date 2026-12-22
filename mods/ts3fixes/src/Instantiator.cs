@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kInvitedletin = true;  // ON by default (the player has said yes on the phone already; EA lets party guests and group guests in the same way); invitedletin (docs/9501): a guest the player called over is let in when he arrives
+        [Tunable] public static bool kCallmealgroup = true;  // ON by default (EA bug fix for the members elsewhere; the menu gets EA's own other entries back, the player picks); callmealgroup (docs/9501): calling to a meal: family and guests stay on the menu while the cook is in a group, and nobody is called across town
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
