@@ -156,11 +156,11 @@ spawn gates make the same read-only test and count an over-cap spawn EA makes as
 
 Forced repro `straycap-force`, queue `tools/harness/queues/force-pr1128-1221.json`: EA's `GetStrayForLot` on a
 community lot with `kMaxStraysInWorld` 0 for the one call. Off: EA picks a stray (would). On: no stray (fixed).
-Built from code, not yet run in game.
+Run in game 2026-12-21 (Bridgeport): off would 1, on fixed 1, errors 0.
 
 ## 8. Not checked
 
-- Not run in game. Whether the four swaps go in is untested; the repro reads it.
+- Only the stray gate was forced in game; the wild horse, unicorn and deer / raccoon gates were not.
 - The order of Register's `AlterPetPool` against the load pass **[inferred]**.
 - That `MakeSimGoHome` sends a pet-household wild horse off the map like a stray (GoToVirtualHome) **[inferred]**.
 - P7, animals saved in the world after leaving a pool, is from the report and was not seen in a save **[inferred]**.
