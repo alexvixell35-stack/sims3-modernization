@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sonicjetreset-force (2026-12-22): sonicjetreset off then on (runtime switch, default on): turns all jets on and resets the shower; off = BROKEN (would 71145), on = FIXED (fixed 71146). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sonicjetreset",
+      "note": "[est 8 min] sonicjetreset off then on (runtime switch, default on): turns all jets on and resets the shower; off = BROKEN (would 71145), on = FIXED (fixed 71146).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sonicjetreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSonicjetreset(, |$)": 1,
+        "^ts3fixes: sonicjetreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sonicjetreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sonicjetreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSonicjetreset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSonicjetreset, kZzz",
+            "ts3fixes: settings on: kSonicjetreset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSonicjetresetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sonicjetreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sonicjetreset result (switch off): would 71145=0, fixed 71146=0, errors 71147=0",
+            "ts3fixes: sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0",
+            "sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0"
+          ]
+        },
+        "^ts3fixes: sonicjetreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sonicjetreset result (switch on): would 71145=1, fixed 71146=0, errors 71147=0",
+            "ts3fixes: sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0",
+            "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0"
+          ]
+        },
+        "^ts3fixes: sonicjetreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0",
+            "ts3fixes: sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

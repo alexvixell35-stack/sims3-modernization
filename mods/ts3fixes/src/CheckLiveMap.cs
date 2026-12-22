@@ -22,6 +22,7 @@ namespace Ts3Fixes
                 case "alarmteardown2": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
                 case "alarmtime": return EpJoin(EpJoin(EpLive(typeof(AzTimerHook), 1), EpLive(typeof(HcLotHook), 0)), EpLive(typeof(SpkPlaceHook), 2));
                 case "alarmzeroperiod": return EpLive(typeof(AzTimerHook), 1);
+                case "almanacqueststeps": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "angleentry": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "angleentryhh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
@@ -162,6 +163,7 @@ namespace Ts3Fixes
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
+                case "cleanupbase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
@@ -349,6 +351,7 @@ namespace Ts3Fixes
                 case "fulfilledaxishh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
+                case "futureupgradecarry": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoCarryHook), 0)), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -384,6 +387,8 @@ namespace Ts3Fixes
                 case "hhsearchprobe": return EpJoin(EpLive(typeof(AutPushHook), 0), EpLive(typeof(AutQueueHook), 0));
                 case "hiddenroomspawn": return EpJoin(EpJoin(EpLive(typeof(HrCornersHook), 1), EpLive(typeof(HrCreateHook), 1)), EpLive(typeof(HrResetHook), 1));
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);
+                case "hologroupgenre": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoGenreHook), 0, "sFwoGenre", sFwoGenre, typeof(int), "sFwoGenre", sFwoGenre, null)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
+                case "hologroupprice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "homeworkcopyold": return EpLive(typeof(BHcHook), 1, "sHcMine", sHcMine, null, "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static");
                 case "homeworkhelp": return EpLive(typeof(HwhHook), 1);
                 case "homeworkskillbonus": return EpLive(typeof(BHwHook), 1, "sHwIsOld", sHwIsOld, typeof(bool), "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static", "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwK", sHwK, typeof(float), "sHwK", sHwK, "static");
@@ -846,6 +851,7 @@ namespace Ts3Fixes
                 case "socialruletieshh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
                 case "socialworkerpromise": return EpLive(typeof(W86MgrHook), 3);
+                case "sonicjetreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoResetHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "spacesimpartner": return EpJoin(EpLive(typeof(SsHook), 1), EpLive(typeof(SsSimHook), 1));
                 case "spatialcache": return EpLive(typeof(SpatialCacheHook), 0);
                 case "spawncapcount": return EpLive(typeof(SpawnCapHook), 2);
@@ -903,6 +909,8 @@ namespace Ts3Fixes
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
+                case "synthautonew": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNewHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
+                case "synthprogramdone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoProgramHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);

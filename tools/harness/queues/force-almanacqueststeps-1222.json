@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro almanacqueststeps-force (2026-12-22): almanacqueststeps off then on (runtime switch, default on): puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac; off = BROKEN (would 71151), on = FIXED (fixed 71152). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-almanacqueststeps",
+      "note": "[est 8 min] almanacqueststeps off then on (runtime switch, default on): puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac; off = BROKEN (would 71151), on = FIXED (fixed 71152).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "almanacqueststeps-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAlmanacqueststeps(, |$)": 1,
+        "^ts3fixes: almanacqueststeps result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: almanacqueststeps result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: almanacqueststeps result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAlmanacqueststeps(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAlmanacqueststeps, kZzz",
+            "ts3fixes: settings on: kAlmanacqueststeps"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAlmanacqueststepsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: almanacqueststeps result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0"
+          ],
+          "noMatch": [
+            "ts3fixes: almanacqueststeps result (switch off): would 71151=0, fixed 71152=0, errors 71153=0",
+            "ts3fixes: almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0",
+            "almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0"
+          ]
+        },
+        "^ts3fixes: almanacqueststeps result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0"
+          ],
+          "noMatch": [
+            "ts3fixes: almanacqueststeps result (switch on): would 71151=1, fixed 71152=0, errors 71153=0",
+            "ts3fixes: almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0",
+            "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0"
+          ]
+        },
+        "^ts3fixes: almanacqueststeps result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=2"
+          ],
+          "noMatch": [
+            "ts3fixes: almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0",
+            "ts3fixes: almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,14 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHologroupgenre = true;  // ON by default (EA bug fix); hologroupgenre (docs/8405): a holo-adventure seen with a group or a date gives its moodlet and has its sound
+        [Tunable] public static bool kHologroupprice = true;  // ON by default (EA bug fix); hologroupprice (docs/8405): the group price of a holo-adventure is the sum of what each Sim pays
+        [Tunable] public static bool kSynthprogramdone = true;  // ON by default (EA bug fix; it closes a shortcut some players may use); synthprogramdone (docs/8405): a cancelled "Program Recipe" teaches the food synthesizer nothing
+        [Tunable] public static bool kSynthautonew = true;  // ON by default (EA bug fix); synthautonew (docs/8405): a Sim who programs a recipe by himself takes one the machine does not know yet
+        [Tunable] public static bool kFutureupgradecarry = true;  // ON by default (EA bug fix); futureupgradecarry (docs/8405): food synthesizer and sonic shower keep their upgrades when they are packed
+        [Tunable] public static bool kSonicjetreset = true;  // ON by default (EA bug fix); sonicjetreset (docs/8405): a reset turns off all jets of the sonic shower
+        [Tunable] public static bool kCleanupbase = true;  // ON by default (EA bug fix); cleanupbase (docs/8405): a broken off shower upgrade or night in a sleeping bag leaves nothing behind
+        [Tunable] public static bool kAlmanacqueststeps = true;  // ON by default (EA bug fix); almanacqueststeps (docs/8405): the Time Almanac knows the later steps of a future quest too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

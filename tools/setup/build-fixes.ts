@@ -27,6 +27,14 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kHologroupgenre value="True" />
+    <kHologroupprice value="True" />
+    <kSynthprogramdone value="True" />
+    <kSynthautonew value="True" />
+    <kFutureupgradecarry value="True" />
+    <kSonicjetreset value="True" />
+    <kCleanupbase value="True" />
+    <kAlmanacqueststeps value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
