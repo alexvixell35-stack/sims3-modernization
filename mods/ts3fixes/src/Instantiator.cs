@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kClogavoid = true;  // ON by default (better logic; EA does it for every other bathroom object); clogavoid (docs/9902): a Sim goes to a working toilet before a clogged one
+        [Tunable] public static bool kAccidentrecheck = true;  // ON by default (EA bug fix); accidentrecheck (docs/9902): no accident for a Sim who made it to the toilet
+        [Tunable] public static bool kHandsinkpick = true;  // ON by default (better logic); handsinkpick (docs/9902): hands are washed at a sink that works, is free and is near
+        [Tunable] public static bool kVegputdown = true;  // ON by default (EA bug fix); vegputdown (docs/9902): a Vegetarian who stops eating puts the plate down
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

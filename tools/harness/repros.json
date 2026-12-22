@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "clogavoid-force",
+    "bug": "EA never asks whether a toilet is clogged when a Sim chooses one by himself; shower, bath, sink and the all-in-one bathroom all refuse when broken (docs/9902)",
+    "fix": "ts3fixes EverydayNeeds.cs: clogavoid (default on, better logic; EA does it for every other bathroom object), docs/9902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every home with a second toilet and a clog in the near one. The family goes on using it, and every flush adds a puddle. The player sends them to the other one by hand. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86040 up). on: 'verdict: FIXED' (fixed 86041 up). errors 86042 = 0.",
+    "switches": [
+      "clogavoid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clogavoid": false
+        },
+        "mustMatch": "\"clogavoid\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot with two toilets, one of them clogged"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether he may choose the clogged one"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClogavoidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clogavoid": true
+        },
+        "mustMatch": "\"clogavoid\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot with two toilets, one of them clogged"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether he may choose the clogged one"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClogavoidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clogavoid": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clogavoid": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clogavoid_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clogavoid force (switch off): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clogavoid force (switch on): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clogavoid force (switch off): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clogavoid force (switch on): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clogavoid force (switch off): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clogavoid force (switch on): a clogged toilet and a working one on the lot: he may choose the clogged one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clogavoid\":false": {
+        "match": [
+          "{\"clogavoid\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clogavoid\":true}"
+        ]
+      },
+      "\"clogavoid\":true": {
+        "match": [
+          "{\"clogavoid\":true}"
+        ],
+        "noMatch": [
+          "{\"clogavoid\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clogavoid result (switch off): would 86040=1, fixed 86041=0, errors 86042=0"
+        ],
+        "noMatch": [
+          "clogavoid result (switch on): would 86040=1, fixed 86041=1, errors 86042=0",
+          "clogavoid result (switch off): would 86040=0, fixed 86041=0, errors 86042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clogavoid result (switch on): would 86040=1, fixed 86041=1, errors 86042=0"
+        ],
+        "noMatch": [
+          "clogavoid result (switch off): would 86040=1, fixed 86041=0, errors 86042=0",
+          "clogavoid result (switch on): would 86040=1, fixed 86041=1, errors 86042=2",
+          "clogavoid result (switch on): would 86040=1, fixed 86041=0, errors 86042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "accidentrecheck-force",
+    "bug": "at -100 the accident is put into the queue; a Sim who sits down in that moment finishes on the toilet and has the accident afterwards, with a full bladder bar (docs/9902)",
+    "fix": "ts3fixes EverydayNeeds.cs: accidentrecheck (default on, EA bug fix), docs/9902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The bar runs out while the Sim sits down or while the seat goes up. He gets up relieved and wets himself: a puddle, Embarrassed, and everybody reacts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86043 up). on: 'verdict: FIXED' (fixed 86044 up). errors 86045 = 0.",
+    "switches": [
+      "accidentrecheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "accidentrecheck": false
+        },
+        "mustMatch": "\"accidentrecheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sim come from the toilet while the accident waits"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AccidentrecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "accidentrecheck": true
+        },
+        "mustMatch": "\"accidentrecheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sim come from the toilet while the accident waits"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AccidentrecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "accidentrecheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "accidentrecheck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "accidentrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"accidentrecheck force (switch off): an accident waits, the Sim comes from the toilet: it still happens True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"accidentrecheck force (switch on): an accident waits, the Sim comes from the toilet: it still happens True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"accidentrecheck force (switch off): an accident waits, the Sim comes from the toilet: it still happens True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"accidentrecheck force (switch on): an accident waits, the Sim comes from the toilet: it still happens True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"accidentrecheck force (switch off): an accident waits, the Sim comes from the toilet: it still happens True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"accidentrecheck force (switch on): an accident waits, the Sim comes from the toilet: it still happens True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"accidentrecheck\":false": {
+        "match": [
+          "{\"accidentrecheck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"accidentrecheck\":true}"
+        ]
+      },
+      "\"accidentrecheck\":true": {
+        "match": [
+          "{\"accidentrecheck\":true}"
+        ],
+        "noMatch": [
+          "{\"accidentrecheck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0"
+        ],
+        "noMatch": [
+          "accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0",
+          "accidentrecheck result (switch off): would 86043=0, fixed 86044=0, errors 86045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0"
+        ],
+        "noMatch": [
+          "accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0",
+          "accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=2",
+          "accidentrecheck result (switch on): would 86043=1, fixed 86044=0, errors 86045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "handsinkpick-force",
+    "bug": "the sink after the toilet is the nearest one in the room, else on the lot in a straight line, whether or not it works, is in use, or is one floor up (docs/9902)",
+    "fix": "ts3fixes EverydayNeeds.cs: handsinkpick (default on, better logic), docs/9902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every Neat Sim after every visit (the shipped chance is 100 for Neat Sims and 0 for others). With a broken sink no hands are washed, although a second one stands beside it; a sink in the room above counts as three metres away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86046 up). on: 'verdict: FIXED' (fixed 86047 up). errors 86048 = 0.",
+    "switches": [
+      "handsinkpick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handsinkpick": false
+        },
+        "mustMatch": "\"handsinkpick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot with two sinks, the nearest one broken"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the sink to wash his hands"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandsinkpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handsinkpick": true
+        },
+        "mustMatch": "\"handsinkpick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot with two sinks, the nearest one broken"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the sink to wash his hands"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandsinkpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handsinkpick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "handsinkpick": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "handsinkpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"handsinkpick force (switch off): the nearest sink is broken, another one works: he goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"handsinkpick force (switch on): the nearest sink is broken, another one works: he goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"handsinkpick force (switch off): the nearest sink is broken, another one works: he goes to the broken one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"handsinkpick force (switch on): the nearest sink is broken, another one works: he goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"handsinkpick force (switch off): the nearest sink is broken, another one works: he goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"handsinkpick force (switch on): the nearest sink is broken, another one works: he goes to the broken one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"handsinkpick\":false": {
+        "match": [
+          "{\"handsinkpick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"handsinkpick\":true}"
+        ]
+      },
+      "\"handsinkpick\":true": {
+        "match": [
+          "{\"handsinkpick\":true}"
+        ],
+        "noMatch": [
+          "{\"handsinkpick\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "handsinkpick result (switch off): would 86046=1, fixed 86047=0, errors 86048=0"
+        ],
+        "noMatch": [
+          "handsinkpick result (switch on): would 86046=1, fixed 86047=1, errors 86048=0",
+          "handsinkpick result (switch off): would 86046=0, fixed 86047=0, errors 86048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "handsinkpick result (switch on): would 86046=1, fixed 86047=1, errors 86048=0"
+        ],
+        "noMatch": [
+          "handsinkpick result (switch off): would 86046=1, fixed 86047=0, errors 86048=0",
+          "handsinkpick result (switch on): would 86046=1, fixed 86047=1, errors 86048=2",
+          "handsinkpick result (switch on): would 86046=1, fixed 86047=0, errors 86048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vegputdown-force",
+    "bug": "when a meal ends early EA asks \"a Vegetarian? then the meat check, else put the plate down\", so a Vegetarian never puts it down (docs/9902)",
+    "fix": "ts3fixes EverydayNeeds.cs: vegputdown (default on, EA bug fix), docs/9902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the meal of a Vegetarian who eats standing, or let something more important end it: he goes on with the plate in his hand. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86049 up). on: 'verdict: FIXED' (fixed 86050 up). errors 86051 = 0.",
+    "switches": [
+      "vegputdown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vegputdown": false
+        },
+        "mustMatch": "\"vegputdown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC with a snack in his hand"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a Vegetarian stop eating early"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VegputdownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vegputdown": true
+        },
+        "mustMatch": "\"vegputdown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC with a snack in his hand"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a Vegetarian stop eating early"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VegputdownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vegputdown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vegputdown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vegputdown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vegputdown force (switch off): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vegputdown force (switch on): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vegputdown force (switch off): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vegputdown force (switch on): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vegputdown force (switch off): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vegputdown force (switch on): a Vegetarian stops eating with the plate in his hand: he keeps it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vegputdown\":false": {
+        "match": [
+          "{\"vegputdown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vegputdown\":true}"
+        ]
+      },
+      "\"vegputdown\":true": {
+        "match": [
+          "{\"vegputdown\":true}"
+        ],
+        "noMatch": [
+          "{\"vegputdown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vegputdown result (switch off): would 86049=1, fixed 86050=0, errors 86051=0"
+        ],
+        "noMatch": [
+          "vegputdown result (switch on): would 86049=1, fixed 86050=1, errors 86051=0",
+          "vegputdown result (switch off): would 86049=0, fixed 86050=0, errors 86051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vegputdown result (switch on): would 86049=1, fixed 86050=1, errors 86051=0"
+        ],
+        "noMatch": [
+          "vegputdown result (switch off): would 86049=1, fixed 86050=0, errors 86051=0",
+          "vegputdown result (switch on): would 86049=1, fixed 86050=1, errors 86051=2",
+          "vegputdown result (switch on): would 86049=1, fixed 86050=0, errors 86051=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro accidentrecheck-force (2026-12-22): accidentrecheck off then on (runtime switch, default on): lets the Sim come from the toilet while the accident waits; off = BROKEN (would 86043), on = FIXED (fixed 86044). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-accidentrecheck",
+      "note": "[est 8 min] accidentrecheck off then on (runtime switch, default on): lets the Sim come from the toilet while the accident waits; off = BROKEN (would 86043), on = FIXED (fixed 86044).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "accidentrecheck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAccidentrecheck(, |$)": 1,
+        "^ts3fixes: accidentrecheck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: accidentrecheck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: accidentrecheck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAccidentrecheck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAccidentrecheck, kZzz",
+            "ts3fixes: settings on: kAccidentrecheck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAccidentrecheckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: accidentrecheck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: accidentrecheck result (switch off): would 86043=0, fixed 86044=0, errors 86045=0",
+            "ts3fixes: accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0",
+            "accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0"
+          ]
+        },
+        "^ts3fixes: accidentrecheck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: accidentrecheck result (switch on): would 86043=1, fixed 86044=0, errors 86045=0",
+            "ts3fixes: accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0",
+            "accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0"
+          ]
+        },
+        "^ts3fixes: accidentrecheck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=2"
+          ],
+          "noMatch": [
+            "ts3fixes: accidentrecheck result (switch on): would 86043=1, fixed 86044=1, errors 86045=0",
+            "ts3fixes: accidentrecheck result (switch off): would 86043=1, fixed 86044=0, errors 86045=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
