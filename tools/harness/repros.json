@@ -273863,5 +273863,222 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "foosballteams-force",
+    "bug": "FoosballTable.GetWinnersAndLosers subtracts team B's skill level from team A's number of hustlers, and gives the fairy bonus to team A only (docs/6501)",
+    "fix": "ts3fixes FoosballTeams.cs: foosballteams (default on, EA bug fix), docs/6501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: num4 = 0 - 5: every point of team A is turned over with chance 1 - 0.5^5 = 0.97. EA has no other place that decides a point. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54020 up). on: 'verdict: FIXED' (fixed 54021 up). errors 54022 = 0.",
+    "switches": [
+      "foosballteams"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FoosballTable",
+          "name": "foosball",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a foosball table on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballteams": false
+        },
+        "mustMatch": "\"foosballteams\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs with Foosball skill 5, no Hustler, one in each team of a free table"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's GetWinnersAndLosers for 1000 points"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoosballTeamsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballteams": true
+        },
+        "mustMatch": "\"foosballteams\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs with Foosball skill 5, no Hustler, one in each team of a free table"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's GetWinnersAndLosers for 1000 points"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoosballTeamsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballteams": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foosballteams": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foosballteams_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foosballteams force (switch off): equal teams, no hustler, team A wins 15 of 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foosballteams force (switch on): equal teams, no hustler, team A wins 15 of 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foosballteams force (switch off): equal teams, no hustler, team A wins 15 of 1000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foosballteams force (switch on): equal teams, no hustler, team A wins 15 of 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foosballteams force (switch off): equal teams, no hustler, team A wins 15 of 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foosballteams force (switch on): equal teams, no hustler, team A wins 15 of 1000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foosballteams\":false": {
+        "match": [
+          "{\"foosballteams\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foosballteams\":true}"
+        ]
+      },
+      "\"foosballteams\":true": {
+        "match": [
+          "{\"foosballteams\":true}"
+        ],
+        "noMatch": [
+          "{\"foosballteams\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foosballteams result (switch off): would 54020=1, fixed 54021=0, errors 54022=0"
+        ],
+        "noMatch": [
+          "foosballteams result (switch on): would 54020=1, fixed 54021=1, errors 54022=0",
+          "foosballteams result (switch off): would 54020=0, fixed 54021=0, errors 54022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foosballteams result (switch on): would 54020=1, fixed 54021=1, errors 54022=0"
+        ],
+        "noMatch": [
+          "foosballteams result (switch off): would 54020=1, fixed 54021=0, errors 54022=0",
+          "foosballteams result (switch on): would 54020=1, fixed 54021=1, errors 54022=2",
+          "foosballteams result (switch on): would 54020=1, fixed 54021=0, errors 54022=0"
+        ]
+      }
+    }
   }
 ]
