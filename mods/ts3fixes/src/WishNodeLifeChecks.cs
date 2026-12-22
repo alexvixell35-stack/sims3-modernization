@@ -24,6 +24,7 @@ namespace Ts3Fixes
     //   WishNodeLifeCheck("result")   one line "wishnodelife result (retest on|off, kill on|off, first on|off): ..." (also to ts3native.log).
     public static partial class Fixes
     {
+        delegate void WnlRetestFn(ActiveDreamNode node, int i, List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList);
         static string WnlCounters()
         {
             int[] c = PatchCounters();
@@ -129,7 +130,7 @@ namespace Ts3Fixes
             try
             {
                 npc.Contactable = false;
-                sWnlRetest.Invoke(m, new object[] { p, 1, timeout, done });
+                ((WnlRetestFn)Delegate.CreateDelegate(typeof(WnlRetestFn), m, sWnlRetest))(p, 1, timeout, done);  // bind-ok: EA's concrete RetestNode; Invoke on the hooked method threw TargetException (12-22 load)
             }
             finally { npc.Contactable = was; }
             bool dropped = timeout.Contains(p);
