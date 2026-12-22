@@ -43,6 +43,13 @@ fixes; user-directed picks keep EA's answer).
   as GoingOutside does. Toddlers are left alone (their field is never cleared by EA's carried path, so storing would
   leave it stale). Field is saved with the Sim (EA's own field and meaning); default off.
 - How often: once per ChangeIntoOuterwear.
+- **Corrected 2026-12-22**: swimwear, a towel and "nothing at all" are not stored any more, they go back to Everyday as in EA's
+  own game without this fix. A swimmer who got cold in the garden put on a coat, came in and stood in his swimwear in the
+  living room; `swimindoors` (docs/9903, #1791) cannot help there, because he set out in a coat. A special outfit is stored only when it is the
+  first one: EA goes back to index 0, which was another special outfit. The two fixes do not touch each other's code, so
+  either may be merged first.
+- **Counters corrected 2026-12-22**: `outerwearautoloop` counted its first three slots at 1943-1945, which belong to
+  `minirelset` (docs/665), since the slots were moved to 2149. It now counts at 2149-2151. Only the readings change.
 
 ## §3 Outfit path read, no fix (ruled out or EA design)
 - Door callback (`SimScriptAdaptor`, per room / door crossing): GoingOutside / GoingToOutsideRoom answer "no change" when

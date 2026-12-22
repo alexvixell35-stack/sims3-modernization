@@ -34,7 +34,9 @@ namespace Ts3Fixes
     // Sim.OutfitCategoryToUseWhenSpinOutOfOuterwear; TemperatureTooCold (ChangeIntoOuterwear) does not, and RemovingOuterwear
     // reads and clears it. So after ChangeIntoOuterwear the Sim returns to Everyday or to a stale category left by an earlier
     // trip whose outerwear came off another way (swim, bed, bath). Fix: when ChangeIntoOuterwear's Run actually put the Sim
-    // into outerwear from another category, that category is stored, as GoingOutside does. Counters: [2154] stored,
+    // into outerwear from another category, that category is stored, as GoingOutside does; but not swimwear, a towel or nothing at
+    // all (a swimmer who got cold stood in his swimwear in the living room), and a special outfit only when it is the first one:
+    // EA goes back to index 0. Those get Everyday, as EA has it without this fix (OwBackTo, 2026-12-22). Counters: [2154] stored,
     // [2155] not stored (switch off), [2156] errors.
     public static partial class Fixes
     {
@@ -93,6 +95,22 @@ namespace Ts3Fixes
             return on && before != OutfitCategories.Outerwear && after == OutfitCategories.Outerwear;
         }
 
+        // Pure: the outfit to go back to. EA's own list (sRemoveOuterwearCannotChangeIntoCategories) stops only Naked and Outerwear.
+        internal static OutfitCategories OwBackTo(OutfitCategories before, int index)
+        {
+            switch (before)
+            {
+                case OutfitCategories.Swimwear:
+                case OutfitCategories.Naked:
+                case OutfitCategories.SkinnyDippingTowel:
+                    return OutfitCategories.Everyday;
+                case OutfitCategories.Special:
+                    return index == 0 ? before : OutfitCategories.Everyday;
+                default:
+                    return before;
+            }
+        }
+
         // Our copy of the player-directed sticky test (EA: SimClock.ElapsedTime(Hours, last) < sticky -> a reason outside the
         // listed set is refused). The check's 'run' compares it with EA's private method on live Sims.
         static bool OwSticky(Sim s)
@@ -115,6 +133,7 @@ namespace Ts3Fixes
         static bool OwAfterTest(bool ea, Sim subject, bool isAutonomous, int slot)
         {
             if (!ea || !isAutonomous) return ea;
+            slot += 2149 - 1943;  // the released hook bodies still name the slots from before the move (tools/selftest/hookbodies)
             try
             {
                 bool on = OwTestHook.On();
@@ -156,6 +175,26 @@ namespace Ts3Fixes
         public abstract class OwRunHook : Interaction<Sim, Sim>
         {
             public bool RunHook()
+            {
+                Sim a = Actor;
+                OutfitCategories before = a != null ? a.CurrentOutfitCategory : OutfitCategories.None;
+                int index = a != null ? a.CurrentOutfitIndex : 0;
+                bool r = RunOrig();
+                try
+                {
+                    if (a != null && !a.HasBeenDestroyed)
+                    {
+                        OutfitCategories after = a.CurrentOutfitCategory;
+                        bool on = ShortcutOn("outerwearrestore");
+                        if (OwRecord(on, before, after)) { a.OutfitCategoryToUseWhenSpinOutOfOuterwear = OwBackTo(before, index); PatchCounters()[2154]++; }
+                        else if (OwRecord(true, before, after)) PatchCounters()[2155]++;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2156]++; }
+                return r;
+            }
+            // OwRunHook.RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021-old-hook-bodies.md).
+            public bool RunHook_v036()
             {
                 Sim a = Actor;
                 OutfitCategories before = a != null ? a.CurrentOutfitCategory : OutfitCategories.None;
@@ -247,9 +286,12 @@ namespace Ts3Fixes
             bool on = ShortcutOn("outerwearrestore");
             bool fixedNow = OwRecord(on, OutfitCategories.Sleepwear, OutfitCategories.Outerwear);
             bool controls = !OwRecord(true, OutfitCategories.Outerwear, OutfitCategories.Outerwear) && !OwRecord(true, OutfitCategories.Everyday, OutfitCategories.Everyday)
-                && !OwRecord(false, OutfitCategories.Everyday, OutfitCategories.Outerwear);
+                && !OwRecord(false, OutfitCategories.Everyday, OutfitCategories.Outerwear)
+                && OwBackTo(OutfitCategories.Sleepwear, 0) == OutfitCategories.Sleepwear && OwBackTo(OutfitCategories.Formalwear, 1) == OutfitCategories.Formalwear
+                && OwBackTo(OutfitCategories.Swimwear, 0) == OutfitCategories.Everyday && OwBackTo(OutfitCategories.SkinnyDippingTowel, 0) == OutfitCategories.Everyday
+                && OwBackTo(OutfitCategories.Special, 0) == OutfitCategories.Special && OwBackTo(OutfitCategories.Special, 2) == OutfitCategories.Everyday;
             return B582Line("outerwearrestore", on, "ChangeIntoOuterwear stores the outfit to return to", fixedNow,
-                "already in outerwear/no change/off store nothing=" + controls, controls, miss, counters);
+                "already in outerwear/no change/off store nothing, swimwear and a later special outfit go back to everyday=" + controls, controls, miss, counters);
         }
     }
 }
