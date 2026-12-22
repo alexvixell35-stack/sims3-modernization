@@ -273863,5 +273863,244 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rolewander-force",
+    "bug": "EA's RoleHangAround (stylist / tattoo-artist role Sims) never writes mWanderAmounts, so the 3-wanders-then-return cycle never runs and the Sim random-walks round the venue (docs/4300)",
+    "fix": "ts3fixes RoleWander.cs: rolewander (default on, restores EA intent), docs/4300",
+    "save": "Baseline-BP (a world with a stylist or tattoo-artist role: a StylingStation or TattooChair on an open community lot)",
+    "note": "Case trace: RoleHangAround.Loop reads mWanderAmounts (< kWanderAmount, == 0, > 0) and no code writes it [verified, decompiled, whole-tree grep], so every pass that acts takes the wander branch (distance < 18 m) and nothing returns the Sim but the 18 m threshold. No fallback counts wanders. The step picks a role Sim already in the loop or gives an active Stylist / TattooArtist role EA's own PushRoleStartingInteraction, then moves mTimeOfLastAction back so EA's next pass acts at once (only the 10-15 min wait is skipped; EA's branch tests and walks run). Needs a world with such a role; with none the setup step answers case false and the job fails at its mustMatch (NOCASE, not a fix failure). Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (wanders, count stays 0). on: 'verdict: FIXED' (wanders counted; a reset after the third). errors 0. Counters: off would 39402 up; on fixed 39400 up; errors 39403 = 0.",
+    "switches": [
+      "rolewander"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolewander": false
+        },
+        "mustMatch": "\"rolewander\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 5,
+        "note": "off arm: a stylist / tattoo role Sim in RoleHangAround"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's loop acts now (1)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's loop acts now (2)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's loop acts now (3)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's loop acts now (4: on arm returns to the station)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleWanderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolewander": true
+        },
+        "mustMatch": "\"rolewander\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 5,
+        "note": "on arm: a stylist / tattoo role Sim in RoleHangAround"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "on arm: EA's loop acts now (1)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "on arm: EA's loop acts now (2)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "on arm: EA's loop acts now (3)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "kick"
+        },
+        "waitS": 25,
+        "note": "on arm: EA's loop acts now (4: on arm returns to the station)"
+      },
+      {
+        "cmd": "rolewander_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleWanderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolewander": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolewander": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"rolewander force (switch off): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rolewander force (switch on): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"rolewander force (switch off): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"rolewander force (switch on): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rolewander force (switch off): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"rolewander force (switch on): Ann Lee; wanders left uncounted 1, wanders counted 0, cycles reset 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"rolewander\":false": {
+        "match": [
+          "{\"rolewander\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rolewander\":true}"
+        ]
+      },
+      "\"rolewander\":true": {
+        "match": [
+          "{\"rolewander\":true}"
+        ],
+        "noMatch": [
+          "{\"rolewander\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0"
+        ],
+        "noMatch": [
+          "rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0",
+          "rolewander result (switch off): would 39402=0, fixed 39400=0, errors 39403=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0"
+        ],
+        "noMatch": [
+          "rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0",
+          "rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=2",
+          "rolewander result (switch on): would 39402=1, fixed 39400=0, errors 39403=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"sim\":\"Ann Lee\",\"how\":\"running\"}"
+        ],
+        "noMatch": [
+          "{\"case\":false,\"line\":\"rolewander force: ... NOCASE\"}"
+        ]
+      }
+    }
   }
 ]

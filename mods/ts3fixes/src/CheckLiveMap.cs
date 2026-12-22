@@ -743,6 +743,7 @@ namespace Ts3Fixes
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
+                case "rolewander": return EpLive(typeof(RwcHook), 1, "sRwcCount", sRwcCount, typeof(int), "sRwcLast", sRwcLast, typeof(float), "sRwcAmount", sRwcAmount, typeof(int), "sRwcAmount", sRwcAmount, "static", "sRwcThreshold", sRwcThreshold, typeof(float), "sRwcThreshold", sRwcThreshold, "static", "sRwcCount", sRwcCount, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);

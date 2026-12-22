@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro rolewander-force (2026-12-22): rolewander off then on (runtime switch, default on): a stylist / tattoo role Sim in EA's RoleHangAround loop, kicked so EA acts at once; off = wanders left uncounted (would 39402), on = wanders counted (fixed 39400). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rolewander",
+      "note": "[est 10 min] rolewander off then on (runtime switch, default on): a role Sim in EA's RoleHangAround loop kicked 4 times per arm; off = would 39402, on = fixed 39400 (and reset 39401 after the third wander).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "rolewander-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoleWander(, |$)": 1,
+        "^ts3fixes: rolewander result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rolewander result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rolewander result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoleWander(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoleWander, kZzz",
+            "ts3fixes: settings on: kRoleWander"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRoleWanderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rolewander result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rolewander result (switch off): would 39402=0, fixed 39400=0, errors 39403=0",
+            "ts3fixes: rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0",
+            "rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0"
+          ]
+        },
+        "^ts3fixes: rolewander result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rolewander result (switch on): would 39402=1, fixed 39400=0, errors 39403=0",
+            "ts3fixes: rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0",
+            "rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0"
+          ]
+        },
+        "^ts3fixes: rolewander result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=2"
+          ],
+          "noMatch": [
+            "ts3fixes: rolewander result (switch on): would 39402=1, fixed 39400=1, errors 39403=0",
+            "ts3fixes: rolewander result (switch off): would 39402=1, fixed 39400=0, errors 39403=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
