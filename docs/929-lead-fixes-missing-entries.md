@@ -52,6 +52,8 @@ remove-by-reference never touches the pad; it is removed in a finally. If EA has
 | 7 `FutureDescendantService.UpdateHouseholdHomeLot` | resume after the visit loop: the lot EA chose (the one gone from its available lists) gets the descendant household, Sims sent home, mini descriptions get the lot | EA's null branch only skips the visit; the move-in after the loop is the method's purpose. The resume calls the same five public members as EA's last statements; it is the one fix that re-expresses EA statements (as calls), noted here plainly |
 | — `ParentsLeavingTownSituation` (lead 2) | no fix | traced: `OnParticipantDeleted` -> `ParentsNeedToReturn` first calls `RemoveAlarms` (reminder, early-return and police alarms, the only `GetAnOwnerTeen` / `mTeens[0]` users) and `ParentsAreBack` never picks a teen; no reachable empty pick found |
 
+Site 7 beside a gameplay core mod: a widely used one (simler90's Gameplay Core Mod) replaces `FutureDescendantService.UpdateHouseholdHomeLot`. It moves the family out of the old home before the new one, and its pick from the empty list throws like EA's. The hook runs the installed body and finishes it only after that throw; its ending frees the old home too, so nothing of the mod's is lost.
+
 Gate: emptypickend acts for NPCs and Sim-less callbacks; household / selected Sims (and the active household's mailbox,
 moves, ghost hunter, adoption) only with emptypickendhh.
 
