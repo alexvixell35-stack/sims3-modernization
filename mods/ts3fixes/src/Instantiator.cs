@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDreamanimstate = true;  // ON by default (EA bug fix); dreamanimstate (docs/8404): a steady dream keeps its animation instead of jumping between two kinds every few minutes
+        [Tunable] public static bool kDreamcleanupran = true;  // ON by default (EA bug fix); dreamcleanupran (docs/8404): cancelling a second Sleep order does not end the dream that is running
+        [Tunable] public static bool kDreamskillneed = true;  // ON by default (EA's own requirement, restored; it removes dreams from the menu of Sims without the skill); dreamskillneed (docs/8404): the 12 dreams that need a skill are offered only to a Sim who has that skill
+        [Tunable] public static bool kPodshieldcount = true;  // ON by default (EA bug fix); podshieldcount (docs/8404): a nap in the pod no longer upsets its shield for the next dreamers
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

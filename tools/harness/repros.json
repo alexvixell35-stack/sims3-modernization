@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "dreamanimstate-force",
+    "bug": "RequestSleepAnimation tests \"good, and not shown as good yet\", else \"at least normal, and not shown as normal yet\", else \"bad\": when the right animation is already on, the first test fails and the next one passes (docs/8404)",
+    "fix": "ts3fixes DreamPodFixes.cs: dreamanimstate (default on, EA bug fix), docs/8404",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every five minutes of a steady good dream the sleeper goes from the good to the normal animation and back, and in a steady normal dream from normal to a nightmare and back. The thought balloon, the moodlet and the reward are right. Each change also starts a new sleep effect over the old one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71100 up). on: 'verdict: FIXED' (fixed 71101 up). errors 71102 = 0.",
+    "switches": [
+      "dreamanimstate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamanimstate": false
+        },
+        "mustMatch": "\"dreamanimstate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "off arm: an adult NPC who lies down in a dream pod"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: lets him have a dream that stays good and asks for the animation six times, as EA does during the dream"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamanimstateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamanimstate": true
+        },
+        "mustMatch": "\"dreamanimstate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "on arm: an adult NPC who lies down in a dream pod"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: lets him have a dream that stays good and asks for the animation six times, as EA does during the dream"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamanimstateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamanimstate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamanimstate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dreamanimstate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dreamanimstate force (switch off): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamanimstate force (switch on): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dreamanimstate force (switch off): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dreamanimstate force (switch on): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamanimstate force (switch off): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dreamanimstate force (switch on): a dream that is good all the time shows: GoodDream NeutralDream GoodDream NeutralDream GoodDream NeutralDream GoodDream; changes 6; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dreamanimstate\":false": {
+        "match": [
+          "{\"dreamanimstate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamanimstate\":true}"
+        ]
+      },
+      "\"dreamanimstate\":true": {
+        "match": [
+          "{\"dreamanimstate\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamanimstate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dreamanimstate result (switch off): would 71100=1, fixed 71101=0, errors 71102=0"
+        ],
+        "noMatch": [
+          "dreamanimstate result (switch on): would 71100=1, fixed 71101=1, errors 71102=0",
+          "dreamanimstate result (switch off): would 71100=0, fixed 71101=0, errors 71102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dreamanimstate result (switch on): would 71100=1, fixed 71101=1, errors 71102=0"
+        ],
+        "noMatch": [
+          "dreamanimstate result (switch off): would 71100=1, fixed 71101=0, errors 71102=0",
+          "dreamanimstate result (switch on): would 71100=1, fixed 71101=1, errors 71102=2",
+          "dreamanimstate result (switch on): would 71100=1, fixed 71101=0, errors 71102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dreamcleanupran-force",
+    "bug": "DreamPodSleep.Cleanup finishes the dream and wakes the Sim without asking whether this order ever began (docs/8404)",
+    "fix": "ts3fixes DreamPodFixes.cs: dreamcleanupran (default on, EA bug fix), docs/8404",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queue \"Sleep\" twice and take the second one back: the notice and the reward of the dream come at once, the dream is over, and the Sim, who lies on in the pod, counts as awake. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71103 up). on: 'verdict: FIXED' (fixed 71104 up). errors 71105 = 0.",
+    "switches": [
+      "dreamcleanupran"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamcleanupran": false
+        },
+        "mustMatch": "\"dreamcleanupran\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "off arm: an adult NPC who lies down in a dream pod"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: lets him dream and cancels a second \"Sleep\" that waits"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamcleanupranCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamcleanupran": true
+        },
+        "mustMatch": "\"dreamcleanupran\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "on arm: an adult NPC who lies down in a dream pod"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: lets him dream and cancels a second \"Sleep\" that waits"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamcleanupranCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamcleanupran": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamcleanupran": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dreamcleanupran_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dreamcleanupran force (switch off): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamcleanupran force (switch on): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dreamcleanupran force (switch off): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dreamcleanupran force (switch on): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamcleanupran force (switch off): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dreamcleanupran force (switch on): after cancelling a second Sleep order: the dream goes on False, the Sim counts as asleep False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dreamcleanupran\":false": {
+        "match": [
+          "{\"dreamcleanupran\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamcleanupran\":true}"
+        ]
+      },
+      "\"dreamcleanupran\":true": {
+        "match": [
+          "{\"dreamcleanupran\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamcleanupran\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dreamcleanupran result (switch off): would 71103=1, fixed 71104=0, errors 71105=0"
+        ],
+        "noMatch": [
+          "dreamcleanupran result (switch on): would 71103=1, fixed 71104=1, errors 71105=0",
+          "dreamcleanupran result (switch off): would 71103=0, fixed 71104=0, errors 71105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dreamcleanupran result (switch on): would 71103=1, fixed 71104=1, errors 71105=0"
+        ],
+        "noMatch": [
+          "dreamcleanupran result (switch off): would 71103=1, fixed 71104=0, errors 71105=0",
+          "dreamcleanupran result (switch on): would 71103=1, fixed 71104=1, errors 71105=2",
+          "dreamcleanupran result (switch on): would 71103=1, fixed 71104=0, errors 71105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dreamskillneed-force",
+    "bug": "the reader of EA's dream list takes the pairs \"skill, level\" only when the list is longer than one pair (\"Length > 2\"), and each of the 12 dreams has exactly one pair (docs/8404)",
+    "fix": "ts3fixes DreamPodFixes.cs: dreamskillneed (default on, EA's own requirement, restored; it removes dreams from the menu of Sims without the skill), docs/8404",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Athletic, Bot Building, Charisma, Cooking, Fishing, Advanced Technology, Gardening, Guitar, Handiness, Logic, Painting and Writing dreams each need level 1 in EA's data and are offered to everyone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71106 up). on: 'verdict: FIXED' (fixed 71107 up). errors 71108 = 0.",
+    "switches": [
+      "dreamskillneed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamskillneed": false
+        },
+        "mustMatch": "\"dreamskillneed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dream pod and an adult NPC"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks into 40 dream menus of a Sim who lacks some of the skills"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamskillneedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamskillneed": true
+        },
+        "mustMatch": "\"dreamskillneed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dream pod and an adult NPC"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks into 40 dream menus of a Sim who lacks some of the skills"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamskillneedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamskillneed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dreamskillneed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dreamskillneed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dreamskillneed force (switch off): skills the Sim lacks 8; dreams about them in 40 menus 57; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamskillneed force (switch on): skills the Sim lacks 8; dreams about them in 40 menus 57; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dreamskillneed force (switch off): skills the Sim lacks 8; dreams about them in 40 menus 57; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dreamskillneed force (switch on): skills the Sim lacks 8; dreams about them in 40 menus 57; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dreamskillneed force (switch off): skills the Sim lacks 8; dreams about them in 40 menus 57; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dreamskillneed force (switch on): skills the Sim lacks 8; dreams about them in 40 menus 57; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dreamskillneed\":false": {
+        "match": [
+          "{\"dreamskillneed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamskillneed\":true}"
+        ]
+      },
+      "\"dreamskillneed\":true": {
+        "match": [
+          "{\"dreamskillneed\":true}"
+        ],
+        "noMatch": [
+          "{\"dreamskillneed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dreamskillneed result (switch off): would 71106=1, fixed 71107=0, errors 71108=0"
+        ],
+        "noMatch": [
+          "dreamskillneed result (switch on): would 71106=1, fixed 71107=1, errors 71108=0",
+          "dreamskillneed result (switch off): would 71106=0, fixed 71107=0, errors 71108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dreamskillneed result (switch on): would 71106=1, fixed 71107=1, errors 71108=0"
+        ],
+        "noMatch": [
+          "dreamskillneed result (switch off): would 71106=1, fixed 71107=0, errors 71108=0",
+          "dreamskillneed result (switch on): would 71106=1, fixed 71107=1, errors 71108=2",
+          "dreamskillneed result (switch on): would 71106=1, fixed 71107=0, errors 71108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "podshieldcount-force",
+    "bug": "BedNap takes back a request for the shield that it never made, so the count of requests goes to -1 (docs/8404)",
+    "fix": "ts3fixes DreamPodFixes.cs: podshieldcount (default on, EA bug fix), docs/8404",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From then on the count is one too low until the pod is reset: when a second Sim gets in or out while one dreams, the shield goes and does not come back, and after the last dream it stays up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71109 up). on: 'verdict: FIXED' (fixed 71110 up). errors 71111 = 0.",
+    "switches": [
+      "podshieldcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "podshieldcount": false
+        },
+        "mustMatch": "\"podshieldcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dream pod"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a nap in it and lets a Sim begin to dream"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PodshieldcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "podshieldcount": true
+        },
+        "mustMatch": "\"podshieldcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dream pod"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a nap in it and lets a Sim begin to dream"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PodshieldcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "podshieldcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "podshieldcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "podshieldcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"podshieldcount force (switch off): after a nap the pod counts 0 dreamers when one dreams; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"podshieldcount force (switch on): after a nap the pod counts 0 dreamers when one dreams; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"podshieldcount force (switch off): after a nap the pod counts 0 dreamers when one dreams; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"podshieldcount force (switch on): after a nap the pod counts 0 dreamers when one dreams; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"podshieldcount force (switch off): after a nap the pod counts 0 dreamers when one dreams; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"podshieldcount force (switch on): after a nap the pod counts 0 dreamers when one dreams; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"podshieldcount\":false": {
+        "match": [
+          "{\"podshieldcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"podshieldcount\":true}"
+        ]
+      },
+      "\"podshieldcount\":true": {
+        "match": [
+          "{\"podshieldcount\":true}"
+        ],
+        "noMatch": [
+          "{\"podshieldcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "podshieldcount result (switch off): would 71109=1, fixed 71110=0, errors 71111=0"
+        ],
+        "noMatch": [
+          "podshieldcount result (switch on): would 71109=1, fixed 71110=1, errors 71111=0",
+          "podshieldcount result (switch off): would 71109=0, fixed 71110=0, errors 71111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "podshieldcount result (switch on): would 71109=1, fixed 71110=1, errors 71111=0"
+        ],
+        "noMatch": [
+          "podshieldcount result (switch off): would 71109=1, fixed 71110=0, errors 71111=0",
+          "podshieldcount result (switch on): would 71109=1, fixed 71110=1, errors 71111=2",
+          "podshieldcount result (switch on): would 71109=1, fixed 71110=0, errors 71111=0"
+        ]
+      }
+    }
   }
 ]
