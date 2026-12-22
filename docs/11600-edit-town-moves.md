@@ -1,0 +1,50 @@
+# 11600. Households split and merged in Edit Town (2026-12-22)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
+original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
+otherwise.
+
+**Why the properties are handed over and not sold.** The lead proposed EA's `SellProperty`. Two reasons against it: EA sets the funds of both households after the merge to numbers it worked out before, so the money from a sale would vanish as well; and the player would still lose the home. EA's intent is visible in `FixupRealEstate`: before Island Paradise a second home was a deed in a Sim's inventory, went along with the Sim, and is entered for the household he lives in.
+
+**What is not reachable.** A family stored together with its lot in the clipboard has no Split or Merge button (`ButtonsHouseholdLotClipboard`), so its pockets are safe.
+
+| Switch | Default | Counters (would / fixed / errors) | What it does |
+|---|---|---|---|
+| `binsplitpockets` | on | 103000 / 103001 / 103002 | a family split or merged from the clipboard of Edit Town keeps what every Sim carries |
+| `mergeproperties` | on | 103003 / 103004 / 103005 | a household that a move empties hands its venues, partnerships and second homes to the household it joins |
+| `mergeguard` | on | 103006 / 103007 / 103008 | an Edit Town move that breaks off half way selects a Sim again, sets money and names when all Sims are in place and refreshes the lists |
+
+103009-103029 are spare.
+
+## binsplitpockets
+
+- Cause: a household in the clipboard has one stored pocket per Sim, in member order. While it is split or merged the game takes each Sim off the member list, but takes his pocket off the other list only when something is in it. After the first empty pocket every later Sim gets the pocket of the one before him, and the rest is deleted.
+- When: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good.
+- Fix: an empty pocket leaves the list together with its Sim, as a full one does (EA's own `RemoveInventoryIndex`). The place in the list then always belongs to the right Sim. Nothing is copied, so nothing can be doubled.
+
+## mergeproperties
+
+- Cause: the game merges the wardrobe, the fridge and the family inventory of a household that empties, and forgets the properties. The household is destroyed and they go with it, with the money that waits in them.
+- When: A merge in Edit Town, the player marries and everybody moves in with the spouse, or any other move that leaves a household empty.
+- Fix: just before the emptied household is destroyed, its properties change their owner: the same entries, with their level, their name and the money that waits in them. If both households own the same thing, the better one stays (the whole building beats a share) and the worth of the other is paid into the funds after EA has set them. The worth before and after is compared; a difference counts as an error. The home itself is left out: EA has already put its price into the funds. A death that empties a household is not a move and stays as it is.
+
+## mergeguard
+
+- Cause: the move first selects nobody, then moves the Sims one by one, and ends in a catch that swallows every error. After an error nobody is selected, and money, names and the lists of Edit Town are not set.
+- When: Any error inside a split or merge, for example from a mod.
+- Fix: when EA's move did not reach its end, the played Sim is selected again. If every Sim is in the household he belongs to, the money, names and descriptions are set as EA would. A new family without a lot goes into the clipboard, so it cannot get lost. The lists of Edit Town are refreshed. The stored pockets are not touched.
+
+## Overlap
+
+- `marrymoveinventory` (docs/2042, in the mod) does the same for the fridge and the family inventory. `mergeproperties` is called from its two hooks, `Household.HandleLastSimsDeath` and `GameplayMovingModel.Apply`; `moveapplyguard` (docs/2022) covers the live dialog, `mergeguard` Edit Town.
+- simler90's core mod replaces `Household.HandleLastSimsDeath` and `GameplayMovingModel.Apply`. Both hooks run before or after whichever body is installed and correct no result of it; neither body handles properties. The other methods are not changed by that mod.
+
+## Looked at and left alone
+
+- The wishes "buy a property" are not fulfilled by a merge: nobody bought anything.
+- A resort asks for a new name when it is bought; not here.
+
+## Repros
+
+`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0.

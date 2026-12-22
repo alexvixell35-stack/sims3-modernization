@@ -63,7 +63,7 @@ method; the hooks of Apply's callees act only while an Apply runs and only on th
   household's family inventory (packed furniture included: `PackFurniture` puts it in the other household's inventory
   already), the spouse's family keeps its fridge food when it moves in.
 - Real estate: `Dispose` also drops the emptied household's `RealEstateManager` without selling anything
-  (`RealEstateManager.cs` :113-118). EA has no helper that moves properties; not built.
+  (`RealEstateManager.cs` :113-118). `mergeproperties` (docs/11600) hands them over in the same hook.
 
 ## 3. `boardingmovein`: a move pulls the household's own pupils out of boarding school [verified]
 

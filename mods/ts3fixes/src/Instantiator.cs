@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBinsplitpockets = true;  // ON by default (EA bug fix); binsplitpockets (docs/11600): a family split or merged from the clipboard of Edit Town keeps what every Sim carries
+        [Tunable] public static bool kMergeproperties = true;  // ON by default (EA bug fix); mergeproperties (docs/11600): a household that a move empties hands its venues, partnerships and second homes to the household it joins
+        [Tunable] public static bool kMergeguard = true;  // ON by default (EA bug fix); mergeguard (docs/11600): an Edit Town move that breaks off half way selects a Sim again, sets money and names when all Sims are in place and refreshes the lists
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

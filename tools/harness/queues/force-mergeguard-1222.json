@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mergeguard-force (2026-12-22): mergeguard off then on (runtime switch, default on): one Sim is split off and the move is made to fail in the middle; off = BROKEN (would 103006), on = FIXED (fixed 103007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mergeguard",
+      "note": "[est 8 min] mergeguard off then on (runtime switch, default on): one Sim is split off and the move is made to fail in the middle; off = BROKEN (would 103006), on = FIXED (fixed 103007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mergeguard-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMergeguard(, |$)": 1,
+        "^ts3fixes: mergeguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mergeguard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mergeguard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMergeguard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMergeguard, kZzz",
+            "ts3fixes: settings on: kMergeguard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMergeguardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mergeguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeguard result (switch off): would 103006=0, fixed 103007=0, errors 103008=0",
+            "ts3fixes: mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0",
+            "mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0"
+          ]
+        },
+        "^ts3fixes: mergeguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeguard result (switch on): would 103006=1, fixed 103007=0, errors 103008=0",
+            "ts3fixes: mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0",
+            "mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0"
+          ]
+        },
+        "^ts3fixes: mergeguard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0",
+            "ts3fixes: mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
