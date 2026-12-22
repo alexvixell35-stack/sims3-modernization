@@ -42,6 +42,11 @@ Switch off: the throw is counted as would (30140) and rethrown, EA's behaviour. 
 
 Counters: 30140 would, 30141 fixed, 30142 errors, 30143 door, 30144 tests, 30145 vipmenu, 30146 kill (per site, either arm).
 
+Off path (2026-12-22): the door guard had a `try` inside its `catch`. The game's Mono then drops the pending exception, and its `throw;`
+raised `ExecutionEngineException` instead of EA's `NullReferenceException` (docs/8100, `fix/hookoffpath`), so the off arm below could not
+pass. The test is a method of its own now. The force step also calls the hooked `AddInteractions` through a delegate: `MethodInfo.Invoke`
+throws `TargetException` on a swapped method (docs/312).
+
 ## 3. Forced repro
 
 `resortmgrnull_force` on Isla Paradiso (`Baseline-IP-Spring`): a resort lot the active household does not own (else site 2

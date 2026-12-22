@@ -39,6 +39,7 @@ namespace Ts3Agent
         static bool sRmfDirty;
         static object sRmfLockType, sRmfLockOwner;
         static int sRmfThrew, sRmfCalls;
+        delegate void RmfAddFn(InteractionObjectPair iop, Sim actor, Sim target, List<InteractionObjectPair> results);
         static string sRmfDoorAns, sRmfTestsAns, sRmfMenuAns;
         static int[] sRmfBase, sRmfAfter;
         const int kRmfWould = 30140, kRmfFixed = 30141, kRmfErr = 30142;
@@ -137,7 +138,7 @@ namespace Ts3Agent
                     try { GreyedOutTooltipCallback cb = null; sRmfTestsAns = InteractionDefinitionUtilities.ResortTests(testDef, sRmfActor, sRmfLot, ref cb).ToString(); }
                     catch (Exception e) { if (!RmfNre(e)) throw; sRmfThrew++; sRmfTestsAns = "threw"; }
                     sRmfCalls++;
-                    try { List<InteractionObjectPair> list = new List<InteractionObjectPair>(); add.Invoke(vipDef, new object[] { null, sRmfActor, sRmfActor, list }); sRmfMenuAns = list.Count + " entries"; }
+                    try { List<InteractionObjectPair> list = new List<InteractionObjectPair>(); ((RmfAddFn)Delegate.CreateDelegate(typeof(RmfAddFn), vipDef, add))(null, sRmfActor, sRmfActor, list);  /* bind-ok: EA's concrete override (hooked: Invoke throws TargetException) */ sRmfMenuAns = list.Count + " entries"; }
                     catch (Exception e) { if (!RmfNre(e)) throw; sRmfThrew++; sRmfMenuAns = "threw"; }
                 }
                 finally { RmfRestore(); }

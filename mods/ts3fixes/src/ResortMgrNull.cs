@@ -94,6 +94,13 @@ namespace Ts3Fixes
             return n;
         }
 
+        // A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/5600).
+        static bool RmnVipDoor(CommonDoor d, Sim actor)
+        {
+            try { return actor != null && actor.SimDescription != null && d.LockType == CommonDoor.tLock.VIPRoom && RmnNullResort(d.LotCurrent); }
+            catch (Exception) { PatchCounters()[kRmnErrors]++; return false; }
+        }
+
         public class RmnDoorHook
         {
             public PortalRestriction AllowedHook(int srcRoomId, int destRoomId, Sim actor)
@@ -101,14 +108,7 @@ namespace Ts3Fixes
                 try { return AllowedOrig(srcRoomId, destRoomId, actor); }
                 catch (NullReferenceException)
                 {
-                    bool state;
-                    try
-                    {
-                        CommonDoor d = (CommonDoor)(object)this;
-                        state = actor != null && actor.SimDescription != null && d.LockType == CommonDoor.tLock.VIPRoom && RmnNullResort(d.LotCurrent);
-                    }
-                    catch (Exception) { PatchCounters()[kRmnErrors]++; state = false; }
-                    if (!RmnTake(state, 0)) throw;
+                    if (!RmnTake(RmnVipDoor((CommonDoor)(object)this, actor), 0)) throw;
                     return PortalRestriction.DoorRestriction;
                 }
             }
