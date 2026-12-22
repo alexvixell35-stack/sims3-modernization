@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mealcallbusy-force (2026-12-22): mealcallbusy off then on (runtime switch, default on): EA's resort meal call (ResortBuffetTable.PushSimToEat) on an NPC talking with the active Sim; off = DineHere queued (would 30200), on = not queued (social skip 30203). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mealcallbusy",
+      "note": "[est 8 min] mealcallbusy off then on (runtime switch, default on): EA's resort meal call on an NPC talking with the active Sim; off = DineHere queued (would 30200), on = not queued (social skip 30203).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "mealcallbusy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMealCallBusy(, |$)": 1,
+        "^ts3fixes: mealcallbusy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mealcallbusy result \\(switch on\\): .*social \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mealcallbusy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMealCallBusy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMealCallBusy, kZzz",
+            "ts3fixes: settings on: kMealCallBusy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMealCallBusyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mealcallbusy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mealcallbusy result (switch off): would 30200=0, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0",
+            "ts3fixes: mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0",
+            "mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0"
+          ]
+        },
+        "^ts3fixes: mealcallbusy result \\(switch on\\): .*social \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0",
+            "ts3fixes: mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0",
+            "mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0"
+          ]
+        },
+        "^ts3fixes: mealcallbusy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0",
+            "ts3fixes: mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

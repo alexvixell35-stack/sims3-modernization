@@ -1,5 +1,208 @@
 [
   {
+    "id": "mealcallbusy-force",
+    "bug": "Three times a day ResortManager.SendNPCsToFeed hands every hungry non-selectable, non-staff Sim on a resort lot to ResortBuffetTable.PushSimToEat, which queues DineHere at UserDirected priority with AddNext; AddNext puts it at the head and RemoveLowerPriorityInteractions drops the Sim's autonomous head, so an NPC talking with the player's Sim walks off mid-talk (also sleeping guests and wedding/party/date guests are pulled to the buffet)",
+    "fix": "ts3fixes MealCallBusy.cs: mealcallbusy (default ON, improvement beyond EA, no Sim stranded: a skipped NPC eats on its own later), docs/2810",
+    "save": "Baseline-IP-Spring (Isla Paradiso; needs a resort buffet table in the world and a hungry human NPC)",
+    "note": "Case trace: PushSimToEat is the only push SendNPCsToFeed makes per Sim and has no fallback; DineHere's test needs a served table (mFoodType != None), so the step serves 'lunch' on an empty table for the test and puts the old value back in undo. The step calls PushSimToEat directly (the call SendNPCsToFeed makes) instead of waiting for the 3-a-day alarm, and takes a queued DineHere out again at once, so no Sim goes to eat. The chat is queued at UserDirected so the talk reliably forms; the hook decides by the conversation, not the priority.",
+    "expect": "off: 'verdict: BROKEN' (DineHere queued on the talking NPC, would 30200 up). on: 'verdict: FIXED' (none queued, social 30203 up). errors 30204 = 0.",
+    "switches": [
+      "mealcallbusy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallbusy": false
+        },
+        "mustMatch": "\"mealcallbusy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "off arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's table.PushSimToEat(npc) once (SendNPCsToFeed's call); a queued DineHere is taken out again"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealCallBusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the table's food type back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallbusy": true
+        },
+        "mustMatch": "\"mealcallbusy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 15,
+        "note": "on arm: a hungry NPC next to the active Sim, EA Chat queued from it to the active Sim; 15 s for the conversation to form"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's table.PushSimToEat(npc) once (SendNPCsToFeed's call); a queued DineHere is taken out again"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealCallBusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*social \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the table's food type back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallbusy": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallbusy": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "mealcallbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the table's food type back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"mealcallbusy force (switch off): meal call for Ana Paz talking with the active Sim: DineHere queued True; would 1, skipped (social) 0, errors 0; verdict: BROKEN\",\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mealcallbusy force (switch on): meal call for Ana Paz talking with the active Sim: DineHere queued False; would 0, skipped (social) 1, errors 0; verdict: FIXED\",\"x\":1}",
+          "{\"line\":\"mealcallbusy force (switch off): meal call for Ana Paz talking with the active Sim: DineHere queued True; would 1, skipped (social) 0, errors 0; verdict: NOBUG\",\"x\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"mealcallbusy force (switch on): meal call for Ana Paz talking with the active Sim: DineHere queued False; would 0, skipped (social) 1, errors 0; verdict: FIXED\",\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mealcallbusy force (switch off): meal call for Ana Paz talking with the active Sim: DineHere queued True; would 1, skipped (social) 0, errors 0; verdict: BROKEN\",\"x\":1}",
+          "{\"line\":\"mealcallbusy force (switch on): meal call for Ana Paz talking with the active Sim: DineHere queued False; would 0, skipped (social) 0, errors 1; verdict: NOBUG\",\"x\":1}"
+        ]
+      },
+      "\"mealcallbusy\":false": {
+        "match": [
+          "{\"mealcallbusy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mealcallbusy\":true}"
+        ]
+      },
+      "\"mealcallbusy\":true": {
+        "match": [
+          "{\"mealcallbusy\":true}"
+        ],
+        "noMatch": [
+          "{\"mealcallbusy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0"
+        ],
+        "noMatch": [
+          "mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0",
+          "mealcallbusy result (switch off): would 30200=0, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0"
+        ]
+      },
+      "\\(switch on\\): .*social \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=0"
+        ],
+        "noMatch": [
+          "mealcallbusy result (switch off): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=0, errors 30204=0",
+          "mealcallbusy result (switch on): would 30200=1, situation 30201=0, asleep 30202=0, social 30203=1, errors 30204=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "moneyfix1214-check",
     "bug": "docs/2047: an Interior Designer renovation over budget (kAllowPlayerToUseFamilyFundsToGoOverBudget, shipped True) counts the overspend twice: the buy-mode funds readout (Renovation.AvailableFunds) and the World funds query the catalog asks return budget left + family funds after ChangeBalance already took the overspend from the family funds (budget 1000, family 5000, spend 1500: 4000 shown, 4500 real); CouldChangeBalance locks family-inventory items by FamilyFunds + delta - mBalance (too strict under budget, too loose over it)",
     "fix": "ts3fixes MoneyFix1214.cs: designerfunds (default on; one switch, no hh pair: only the player's renovating Sim reaches these paths), docs/2047",
