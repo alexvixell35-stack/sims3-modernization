@@ -383,6 +383,7 @@ namespace Ts3Fixes
                 case "hhcleanupdup": return EpLive(typeof(BHhCleanupHook), 1, "sHdNpc", sHdNpc, null, "sHdNpc", sHdNpc, "static", "sHdLotHome", sHdLotHome, null, "sHdTourist", sHdTourist, null, "sHdTourist", sHdTourist, "static");
                 case "hhsearchprobe": return EpJoin(EpLive(typeof(AutPushHook), 0), EpLive(typeof(AutQueueHook), 0));
                 case "hiddenroomspawn": return EpJoin(EpJoin(EpLive(typeof(HrCornersHook), 1), EpLive(typeof(HrCreateHook), 1)), EpLive(typeof(HrResetHook), 1));
+                case "hiddenswitchcount": return EpJoin(EpLive(typeof(WtpStartHook), 0), EpLive(typeof(WtpSwitchHook), 0, "sWtpPresses", sWtpPresses, null));
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);
                 case "homeworkcopyold": return EpLive(typeof(BHcHook), 1, "sHcMine", sHcMine, null, "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static");
                 case "homeworkhelp": return EpLive(typeof(HwhHook), 1);
@@ -791,6 +792,7 @@ namespace Ts3Fixes
                 case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "sharelanes": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "sharelaneshh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
+                case "shelldoorsting": return EpJoin(EpLive(typeof(WtpOpenHook), 0, "sWtpOpened", sWtpOpened, null), EpLive(typeof(WtpStartHook), 0));
                 case "shelldoorsummon": return EpLive(typeof(BSdHook), 1);
                 case "shelllighting": return EpLive(typeof(ShHook), 0);
                 case "shoodef": return EpLive(typeof(B12SdHook), 1);
@@ -881,6 +883,7 @@ namespace Ts3Fixes
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
+                case "statuehoveronce": return EpJoin(EpLive(typeof(WtpHoverHook), 0, "sWtpPush", sWtpPush, typeof(bool)), EpLive(typeof(WtpStartHook), 0));
                 case "statueline": return EpLive(typeof(SlHook), 0);
                 case "stcdecayoffender": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "stcdecayoffenderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
@@ -902,6 +905,7 @@ namespace Ts3Fixes
                 case "swapdelegates": return EpJoin(EpLive(typeof(SnManyHook), 2), EpLive(typeof(SnOneHook), 2));
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
+                case "switchresetnear": return EpJoin(EpLive(typeof(WtpResetHook), 0, "sWtpPresses", sWtpPresses, null), EpLive(typeof(WtpStartHook), 0));
                 case "synctime": return EpLive(typeof(SfHook), 1);
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
@@ -919,6 +923,7 @@ namespace Ts3Fixes
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
+                case "torchedshared": return EpJoin(EpLive(typeof(WtpStartHook), 0), EpLive(typeof(WtpTorchHook), 0, "sWtpSinged", sWtpSinged, typeof(bool), "sWtpSinged", sWtpSinged, null));
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);
                 case "traiticondislike": return EpLive(typeof(B12TiHook), 1);
@@ -930,6 +935,7 @@ namespace Ts3Fixes
                 case "traitrandomweight": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "traitrollconflicts": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "traitrollconflictshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
+                case "traploadkeep": return EpJoin(EpLive(typeof(WtpLoadHook), 0, "sWtpState", sWtpState, null), EpLive(typeof(WtpStartHook), 0));
                 case "trashoutsidefallback": return EpJoin(EpLive(typeof(TofPutHook), 1), EpLive(typeof(TofTestHook), 1));
                 case "trashpileimport": return EpLive(typeof(BTpHook), 1, "sTpAlarm", sTpAlarm, null, "sTpBroad", sTpBroad, null);
                 case "travelbuffsideeffects": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));

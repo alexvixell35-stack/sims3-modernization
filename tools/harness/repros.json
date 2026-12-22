@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "torchedshared-force",
+    "bug": "BuffTorched keeps the panic broadcaster and the singed flag in fields of the one object all Sims share (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: torchedshared (default on, EA bug fix), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnAddition overwrites mPanicReactionBroadcaster; the first removal disposes the second Sim's broadcaster and clears the field; the first one stays in Lot.SavedData.mReactions, which is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65040 up). on: 'verdict: FIXED' (fixed 65041 up). errors 65042 = 0.",
+    "switches": [
+      "torchedshared"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchedshared": false
+        },
+        "mustMatch": "\"torchedshared\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets both on fire as a tomb trap does and puts the first one out"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchedSharedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchedshared": true
+        },
+        "mustMatch": "\"torchedshared\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets both on fire as a tomb trap does and puts the first one out"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchedSharedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchedshared": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "torchedshared": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "torchedshared_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"torchedshared force (switch off): the Sim who was put out still scares others True, the burning one does False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"torchedshared force (switch on): the Sim who was put out still scares others True, the burning one does False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"torchedshared force (switch off): the Sim who was put out still scares others True, the burning one does False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"torchedshared force (switch on): the Sim who was put out still scares others True, the burning one does False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"torchedshared force (switch off): the Sim who was put out still scares others True, the burning one does False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"torchedshared force (switch on): the Sim who was put out still scares others True, the burning one does False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"torchedshared\":false": {
+        "match": [
+          "{\"torchedshared\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"torchedshared\":true}"
+        ]
+      },
+      "\"torchedshared\":true": {
+        "match": [
+          "{\"torchedshared\":true}"
+        ],
+        "noMatch": [
+          "{\"torchedshared\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0"
+        ],
+        "noMatch": [
+          "torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0",
+          "torchedshared result (switch off): would 65040=0, fixed 65041=0, errors 65042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0"
+        ],
+        "noMatch": [
+          "torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0",
+          "torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=2",
+          "torchedshared result (switch on): would 65040=1, fixed 65041=0, errors 65042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traploadkeep-force",
+    "bug": "TombTrap.RefreshState switches to the previous state and back with all side effects, from OnStartup at every load (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: traploadkeep (default on, EA bug fix), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EnterState removes mTurnOffAlarm first and nothing sets it again. FiringAndVisible sends Trigger.TurnOn and catches Sims on the trap. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65043 up). on: 'verdict: FIXED' (fixed 65044 up). errors 65045 = 0.",
+    "switches": [
+      "traploadkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traploadkeep": false
+        },
+        "mustMatch": "\"traploadkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a floor trap next to an NPC"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a timed burst and runs the refresh of a load"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrapLoadKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traploadkeep": true
+        },
+        "mustMatch": "\"traploadkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a floor trap next to an NPC"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a timed burst and runs the refresh of a load"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrapLoadKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traploadkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traploadkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traploadkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traploadkeep force (switch off): a timed burst never ends after a load True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traploadkeep force (switch on): a timed burst never ends after a load True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traploadkeep force (switch off): a timed burst never ends after a load True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traploadkeep force (switch on): a timed burst never ends after a load True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traploadkeep force (switch off): a timed burst never ends after a load True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traploadkeep force (switch on): a timed burst never ends after a load True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traploadkeep\":false": {
+        "match": [
+          "{\"traploadkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traploadkeep\":true}"
+        ]
+      },
+      "\"traploadkeep\":true": {
+        "match": [
+          "{\"traploadkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"traploadkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traploadkeep result (switch off): would 65043=1, fixed 65044=0, errors 65045=0"
+        ],
+        "noMatch": [
+          "traploadkeep result (switch on): would 65043=1, fixed 65044=1, errors 65045=0",
+          "traploadkeep result (switch off): would 65043=0, fixed 65044=0, errors 65045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traploadkeep result (switch on): would 65043=1, fixed 65044=1, errors 65045=0"
+        ],
+        "noMatch": [
+          "traploadkeep result (switch off): would 65043=1, fixed 65044=0, errors 65045=0",
+          "traploadkeep result (switch on): would 65043=1, fixed 65044=1, errors 65045=2",
+          "traploadkeep result (switch on): would 65043=1, fixed 65044=0, errors 65045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hiddenswitchcount-force",
+    "bug": "FloorSwitch.PushSwitch counts while the switch is hidden, ReleaseSwitch does not (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: hiddenswitchcount (default on, EA bug fix), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddToWorld of the statue calls CheckForEffectsNewPosition, PushSwitch makes the count 1. OnShow finds the statue, but PushSwitch returns at once because the count is above 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65046 up). on: 'verdict: FIXED' (fixed 65047 up). errors 65048 = 0.",
+    "switches": [
+      "hiddenswitchcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenswitchcount": false
+        },
+        "mustMatch": "\"hiddenswitchcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a floor switch next to an NPC"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hides the switch, puts a statue on it and lets the switch appear"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSwitchCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenswitchcount": true
+        },
+        "mustMatch": "\"hiddenswitchcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a floor switch next to an NPC"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hides the switch, puts a statue on it and lets the switch appear"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSwitchCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenswitchcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenswitchcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hiddenswitchcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hiddenswitchcount force (switch off): a switch that appears under a statue stays dead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddenswitchcount force (switch on): a switch that appears under a statue stays dead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hiddenswitchcount force (switch off): a switch that appears under a statue stays dead True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hiddenswitchcount force (switch on): a switch that appears under a statue stays dead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddenswitchcount force (switch off): a switch that appears under a statue stays dead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hiddenswitchcount force (switch on): a switch that appears under a statue stays dead True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hiddenswitchcount\":false": {
+        "match": [
+          "{\"hiddenswitchcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddenswitchcount\":true}"
+        ]
+      },
+      "\"hiddenswitchcount\":true": {
+        "match": [
+          "{\"hiddenswitchcount\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddenswitchcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hiddenswitchcount result (switch off): would 65046=1, fixed 65047=0, errors 65048=0"
+        ],
+        "noMatch": [
+          "hiddenswitchcount result (switch on): would 65046=1, fixed 65047=1, errors 65048=0",
+          "hiddenswitchcount result (switch off): would 65046=0, fixed 65047=0, errors 65048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hiddenswitchcount result (switch on): would 65046=1, fixed 65047=1, errors 65048=0"
+        ],
+        "noMatch": [
+          "hiddenswitchcount result (switch off): would 65046=1, fixed 65047=0, errors 65048=0",
+          "hiddenswitchcount result (switch on): would 65046=1, fixed 65047=1, errors 65048=2",
+          "hiddenswitchcount result (switch on): would 65046=1, fixed 65047=0, errors 65048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "switchresetnear-force",
+    "bug": "FloorSwitch.ResetSwitchState looks for statues within 1.2 m and does not ask whether they can press a switch (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: switchresetnear (default on, EA bug fix), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CheckForPushableStatueEffects and CheckForEffectsNewPosition both use 0.8 m; the statue at 1.0 m stands on the next tile. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65049 up). on: 'verdict: FIXED' (fixed 65050 up). errors 65051 = 0.",
+    "switches": [
+      "switchresetnear"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "switchresetnear": false
+        },
+        "mustMatch": "\"switchresetnear\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a floor switch next to an NPC"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: resets the switch with a statue one metre away"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwitchResetNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "switchresetnear": true
+        },
+        "mustMatch": "\"switchresetnear\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a floor switch next to an NPC"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: resets the switch with a statue one metre away"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwitchResetNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "switchresetnear": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "switchresetnear": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "switchresetnear_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"switchresetnear\":false": {
+        "match": [
+          "{\"switchresetnear\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"switchresetnear\":true}"
+        ]
+      },
+      "\"switchresetnear\":true": {
+        "match": [
+          "{\"switchresetnear\":true}"
+        ],
+        "noMatch": [
+          "{\"switchresetnear\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "switchresetnear result (switch off): would 65049=1, fixed 65050=0, errors 65051=0"
+        ],
+        "noMatch": [
+          "switchresetnear result (switch on): would 65049=1, fixed 65050=1, errors 65051=0",
+          "switchresetnear result (switch off): would 65049=0, fixed 65050=0, errors 65051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "switchresetnear result (switch on): would 65049=1, fixed 65050=1, errors 65051=0"
+        ],
+        "noMatch": [
+          "switchresetnear result (switch off): would 65049=1, fixed 65050=0, errors 65051=0",
+          "switchresetnear result (switch on): would 65049=1, fixed 65050=1, errors 65051=2",
+          "switchresetnear result (switch on): would 65049=1, fixed 65050=0, errors 65051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shelldoorsting-force",
+    "bug": "NonAnimatedDoor.OnStartup calls OnOpen for an open door, and ShellDoor.OnOpen plays a sting each time (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: shelldoorsting (default on, EA bug fix), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mHasBeenOpened is saved, so every load takes the sting_mystery branch. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65052 up). on: 'verdict: FIXED' (fixed 65053 up). errors 65054 = 0.",
+    "switches": [
+      "shelldoorsting"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shelldoorsting": false
+        },
+        "mustMatch": "\"shelldoorsting\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a tomb door next to an NPC"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the start of an open tomb door, as a load does"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellDoorStingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shelldoorsting": true
+        },
+        "mustMatch": "\"shelldoorsting\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a tomb door next to an NPC"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the start of an open tomb door, as a load does"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellDoorStingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shelldoorsting": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shelldoorsting": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shelldoorsting_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shelldoorsting force (switch off): an open tomb door plays its sting at a load True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shelldoorsting force (switch on): an open tomb door plays its sting at a load True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shelldoorsting force (switch off): an open tomb door plays its sting at a load True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shelldoorsting force (switch on): an open tomb door plays its sting at a load True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shelldoorsting force (switch off): an open tomb door plays its sting at a load True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shelldoorsting force (switch on): an open tomb door plays its sting at a load True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shelldoorsting\":false": {
+        "match": [
+          "{\"shelldoorsting\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shelldoorsting\":true}"
+        ]
+      },
+      "\"shelldoorsting\":true": {
+        "match": [
+          "{\"shelldoorsting\":true}"
+        ],
+        "noMatch": [
+          "{\"shelldoorsting\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shelldoorsting result (switch off): would 65052=1, fixed 65053=0, errors 65054=0"
+        ],
+        "noMatch": [
+          "shelldoorsting result (switch on): would 65052=1, fixed 65053=1, errors 65054=0",
+          "shelldoorsting result (switch off): would 65052=0, fixed 65053=0, errors 65054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shelldoorsting result (switch on): would 65052=1, fixed 65053=1, errors 65054=0"
+        ],
+        "noMatch": [
+          "shelldoorsting result (switch off): would 65052=1, fixed 65053=0, errors 65054=0",
+          "shelldoorsting result (switch on): would 65052=1, fixed 65053=1, errors 65054=2",
+          "shelldoorsting result (switch on): would 65052=1, fixed 65053=0, errors 65054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "statuehoveronce-force",
+    "bug": "PushableStatue.OnHover tests push and pull each time, and each test creates and destroys a jig object (docs/7602)",
+    "fix": "ts3fixes TrapFixes.cs: statuehoveronce (default on, a saving, same answers), docs/7602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Move.Definition.Test calls CreateStatueJig (CreateObjectOutOfWorld), up to four placement tests, then Destroy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65055 up). on: 'verdict: FIXED' (fixed 65056 up). errors 65057 = 0.",
+    "switches": [
+      "statuehoveronce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statuehoveronce": false
+        },
+        "mustMatch": "\"statuehoveronce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a movable statue next to an NPC"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends two mouse events on the same spot"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueHoverOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statuehoveronce": true
+        },
+        "mustMatch": "\"statuehoveronce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a movable statue next to an NPC"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends two mouse events on the same spot"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StatueHoverOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "statuehoveronce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "statuehoveronce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "statuehoveronce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"statuehoveronce force (switch off): the second mouse event on a statue tests again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statuehoveronce force (switch on): the second mouse event on a statue tests again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"statuehoveronce force (switch off): the second mouse event on a statue tests again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"statuehoveronce force (switch on): the second mouse event on a statue tests again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"statuehoveronce force (switch off): the second mouse event on a statue tests again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"statuehoveronce force (switch on): the second mouse event on a statue tests again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"statuehoveronce\":false": {
+        "match": [
+          "{\"statuehoveronce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"statuehoveronce\":true}"
+        ]
+      },
+      "\"statuehoveronce\":true": {
+        "match": [
+          "{\"statuehoveronce\":true}"
+        ],
+        "noMatch": [
+          "{\"statuehoveronce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "statuehoveronce result (switch off): would 65055=1, fixed 65056=0, errors 65057=0"
+        ],
+        "noMatch": [
+          "statuehoveronce result (switch on): would 65055=1, fixed 65056=1, errors 65057=0",
+          "statuehoveronce result (switch off): would 65055=0, fixed 65056=0, errors 65057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "statuehoveronce result (switch on): would 65055=1, fixed 65056=1, errors 65057=0"
+        ],
+        "noMatch": [
+          "statuehoveronce result (switch off): would 65055=1, fixed 65056=0, errors 65057=0",
+          "statuehoveronce result (switch on): would 65055=1, fixed 65056=1, errors 65057=2",
+          "statuehoveronce result (switch on): would 65055=1, fixed 65056=0, errors 65057=0"
+        ]
+      }
+    }
   }
 ]

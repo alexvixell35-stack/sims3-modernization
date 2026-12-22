@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro torchedshared-force (2026-12-22): torchedshared off then on (runtime switch, default on): sets both on fire as a tomb trap does and puts the first one out; off = BROKEN (would 65040), on = FIXED (fixed 65041). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-torchedshared",
+      "note": "[est 8 min] torchedshared off then on (runtime switch, default on): sets both on fire as a tomb trap does and puts the first one out; off = BROKEN (would 65040), on = FIXED (fixed 65041).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "torchedshared-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTorchedShared(, |$)": 1,
+        "^ts3fixes: torchedshared result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: torchedshared result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: torchedshared result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTorchedShared(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTorchedShared, kZzz",
+            "ts3fixes: settings on: kTorchedShared"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTorchedSharedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: torchedshared result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: torchedshared result (switch off): would 65040=0, fixed 65041=0, errors 65042=0",
+            "ts3fixes: torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0",
+            "torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0"
+          ]
+        },
+        "^ts3fixes: torchedshared result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: torchedshared result (switch on): would 65040=1, fixed 65041=0, errors 65042=0",
+            "ts3fixes: torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0",
+            "torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0"
+          ]
+        },
+        "^ts3fixes: torchedshared result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=2"
+          ],
+          "noMatch": [
+            "ts3fixes: torchedshared result (switch on): would 65040=1, fixed 65041=1, errors 65042=0",
+            "ts3fixes: torchedshared result (switch off): would 65040=1, fixed 65041=0, errors 65042=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

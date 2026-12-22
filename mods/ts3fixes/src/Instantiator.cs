@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTorchedShared = true;  // ON by default (EA bug fix); torchedshared (docs/7602): a second Sim set on fire by a trap no longer leaves the first one scaring everybody for good
+        [Tunable] public static bool kTrapLoadKeep = true;  // ON by default (EA bug fix); traploadkeep (docs/7602): loading a save no longer fires traps or drops the alarm that ends a timed burst
+        [Tunable] public static bool kHiddenSwitchCount = true;  // ON by default (EA bug fix); hiddenswitchcount (docs/7602): a floor switch that appears under a statue works
+        [Tunable] public static bool kSwitchResetNear = true;  // ON by default (EA bug fix); switchresetnear (docs/7602): resetting a floor switch counts only the statues that stand on it
+        [Tunable] public static bool kShellDoorSting = true;  // ON by default (EA bug fix); shelldoorsting (docs/7602): an open tomb entrance no longer plays its sting at every load
+        [Tunable] public static bool kStatueHoverOnce = true;  // ON by default (a saving, same answers); statuehoveronce (docs/7602): hovering over a movable statue tests push and pull once a Sim minute, not at every mouse event
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
