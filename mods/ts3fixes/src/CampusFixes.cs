@@ -147,11 +147,27 @@ namespace Ts3Fixes
                 PoliceBreakJuiceKeggerPartySituation s = cop != null && !cop.HasBeenDestroyed ? cop.GetSituationOfType<PoliceBreakJuiceKeggerPartySituation>() : null;
                 if (s == null || !CmpJoined(sCmpTalk.IsInstanceOfType(s.Child), s.SituationExited) || !CmpTry("kegcopjoin", kCmpCop)) return;
                 if (s.CopCar != null && s.CopCar.HasBeenDestroyed) s.CopCar = null;  // EA has taken it away already
+                JuiceKeggerParty party = Party.GetPartyForSim(((InteractionInstance)interaction).Target as Sim) as JuiceKeggerParty;
                 s.Exit();  // roles of the policeman and the host, and the car
                 CmpDone(s.SituationExited, kCmpCop);
+                CmpSendHome(cop, party);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kCmpCop + 2]++; }
+        }
+
+        // EA's end of a kegger sends nobody home who belongs to a service, so he would stay for good: once an hour, is the party over?
+        static void CmpSendHome(Sim cop, JuiceKeggerParty party)
+        {
+            Lot lot = cop.LotCurrent;
+            AlarmHandle h = AlarmHandle.kInvalidHandle;
+            h = cop.AddAlarmRepeating(1f, TimeUnit.Hours, delegate
+            {
+                bool here = !cop.HasBeenDestroyed && cop.LotCurrent == lot;
+                if (here && party != null && !party.SituationExited) return;
+                if (here) Sim.MakeSimGoHome(cop, false);
+                cop.RemoveAlarm(h);
+            }, "ts3fixes: kegger over, policeman goes home", AlarmType.NeverPersisted);
         }
 
         public class CmpCopHook

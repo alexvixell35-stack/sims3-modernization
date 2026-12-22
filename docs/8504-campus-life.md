@@ -24,7 +24,7 @@ otherwise.
 
 - Cause: in both branches where the policeman joins, he becomes a guest and the police situation is never ended.
 - When: He and the host keep the role of a police visit until he is deleted, and after a warning the police car stays on the street.
-- Fix: after EA's step, when the policeman has joined and the visit has not gone on to the drive back, the police situation ends with EA's own `Exit`: both roles are taken off and the car goes. He stays at the party as a guest, and EA's end of the party sends him home.
+- Fix: after EA's step, when the policeman has joined and the visit has not gone on to the drive back, the police situation ends with EA's own `Exit`: both roles are taken off and the car goes. He stays at the party. EA's end of a kegger sends nobody home who belongs to a service, so once the party is over he is sent home with EA's `MakeSimGoHome` (looked at once an hour; not saved).
 
 ## nopolicestation
 
