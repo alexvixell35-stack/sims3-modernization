@@ -270679,6 +270679,2046 @@
     ]
   },
   {
+    "id": "toadbackfire-force",
+    "bug": "CastToadify adds Toad Sim to the caster on a critical failure, but BuffToadSim.ShouldAdd refuses every occult Sim and a caster is always a witch (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: toadbackfire (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddTransformationElement > AddBuff > ShouldAdd false: no buff, no outfit, no other fallback in the cast. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52000 up). on: 'verdict: FIXED' (fixed 52001 up). errors 52002 = 0.",
+    "switches": [
+      "toadbackfire"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadbackfire": false
+        },
+        "mustMatch": "\"toadbackfire\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: runs EA's CastToadify preparation with the critical failure set"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadBackfireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadbackfire": true
+        },
+        "mustMatch": "\"toadbackfire\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: runs EA's CastToadify preparation with the critical failure set"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadBackfireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadbackfire": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toadbackfire": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toadbackfire_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toadbackfire\":false": {
+        "match": [
+          "{\"toadbackfire\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toadbackfire\":true}"
+        ]
+      },
+      "\"toadbackfire\":true": {
+        "match": [
+          "{\"toadbackfire\":true}"
+        ],
+        "noMatch": [
+          "{\"toadbackfire\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toadbackfire result (switch off): would 52000=1, fixed 52001=0, errors 52002=0"
+        ],
+        "noMatch": [
+          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=0",
+          "toadbackfire result (switch off): would 52000=0, fixed 52001=0, errors 52002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=0"
+        ],
+        "noMatch": [
+          "toadbackfire result (switch off): would 52000=1, fixed 52001=0, errors 52002=0",
+          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=2",
+          "toadbackfire result (switch on): would 52000=1, fixed 52001=0, errors 52002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freezezombiesocial-force",
+    "bug": "BuffFrozenSolid counts one socials block for every frozen Sim and gives it back only when the Sim is no zombie (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: freezezombiesocial (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mSocializationDisableCount is a plain counter; nothing else lowers it before the Sim is rebuilt. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52003 up). on: 'verdict: FIXED' (fixed 52004 up). errors 52005 = 0.",
+    "switches": [
+      "freezezombiesocial"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freezezombiesocial": false
+        },
+        "mustMatch": "\"freezezombiesocial\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: an NPC flagged as a zombie is frozen solid"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: thaws the NPC and clears the zombie flag, as a cure does"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreezeZombieSocialCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freezezombiesocial": true
+        },
+        "mustMatch": "\"freezezombiesocial\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: an NPC flagged as a zombie is frozen solid"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: thaws the NPC and clears the zombie flag, as a cure does"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreezeZombieSocialCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freezezombiesocial": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "freezezombiesocial": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "freezezombiesocial_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"freezezombiesocial\":false": {
+        "match": [
+          "{\"freezezombiesocial\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"freezezombiesocial\":true}"
+        ]
+      },
+      "\"freezezombiesocial\":true": {
+        "match": [
+          "{\"freezezombiesocial\":true}"
+        ],
+        "noMatch": [
+          "{\"freezezombiesocial\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freezezombiesocial result (switch off): would 52003=1, fixed 52004=0, errors 52005=0"
+        ],
+        "noMatch": [
+          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=0",
+          "freezezombiesocial result (switch off): would 52003=0, fixed 52004=0, errors 52005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=0"
+        ],
+        "noMatch": [
+          "freezezombiesocial result (switch off): would 52003=1, fixed 52004=0, errors 52005=0",
+          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=2",
+          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=0, errors 52005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "convertfishkeep-force",
+    "bug": "CastConvert takes the fish out of the inventory before it puts the new bowl down, and returns when the put-down fails (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: convertfishkeep (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: DoRoute returns false for a task that is not the Sim's own, so both TryToPlaceOnSurface and TryToPlaceOnGround fail and PutDown returns false. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52006 up). on: 'verdict: FIXED' (fixed 52007 up). errors 52008 = 0.",
+    "switches": [
+      "convertfishkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertfishkeep": false
+        },
+        "mustMatch": "\"convertfishkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC made a witch, with a wand and a fish"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertFishKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertfishkeep": true
+        },
+        "mustMatch": "\"convertfishkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC made a witch, with a wand and a fish"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertFishKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertfishkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "convertfishkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "convertfishkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"convertfishkeep\":false": {
+        "match": [
+          "{\"convertfishkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"convertfishkeep\":true}"
+        ]
+      },
+      "\"convertfishkeep\":true": {
+        "match": [
+          "{\"convertfishkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"convertfishkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "convertfishkeep result (switch off): would 52006=1, fixed 52007=0, errors 52008=0"
+        ],
+        "noMatch": [
+          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=0",
+          "convertfishkeep result (switch off): would 52006=0, fixed 52007=0, errors 52008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=0"
+        ],
+        "noMatch": [
+          "convertfishkeep result (switch off): would 52006=1, fixed 52007=0, errors 52008=0",
+          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=2",
+          "convertfishkeep result (switch on): would 52006=1, fixed 52007=0, errors 52008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "restorelot-force",
+    "bug": "CastRestoration walks to any point within 2 m of the click and then uses the lot the witch stands on, which can be the street or the neighbour (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: restorelot (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RouteToPointRadius has no lot limit; the hook moves the aim before EA reads it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52009 up). on: 'verdict: FIXED' (fixed 52010 up). errors 52011 = 0.",
+    "switches": [
+      "restorelot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "restorelot": false
+        },
+        "mustMatch": "\"restorelot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC without a wand"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's CastRestoration.Run for a click 0.6 m inside a lot corner (no wand: it returns before the walk)"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RestoreLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "restorelot": true
+        },
+        "mustMatch": "\"restorelot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC without a wand"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's CastRestoration.Run for a click 0.6 m inside a lot corner (no wand: it returns before the walk)"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RestoreLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "restorelot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "restorelot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "restorelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"restorelot\":false": {
+        "match": [
+          "{\"restorelot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"restorelot\":true}"
+        ]
+      },
+      "\"restorelot\":true": {
+        "match": [
+          "{\"restorelot\":true}"
+        ],
+        "noMatch": [
+          "{\"restorelot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "restorelot result (switch off): would 52009=1, fixed 52010=0, errors 52011=0"
+        ],
+        "noMatch": [
+          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=0",
+          "restorelot result (switch off): would 52009=0, fixed 52010=0, errors 52011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=0"
+        ],
+        "noMatch": [
+          "restorelot result (switch off): would 52009=1, fixed 52010=0, errors 52011=0",
+          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=2",
+          "restorelot result (switch on): would 52009=1, fixed 52010=0, errors 52011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motivecharmoccult-force",
+    "bug": "CastMotiveCharm / CastMotiveCurse set Hygiene, Energy or VampireThirst on Sims that have another motive in its place (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: motivecharmoccult (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Motive.SetValue ignores a disabled motive and Motives.SetMax a missing one, so nothing else changes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52012 up). on: 'verdict: FIXED' (fixed 52013 up). errors 52014 = 0.",
+    "switches": [
+      "motivecharmoccult"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivecharmoccult": false
+        },
+        "mustMatch": "\"motivecharmoccult\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC made a mermaid for the test"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveCharmOccultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivecharmoccult": true
+        },
+        "mustMatch": "\"motivecharmoccult\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC made a mermaid for the test"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveCharmOccultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivecharmoccult": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motivecharmoccult": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motivecharmoccult_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm -50; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motivecharmoccult\":false": {
+        "match": [
+          "{\"motivecharmoccult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motivecharmoccult\":true}"
+        ]
+      },
+      "\"motivecharmoccult\":true": {
+        "match": [
+          "{\"motivecharmoccult\":true}"
+        ],
+        "noMatch": [
+          "{\"motivecharmoccult\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0"
+        ],
+        "noMatch": [
+          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0",
+          "motivecharmoccult result (switch off): would 52012=0, fixed 52013=0, errors 52014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0"
+        ],
+        "noMatch": [
+          "motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0",
+          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=2",
+          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=0, errors 52014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sunlightmagic-force",
+    "bug": "BuffBathedInSunlight.OnAddition adds its boost to every motive, also to MagicFatigue, where +100 means no magic (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: sunlightmagic (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Motive.Value is written directly; no other code corrects it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52015 up). on: 'verdict: FIXED' (fixed 52016 up). errors 52017 = 0.",
+    "switches": [
+      "sunlightmagic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sunlightmagic": false
+        },
+        "mustMatch": "\"sunlightmagic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the witch Bathed In Sunlight"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SunlightMagicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sunlightmagic": true
+        },
+        "mustMatch": "\"sunlightmagic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC made a witch for the test"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the witch Bathed In Sunlight"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SunlightMagicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sunlightmagic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sunlightmagic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sunlightmagic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sunlightmagic\":false": {
+        "match": [
+          "{\"sunlightmagic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sunlightmagic\":true}"
+        ]
+      },
+      "\"sunlightmagic\":true": {
+        "match": [
+          "{\"sunlightmagic\":true}"
+        ],
+        "noMatch": [
+          "{\"sunlightmagic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sunlightmagic result (switch off): would 52015=1, fixed 52016=0, errors 52017=0"
+        ],
+        "noMatch": [
+          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=0",
+          "sunlightmagic result (switch off): would 52015=0, fixed 52016=0, errors 52017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=0"
+        ],
+        "noMatch": [
+          "sunlightmagic result (switch off): would 52015=1, fixed 52016=0, errors 52017=0",
+          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=2",
+          "sunlightmagic result (switch on): would 52015=1, fixed 52016=0, errors 52017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unbreakablespell-force",
+    "bug": "RepairableComponent.BreakObject does not test the Unbreakable upgrade; the Restoration and Upgrade backfires call it directly (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: unbreakablespell (default on, EA intent), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the loop tests only Broken; UpdateBreakage (normal use) and Ice Blast on plumbing do test Unbreakable. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52018 up). on: 'verdict: FIXED' (fixed 52019 up). errors 52020 = 0.",
+    "switches": [
+      "unbreakablespell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablespell": false
+        },
+        "mustMatch": "\"unbreakablespell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: an Unbreakable object and the NPC on a nearly empty lot"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: runs EA's CastRestoration.OnSpellEpicFailure there"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableSpellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablespell": true
+        },
+        "mustMatch": "\"unbreakablespell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: an Unbreakable object and the NPC on a nearly empty lot"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: runs EA's CastRestoration.OnSpellEpicFailure there"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableSpellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablespell": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakablespell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "unbreakablespell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"unbreakablespell\":false": {
+        "match": [
+          "{\"unbreakablespell\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"unbreakablespell\":true}"
+        ]
+      },
+      "\"unbreakablespell\":true": {
+        "match": [
+          "{\"unbreakablespell\":true}"
+        ],
+        "noMatch": [
+          "{\"unbreakablespell\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unbreakablespell result (switch off): would 52018=1, fixed 52019=0, errors 52020=0"
+        ],
+        "noMatch": [
+          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=0",
+          "unbreakablespell result (switch off): would 52018=0, fixed 52019=0, errors 52020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=0"
+        ],
+        "noMatch": [
+          "unbreakablespell result (switch off): would 52018=1, fixed 52019=0, errors 52020=0",
+          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=2",
+          "unbreakablespell result (switch on): would 52018=1, fixed 52019=0, errors 52020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plaguegohomehh-force",
+    "bug": "BuffSickAndTired.DisgustSims sends every Sim near a plagued one home, the player's Sims too (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: plaguegohomehh (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: no test for selectable Sims on the way to MakeSimGoHome. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52021 up). on: 'verdict: FIXED' (fixed 52022 up). errors 52023 = 0.",
+    "switches": [
+      "plaguegohomehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguegohomehh": false
+        },
+        "mustMatch": "\"plaguegohomehh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC as the plagued Sim"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's DisgustSims on the active Sim with the flee chance at 100 for that call"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlagueGoHomeHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguegohomehh": true
+        },
+        "mustMatch": "\"plaguegohomehh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC as the plagued Sim"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's DisgustSims on the active Sim with the flee chance at 100 for that call"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlagueGoHomeHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguegohomehh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguegohomehh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plaguegohomehh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plaguegohomehh\":false": {
+        "match": [
+          "{\"plaguegohomehh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plaguegohomehh\":true}"
+        ]
+      },
+      "\"plaguegohomehh\":true": {
+        "match": [
+          "{\"plaguegohomehh\":true}"
+        ],
+        "noMatch": [
+          "{\"plaguegohomehh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plaguegohomehh result (switch off): would 52021=1, fixed 52022=0, errors 52023=0"
+        ],
+        "noMatch": [
+          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=0",
+          "plaguegohomehh result (switch off): would 52021=0, fixed 52022=0, errors 52023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=0"
+        ],
+        "noMatch": [
+          "plaguegohomehh result (switch off): would 52021=1, fixed 52022=0, errors 52023=0",
+          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=2",
+          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=0, errors 52023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "applequality-force",
+    "bug": "ConjureApple casts the 0-based index of its quality table straight to Quality, where Horrifying is 1 (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: applequality (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: with one entry in the range the roll has one result. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52024 up). on: 'verdict: FIXED' (fixed 52025 up). errors 52026 = 0.",
+    "switches": [
+      "applequality"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "applequality": false
+        },
+        "mustMatch": "\"applequality\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral)"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AppleQualityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "applequality": true
+        },
+        "mustMatch": "\"applequality\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral)"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AppleQualityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "applequality": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "applequality": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "applequality_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Bad; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Bad; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Bad; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"applequality\":false": {
+        "match": [
+          "{\"applequality\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applequality\":true}"
+        ]
+      },
+      "\"applequality\":true": {
+        "match": [
+          "{\"applequality\":true}"
+        ],
+        "noMatch": [
+          "{\"applequality\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0"
+        ],
+        "noMatch": [
+          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0",
+          "applequality result (switch off): would 52024=0, fixed 52025=0, errors 52026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0"
+        ],
+        "noMatch": [
+          "applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0",
+          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=2",
+          "applequality result (switch on): would 52024=1, fixed 52025=0, errors 52026=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hauntrepick-force",
+    "bug": "BuffInstanceHaunted.FindUrnstone keeps the first grave for the whole curse, also when it is destroyed or its Sim lives again (docs/6300)",
+    "fix": "ts3fixes WitchSpells.cs: hauntrepick (default on, EA bug fix), docs/6300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: FindUrnstone returns at once for a non-null field; SpawnGhost then does nothing at every alarm. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 52030 up). on: 'verdict: FIXED' (fixed 52031 up). errors 52032 = 0.",
+    "switches": [
+      "hauntrepick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hauntrepick": false
+        },
+        "mustMatch": "\"hauntrepick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC and a grave that is destroyed at once"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's FindUrnstone for a curse that holds the destroyed grave"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HauntRepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hauntrepick": true
+        },
+        "mustMatch": "\"hauntrepick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC and a grave that is destroyed at once"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's FindUrnstone for a curse that holds the destroyed grave"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HauntRepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hauntrepick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hauntrepick": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hauntrepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it True, new grave False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it False, new grave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it False, new grave True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it False, new grave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it True, new grave False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it True, new grave False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hauntrepick\":false": {
+        "match": [
+          "{\"hauntrepick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hauntrepick\":true}"
+        ]
+      },
+      "\"hauntrepick\":true": {
+        "match": [
+          "{\"hauntrepick\":true}"
+        ],
+        "noMatch": [
+          "{\"hauntrepick\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hauntrepick result (switch off): would 52030=1, fixed 52031=0, errors 52032=0"
+        ],
+        "noMatch": [
+          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=0",
+          "hauntrepick result (switch off): would 52030=0, fixed 52031=0, errors 52032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=0"
+        ],
+        "noMatch": [
+          "hauntrepick result (switch off): would 52030=1, fixed 52031=0, errors 52032=0",
+          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=2",
+          "hauntrepick result (switch on): would 52030=1, fixed 52031=0, errors 52032=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,2045 +275903,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "toadbackfire-force",
-    "bug": "CastToadify adds Toad Sim to the caster on a critical failure, but BuffToadSim.ShouldAdd refuses every occult Sim and a caster is always a witch (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: toadbackfire (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: AddTransformationElement > AddBuff > ShouldAdd false: no buff, no outfit, no other fallback in the cast. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52000 up). on: 'verdict: FIXED' (fixed 52001 up). errors 52002 = 0.",
-    "switches": [
-      "toadbackfire"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toadbackfire": false
-        },
-        "mustMatch": "\"toadbackfire\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC made a witch for the test"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "off arm: runs EA's CastToadify preparation with the critical failure set"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToadBackfireCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toadbackfire": true
-        },
-        "mustMatch": "\"toadbackfire\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC made a witch for the test"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "on arm: runs EA's CastToadify preparation with the critical failure set"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToadBackfireCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toadbackfire": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "toadbackfire": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "toadbackfire_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toadbackfire force (switch off): Toadify's critical failure, Bob Ray is a toad False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"toadbackfire force (switch on): Toadify's critical failure, Bob Ray is a toad False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"toadbackfire\":false": {
-        "match": [
-          "{\"toadbackfire\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"toadbackfire\":true}"
-        ]
-      },
-      "\"toadbackfire\":true": {
-        "match": [
-          "{\"toadbackfire\":true}"
-        ],
-        "noMatch": [
-          "{\"toadbackfire\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "toadbackfire result (switch off): would 52000=1, fixed 52001=0, errors 52002=0"
-        ],
-        "noMatch": [
-          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=0",
-          "toadbackfire result (switch off): would 52000=0, fixed 52001=0, errors 52002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=0"
-        ],
-        "noMatch": [
-          "toadbackfire result (switch off): would 52000=1, fixed 52001=0, errors 52002=0",
-          "toadbackfire result (switch on): would 52000=1, fixed 52001=1, errors 52002=2",
-          "toadbackfire result (switch on): would 52000=1, fixed 52001=0, errors 52002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "freezezombiesocial-force",
-    "bug": "BuffFrozenSolid counts one socials block for every frozen Sim and gives it back only when the Sim is no zombie (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: freezezombiesocial (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: mSocializationDisableCount is a plain counter; nothing else lowers it before the Sim is rebuilt. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52003 up). on: 'verdict: FIXED' (fixed 52004 up). errors 52005 = 0.",
-    "switches": [
-      "freezezombiesocial"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "freezezombiesocial": false
-        },
-        "mustMatch": "\"freezezombiesocial\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 8,
-        "note": "off arm: an NPC flagged as a zombie is frozen solid"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: thaws the NPC and clears the zombie flag, as a cure does"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FreezeZombieSocialCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "freezezombiesocial": true
-        },
-        "mustMatch": "\"freezezombiesocial\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 8,
-        "note": "on arm: an NPC flagged as a zombie is frozen solid"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: thaws the NPC and clears the zombie flag, as a cure does"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FreezeZombieSocialCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "freezezombiesocial": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "freezezombiesocial": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "freezezombiesocial_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"freezezombiesocial force (switch off): Bob Ray thawed and cured, can be talked to False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"freezezombiesocial force (switch on): Bob Ray thawed and cured, can be talked to False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"freezezombiesocial\":false": {
-        "match": [
-          "{\"freezezombiesocial\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"freezezombiesocial\":true}"
-        ]
-      },
-      "\"freezezombiesocial\":true": {
-        "match": [
-          "{\"freezezombiesocial\":true}"
-        ],
-        "noMatch": [
-          "{\"freezezombiesocial\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "freezezombiesocial result (switch off): would 52003=1, fixed 52004=0, errors 52005=0"
-        ],
-        "noMatch": [
-          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=0",
-          "freezezombiesocial result (switch off): would 52003=0, fixed 52004=0, errors 52005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=0"
-        ],
-        "noMatch": [
-          "freezezombiesocial result (switch off): would 52003=1, fixed 52004=0, errors 52005=0",
-          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=1, errors 52005=2",
-          "freezezombiesocial result (switch on): would 52003=1, fixed 52004=0, errors 52005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "convertfishkeep-force",
-    "bug": "CastConvert takes the fish out of the inventory before it puts the new bowl down, and returns when the put-down fails (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: convertfishkeep (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: DoRoute returns false for a task that is not the Sim's own, so both TryToPlaceOnSurface and TryToPlaceOnGround fail and PutDown returns false. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52006 up). on: 'verdict: FIXED' (fixed 52007 up). errors 52008 = 0.",
-    "switches": [
-      "convertfishkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "convertfishkeep": false
-        },
-        "mustMatch": "\"convertfishkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC made a witch, with a wand and a fish"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 8,
-        "note": "off arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConvertFishKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "convertfishkeep": true
-        },
-        "mustMatch": "\"convertfishkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC made a witch, with a wand and a fish"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 8,
-        "note": "on arm: runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConvertFishKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "convertfishkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "convertfishkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "convertfishkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"convertfishkeep force (switch off): put-down failed, fish back in the inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"convertfishkeep force (switch on): put-down failed, fish back in the inventory False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"convertfishkeep\":false": {
-        "match": [
-          "{\"convertfishkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"convertfishkeep\":true}"
-        ]
-      },
-      "\"convertfishkeep\":true": {
-        "match": [
-          "{\"convertfishkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"convertfishkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "convertfishkeep result (switch off): would 52006=1, fixed 52007=0, errors 52008=0"
-        ],
-        "noMatch": [
-          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=0",
-          "convertfishkeep result (switch off): would 52006=0, fixed 52007=0, errors 52008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=0"
-        ],
-        "noMatch": [
-          "convertfishkeep result (switch off): would 52006=1, fixed 52007=0, errors 52008=0",
-          "convertfishkeep result (switch on): would 52006=1, fixed 52007=1, errors 52008=2",
-          "convertfishkeep result (switch on): would 52006=1, fixed 52007=0, errors 52008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "restorelot-force",
-    "bug": "CastRestoration walks to any point within 2 m of the click and then uses the lot the witch stands on, which can be the street or the neighbour (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: restorelot (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RouteToPointRadius has no lot limit; the hook moves the aim before EA reads it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52009 up). on: 'verdict: FIXED' (fixed 52010 up). errors 52011 = 0.",
-    "switches": [
-      "restorelot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "restorelot": false
-        },
-        "mustMatch": "\"restorelot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC without a wand"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's CastRestoration.Run for a click 0.6 m inside a lot corner (no wand: it returns before the walk)"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RestoreLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "restorelot": true
-        },
-        "mustMatch": "\"restorelot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC without a wand"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's CastRestoration.Run for a click 0.6 m inside a lot corner (no wand: it returns before the walk)"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RestoreLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "restorelot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "restorelot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "restorelot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 2.8 m, route circle on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"restorelot force (switch off): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"restorelot force (switch on): click 0.6 m inside a lot corner, aim moved 0.0 m, route circle on the lot False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"restorelot\":false": {
-        "match": [
-          "{\"restorelot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"restorelot\":true}"
-        ]
-      },
-      "\"restorelot\":true": {
-        "match": [
-          "{\"restorelot\":true}"
-        ],
-        "noMatch": [
-          "{\"restorelot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "restorelot result (switch off): would 52009=1, fixed 52010=0, errors 52011=0"
-        ],
-        "noMatch": [
-          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=0",
-          "restorelot result (switch off): would 52009=0, fixed 52010=0, errors 52011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=0"
-        ],
-        "noMatch": [
-          "restorelot result (switch off): would 52009=1, fixed 52010=0, errors 52011=0",
-          "restorelot result (switch on): would 52009=1, fixed 52010=1, errors 52011=2",
-          "restorelot result (switch on): would 52009=1, fixed 52010=0, errors 52011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "motivecharmoccult-force",
-    "bug": "CastMotiveCharm / CastMotiveCurse set Hygiene, Energy or VampireThirst on Sims that have another motive in its place (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: motivecharmoccult (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Motive.SetValue ignores a disabled motive and Motives.SetMax a missing one, so nothing else changes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52012 up). on: 'verdict: FIXED' (fixed 52013 up). errors 52014 = 0.",
-    "switches": [
-      "motivecharmoccult"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivecharmoccult": false
-        },
-        "mustMatch": "\"motivecharmoccult\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC made a mermaid for the test"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotiveCharmOccultCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivecharmoccult": true
-        },
-        "mustMatch": "\"motivecharmoccult\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC made a mermaid for the test"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotiveCharmOccultCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivecharmoccult": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motivecharmoccult": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "motivecharmoccult_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motivecharmoccult force (switch off): mermaid's hydration -50, after a Hygiene charm -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"motivecharmoccult force (switch on): mermaid's hydration -50, after a Hygiene charm -50; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"motivecharmoccult\":false": {
-        "match": [
-          "{\"motivecharmoccult\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motivecharmoccult\":true}"
-        ]
-      },
-      "\"motivecharmoccult\":true": {
-        "match": [
-          "{\"motivecharmoccult\":true}"
-        ],
-        "noMatch": [
-          "{\"motivecharmoccult\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0"
-        ],
-        "noMatch": [
-          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0",
-          "motivecharmoccult result (switch off): would 52012=0, fixed 52013=0, errors 52014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0"
-        ],
-        "noMatch": [
-          "motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0",
-          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=2",
-          "motivecharmoccult result (switch on): would 52012=1, fixed 52013=0, errors 52014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sunlightmagic-force",
-    "bug": "BuffBathedInSunlight.OnAddition adds its boost to every motive, also to MagicFatigue, where +100 means no magic (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: sunlightmagic (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Motive.Value is written directly; no other code corrects it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52015 up). on: 'verdict: FIXED' (fixed 52016 up). errors 52017 = 0.",
-    "switches": [
-      "sunlightmagic"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sunlightmagic": false
-        },
-        "mustMatch": "\"sunlightmagic\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC made a witch for the test"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the witch Bathed In Sunlight"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SunlightMagicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sunlightmagic": true
-        },
-        "mustMatch": "\"sunlightmagic\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC made a witch for the test"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the witch Bathed In Sunlight"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SunlightMagicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sunlightmagic": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sunlightmagic": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sunlightmagic_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sunlightmagic force (switch off): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sunlightmagic force (switch on): MagicFatigue -50 (lower is more magic), after Sunlight Charm -40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sunlightmagic\":false": {
-        "match": [
-          "{\"sunlightmagic\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sunlightmagic\":true}"
-        ]
-      },
-      "\"sunlightmagic\":true": {
-        "match": [
-          "{\"sunlightmagic\":true}"
-        ],
-        "noMatch": [
-          "{\"sunlightmagic\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sunlightmagic result (switch off): would 52015=1, fixed 52016=0, errors 52017=0"
-        ],
-        "noMatch": [
-          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=0",
-          "sunlightmagic result (switch off): would 52015=0, fixed 52016=0, errors 52017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=0"
-        ],
-        "noMatch": [
-          "sunlightmagic result (switch off): would 52015=1, fixed 52016=0, errors 52017=0",
-          "sunlightmagic result (switch on): would 52015=1, fixed 52016=1, errors 52017=2",
-          "sunlightmagic result (switch on): would 52015=1, fixed 52016=0, errors 52017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "unbreakablespell-force",
-    "bug": "RepairableComponent.BreakObject does not test the Unbreakable upgrade; the Restoration and Upgrade backfires call it directly (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: unbreakablespell (default on, EA intent), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: the loop tests only Broken; UpdateBreakage (normal use) and Ice Blast on plumbing do test Unbreakable. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52018 up). on: 'verdict: FIXED' (fixed 52019 up). errors 52020 = 0.",
-    "switches": [
-      "unbreakablespell"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unbreakablespell": false
-        },
-        "mustMatch": "\"unbreakablespell\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 4,
-        "note": "off arm: an Unbreakable object and the NPC on a nearly empty lot"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "off arm: runs EA's CastRestoration.OnSpellEpicFailure there"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnbreakableSpellCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unbreakablespell": true
-        },
-        "mustMatch": "\"unbreakablespell\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 4,
-        "note": "on arm: an Unbreakable object and the NPC on a nearly empty lot"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 12,
-        "note": "on arm: runs EA's CastRestoration.OnSpellEpicFailure there"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnbreakableSpellCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unbreakablespell": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "unbreakablespell": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "unbreakablespell_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"unbreakablespell force (switch off): Unbreakable StereoCheap after Restoration's backfire, broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"unbreakablespell force (switch on): Unbreakable StereoCheap after Restoration's backfire, broken True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"unbreakablespell\":false": {
-        "match": [
-          "{\"unbreakablespell\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"unbreakablespell\":true}"
-        ]
-      },
-      "\"unbreakablespell\":true": {
-        "match": [
-          "{\"unbreakablespell\":true}"
-        ],
-        "noMatch": [
-          "{\"unbreakablespell\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "unbreakablespell result (switch off): would 52018=1, fixed 52019=0, errors 52020=0"
-        ],
-        "noMatch": [
-          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=0",
-          "unbreakablespell result (switch off): would 52018=0, fixed 52019=0, errors 52020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=0"
-        ],
-        "noMatch": [
-          "unbreakablespell result (switch off): would 52018=1, fixed 52019=0, errors 52020=0",
-          "unbreakablespell result (switch on): would 52018=1, fixed 52019=1, errors 52020=2",
-          "unbreakablespell result (switch on): would 52018=1, fixed 52019=0, errors 52020=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plaguegohomehh-force",
-    "bug": "BuffSickAndTired.DisgustSims sends every Sim near a plagued one home, the player's Sims too (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: plaguegohomehh (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: no test for selectable Sims on the way to MakeSimGoHome. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52021 up). on: 'verdict: FIXED' (fixed 52022 up). errors 52023 = 0.",
-    "switches": [
-      "plaguegohomehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguegohomehh": false
-        },
-        "mustMatch": "\"plaguegohomehh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC as the plagued Sim"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: calls EA's DisgustSims on the active Sim with the flee chance at 100 for that call"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlagueGoHomeHhCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguegohomehh": true
-        },
-        "mustMatch": "\"plaguegohomehh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC as the plagued Sim"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: calls EA's DisgustSims on the active Sim with the flee chance at 100 for that call"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlagueGoHomeHhCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguegohomehh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguegohomehh": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plaguegohomehh_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plaguegohomehh force (switch off): Ann Lee next to a plagued Sim, go home queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plaguegohomehh force (switch on): Ann Lee next to a plagued Sim, go home queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plaguegohomehh\":false": {
-        "match": [
-          "{\"plaguegohomehh\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plaguegohomehh\":true}"
-        ]
-      },
-      "\"plaguegohomehh\":true": {
-        "match": [
-          "{\"plaguegohomehh\":true}"
-        ],
-        "noMatch": [
-          "{\"plaguegohomehh\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plaguegohomehh result (switch off): would 52021=1, fixed 52022=0, errors 52023=0"
-        ],
-        "noMatch": [
-          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=0",
-          "plaguegohomehh result (switch off): would 52021=0, fixed 52022=0, errors 52023=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=0"
-        ],
-        "noMatch": [
-          "plaguegohomehh result (switch off): would 52021=1, fixed 52022=0, errors 52023=0",
-          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=1, errors 52023=2",
-          "plaguegohomehh result (switch on): would 52021=1, fixed 52022=0, errors 52023=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "applequality-force",
-    "bug": "ConjureApple casts the 0-based index of its quality table straight to Quality, where Horrifying is 1 (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: applequality (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: with one entry in the range the roll has one result. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52024 up). on: 'verdict: FIXED' (fixed 52025 up). errors 52026 = 0.",
-    "switches": [
-      "applequality"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "applequality": false
-        },
-        "mustMatch": "\"applequality\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral)"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AppleQualityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "applequality": true
-        },
-        "mustMatch": "\"applequality\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral)"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AppleQualityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "applequality": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "applequality": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "applequality_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Bad; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Neutral; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"applequality force (switch off): table entry 4 (Neutral), skill bonus 0, apple Bad; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"applequality force (switch on): table entry 4 (Neutral), skill bonus 0, apple Bad; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"applequality\":false": {
-        "match": [
-          "{\"applequality\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applequality\":true}"
-        ]
-      },
-      "\"applequality\":true": {
-        "match": [
-          "{\"applequality\":true}"
-        ],
-        "noMatch": [
-          "{\"applequality\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0"
-        ],
-        "noMatch": [
-          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0",
-          "applequality result (switch off): would 52024=0, fixed 52025=0, errors 52026=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0"
-        ],
-        "noMatch": [
-          "applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0",
-          "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=2",
-          "applequality result (switch on): would 52024=1, fixed 52025=0, errors 52026=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hauntrepick-force",
-    "bug": "BuffInstanceHaunted.FindUrnstone keeps the first grave for the whole curse, also when it is destroyed or its Sim lives again (docs/6300)",
-    "fix": "ts3fixes WitchSpells.cs: hauntrepick (default on, EA bug fix), docs/6300",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: FindUrnstone returns at once for a non-null field; SpawnGhost then does nothing at every alarm. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 52030 up). on: 'verdict: FIXED' (fixed 52031 up). errors 52032 = 0.",
-    "switches": [
-      "hauntrepick"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hauntrepick": false
-        },
-        "mustMatch": "\"hauntrepick\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC and a grave that is destroyed at once"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: calls EA's FindUrnstone for a curse that holds the destroyed grave"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HauntRepickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hauntrepick": true
-        },
-        "mustMatch": "\"hauntrepick\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC and a grave that is destroyed at once"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: calls EA's FindUrnstone for a curse that holds the destroyed grave"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HauntRepickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hauntrepick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hauntrepick": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hauntrepick_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it True, new grave False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it False, new grave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it False, new grave True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it False, new grave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hauntrepick force (switch off): grave destroyed True, curse keeps it True, new grave False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hauntrepick force (switch on): grave destroyed True, curse keeps it True, new grave False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"hauntrepick\":false": {
-        "match": [
-          "{\"hauntrepick\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hauntrepick\":true}"
-        ]
-      },
-      "\"hauntrepick\":true": {
-        "match": [
-          "{\"hauntrepick\":true}"
-        ],
-        "noMatch": [
-          "{\"hauntrepick\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hauntrepick result (switch off): would 52030=1, fixed 52031=0, errors 52032=0"
-        ],
-        "noMatch": [
-          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=0",
-          "hauntrepick result (switch off): would 52030=0, fixed 52031=0, errors 52032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=0"
-        ],
-        "noMatch": [
-          "hauntrepick result (switch off): would 52030=1, fixed 52031=0, errors 52032=0",
-          "hauntrepick result (switch on): would 52030=1, fixed 52031=1, errors 52032=2",
-          "hauntrepick result (switch on): would 52030=1, fixed 52031=0, errors 52032=0"
-        ]
-      }
-    }
   }
 ]
