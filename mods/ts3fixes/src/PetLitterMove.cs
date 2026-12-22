@@ -7,7 +7,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // petlittermove (tuning kPetLitterMove, ON by default, restores EA intent; cosmetic; docs/1060).
+    // petlittermove (tuning kPetLitterMove, ON by default, restores EA intent; cosmetic; docs/2752).
     //
     // [verified, decompiled Household.Add, SimDescription family label] Household.Add time-stamps every non-human it adds
     // (mPetAddedToHousehold) and gives a pet added within kMinutesToBeConsideredLitterMates (2 Sim minutes) of another pet the
@@ -82,7 +82,7 @@ namespace Ts3Fixes
             public void AddOrig(SimDescription simDescription) { } // receives Household.Add(SimDescription)
         }
 
-        // PetLitterMoveCheck (harness, docs/1060).
+        // PetLitterMoveCheck (harness, docs/2752).
         //   force   forced repro, any world with the Pets pack: two throw-away adult dogs (EA's GeneticsPet.MakeRandomPet, never
         //           instantiated) that know each other (EA's Relationship.Get, no litter-mate bit) are added to a temporary
         //           household (not in the household list) with EA's Household.Add, one after the other in the same Sim minute;

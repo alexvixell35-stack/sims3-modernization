@@ -1,4 +1,4 @@
-# 1060. Pets that move together are marked litter mates (petlittermove, 2026-12-22)
+# 2752. Pets that move together are marked litter mates (petlittermove, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `petlittermove` (tuning `kPetLitterMove`), default ON because it restores EA's intended behavior (a relationship label only). Source: `mods/ts3fixes/src/PetLitterMove.cs`. Counters 28760-28767.
 
