@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "emergencyflag-force",
+    "bug": "only one emergency may run at a time, and the mark for it is static: only the end of the emergency clears it (docs/9204)",
+    "fix": "ts3fixes CareerCorners.cs: emergencyflag (default on, EA bug fix), docs/9204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A doctor is called to an emergency on a lot, the player quits to the menu and loads a game: no doctor meets an emergency any more until the program is restarted. Over a save and load in the middle of one the mark is lost instead, and a second one can start. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79213 up). on: 'verdict: FIXED' (fixed 79214 up). errors 79215 = 0.",
+    "switches": [
+      "emergencyflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyflag": false
+        },
+        "mustMatch": "\"emergencyflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the mark that an emergency is running, left over from another game"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step of a world load"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmergencyflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyflag": true
+        },
+        "mustMatch": "\"emergencyflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the mark that an emergency is running, left over from another game"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step of a world load"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmergencyflagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "emergencyflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emergencyflag force (switch off): the game believes that an emergency is running True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emergencyflag force (switch on): the game believes that an emergency is running True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"emergencyflag force (switch off): the game believes that an emergency is running True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emergencyflag force (switch on): the game believes that an emergency is running True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emergencyflag force (switch off): the game believes that an emergency is running True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"emergencyflag force (switch on): the game believes that an emergency is running True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"emergencyflag\":false": {
+        "match": [
+          "{\"emergencyflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emergencyflag\":true}"
+        ]
+      },
+      "\"emergencyflag\":true": {
+        "match": [
+          "{\"emergencyflag\":true}"
+        ],
+        "noMatch": [
+          "{\"emergencyflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emergencyflag result (switch off): would 79213=1, fixed 79214=0, errors 79215=0"
+        ],
+        "noMatch": [
+          "emergencyflag result (switch on): would 79213=1, fixed 79214=1, errors 79215=0",
+          "emergencyflag result (switch off): would 79213=0, fixed 79214=0, errors 79215=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emergencyflag result (switch on): would 79213=1, fixed 79214=1, errors 79215=0"
+        ],
+        "noMatch": [
+          "emergencyflag result (switch off): would 79213=1, fixed 79214=0, errors 79215=0",
+          "emergencyflag result (switch on): would 79213=1, fixed 79214=1, errors 79215=2",
+          "emergencyflag result (switch on): would 79213=1, fixed 79214=0, errors 79215=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "selfmakeover-force",
+    "bug": "the makeover by somebody else asks whether anything has changed, the one at the mirror alone does not (docs/9204)",
+    "fix": "ts3fixes CareerCorners.cs: selfmakeover (default on, EA bug fix), docs/9204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Give Self Makeover, close the screen at once: with enough styling skill the Sim gets the Stylin' moodlet, and everybody talks about the makeover. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79216 up). on: 'verdict: FIXED' (fixed 79217 up). errors 79218 = 0.",
+    "switches": [
+      "selfmakeover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfmakeover": false
+        },
+        "mustMatch": "\"selfmakeover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a played Sim who left the makeover screen without a change"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the end of the makeover"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfmakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfmakeover": true
+        },
+        "mustMatch": "\"selfmakeover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a played Sim who left the makeover screen without a change"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the end of the makeover"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfmakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfmakeover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfmakeover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfmakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfmakeover force (switch off): a cancelled makeover counts as one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfmakeover force (switch on): a cancelled makeover counts as one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfmakeover force (switch off): a cancelled makeover counts as one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfmakeover force (switch on): a cancelled makeover counts as one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfmakeover force (switch off): a cancelled makeover counts as one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfmakeover force (switch on): a cancelled makeover counts as one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfmakeover\":false": {
+        "match": [
+          "{\"selfmakeover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfmakeover\":true}"
+        ]
+      },
+      "\"selfmakeover\":true": {
+        "match": [
+          "{\"selfmakeover\":true}"
+        ],
+        "noMatch": [
+          "{\"selfmakeover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfmakeover result (switch off): would 79216=1, fixed 79217=0, errors 79218=0"
+        ],
+        "noMatch": [
+          "selfmakeover result (switch on): would 79216=1, fixed 79217=1, errors 79218=0",
+          "selfmakeover result (switch off): would 79216=0, fixed 79217=0, errors 79218=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfmakeover result (switch on): would 79216=1, fixed 79217=1, errors 79218=0"
+        ],
+        "noMatch": [
+          "selfmakeover result (switch off): would 79216=1, fixed 79217=0, errors 79218=0",
+          "selfmakeover result (switch on): would 79216=1, fixed 79217=1, errors 79218=2",
+          "selfmakeover result (switch on): would 79216=1, fixed 79217=0, errors 79218=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "filmguests-force",
+    "bug": "every Sim who joins counts as one who was sent for, so Sims who were on the lot already push the count of those on the way below zero (docs/9204)",
+    "fix": "ts3fixes CareerCorners.cs: filmguests (default on, EA bug fix, less load), docs/9204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A promotion in a full bar calls as many more Sims to the lot as there were at the start, and more after every talk. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79219 up). on: 'verdict: FIXED' (fixed 79220 up). errors 79221 = 0.",
+    "switches": [
+      "filmguests"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmguests": false
+        },
+        "mustMatch": "\"filmguests\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a promotion on a lot, and a Sim who was there already"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds this Sim to the list"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmguests": true
+        },
+        "mustMatch": "\"filmguests\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a promotion on a lot, and a Sim who was there already"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds this Sim to the list"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmguests": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "filmguests": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "filmguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"filmguests force (switch off): the count of Sims on the way is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"filmguests force (switch on): the count of Sims on the way is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"filmguests force (switch off): the count of Sims on the way is below zero True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"filmguests force (switch on): the count of Sims on the way is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"filmguests force (switch off): the count of Sims on the way is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"filmguests force (switch on): the count of Sims on the way is below zero True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"filmguests\":false": {
+        "match": [
+          "{\"filmguests\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"filmguests\":true}"
+        ]
+      },
+      "\"filmguests\":true": {
+        "match": [
+          "{\"filmguests\":true}"
+        ],
+        "noMatch": [
+          "{\"filmguests\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "filmguests result (switch off): would 79219=1, fixed 79220=0, errors 79221=0"
+        ],
+        "noMatch": [
+          "filmguests result (switch on): would 79219=1, fixed 79220=1, errors 79221=0",
+          "filmguests result (switch off): would 79219=0, fixed 79220=0, errors 79221=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "filmguests result (switch on): would 79219=1, fixed 79220=1, errors 79221=0"
+        ],
+        "noMatch": [
+          "filmguests result (switch off): would 79219=1, fixed 79220=0, errors 79221=0",
+          "filmguests result (switch on): would 79219=1, fixed 79220=1, errors 79221=2",
+          "filmguests result (switch on): would 79219=1, fixed 79220=0, errors 79221=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobfired-force",
+    "bug": "the client first scolds the Sim and walks him to the door, then the job is ended, without a look whether it still runs (docs/9204)",
+    "fix": "ts3fixes CareerCorners.cs: jobfired (default on, crash guard), docs/9204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The time of the job runs out while the client is still scolding. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79222 up). on: 'verdict: FIXED' (fixed 79223 up). errors 79224 = 0.",
+    "switches": [
+      "jobfired"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobfired": false
+        },
+        "mustMatch": "\"jobfired\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist without a current job"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the end of the scene in which a client throws him out"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobfiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobfired": true
+        },
+        "mustMatch": "\"jobfired\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist without a current job"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the end of the scene in which a client throws him out"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobfiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobfired": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobfired": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobfired force (switch off): the way out ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobfired force (switch on): the way out ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobfired force (switch off): the way out ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobfired force (switch on): the way out ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobfired force (switch off): the way out ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobfired force (switch on): the way out ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobfired\":false": {
+        "match": [
+          "{\"jobfired\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobfired\":true}"
+        ]
+      },
+      "\"jobfired\":true": {
+        "match": [
+          "{\"jobfired\":true}"
+        ],
+        "noMatch": [
+          "{\"jobfired\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0"
+        ],
+        "noMatch": [
+          "jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0",
+          "jobfired result (switch off): would 79222=0, fixed 79223=0, errors 79224=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0"
+        ],
+        "noMatch": [
+          "jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0",
+          "jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=2",
+          "jobfired result (switch on): would 79222=1, fixed 79223=0, errors 79224=0"
+        ]
+      }
+    }
   }
 ]

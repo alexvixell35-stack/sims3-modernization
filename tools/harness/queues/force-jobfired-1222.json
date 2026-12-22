@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jobfired-force (2026-12-22): jobfired off then on (runtime switch, default on): runs the end of the scene in which a client throws him out; off = BROKEN (would 79222), on = FIXED (fixed 79223). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jobfired",
+      "note": "[est 8 min] jobfired off then on (runtime switch, default on): runs the end of the scene in which a client throws him out; off = BROKEN (would 79222), on = FIXED (fixed 79223).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jobfired-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJobfired(, |$)": 1,
+        "^ts3fixes: jobfired result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jobfired result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jobfired result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJobfired(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJobfired, kZzz",
+            "ts3fixes: settings on: kJobfired"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJobfiredX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jobfired result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobfired result (switch off): would 79222=0, fixed 79223=0, errors 79224=0",
+            "ts3fixes: jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0",
+            "jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0"
+          ]
+        },
+        "^ts3fixes: jobfired result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jobfired result (switch on): would 79222=1, fixed 79223=0, errors 79224=0",
+            "ts3fixes: jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0",
+            "jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0"
+          ]
+        },
+        "^ts3fixes: jobfired result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jobfired result (switch on): would 79222=1, fixed 79223=1, errors 79224=0",
+            "ts3fixes: jobfired result (switch off): would 79222=1, fixed 79223=0, errors 79224=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
