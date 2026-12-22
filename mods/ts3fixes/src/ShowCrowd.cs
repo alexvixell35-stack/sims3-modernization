@@ -63,8 +63,8 @@ namespace Ts3Fixes
         {
             bool song = ShortcutOn("crowdsong") && ScrHave("crowdsong", sScrSongNow, "SingerCareer.mCurrentSong") && ScrHave("crowdsong", sScrGuitarNow, "SingerCareer.mGuitar") && ScrHave("crowdsong", sScrFits, "ShowStage.TrickSatisifiesCategory");
             bool mime = ShortcutOn("crowdmime") && ScrHave("crowdmime", sScrFits, "ShowStage.TrickSatisifiesCategory");
-            if (song) Patch(typeof(ShowStage), "TrickSatisifiesCategory", new Type[] { typeof(PerformanceTricks) }, typeof(ScrFitsHook), "FitsHook", "FitsOrig");
-            if (song || mime) Patch(typeof(ShowStage), "PerformanceTrickPerformed", new Type[] { typeof(PerformanceTricks) }, typeof(ScrDoneHook), "DoneHook", "DoneOrig");
+            if (song) Patch(typeof(ShowStage), "TrickSatisifiesCategory", new Type[] { typeof(PerformanceTricks) }, typeof(ScrFitsHook), "FitsHook", "FitsOrig");  // for crowdsong
+            if (song || mime) Patch(typeof(ShowStage), "PerformanceTrickPerformed", new Type[] { typeof(PerformanceTricks) }, typeof(ScrDoneHook), "DoneHook", "DoneOrig");  // for crowdsong
             if (ShortcutOn("levitatemeter") && ScrHave("levitatemeter", sScrTrick, "MagicianSocialTricks.mTrickType"))
                 Patch(typeof(MagicianCareer.MagicianSocialTricks), "Run", Type.EmptyTypes, typeof(ScrLiftHook), "RunHook", "RunOrig");
             if (ShortcutOn("heckleonce"))
