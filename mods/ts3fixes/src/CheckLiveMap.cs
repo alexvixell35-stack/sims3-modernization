@@ -778,6 +778,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
+                case "seedidrestack": return EpLive(typeof(SirHook), 1);
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);

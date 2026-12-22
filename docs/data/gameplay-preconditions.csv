@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+seedidrestack_force,ForceSeedIdRestackHandlers,Live,"none: two unknown seeds of different plants put into a household Sim's inventory and EA's Garden Station Identify Seeds step called for that Sim without the object (repro seedidrestack-force); a player gets there by collecting unknown seeds and using Identify Seeds",cheat,"a household Sim; the Sim's own unknown seeds are identified too, as the interaction does; undo removes the two seeds",handler,live

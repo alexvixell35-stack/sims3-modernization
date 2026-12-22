@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "seedidrestack-force",
+    "bug": "The Garden Station's Identify Seeds exposes every seed in the Sim's inventory without restacking it: a stack of unknown seeds of different plants becomes a stack whose top item no longer stacks with the rest, and EA's Inventory.FindItem / FindItemStack cannot find those seeds any more (they cannot be removed, sold or marked in use, and planting one keeps the seed) (docs/2174)",
+    "fix": "ts3fixes SeedIdRestack.cs: seedidrestack (default on, EA bug fix), docs/2174",
+    "save": "Baseline-BP-Spring (any save with a household Sim)",
+    "note": "Case trace: DoIdentifySeeds sets PlayerKnowledgeOfPlantableType = Exposed in place; PlantHelper.ShouldStack lets concealed seeds stack by rarity and exposed ones only by IngredientKey; Inventory.FindItem skips every stack whose top item does not stack with the object. The force step puts two concealed seeds of different plants and the same rarity into a household Sim's inventory with EA's Ingredient.Create and Inventory.TryToAdd (one stack), then calls EA's own DoIdentifySeeds on a bare IdentifySeeds instance whose Actor is that Sim (the method reads only Actor.Inventory, so no Garden Station object is needed), and asks EA's Inventory.GetStackNumber for both seeds. DoIdentifySeeds also exposes the Sim's own unknown seeds, as the real interaction does. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (one seed's stack number is 0). on: 'verdict: FIXED' (two stacks). errors 0. Counters: off would 28784 up; on fixed 28785 up, items 28786 up by 2; errors 28787 = 0.",
+    "switches": [
+      "seedidrestack"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedidrestack": false
+        },
+        "mustMatch": "\"seedidrestack\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two concealed seeds of different plants and one rarity in one stack of a household Sim's inventory"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GardenStation.IdentifySeeds.DoIdentifySeeds for that Sim"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedIdRestackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the two seeds are taken out again (stack walk) and destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedidrestack": true
+        },
+        "mustMatch": "\"seedidrestack\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two concealed seeds of different plants and one rarity in one stack of a household Sim's inventory"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GardenStation.IdentifySeeds.DoIdentifySeeds for that Sim"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedIdRestackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the two seeds are taken out again (stack walk) and destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedidrestack": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seedidrestack": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedidrestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the two seeds if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"seedidrestack force (switch off): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 12, stack of b 0 (0 = cannot be found); mixed stacks left 1, stacks restacked 0, items added again 0, errors 0; verdict: BROKEN\",\"would_28784\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seedidrestack force (switch on): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 13, stack of b 14 (0 = cannot be found); mixed stacks left 0, stacks restacked 1, items added again 2, errors 0; verdict: FIXED\",\"would_28784\":0}",
+          "{\"line\":\"seedidrestack force (switch off): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 12, stack of b 0 (0 = cannot be found); mixed stacks left 1, stacks restacked 0, items added again 0, errors 0; verdict: NOBUG\",\"would_28784\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"seedidrestack force (switch on): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 13, stack of b 14 (0 = cannot be found); mixed stacks left 0, stacks restacked 1, items added again 2, errors 0; verdict: FIXED\",\"would_28784\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seedidrestack force (switch off): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 12, stack of b 0 (0 = cannot be found); mixed stacks left 1, stacks restacked 0, items added again 0, errors 0; verdict: BROKEN\",\"would_28784\":1}",
+          "{\"line\":\"seedidrestack force (switch on): Ann Lee, concealed seeds Apple + Tomato in one stack; after Identify Seeds: exposed True, stack of a 13, stack of b 14 (0 = cannot be found); mixed stacks left 0, stacks restacked 1, items added again 2, errors 0; verdict: NOBUG\",\"would_28784\":0}"
+        ]
+      },
+      "\"seedidrestack\":false": {
+        "match": [
+          "{\"seedidrestack\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seedidrestack\":true}"
+        ]
+      },
+      "\"seedidrestack\":true": {
+        "match": [
+          "{\"seedidrestack\":true}"
+        ],
+        "noMatch": [
+          "{\"seedidrestack\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0"
+        ],
+        "noMatch": [
+          "seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0",
+          "seedidrestack result (switch off): would 28784=0, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0"
+        ],
+        "noMatch": [
+          "seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0",
+          "seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=2, in use 28788=0",
+          "seedidrestack result (switch on): would 28784=1, fixed 28785=0, items 28786=2, errors 28787=0, in use 28788=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
