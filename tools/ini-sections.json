@@ -2,6 +2,7 @@
  "_how": "ini section -> native/ts3native/*.cpp files that name it as L\"<Section>\" (GetPrivateProfile* reads). Rebuilt 2026-12-03 by a scan of every *.cpp but selftest.cpp and *-test.cpp for L\"<Section>\" (sections from ts3native.ini, plus ImageGuard from tools/ea-ini.ts EA_ADD and AdaptDiag, which has no ini section); tools/ea-ini.ts throws on an ini section without an entry here. Rebuild after adding a section or moving its reader. build.yml refuses an EA allowlist section whose file has a `// unresolved` row in ts3addr-ea169.h.",
  "GC": ["gcgate.cpp", "gcgrow.cpp", "gcmark.cpp", "memexp.cpp", "ts3native.cpp"],
  "Compat": ["apex.cpp", "s3mm.cpp"],
+ "Cleanup": ["retired.cpp"],
  "ThreadStack": ["threadstack.cpp"],
  "Watchpoint": ["arenatail.cpp", "watchpt.cpp"],
  "Crash": ["heapcall.cpp", "ts3native.cpp"],
