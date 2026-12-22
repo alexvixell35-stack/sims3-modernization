@@ -274685,8 +274685,8 @@
     "bug": "SetupStage.StartTheShow cancels everything and then puts the performance in front, which would have been enough (docs/9000)",
     "fix": "ts3fixes QueueOrders.cs: showorders (default on, EA bug fix: orders of the player are never cleared; NPCs unchanged), docs/9000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Queue \"go home\" while the stage is set up: after the show the Sim stands there. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 77012 up). on: 'verdict: FIXED' (fixed 77013 up). errors 77014 = 0.",
+    "note": "Case trace: Queue \"go home\" while the stage is set up: after the show the Sim stands there. The show loop runs whatever is next in the queue, so the kept orders must also stay out of the show. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 77012 up): the orders are gone when the show starts. on: 'verdict: FIXED' (fixed 77013 up): both orders stay, none runs during the show, the song goes on although they wait, they run after the show in their order, and they are kept when the queue is reset during the show. errors 77014 = 0.",
     "switches": [
       "showorders"
     ],
@@ -274699,6 +274699,21 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ShowStage",
+          "name": "show stage",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a show stage on the home lot"
       },
       {
         "cmd": "patches",
@@ -274715,7 +274730,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an adult NPC"
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
       },
       {
         "cmd": "showorders_force",
@@ -274723,7 +274738,21 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: starts a show for a performer with two orders in the queue, in the frame of the hook and with the calls EA makes there"
+        "note": "off arm: gives the performer two orders and starts the show; the show runs, he sings on his own, the gig ends, the orders run",
+        "until": {
+          "cmd": "showorders_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 330
+        }
       },
       {
         "cmd": "showorders_force",
@@ -274749,7 +274778,7 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
+        "waitS": 4,
         "note": "off arm: undo the setup"
       },
       {
@@ -274767,7 +274796,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an adult NPC"
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
       },
       {
         "cmd": "showorders_force",
@@ -274775,7 +274804,21 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: starts a show for a performer with two orders in the queue, in the frame of the hook and with the calls EA makes there"
+        "note": "on arm: gives the performer two orders and starts the show; the show runs, he sings on his own, the gig ends, the orders run",
+        "until": {
+          "cmd": "showorders_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 330
+        }
       },
       {
         "cmd": "showorders_force",
@@ -274801,7 +274844,7 @@
         "args": {
           "op": "undo"
         },
-        "waitS": 1,
+        "waitS": 4,
         "note": "on arm: undo the setup"
       },
       {
@@ -274831,20 +274874,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"showorders force (switch off): the order of the player is still in the queue False, the event comes first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"showorders force (switch on): the order of the player is still in the queue False, the event comes first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"showorders force (switch off): the order of the player is still in the queue False, the event comes first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"showorders force (switch on): the order of the player is still in the queue False, the event comes first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"showorders force (switch off): the order of the player is still in the queue False, the event comes first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"showorders force (switch on): the order of the player is still in the queue False, the event comes first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"showorders\":false": {

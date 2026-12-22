@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro showorders-force (2026-12-22): showorders off then on (runtime switch, default on): starts a show for a performer with two orders in the queue, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77012), on = FIXED (fixed 77013). Built from code, not yet run in game.",
+  "note": "Forced repro showorders-force (2026-12-22): showorders off then on (runtime switch, default on): gives a singer two orders, starts a real show and ends the gig; the orders must stay, must not run during the show and must run afterwards; off = BROKEN (would 77012), on = FIXED (fixed 77013). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-showorders",
-      "note": "[est 8 min] showorders off then on (runtime switch, default on): starts a show for a performer with two orders in the queue, in the frame of the hook and with the calls EA makes there; off = BROKEN (would 77012), on = FIXED (fixed 77013).",
+      "note": "[est 12 min] showorders off then on (runtime switch, default on): gives a singer two orders, starts a real show and ends the gig; the orders must stay, must not run during the show and must run afterwards; off = BROKEN (would 77012), on = FIXED (fixed 77013).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
       "run": {
         "repro": "showorders-force"
       },
-      "timeoutMin": 18,
+      "timeoutMin": 25,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kShoworders(, |$)": 1,
         "^ts3fixes: showorders result \\(switch off\\): would \\d+=[1-9]": 1,

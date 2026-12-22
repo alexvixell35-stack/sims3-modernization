@@ -19,6 +19,8 @@ using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.PerformanceObjects;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 
 namespace Ts3Agent
 {
@@ -177,6 +179,124 @@ namespace Ts3Agent
             s.SetPosition(sFoqSims[0].Position); s.AddToWorld();
         }
 
+        // ---- showorders: a real show -----------------------------------------------------------------------------------------
+
+        delegate bool FoqBoolFn();
+        static ShowStage sFoqStage;
+        static Sim sFoqHired;
+        static bool sFoqBusy;   // the show of this step is still going on
+
+        // An idle NPC without a job who is a singer for the test, and the stage the repro bought.
+        static void FoqShowSetup()
+        {
+            foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && !t.InUse && !t.ShowInProgress && !t.InSimFest) { sFoqStage = t; break; }
+            if (sFoqStage == null) throw new McpException("no free show stage (the repro's buy_object step buys one)");
+            foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (FoqIdle(c) && !c.SimDescription.IsRobot && !c.SimDescription.IsMummy && c.Occupation == null && c.SimDescription.CareerManager.School == null) { sFoqSims[0] = c; break; }
+            Sim s = sFoqSims[0];
+            if (s == null) throw new McpException("no idle NPC without a job on a lot");
+            s.InteractionQueue.CancelAllInteractions();
+            sFoqHired = s;
+            if (!s.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.SingerCareer, false, true)) || s.OccupationAsPerformanceCareer == null) throw new McpException("the game refused the show career");
+            GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFoqStage.Position), false);
+        }
+
+        static InteractionInstance FoqStart(Sim s)
+        {
+            InteractionInstance setup = ShowStage.SetupStage.Singleton.CreateInstance(sFoqStage, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!((FoqBoolFn)FoqFn(typeof(FoqBoolFn), setup, typeof(ShowStage.SetupStage), "StartTheShow"))()) return null;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Name == "PerformTheShow") return i;
+            return null;
+        }
+
+        static bool FoqThere(Sim s, InteractionInstance i) { return s.InteractionQueue.HasInteraction(i) && !i.Cancelled; }
+
+        // Two orders, then the show. Seen: do both orders stay, does one run while the show is on, does a song go on although orders
+        // wait, do the orders run afterwards, first one first, and do they survive a reset of the queue during the show?
+        static void FoqShow()
+        {
+            Sim s = sFoqSims[0];
+            InteractionInstance last = FoqOrders(s), first = null;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetInteractionParameters().UserDirected) { first = i; break; }
+            sFoqBug = true; sFoqBusy = true;
+            sFoqWhat = "the show did not begin";
+            InteractionInstance show = FoqStart(s);
+            if (show == null) { sFoqBusy = false; return; }
+            if (!FoqThere(s, first) || !FoqThere(s, last)) { sFoqBusy = false; sFoqWhat = "both orders still in the queue at the start of the show False"; return; }
+            s.InteractionQueue.OnReset();  // what a reset of the Sim does with his queue
+            bool reset = FoqThere(s, first) && FoqThere(s, last) && !s.InteractionQueue.HasInteraction(show);
+            show = FoqStart(s);
+            if (show == null) { sFoqBusy = false; return; }
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                bool ran = false, song = false, cut = false, acted = false, after = false, kept = true;
+                string stage = "waiting for the show";
+                try
+                {
+                    Type t = show.GetType();
+                    InteractionQueue q = s.InteractionQueue;
+                    DateAndTime t0 = SimClock.CurrentTime();
+                    while (s.CurrentInteraction != show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 90f) Simulator.Sleep(1u);
+                    if (s.CurrentInteraction != show) return;
+                    stage = "the show is on";
+                    InteractionInstance act = null;
+                    t0 = SimClock.CurrentTime();
+                    while (s.CurrentInteraction == show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 60f)
+                    {
+                        Simulator.Sleep(1u);
+                        ran |= q.IsRunning(first, true) || q.IsRunning(last, true);
+                        kept &= FoqThere(s, first) && FoqThere(s, last);
+                        if (act == null && !acted && SimClock.ElapsedTime(TimeUnit.Minutes, t0) > 5f)
+                        {
+                            acted = true;  // EA's alarm calls this 15 minutes after the performer begins to idle
+                            ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), show, t, "QueueAutonomousStageInteraction"))();
+                        }
+                        InteractionInstance now = q.RunningInteraction;
+                        if (now is SingerCareer.PerformSong) { act = now; song = true; }
+                        else if (act != null && !q.HasInteraction(act)) { cut = SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 50f; break; }  // a song takes 85 minutes
+                    }
+                    stage = "the gig is over";
+                    ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), show, t, "OnGigTimeOut"))();
+                    kept &= FoqThere(s, first) && FoqThere(s, last);
+                    t0 = SimClock.CurrentTime();
+                    while (s.CurrentInteraction == show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 90f)
+                    {
+                        Simulator.Sleep(1u);
+                        ran |= q.IsRunning(first, false) || q.IsRunning(last, false);
+                    }
+                    if (s.CurrentInteraction == show) return;
+                    stage = "the show ended";
+                    t0 = SimClock.CurrentTime();
+                    while (!after && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 30f)
+                    {
+                        after = q.GetHeadInteraction() == first && FoqThere(s, last) && !(s.CurrentInteraction == show);
+                        Simulator.Sleep(1u);
+                    }
+                }
+                catch (Exception e) { stage += ", stopped with " + e.GetType().Name; after = false; }
+                finally
+                {
+                    sFoqBug = ran || !kept || !song || cut || !after || !reset;
+                    sFoqWhat = stage + "; both orders kept " + kept + ", an order ran during the show " + ran + ", the performer sang on his own " + song + ", the song was cut off " + cut
+                        + ", the orders ran after the show " + after + ", kept through a reset " + reset;
+                    sFoqBusy = false;
+                }
+            }));
+        }
+
+        static void FoqShowUndo()
+        {
+            Sim s = sFoqHired;
+            sFoqHired = null;
+            if (s != null && !s.HasBeenDestroyed)
+            {
+                if (s.PerformanceMeter != null) PerformanceMeter.HidePerformanceMeter(s, false);
+                if (s.OccupationAsPerformanceCareer != null) { s.OccupationAsPerformanceCareer.SetShowStage(null); s.Occupation.LeaveJob(Career.LeaveJobReason.kDebug); }
+            }
+            if (sFoqStage != null && !sFoqStage.HasBeenDestroyed && sFoqStage.PerformingSim == s) FoqSet(sFoqStage, typeof(ShowStage), "mPerformingSim", null);
+            sFoqStage = null; sFoqBusy = false;
+        }
+
         static object FoqRun(Args a, int part)
         {
             RequireLive();
@@ -197,7 +317,7 @@ namespace Ts3Agent
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err; r["done"] = !sFoqBusy;
             return r;
         }
 
@@ -232,7 +352,7 @@ namespace Ts3Agent
                 }
                 case "showorders":
                 {
-                    sFoqSims[0] = FoqPick();
+                    FoqShowSetup();
                     break;
                 }
                 case "bandorders":
@@ -349,18 +469,7 @@ namespace Ts3Agent
                 }
                 case "showorders":
                 {
-                    Sim s = sFoqSims[0];
-                    InteractionInstance last = FoqOrders(s);
-                    object f = FoqFrame(4, 1);
-                    InteractionInstance ev;
-                    try
-                    {
-                        s.InteractionQueue.CancelAllInteractions();
-                        ev = FoqEvent(s, InteractionPriorityLevel.CriticalNPCBehavior);
-                        s.InteractionQueue.AddNext(ev);
-                    }
-                    finally { FoqFixes("OrdOut").Invoke(null, new object[] { f }); }
-                    FoqJudge(s, last, ev);
+                    FoqShow();
                     break;
                 }
                 case "bandorders":
@@ -522,6 +631,7 @@ namespace Ts3Agent
         {
             foreach (Sim s in sFoqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
             FoqTest(null);
+            FoqShowUndo();
             foreach (GameObject g in sFoqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFoqMade.Clear();
             sFoqSims[0] = null; sFoqPhone = null; sFoqWhat = null; sFoqBug = false;

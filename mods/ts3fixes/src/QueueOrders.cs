@@ -42,6 +42,7 @@ namespace Ts3Fixes
     //   OrdCancel  InteractionQueue.CancelAllInteractions inside a frame leaves the waiting orders alone
     //   OrdPlace   InteractionQueue.AddInteraction puts an event in front of the waiting orders, where EA's
     //              RemoveLowerPriorityInteractions would throw them out
+    //   OrdWaits   a show runs whatever is next in the performer's queue; it does not see the orders that wait behind it
     // Every other caller of CancelAllInteractions (death, arrest, abduction, travel, age-up, fire, resets, NPC roles) has no
     // frame and clears the queue as before.
     public static partial class Fixes
@@ -112,8 +113,15 @@ namespace Ts3Fixes
                 Patch(typeof(GroupingSituation), "ScoreNPCParticipant", new Type[] { typeof(Sim), typeof(GroupingSituation.LeavingReasons), typeof(bool) }, typeof(OrdGstGroup), "Hook", "Orig");
                 Patch(typeof(ShooNeighborPet), "PostShoo", Type.EmptyTypes, typeof(OrdGstPet), "Hook", "Orig");
             }
-            if (ShortcutOn("showorders"))
-                Patch(typeof(ShowStage.SetupStage), "StartTheShow", Type.EmptyTypes, typeof(OrdShwStart), "Hook", "Orig");
+            if (ShortcutOn("showorders") && OrdHave("showorders", sOrdInsert, "InteractionQueue.InsertInteraction") && OrdHave("showorders", sOrdShow, "ShowStage.PerformTheShow"))
+            {
+                // the four that keep the orders out of the show go in first: without them the orders must not be kept
+                bool safe = Patch(typeof(InteractionQueue), "GetNextInteraction", Type.EmptyTypes, typeof(OrdShwNext), "NextHook", "NextOrig")
+                    && Patch(sOrdShow, "QueueAutonomousStageInteraction", Type.EmptyTypes, typeof(OrdShwAuto), "AutoHook", "AutoOrig")
+                    && Patch(typeof(SingerCareer.PerformSong), "AnimationFinishedCallback", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(OrdShwSong), "SongHook", "SongOrig")
+                    && Patch(typeof(InteractionQueue), "OnReset", Type.EmptyTypes, typeof(OrdShwReset), "ResetHook", "ResetOrig");
+                if (safe) Patch(typeof(ShowStage.SetupStage), "StartTheShow", Type.EmptyTypes, typeof(OrdShwStart), "Hook", "Orig");
+            }
             if (ShortcutOn("bandorders"))
             {
                 Patch(typeof(BandInstrumentSituation.JoinJammingSession), "PushJamInteraction", new Type[] { typeof(Sim) }, typeof(OrdBndJam), "Hook", "Orig");
@@ -300,6 +308,8 @@ namespace Ts3Fixes
                 bool on = false, scoped = false;
                 try
                 {
+                    if (!ForceNext && (at = OrdShowPlace(q, entry)) >= 0) on = scoped = true;  // an act of the show, or its end
+                    else
                     at = OrdPlace(q, entry, ForceNext, out saved, out scoped);
                     on = at >= 0 && (scoped || ShortcutOn("ordersfirst"));
                 }
@@ -326,6 +336,140 @@ namespace Ts3Fixes
                 if (!done) AllOrig();
             }
             public void AllOrig() { }
+        }
+
+        // ---- a show and the orders behind it (showorders) --------------------------------------------------------------------
+        // ShowStage.PerformTheShow.PerformLoop runs the next entry of the queue as a part of the show, without a Test; a song ends
+        // when any entry follows it; the performer acts on his own only when nothing else is in the queue; the end of the gig is
+        // added at the end, with a priority that throws out every order. EA empties the queue for that reason. The orders stay in
+        // EA's own list, at its end (visible, cancellable, saved with the game), and only the show does not see them.
+
+        static readonly Type sOrdShow = OrdNested(typeof(ShowStage), "PerformTheShow");
+
+        // An order that has to wait for the end of the show. Acts, stage controls and "finish the show" are IUsableDuringShow, EA's own
+        // mark for what may be used during a show. What EA pushes itself (a birthday, for example) is no order: it runs as before.
+        static bool OrdWaits(InteractionInstance i) { return OrdIs(i) && !(i.InteractionDefinition is IUsableDuringShow); }
+
+        // The queue of a Sim whose show is on, else null. One look at the list, so it holds after a load too.
+        static List<InteractionInstance> OrdShowQueue(InteractionQueue q)
+        {
+            List<InteractionInstance> l = q != null ? q.InteractionList as List<InteractionInstance> : null;
+            return l != null && l.Count > 1 && l[0] != null && l[0].GetType() == sOrdShow && ShortcutOn("showorders") ? l : null;
+        }
+
+        // Takes the waiting orders behind entry `after` out of the list, in their order.
+        static List<InteractionInstance> OrdTake(List<InteractionInstance> l, int after)
+        {
+            List<InteractionInstance> t = null;
+            for (int i = after + 1; i < l.Count; )
+            {
+                if (!OrdWaits(l[i])) { i++; continue; }
+                if (t == null) t = new List<InteractionInstance>();
+                t.Add(l[i]);
+                l.RemoveAt(i);
+            }
+            return t;
+        }
+
+        // An act or the end of the show goes in front of the waiting orders; -1 = EA's way.
+        static int OrdShowPlace(InteractionQueue q, InteractionInstance e)
+        {
+            if (e == null || !(e.InteractionDefinition is IUsableDuringShow)) return -1;
+            List<InteractionInstance> l = OrdShowQueue(q);
+            List<InteractionInstance> t = l != null ? OrdTake(l, 0) : null;
+            if (t == null) return -1;
+            l.AddRange(t);
+            return l.Count - t.Count;
+        }
+
+        public class OrdShwNext
+        {
+            public InteractionInstance NextHook()
+            {
+                InteractionInstance r = NextOrig();
+                if (r == null || !OrdWaits(r)) return r;
+                List<InteractionInstance> l = OrdShowQueue((InteractionQueue)(object)this);
+                if (l == null) return r;
+                for (int i = 2; i < l.Count; i++) if (l[i] != null && !OrdWaits(l[i])) return l[i];
+                return null;  // to the show the queue is empty
+            }
+            public InteractionInstance NextOrig() { return null; }
+        }
+
+        // EA lets the performer act on his own only when the show is the only entry. No yield in here.
+        public class OrdShwAuto
+        {
+            public void AutoHook()
+            {
+                InteractionInstance i = (InteractionInstance)(object)this;
+                List<InteractionInstance> l = null, t = null;
+                try
+                {
+                    ShowStage s = i.Target as ShowStage;
+                    if (s != null && i.InstanceActor != null && s.PerformingSim == i.InstanceActor) l = OrdShowQueue(i.InstanceActor.InteractionQueue);
+                    if (l != null) t = OrdTake(l, 0);
+                }
+                catch (Exception) { PatchCounters()[kOrdShow + 2]++; }
+                try { AutoOrig(); }
+                finally { if (t != null) { l.AddRange(t); i.InstanceActor.InteractionQueue.FireQueueChanged(); } }
+            }
+            public void AutoOrig() { }
+        }
+
+        // A song looks at the entry behind it when a part of it is over, and ends when there is one. The orders stand in front of
+        // the song while EA looks. EA goes on to sing the next part from here, so this waits; a reset or a save in that time finds
+        // all orders in the list.
+        public class OrdShwSong
+        {
+            public void SongHook(StateMachineClient smc, IEvent evt)
+            {
+                List<InteractionInstance> l = null;
+                try
+                {
+                    InteractionInstance song = (InteractionInstance)(object)this;
+                    l = OrdShowQueue(song.InstanceActor.InteractionQueue);
+                    int at = l != null ? l.IndexOf(song) : -1;
+                    List<InteractionInstance> t = at > 0 ? OrdTake(l, at) : null;
+                    if (t == null) l = null;
+                    else l.InsertRange(at, t);
+                }
+                catch (Exception) { PatchCounters()[kOrdShow + 2]++; }
+                try { SongOrig(smc, evt); }
+                finally
+                {
+                    if (l != null && l.Count > 1 && l[0] != null && l[0].GetType() == sOrdShow)
+                    {
+                        List<InteractionInstance> t = OrdTake(l, 0);
+                        if (t != null) l.AddRange(t);
+                    }
+                }
+            }
+            public void SongOrig(StateMachineClient smc, IEvent evt) { }
+        }
+
+        // The performer is reset during the show (stuck, or the show stopped with an error): what is running goes, the orders behind
+        // it never began and stay. A reset outside a show clears the queue as before.
+        public class OrdShwReset
+        {
+            public void ResetHook()
+            {
+                InteractionQueue q = (InteractionQueue)(object)this;
+                List<InteractionInstance> l = null, t = null;
+                Sim s = null;
+                try
+                {
+                    l = q.InteractionList as List<InteractionInstance>;
+                    if (l != null && l.Count > 1 && l[0] != null && (l[0].GetType() == sOrdShow || l[0] is ShowStage.PerformTheShowAsDJ) && ShortcutOn("showorders"))
+                    {
+                        s = l[0].InstanceActor;
+                        if (OrdPlayer(s) && !s.IsDying()) t = OrdTake(l, 0);
+                    }
+                }
+                catch (Exception) { PatchCounters()[kOrdShow + 2]++; }
+                try { ResetOrig(); }
+                finally { if (t != null) { l.AddRange(t); q.FireQueueChanged(); } }
+            }
+            public void ResetOrig() { }
         }
 
         // ---- the events ----------------------------------------------------------------------------------------------------

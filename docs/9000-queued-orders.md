@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/QueueOrders.
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-The rule is in one place in `QueueOrders.cs`. An order is an action with EA's own flag `UserDirected`, which the menu sets and which continuations inherit; actions that EA pushes on a household Sim do not have it. The few actions a dialog pushes for the player without the flag are cancelled as before. Around each EA method below a frame says "this is an event"; inside a frame `CancelAllInteractions` leaves the waiting orders alone and the event's own action goes in front of them. Without a frame `CancelAllInteractions` clears everything, so death, arrest, abduction, travel, age-up and resets are unchanged. The running action is interrupted as before and does not start again.
+The rule is in one place in `QueueOrders.cs`. An order is an action with EA's own flag `UserDirected`, which the menu sets and which continuations inherit; actions that EA pushes on a household Sim do not have it. The few actions a dialog pushes for the player without the flag are cancelled as before. Around each EA method below a frame says "this is an event"; inside a frame `CancelAllInteractions` leaves the waiting orders alone and the event's own action goes in front of them. Without a frame `CancelAllInteractions` clears everything, so death, arrest, abduction, travel, age-up and resets are unchanged (one exception: a reset during a show, see `showorders`). The running action is interrupted as before and does not start again.
 
 An event cannot get stuck behind an order: its action is put in front, with at least the priority of the orders, and EA's end times and limits are untouched. The two places where EA waits until the queue is empty (the magician's volunteer, the WooHoo text) keep EA's behaviour, because a kept order would make them wait.
 
@@ -64,9 +64,14 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 
 ## showorders
 
-- Cause: SetupStage.StartTheShow cancels everything and then puts the performance in front, which would have been enough.
+- Cause: SetupStage.StartTheShow cancels everything and then puts the performance in front. EA has a reason: the show itself reads the queue. PerformTheShow.PerformLoop runs the next entry, whatever it is, as a part of the show and without a Test; a song ends as soon as any entry follows it; the performer acts on his own only when nothing else is in the queue; and the end of the gig is added with a priority that throws every order out.
 - When: Queue "go home" while the stage is set up: after the show the Sim stands there.
-- Fix: the performance goes first, the orders follow.
+- Fix: the performance goes first and the orders wait at the end of EA's own queue, visible and cancellable. The show does not see them: only what EA marks as usable during a show (acts, stage controls, "finish the show") and what EA pushes itself (a birthday) can run in it. New acts and the end of the gig go in front of the orders. The orders run after the show, in their order; also when the show is cut off, when the performer is reset during it, and after a save and load (they are in EA's saved queue all the time). They count for the 8 places a player has in the queue.
+- The DJ show plays through one inner action that does not read the queue, so there the orders simply wait; they too survive a reset.
+- How: `OrdWaits` tells an order from an act; hooks on `InteractionQueue.GetNextInteraction`, `PerformTheShow.QueueAutonomousStageInteraction`, `PerformSong.AnimationFinishedCallback` and `InteractionQueue.OnReset`, and a rule in `AddInteraction`. No state of our own: everything is read from the queue. If one of the hooks cannot go in, `StartTheShow` is not hooked either and EA clears the queue as before.
+- Correction (2026-12-22): the first version kept the orders but let the show run them, which took the performer off the stage.
+
+The actions that go first in the other switches were read for the same fault (`GetNextInteraction`, `InteractionList`, `Count` and the `IsInteractionQueueEmpty` family in all EA code): the jam, the gig and the arena, the insult or fight of the thief's victim, the accidents, the meal and the growl, the flight, stepping out of a shot, the protest and the way out of a VIP room do not run or judge what waits behind them. A conversation ends as always when something waits in the queue.
 
 ## bandorders
 
