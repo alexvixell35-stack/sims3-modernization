@@ -69,6 +69,59 @@ static class ShowerShareTest
         Check(ShowerShareCore.PeeHolds(true, true, 120f), "filling: held however long the shower takes");
         Check(ShowerShareCore.kPeeFillMinutes > 0f && ShowerShareCore.kExitCapMinutes > 0f, "times are positive");
 
+        // showerpeeplan / showerdirty (docs/686 §36.6): baseOn, baseScope, planOn, planScope, simOk, low, minutesToUrgent, toiletUsable
+        bool plan;
+        Check(ShowerShareCore.PeeAtShower(true, true, false, false, true, true, 0f, false, out plan) == Go && !plan, "base: has to pee, no toilet: fills");
+        Check(ShowerShareCore.PeeAtShower(true, true, false, false, true, true, 0f, true, out plan) == W && !plan, "base with a toilet: plan off would");
+        Check(ShowerShareCore.PeeAtShower(true, true, true, true, true, true, 0f, true, out plan) == Go && plan, "plan: has to pee, toilet free: fills");
+        Check(ShowerShareCore.PeeAtShower(false, false, true, true, true, false, 90f, true, out plan) == Go && plan, "plan: urgent within 2 sim-hours: fills");
+        Check(ShowerShareCore.PeeAtShower(false, false, true, true, true, false, 200f, true, out plan) == N, "plan: not soon: the game's way");
+        Check(ShowerShareCore.PeeAtShower(false, false, true, false, true, true, 0f, true, out plan) == Ex && !plan, "plan: household without its switch");
+        Check(ShowerShareCore.PeeAtShower(true, true, true, true, false, true, 0f, false, out plan) == N, "plan: a toddler or robot: never");
+        // the plan's would (4761, 2026-12-19): with showerpeeplan off, every shower the plan would fill counts, so the off arm
+        // proves the decision was reached (before: only low with a usable toilet; a Sim urgent soon counted nothing)
+        Check(ShowerShareCore.PeeAtShower(false, false, false, false, true, false, 90f, true, out plan) == W && !plan, "all off, urgent within 2 sim-hours: would (the off arm's proof)");
+        Check(ShowerShareCore.PeeAtShower(false, false, false, false, true, false, 200f, true, out plan) == N && !plan, "all off, not soon: nothing counted");
+        Check(ShowerShareCore.PeeAtShower(false, false, false, false, true, true, 0f, false, out plan) == W && !plan, "all off, has to pee, no toilet: would (the base is off too)");
+        Check(ShowerShareCore.PeeAtShower(false, false, false, false, false, true, 0f, false, out plan) == N, "all off, a toddler or robot: nothing counted");
+        Check(ShowerShareCore.PeeAtShower(true, false, false, false, true, true, 0f, false, out plan) == W && !plan, "base exempt (household, hh off), plan off: would");
+        Check(ShowerShareCore.PeeAtShower(false, false, false, false, true, false, 90f, false, out plan) == W && ShowerShareCore.PeeAtShower(false, true, false, true, true, false, 90f, true, out plan) == W,
+            "plan off: would whatever the scope (counted, nothing done)");
+        {
+            // with the base off the answer does not read the toilets (ShpNote skips the toilet walk when both switches are off)
+            bool same = true, pl1, pl2;
+            float[] mins = { 0f, 90f, 120f, 121f, 200f };
+            for (int i = 0; i < 32; i++)
+                foreach (float mn in mins)
+                {
+                    bool bs = (i & 1) != 0, po = (i & 2) != 0, ps = (i & 4) != 0, ok = (i & 8) != 0, lo = (i & 16) != 0;
+                    if (ShowerShareCore.PeeAtShower(false, bs, po, ps, ok, lo, mn, false, out pl1) != ShowerShareCore.PeeAtShower(false, bs, po, ps, ok, lo, mn, true, out pl2) || pl1 != pl2) same = false;
+                }
+            Check(same, "base off: the toilets do not change the answer");
+        }
+        Check(ShowerShareCore.DirtyCap(true, 100f, ShowerShareCore.kPeeHygieneCap) == ShowerShareCore.kPeeHygieneCap, "dirty: a full shower ends at the cap");
+        Check(ShowerShareCore.DirtyCap(true, 50f, ShowerShareCore.kPeeHygieneCap) == 50f, "dirty: below the cap stays");
+        Check(ShowerShareCore.DirtyCap(false, 100f, ShowerShareCore.kPeeHygieneCap) == 100f, "dirty off: EA's value");
+        Check(ShowerShareCore.kPeeHygieneCap > 70f && ShowerShareCore.kPeeHygieneCap < 81f && ShowerShareCore.kShareHygieneCap >= ShowerShareCore.kPeeHygieneCap && ShowerShareCore.kShareHygieneCap < 100f,
+            "caps: 85-90 % of the bar, above EA's neutral band, below SqueakyClean for shower-pee");
+
+        // showerpee scope (docs/1024): household, selected and unknown-scope Sims (IsPlayerSim true) only with the hh switch; NPCs always
+        Check(!ShowerShareCore.PeeScope(false, true), "scope: household or selected Sim, hh off: out of scope");
+        Check(!ShowerShareCore.PeeScope(false, true) && ShowerShareCore.Pee(true, true, false, true, ShowerShareCore.PeeScope(false, true)) == Ex, "scope: unknown-scope Sim (counts as player), hh off: exempt, no shower pushed");
+        Check(ShowerShareCore.PeeScope(false, false), "scope: NPC, hh off: in scope");
+        Check(ShowerShareCore.PeeScope(true, true) && ShowerShareCore.PeeScope(true, false), "scope: hh switch on: everyone");
+        { bool pl; Check(ShowerShareCore.PeeAtShower(true, ShowerShareCore.PeeScope(false, true), true, ShowerShareCore.PeeScope(false, true), true, true, 0f, false, out pl) == Ex && !pl, "scope: household at a player-ordered shower, both hh off: no fill"); }
+        // the glue must use PeeScope, not ShlScope (always true), at the showerpee sites
+        {
+            string src = System.IO.File.ReadAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "mods", "ts3fixes", "src", "ShowerShare.cs"));
+            Check(src.Contains("PeeScope(ShortcutOn(\"showerpeehh\"), IsPlayerSim(") && src.Contains("PeeScope(ShortcutOn(\"showerpeeplanhh\"), IsPlayerSim(")
+                && !src.Contains("ShlScope(a, ShortcutOn(\"showerpee") && !src.Contains("ShlScope(s, ShortcutOn(\"showerpee"), "scope: ShowerShare.cs uses PeeScope + IsPlayerSim at the showerpee sites");
+            // the plan's would (4761): counted with both switches off, read-only (no toilet walk, sShp untouched), shown by ShowerShareCheck result
+            Check(src.Contains("PatchCounters()[kShpPlanWould]++") && src.Contains("would fill with it off \" + c[kShpPlanWould]"), "would 4761: counted and shown in ShowerShareCheck result");
+            Check(src.Contains("bool toilet = act && ShpToiletOnLot(") && src.Contains("if (act && sShp.TryGetValue(a.ObjectId.Value") && !src.Contains("if (!act) return")
+                && !src.Contains("!planOn && !ShortcutOn(\"facilityplanlog\")) return"), "would 4761: both off evaluates read-only, no early return");
+        }
+
         Console.WriteLine(sFail == 0 ? "showershare selftest: " + sRun + " checks ok" : "showershare selftest: " + sFail + " of " + sRun + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

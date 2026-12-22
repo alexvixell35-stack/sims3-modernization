@@ -1,0 +1,50 @@
+{
+ "note": "a points to a-kc, the queue stopped before it ran: unclear",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a"
+   },
+   {
+    "id": "b"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": false,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": true,
+   "timedOut": false,
+   "verdict": [
+    "VOID: known cause kc1 (x): run void, relaunched once as a-kc"
+   ],
+   "knownCause": {
+    "id": "kc1"
+   },
+   "relaunchedAs": "a-kc"
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ]
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a-kc": "VOID",
+   "b": "PASS"
+  },
+  "agent": true
+ }
+}

@@ -125,7 +125,7 @@ s.detach()`;
 async function capture(test: string) {
   const out = join(OUT, `${tag}-${test}-frames.csv`);
   const p = spawn('python', ['-c', PY, join(import.meta.dirname, 'frame-times.js'), JSON.stringify({ out: out.replace(/\\/g, '/') })],
-    { stdio: ['pipe', 'pipe', 'pipe'] });
+    { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   let log = '';
   const done = new Promise(r => p.on('exit', r));
   await new Promise<void>((ok, fail) => {
@@ -165,7 +165,7 @@ if (only.includes('B')) {
   // sim-thread hitches on the same QPC clock, as profile-world.ts runs it; its own session, stops itself after -t
   const simOut = join(OUT, `${tag}-B-sim`);
   const prof = spawn('python', ['-m', 'frida_tools.repl', '-n', GAME_EXE, '-l', join(ROOT, 'tools', 'frida', 'stutter-profile.js'),
-    '-P', JSON.stringify({ out: simOut.replace(/\\/g, '/'), hitchMs: SLOW_MS }), '-q', '-t', String(B_SECONDS + 5)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    '-P', JSON.stringify({ out: simOut.replace(/\\/g, '/'), hitchMs: SLOW_MS }), '-q', '-t', String(B_SECONDS + 5)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let profLog = '';
   prof.stdout.on('data', d => profLog += d); prof.stderr.on('data', d => profLog += d);
   let profExited = false;
@@ -236,7 +236,7 @@ if (only.includes('C')) {
 if (only.includes('D')) {
   // Task Manager's "Commit size" is the process's private bytes; /memory's commitMB also counts images and mapped files.
   const privateBytes = () => { try {
-    return Math.round(Number(execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process '${GAME_NAME}').PrivateMemorySize64`], { timeout: 15000 }).toString().trim()) / 1048576);
+    return Math.round(Number(execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process '${GAME_NAME}').PrivateMemorySize64`], { windowsHide: true, timeout: 15000 }).toString().trim()) / 1048576);
   } catch { return null; } };
   const samples: any[] = [];
   const t0 = Date.now();

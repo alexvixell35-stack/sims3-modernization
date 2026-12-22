@@ -1,5 +1,6 @@
 // Frida agent for live inspection of TS3W.exe. Loaded by tools/probe/ts3probe.py, which serves it over HTTP.
-// Read-only by design: it reports state and records crashes, it never patches the game.
+// Read-only by design: it reports state and records crashes, it never patches the game. One TEST-ONLY exception: squeeze()
+// reserves address space when the probe runs with serve --test-squeeze (docs/51 §635); it writes nothing of the game.
 'use strict';
 
 const k32 = Process.getModuleByName('kernel32.dll');
@@ -9,6 +10,7 @@ const MEM_COMMIT = 0x1000, MEM_RESERVE = 0x2000, MEM_FREE = 0x10000;
 const MEM_IMAGE = 0x1000000, MEM_MAPPED = 0x40000, MEM_PRIVATE = 0x20000;
 
 const startedAt = Date.now();
+const squeezed = []; // test-only address-space reservations of squeeze() (see there)
 const events = []; // ring buffer of exceptions and notes
 let eventSeq = 0;
 function pushEvent(e) {
@@ -1722,16 +1724,25 @@ rpc.exports = {
         'c2On', 'c2Clears', 'c2ClearBad', 'c2Frees', 'c2FreeLinked', 'c2Destroys', 'c2LinesDropped', 'c2Spare', 'bcOn', 'bcFills', 'bcHits', 'bcExc', 'bcNotAllowed', 'bcVtThis', ...n('bcCallee', 4), ...n('bcSpare', 2), 'clOn', 'clBodies', 'clNotListed', 'clKillWhy', 'clFaults', 'clVerRuns', ...n('clSpare', 2), 'bhnHits', 'jitTableFull', 'jitMethCap', 'rtdOn', 'rtdSites', 'rtdBails', 'rtdVerified', 'rtdMismatch', 'rtdVSkipped', 'rtdFaults', 'rtdKillWhy', 'kdUncutMode', 'kdUncutCeilUs', 'kdUncutHit', 'kdUncutMaxUs', 'adMode', 'adCalls', 'adDups', 'adSkipped', 'ppMode', 'ppResolve', 'ppTagged', 'ppMiss', 'ppRetry', 'ppRetryHit', 'ppMounted', 'ppAdds', 'ppRemoves', 'ppRepos', 'ppOffMain', 'ppOverlap', 'ppRfMoved', 'ppRfGone', 'ppNoMgr', 'ppSpare', 'maOn', 'maRcNs', 'maRdNs', 'maRcGets', 'maRcHits', 'maRdN', 'maRdMB', 'maRdMaxKB', 'maRdFlyMaxKB', 'maLines', 'aoOn', 'aoRows', 'aoRowsVer', 'aoLines', 'aoApexPass', 'aoApexRefused', 'aoHeapKB', 'aoHeapUnkKB', 'aoEaCoreKB', 'aoUntrKB',
         // v201 (0x63A4 after v200, docs/22 §6): [AnimPhase] G10 timers inside rig pose 0x940430; v202 (0x63E4): [Compat] ap*, [StallWatch] ss*
         'anReady', 'anAdvN', 'anAdvUs', 'anAdvMaxUs', 'anNotN', 'anNotUs', 'anNotMaxUs', 'anEvalN', 'anEvalUs', 'anEvalMaxUs', 'anPubN', 'anPubUs', 'anPubMaxUs', ...n('anSpare', 3),
-        'apFound', 'apOn', 'apStood', 'apStandDown', 'apLate', ...n('apSpare', 3), 'ssReady', 'ssStalls', 'ssLines', 'ssMaxMs', 'ssOpenMs', ...n('ssSpare', 3), ...n('resV921', 64), 'frOn', 'frRecovered', 'frPassed', 'frTestCalls', 'hhTooLift', 'gcgMode', 'gcgReady', 'gcgCalls', 'gcgSkipped', 'gcgRan', 'gcgCycles', 'gcgOutside', 'gcgForced', 'gcgForcedMs', 'gcgMs', 'gcgMaxUs', 'gcgThreshKB', 'gcgHeapMaxKB', 'gcgBackoff', ...n('gcgSpare', 2), 'jitHotHeld', 'jitHotKB', 'ddcMode', 'ddcPath', 'ddcMB', 'ddcSavedMs',
+        'apFound', 'apOn', 'apStood', 'apStandDown', 'apLate', ...n('apSpare', 3), 'ssReady', 'ssStalls', 'ssLines', 'ssMaxMs', 'ssOpenMs', ...n('ssSpare', 3), 
+        // v921 (0x6424 after v202, contributor block, Dalexlol PR #395, docs/269): [DoorFast] df* (his v916 + v919 + v920)
+        'dfMode', 'dfAnswer', 'dfAsks', 'dfPredA', 'dfPredB', 'dfMatch', 'dfMisA', 'dfMisB', ...n('dfNo', 9), 'dfAnswered', 'dfSent',
+        'dfHouse', 'dfSelf', 'dfActors', 'dfFail', 'dfDoorLocked',
+        'dfMissRec', 'dfMissHand', ...n('dfLotNo', 4), ...n('dfActNo', 2), 'dfActEvict', ...n('dfInvAll', 3), ...n('dfNo2', 2), ...n('dfType', 10),
+        ...n('dfGuessOk', 2), ...n('dfGuessBad', 2), ...n('dfHidN', 2),
+        'dfPredC', 'dfPredD', 'dfPredE', 'dfPredF', 'dfPredG', 'dfMisC', 'dfMisD', 'dfMisE', 'dfMisF', 'dfMisG',
+        'frOn', 'frRecovered', 'frPassed', 'frTestCalls', 'hhTooLift', 'gcgMode', 'gcgReady', 'gcgCalls', 'gcgSkipped', 'gcgRan', 'gcgCycles', 'gcgOutside', 'gcgForced', 'gcgForcedMs', 'gcgMs', 'gcgMaxUs', 'gcgThreshKB', 'gcgHeapMaxKB', 'gcgBackoff', ...n('gcgSpare', 2), 'jitHotHeld', 'jitHotKB', 'ddcMode', 'ddcPath', 'ddcMB', 'ddcSavedMs',
         // v208 (0x6590, docs/22 §6.1): [AnimPhase] Split anx* [kind 3][class 8], [phase 4][class 8]; v209 (0x6790): part 2
         'anxReady', ...n('anxPoseN', 24, 8), ...n('anxPoseUs', 24, 8), ...n('anxPhN', 32, 8), ...n('anxPhUs', 32, 8), ...n('anxClipN', 2), ...n('anxClipUs', 2), ...n('anxLocoN', 3), ...n('anxLocoUs', 3), ...n('anxSpare', 5),
         ...n('anxTsN', 8), ...n('anxTsUs', 8), ...n('anxDrainN', 2), ...n('anxDrainUs', 2), ...n('anxEvN', 2), ...n('anxEvUs', 2), 'anxLocoPassN', 'anxLocoPassUs', ...n('anxSpare2', 6),
         // v210 (0x6810, docs/286 §5): whole agent thunk, [AnimPhase] wrappers' own work [pose, time step], [UnseenAnim] Sim checks, anim pass start, Rate=1 household holds + owed time
         'unThunkN', 'unThunkUs', ...n('anxOwnN', 2), ...n('anxOwnUs', 2), 'aaChkN', 'aaChkUs', 'aaPreUs', 'utRateHh', 'utRateCatchUpUs', ...n('v210Spare', 5),
         // v211 (0x6850) held for [GC] SubTimers; v212 (0x6890): [LotStream] Thumb=1 CreateThumbnailTexture 0xD5D910 timer
-        'gctReady', 'gctMarkN', ...n('gctMarkUs', 2), 'gctStopN', ...n('gctStopUs', 2), 'gctFinN', ...n('gctFinUs', 2), 'gctSweepN', ...n('gctSweepUs', 2), 'gctRunN', 'gctRunUs', 'gctClearUs', /* v211 [GC] SubTimers (0x6850, docs/287 §2): [0] inside the per-tick call, [1] outside */ 'thumbCalls', 'thumbUs', 'thumbMaxUs', 'thumbOffSim', 'arScopeRefused', 'arPrereqRefused', 'g5Mode', 'g5Ready', 'g5Threads', 'g5Windows', 'g5WindowUs', 'g5HelperUs', 'g5Donated', 'g5Taken', 'g5HandBack', 'g5SimWaits', 'g5SimWaitUs', 'g5PrivOverflow', 'g5HelperAv', 'g5Fallback', 'g5VerifyN', 'g5VerifyBad', 'g5PoolHigh', 'g5Resets', 'g5StateApply', 'g5GrowDrop', 'g5Anomaly', 'g5VerifySub', 'g5VerifySkip', 'g5Spare', ...n('resV215', 68), 'mdtOn', 'mdtHz', 'mdtSamples', 'mdtLoadSamples', 'mdtOverheadUs', 'mdtAsm', 'mdtHitches', 'mdtBusyPct', ...n('resV221', 48), 'tskOn', 'tskSites', 'tskRuns', 'tskRunMs', 'tskInvRuns', 'tskInvMs', 'tskOwners', 'tskModMs', 'tskNpcMs', 'tskSelfNs', 'tskMaxRunMs', 'tskIters', ...n('tskSpare', 8), 'lhReady', 'lhLotGen', 'lhWorldGen', 'lhAdds', 'lhRemoves', 'lhFired', ...n('resV224', 5), 'crOn', 'crDrains', 'crRace', 'crBadIdx', 'cdwWaits', 'cdwWaitUs'); /* v221-v225 names (0x6A38..0x6B8B, docs/registry.md): without them @crOn etc. read missing */ /* v220 [Diag] ModTime mdt* (0x6A18, docs/298) after the v215-v219 hold resV215 */ /* v214 [GC] MarkHelpers g5* (0x68A8 after v213 arScopeRefused / arPrereqRefused at 0x68A0, docs/287 §6-§8) */ // v207 [Startup] DxDiagCache ddc* (0x6580, docs/284); // v206 [MonoJit] HotReserve jitHot* (0x6578, docs/537 §32); // v205 [GC] IdleGate gcg* (0x6538, docs/281 §8); // v203 [MonoJit] FaultRecover fr* (0x6524 after the v921 placeholder, docs/537 §29); // v919 [AudioStateDup] ad* / [PkgProbe] pp* (0x6304, docs/549), v199 [MemDiag] Access ma* (0x6354, docs/190 phase 2), v200 [MemDiag] AllocSitesOwners ao* (0x637C, docs/190 phase 3), v201 [AnimPhase] an* (0x63A4), v202 [Compat] ap* / [StallWatch] ss* (0x63E4); // v197 [MonoJit] RetTeardown rtd* (0x62D4, docs/537 §26), v195 [MonoJit] ClauseLazy guards cl* (0x62A8, docs/537 §24), v918 [EaCrashFixes] BridgeHeightNaN bhnHits (0x62C8, docs/67 §37); // v174 [GoalValidRO] Attr gva* (0x5E4C), v175 [SteerRO] Retry srr* (0x5E94, docs/250 §7.0, §8), v178 mb* (0x5EE8), v913 [LotPool] Trim lp* (0x5EF8, docs/541), v179 watchdog-check job time wd* (0x5F18, docs/250 §7.1), v180 outfit save string check os* (0x5F28, docs/539 §15); // v172 [Discourage] LostRemovalFix, GhostSweep (docs/89 §16, §17); v171 [CasTrim] Mode 3 / 4 (docs/539); older 912 builds read past their block: names missing there mean nothing
+        'gctReady', 'gctMarkN', ...n('gctMarkUs', 2), 'gctStopN', ...n('gctStopUs', 2), 'gctFinN', ...n('gctFinUs', 2), 'gctSweepN', ...n('gctSweepUs', 2), 'gctRunN', 'gctRunUs', 'gctClearUs', /* v211 [GC] SubTimers (0x6850, docs/287 §2): [0] inside the per-tick call, [1] outside */ 'thumbCalls', 'thumbUs', 'thumbMaxUs', 'thumbOffSim', 'arScopeRefused', 'arPrereqRefused', 'g5Mode', 'g5Ready', 'g5Threads', 'g5Windows', 'g5WindowUs', 'g5HelperUs', 'g5Donated', 'g5Taken', 'g5HandBack', 'g5SimWaits', 'g5SimWaitUs', 'g5PrivOverflow', 'g5HelperAv', 'g5Fallback', 'g5VerifyN', 'g5VerifyBad', 'g5PoolHigh', 'g5Resets', 'g5StateApply', 'g5GrowDrop', 'g5Anomaly', 'g5VerifySub', 'g5VerifySkip', 'g5Spare', ...n('resV215', 48), 'jitYbOn', 'jitYbRows', 'jitYbMeth', 'jitYbEntries', 'jitYbPos', 'jitYbExits', 'jitYbYieldExits', 'jitYbAbandon', 'jitYbcOn', 'jitYbcRows', 'jitYbcMeth', 'jitYbcHnd', 'jitYbcSplits', 'jitYbcSplitRuns', 'jitYbcRefused', 'jitYbcSpare', ...n('resV219', 4), 'mdtOn', 'mdtHz', 'mdtSamples', 'mdtLoadSamples', 'mdtOverheadUs', 'mdtAsm', 'mdtHitches', 'mdtBusyPct', ...n('resV221', 48), 'tskOn', 'tskSites', 'tskRuns', 'tskRunMs', 'tskInvRuns', 'tskInvMs', 'tskOwners', 'tskModMs', 'tskNpcMs', 'tskSelfNs', 'tskMaxRunMs', 'tskIters', ...n('tskSpare', 8), 'lhReady', 'lhLotGen', 'lhWorldGen', 'lhAdds', 'lhRemoves', 'lhFired', 'pgFrozenSpans', 'pgFrozenHolds', 'pgEpochStale', 'pgBbDrains', 'pgBbSkips', 'crOn', 'crDrains', 'crRace', 'crBadIdx', 'cdwWaits', 'cdwWaitUs', 'hcdAv656277', 'mhcReads', 'mhcFails', 'mhcCores', 'mhcComKB', 'mhcResKB', 'mhcFreeKB', 'mhcTailKB', 'mhcBigKB', 'mhcChunks', 'mhcUs', 'jcsChunks', 'jcsEntries', 'jcsKB', 'jcsDrop', 'yrOn', 'yrRefusals', 'yrFlagClear', 'yrLinesDropped'); /* v229 [YieldRefuseDiag] yr* (0x6BC8, docs/537 §40) */ /* v227 main-heap core reader mhc* (0x6B90, docs/362) */ /* v221-v226 names (0x6A38..0x6B8F, v226 [Crash] HeapCall 0x656277 AVs, docs/registry.md): without them @crOn etc. read missing */ /* v220 [Diag] ModTime mdt* (0x6A18, docs/298) after the v215-v219 hold resV215 */ /* v214 [GC] MarkHelpers g5* (0x68A8 after v213 arScopeRefused / arPrereqRefused at 0x68A0, docs/287 §6-§8) */ // v207 [Startup] DxDiagCache ddc* (0x6580, docs/284); // v206 [MonoJit] HotReserve jitHot* (0x6578, docs/537 §32); // v205 [GC] IdleGate gcg* (0x6538, docs/281 §8); // v203 [MonoJit] FaultRecover fr* (0x6524 after the v921 placeholder, docs/537 §29); // v919 [AudioStateDup] ad* / [PkgProbe] pp* (0x6304, docs/549), v199 [MemDiag] Access ma* (0x6354, docs/190 phase 2), v200 [MemDiag] AllocSitesOwners ao* (0x637C, docs/190 phase 3), v201 [AnimPhase] an* (0x63A4), v202 [Compat] ap* / [StallWatch] ss* (0x63E4); // v197 [MonoJit] RetTeardown rtd* (0x62D4, docs/537 §26), v195 [MonoJit] ClauseLazy guards cl* (0x62A8, docs/537 §24), v918 [EaCrashFixes] BridgeHeightNaN bhnHits (0x62C8, docs/67 §37); // v174 [GoalValidRO] Attr gva* (0x5E4C), v175 [SteerRO] Retry srr* (0x5E94, docs/250 §7.0, §8), v178 mb* (0x5EE8), v913 [LotPool] Trim lp* (0x5EF8, docs/541), v179 watchdog-check job time wd* (0x5F18, docs/250 §7.1), v180 outfit save string check os* (0x5F28, docs/539 §15); // v172 [Discourage] LostRemovalFix, GhostSweep (docs/89 §16, §17); v171 [CasTrim] Mode 3 / 4 (docs/539); older 912 builds read past their block: names missing there mean nothing
     }
     const r = Object.fromEntries(f.map((n, i) => [n, c.add(i * 4).readS32()]));
+    // v223 CP-1 lot hub (0x6B48, docs/321 §8, docs/registry.md) by offset, outside f; older 912 builds read past their block: values mean nothing there
+    if (r.version >= 912) ['lhReady', 'lhLotGen', 'lhWorldGen', 'lhAdds', 'lhRemoves', 'lhFired'].forEach((n, i) => { if (!(n in r)) r[n] = c.add(0x6B48 + i * 4).readS32(); });
     if (r.version >= 21) r.vfCostFrameDbConsumed = r.vfCost693780Calls; // the consume count under the I-41-4 key
     if (r.version >= 35) { // reason codes: RFB_* in ts3native.cpp (5 = M1Pending, 9 = QueueFull); the log names them
       r.rfbMaxMs = r.rfbMax >> 8;
@@ -2098,6 +2109,42 @@ rpc.exports = {
 
   modules() {
     return Process.enumerateModules().map(m => ({ name: m.name, base: m.base.toString(), size: m.size, path: m.path }));
+  },
+
+  // TEST-ONLY exception to "read-only" (Atlas docs/040 §8, T1b): reserve address space (MEM_RESERVE, PAGE_NOACCESS: no
+  // commit, no RAM) at the base of every free region larger than targetMB, leaving targetMB free at its top, so the largest
+  // free block ends at about targetMB. Nothing of the game is written. unsqueeze releases every reservation made here.
+  squeeze(targetMB) {
+    const VA = new NativeFunction(k32.getExportByName('VirtualAlloc'), 'pointer', ['pointer', 'uint', 'uint', 'uint']);
+    const keep = Math.round(targetMB * 1048576), G = 65536, mbi = Memory.alloc(MBI_SIZE), free = [];
+    let a = ptr(0x10000);
+    while (a.compare(ptr('0xffff0000')) < 0 && VirtualQuery(a, mbi, MBI_SIZE) !== 0) {
+      const base = mbi.readPointer(), size = mbi.add(12).readU32();
+      if (mbi.add(16).readU32() === MEM_FREE && size > keep) free.push({ base, size });
+      const next = base.add(size); if (next.compare(a) <= 0) break; a = next;
+    }
+    let took = 0, fails = 0;
+    for (const f of free) {
+      const start = ((f.base.toUInt32() + G - 1) & ~(G - 1)) >>> 0, end = f.base.toUInt32() + f.size - keep;
+      const n = Math.floor((end - start) / G) * G;
+      if (n <= 0) continue;
+      const p = VA(ptr(start >>> 0), n, MEM_RESERVE, 0x01 /* PAGE_NOACCESS */);
+      if (p.isNull()) { fails++; continue; }
+      squeezed.push(p); took += n;
+    }
+    return { targetMB, regions: free.length, reservedMB: Math.round(took / 104857.6) / 10, fails, held: squeezed.length, largestFreeMB: rpc.exports.addressSpace().largestFreeMB };
+  },
+
+  unsqueeze() {
+    const VF = new NativeFunction(k32.getExportByName('VirtualFree'), 'int', ['pointer', 'uint', 'uint']);
+    let n = 0; while (squeezed.length) if (VF(squeezed.pop(), 0, 0x8000 /* MEM_RELEASE */)) n++;
+    return { released: n, largestFreeMB: rpc.exports.addressSpace().largestFreeMB };
+  },
+
+  // Frida calls dispose() when this script unloads: probe exit or kill, detach, fridadetach, reload. A squeeze never outlives
+  // the probe that made it; on game exit the reservations go with the process.
+  dispose() {
+    if (squeezed.length) rpc.exports.unsqueeze();
   },
 
   read(address, length) {

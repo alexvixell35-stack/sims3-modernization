@@ -4,6 +4,8 @@ description: Start or resume unattended game test queues (night runs, chains of 
 ---
 # Night / chained runs
 
+Plain chain of existing queues (no night plan needed; since 2026-11-30, docs/283 section 9): `node tools/harness/chain.ts start <name> [--stop-on-fail] <queue.json | worktree-dir:queue.json>...` (detached, one game at a time, waits for `track.ts status` idle, keeps going after a FAIL); `chain.ts status <name>`, `chain.ts stop <name>`; log `probe-out/queue/chain-<name>.log`. Never hand-write a `chain-*.sh` for this, and no agent waits on it. `queue.ts` refuses the whole queue up front when `game-copy`, a pinned build file or a repro is missing (a worktree gets its junction made).
+
 A night chain is set up with `tools/harness/night-plan.ts` (since 2026-11-24): the rules below are code there, not memory.
 Hand-written chain scripts are no longer the way: they missed the watcher, a junction, a timeoutS, an expectFail and a regex
 on 2026-11-24 (probe-out/queue/day-reruns-1124.md).
@@ -31,8 +33,16 @@ Plan file: `{ "night": "night-1125", "cutoff": "07:45", "rgbOffUntil": "09:00", 
 - the generated script has no rm / del / Remove-Item and no elevation, and every child reads `/dev/null`
 
 ## What the generated chain does
+- takes the chain lock `probe-out/queue/night-chain.lock` first (one chain at a time, since 2026-11-27: nogame / wait-job-end
+  alone miss the gap between another chain's queues); a second chain waits for it, a dead owner's lock is taken over, the
+  EXIT trap releases it
 - waits for TS3W.exe and the running job to end; main checkout on master; Bin snapshot + `trap restore EXIT` (Bin state per queue:
-  `queue-rewind.ts state` -> apex or apex-rewind, bridge only, no DXVK arms)
+  queue key `binState` (a `turbo-compat.ts` state, unknown refused = skipped; `binStage` files copied + sha256 checked first),
+  else rewind auto -> apex-rewind when the worktree has the rewind tool (its own, or the main checkout's built from the same
+  sources, copied in), else apex. `apex` = our fork build (install-copy output for FORK.sha: asi, bridge pair, ts3wrap.exe;
+  rewindMode off); apex-rewind = apex + rewindMode; apex-oop-atlas = apex + atlas-oop.dll; stock Apex only as `apex-stock`.
+  A missing or stale fork install refuses (`--check` problem, queue SKIPPED), never stock. queue.ts logs the Bin asi sha per
+  job (row `apexAsi`, "fork <sha8>" or "NOT the fork build"). Bin back to apex after a non-apex queue; bridge only)
 - per queue: dry-run (refused = skipped), agent copied into the worktree's `build/ts3agent.package` and put back after,
   `timeout` at 2x est (>= 30 min), skip on timeout / error / refusal, no queue starts past the cutoff
 - one rerun of the FAIL / VOID / CRASH jobs only (`--only`), never the whole queue, never expectFail jobs
@@ -54,6 +64,9 @@ Plan file: `{ "night": "night-1125", "cutoff": "07:45", "rgbOffUntil": "09:00", 
   stopped only on night runs (`TS3_NIGHT=1`), other apps close only with `night-run.ts --close` on Rodney's go (needs lock or idle).
   Correctness queues may run in the daytime when they unblock work.
 - A timing queue over ~1 h starts with a smoke job (queue.ts runs it; per-arm split, heavy tools off, switch read-back).
+- Backups: never copy the user folder by hand. queue.ts runs `node tools/harness/backup-docs.ts` at its start (scoped: Saves, Mods,
+  CurrentGame.sims3, top-level .ini/.xml; `--full` for save-matrix jobs; skipped when identical) and rotates backups and prunes
+  harness saves at its end (docs/283 §7-8). A save-path test outside queue.ts: `node tools/harness/backup-docs.ts --full` first.
 - Fail fast: the 30 s guards stop dead games; early logRequire (below) stops a job whose repro line is already missing.
 - A crash gets crash triage before any further rerun (crash cause before fix); cancelled jobs are no data; read results as each
   queue ends. Times in PHT.
@@ -72,5 +85,5 @@ Plan file: `{ "night": "night-1125", "cutoff": "07:45", "rgbOffUntil": "09:00", 
 `node tools/harness/night-run.ts --queue-list a.json,b.json --close [--stop-on-fail] [--resume]` (clean machine: closes the
 everyday apps, runs a queue list in the main checkout) stays for one-checkout runs; night-plan.ts is for multi-worktree nights.
 Check progress with the ts3-status skill. Watching a single log: `node tools/harness/watch.ts <log> --match "<verdict re>"
---until "<end re>" --timeout 1800` in a Monitor, never `tail -F` (`track.ts clean` kills orphan `tail` watchers).
+--until "<end re>" --timeout 1800` in a Monitor, never `tail -F`/`tail | grep` in the background (`track.ts reap-watchers` kills leaked ones; `track.ts clean` kills orphan `tail` watchers). Any other wait (chain end, job end, a stamp, a branch merged, a process gone): one `node tools/harness/waitfor.ts <kind> ...` in a background Bash call, never a `sleep` loop (AGENTS.md "Managed waits only").
 Rewind (docs/270 §30): queues with `"rewind": "auto"` start same-start jobs from a rewind; the chain sets Bin state per queue.

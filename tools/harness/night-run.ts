@@ -48,7 +48,7 @@ export const toClose = (running: string[]) => Object.entries(APPS)
 // retries: Add-Type compiles into %TEMP%, and the AV sometimes locks that DLL (BadImageFormat / access denied, 2026-11-11)
 const ps = (script: string): string => {
   for (let i = 1; ; i++) {
-    try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 30000 }).toString().trim(); }
+    try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 30000 }).toString().trim(); }
     catch (e) { if (i >= 4) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000 * i); }
   }
 };
@@ -175,18 +175,18 @@ if (idleNow < needIdle) { console.log(`refused: input ${idleNow.toFixed(1)} min 
 // disk gate before closing anything (docs/283): queue.ts gates again per queue
 if (plan.length) { const g = diskGate(); console.log(g.line); if (!g.ok) { console.log('refused: not enough free disk space'); process.exit(2); } }
 for (const a of targets) {
-  if (a.app === 'docker') spawnSync('docker', ['desktop', 'stop'], { timeout: 60000, stdio: 'ignore' }); // its own clean stop
-  for (const p of a.procs) spawnSync('taskkill', ['/IM', `${p}.exe`, '/T'], { stdio: 'ignore' }); // WM_CLOSE, like clicking X
+  if (a.app === 'docker') spawnSync('docker', ['desktop', 'stop'], { windowsHide: true, timeout: 60000, stdio: 'ignore' }); // its own clean stop
+  for (const p of a.procs) spawnSync('taskkill', ['/IM', `${p}.exe`, '/T'], { windowsHide: true, stdio: 'ignore' }); // WM_CLOSE, like clicking X
 }
 await new Promise(r => setTimeout(r, 30000));
 const left = toClose(running().map(p => p.name)).filter(a => targets.some(t => t.app === a.app));
-if (left.length && values.force) for (const a of left) for (const p of a.procs) spawnSync('taskkill', ['/IM', `${p}.exe`, '/T', '/F'], { stdio: 'ignore' });
+if (left.length && values.force) for (const a of left) for (const p of a.procs) spawnSync('taskkill', ['/IM', `${p}.exe`, '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
 console.log(left.length ? `still open after 30 s: ${left.map(a => a.app).join(', ')}${values.force ? ' (killed with --force)' : ' (left alone; --force kills them)'}` : 'all closed');
 
 if (plan.length) {
   process.exit(runList(qList, plan, (q, from) => {
     console.log(`starting queue ${qPath(q)}${from ? ` --from ${from}` : ''}`);
-    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), qPath(q), ...(from ? ['--from', from] : [])], { stdio: 'inherit', env: { ...process.env, TS3_NIGHT: '1' } }); // night rule: a failed reused session restarts fresh (docs/170 §2)
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), qPath(q), ...(from ? ['--from', from] : [])], { windowsHide: true, stdio: 'inherit', env: { ...process.env, TS3_NIGHT: '1' } }); // night rule: a failed reused session restarts fresh (docs/170 §2)
     return r.signal ? null : r.status ?? 1;
   }, !!values['stop-on-fail'], console.log));
 }

@@ -1,0 +1,31 @@
+{
+ "note": "job log marks sr-pre / sr-end with the same cumulative value: no change during the job",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "script": [
+    "x.ts",
+    "--fixes-report",
+    "barsvc"
+   ]
+  }
+ },
+ "log": "x mark sr-pre fixes: barsvc_served=7 barsvc_errors=0\nx mark sr-end fixes: barsvc_served=7 barsvc_errors=0\n",
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: x"
+  ]
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

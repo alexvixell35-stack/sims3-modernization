@@ -55,7 +55,7 @@ namespace Ts3Fixes
             kCpWould = 4557, kCpExempt = 4558, kCpNotPlain = 4559, kCpElevShort = 4560, kCpElevNoSkip = 4561, kCpRhHolderKept = 4562,
             kCpRhEnded = 4563, kCpOutWaits = 4564, kCpOutPaced = 4565;
 
-        sealed class CpElev { public ulong Doors; public long First, Last; public bool Counted; }
+        sealed class CpElev { public ulong Doors; public long First, Last; public bool Counted, EskCounted; }  // EskCounted: elevskip's own count (ElevSkip.cs)
         sealed class CpExit { public int Pending; public long Burst; }
 
         static readonly Dictionary<ulong, CpElev> sCpElev = new Dictionary<ulong, CpElev>();  // a Sim's wait at an elevator, by Sim
@@ -88,7 +88,7 @@ namespace Ts3Fixes
         }
 
         // Teleports: the household exemption is the plain player-Sim test, not the HouseholdToo-aware one.
-        static bool CpScope(Sim s) { return ShortcutOn("crowdporthh") || !IsPlayerSim(s); }
+        static bool CpScope(Sim s) { return !IsPlayerSim(s); }  // docs/1024: every site here teleports; household, selected and unknown-scope Sims are exempt in code (crowdporthh no longer lifts it)
 
         static bool CpStation(RabbitHole rh) { return rh is Subway || rh is HoverTrainStation; }
 
@@ -179,7 +179,7 @@ namespace Ts3Fixes
             ElevatorDoors doors = target as ElevatorDoors;
             if (doors != null)
                 return behavior == (SimQueue.WaitBehavior.DontPlayRouteFail | SimQueue.WaitBehavior.OrderByProximity) && object.ReferenceEquals(doors.Line, line)
-                    && CpElevatorLine(a, doors, line, ref timeoutInMinutes);
+                    && (EskLineAsk(interaction, a, doors) || CpElevatorLine(a, doors, line, ref timeoutInMinutes));  // elevskip first (ElevSkip.cs, docs/686 §33)
             if (target is TubeElevator || target is FirefighterPole) CpOtherLine(a, target, line);
             return false;
         }
@@ -281,6 +281,59 @@ namespace Ts3Fixes
             return ObjShareCore.kShared;
         }
 
+        // The first look of CpRhInT: false = the record is gone, leave with kGotTurn. No sleep.
+        static bool CpRhFirst(long t, RabbitHole rh, Slot slot, Sim s, out int d, out int there, out long start)
+        {
+            d = 0; there = 0; start = 0;
+            OjsRhWait w = SaveHold.Get<OjsRhWait>(t);
+            if (w == null) return false;
+            start = w.Start;
+            try
+            {
+                d = CpRhDecide(rh, slot, s, 0f, true, out there);
+                ObjectGuid h;
+                w.CpOpen = d == CrowdPortCore.kNone && !ShortcutOn("crowdport") && OjsRhPlain(s) && OjsRhHeld(rh, slot, s, out h);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { CpError(1, ex); return false; }
+            return true;
+        }
+
+        // CpRhIn with the record in SaveHold (docs/1016 section 20): the sleeping frame keeps the token and the start tick, never the OjsRhWait.
+        static int CpRhInT(long t, RabbitHole rh, Slot slot, Sim s)
+        {
+            int d, there;
+            long start;
+            if (!CpRhFirst(t, rh, slot, s, out d, out there, out start)) return ObjShareCore.kGotTurn;
+            if (d != CrowdPortCore.kGo && d != CrowdPortCore.kWait) return ObjShareCore.kGotTurn;
+            if (d == CrowdPortCore.kWait)
+            {
+                List<ObjectGuid> list = OjsRhList(rh, slot);
+                if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);  // in the list while it stands here: the game's hand-over can pick it
+                while (true)
+                {
+                    s.LoopIdle();
+                    Simulator.Sleep(10u);
+                    list = OjsRhList(rh, slot);  // a rabbit hole reset clears the table
+                    ObjectGuid holder;
+                    if (!OjsRhHeld(rh, slot, s, out holder)) { list.Remove(s.ObjectId); PatchCounters()[kCpRhEnded]++; return ObjShareCore.kGotTurn; }
+                    if (s.HasExitReason(ExitReason.Default))
+                    {
+                        if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);
+                        PatchCounters()[kCpRhEnded]++;
+                        return ObjShareCore.kCancelled;
+                    }
+                    d = CpRhDecide(rh, slot, s, OjsMinutes(start), false, out there);
+                    if (d == CrowdPortCore.kGo) break;
+                    if (d != CrowdPortCore.kWait) { list.Remove(s.ObjectId); PatchCounters()[kCpKept]++; return ObjShareCore.kGotTurn; }  // switched off, holder changed
+                }
+                list.Remove(s.ObjectId);
+            }
+            OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
+            if (!CpRhTeleport(rh, slot, s, there, OjsMinutes(start))) return ObjShareCore.kGotTurn;
+            return ObjShareCore.kShared;
+        }
+
         // After the game's wait with the switch off: the wait behind one Sim that lasted kCrowdPortWait counts as "would".
         static void CpRhLate(OjsRhWait w)
         {
@@ -289,35 +342,52 @@ namespace Ts3Fixes
 
         // ---- rabbit hole, coming out ------------------------------------------------------------------------------------
 
+        static CpExit CpExitOf(ulong id)
+        {
+            CpExit x;
+            if (!sCpExit.TryGetValue(id, out x)) { x = new CpExit(); sCpExit[id] = x; }
+            return x;
+        }
+
+        static bool CpExitReleased(ulong id, long start)
+        {
+            CpExit x = CpExitOf(id);
+            if (ShortcutOn("crowdport") && CrowdPortCore.Burst(x.Pending, CpMin())) x.Burst = SimClock.CurrentTicks;
+            return CrowdPortCore.Released(x.Burst, start);
+        }
+
+        static int CpExitLeave(ulong id)
+        {
+            CpExit x = CpExitOf(id);
+            x.Pending--;
+            if (x.Pending <= 0) sCpExit.Remove(id);
+            return x.Pending;
+        }
+
         // Our exit wait for an NPC in scope: the game's (sleep 30 ticks until kNpcExitFreq has passed since the last Sim
         // left), ended early for every Sim waiting when kCrowdPortMin of them wait. No catch: a reset must unwind.
         static void CpExitWait(RabbitHole piece, RabbitHole rh, Sim a)
         {
+            // the CpExit stays in sCpExit; the sleeping frame keeps its key only (docs/1016 section 20)
             ulong id = rh.ObjectId.Value;
-            CpExit x;
-            if (!sCpExit.TryGetValue(id, out x)) { x = new CpExit(); sCpExit[id] = x; }
             long start = SimClock.CurrentTicks;
             bool burst = false;
-            x.Pending++;
+            int more = 0;
+            CpExitOf(id).Pending++;
             try
             {
                 while (SimClock.ElapsedTime(TimeUnit.Minutes, rh.TimeLastSimLeft) < piece.RabbitHoleTuning.kNpcExitFreq)
                 {
-                    if (ShortcutOn("crowdport") && CrowdPortCore.Burst(x.Pending, CpMin())) x.Burst = SimClock.CurrentTicks;
-                    if (CrowdPortCore.Released(x.Burst, start)) { burst = true; break; }
+                    if (CpExitReleased(id, start)) { burst = true; break; }
                     Simulator.Sleep(30u);
                 }
             }
-            finally
-            {
-                x.Pending--;
-                if (x.Pending <= 0) sCpExit.Remove(id);
-            }
+            finally { more = CpExitLeave(id); }
             if (!burst) { PatchCounters()[kCpOutPaced]++; return; }
             bool station = CpStation(rh);
             PatchCounters()[station ? kCpStation : kCpRhOut]++;
             CpLine((station ? "station out: " : "rabbit hole out: ") + a.FullName + " " + ShlWho(a) + " leaves " + rh.GetType().Name + " with the crowd after " + OjsMinutes(start).ToString("0.0")
-                + " sim-min, " + x.Pending + " more waiting");
+                + " sim-min, " + more + " more waiting");
         }
 
         // `this` is the game's rabbit hole (a piece of a combo building has its own tuning; the clock is its proxy's).

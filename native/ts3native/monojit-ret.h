@@ -89,7 +89,7 @@ static u8* JitRtEmit(u8* p, size_t room) {
     e.op(0x8B, EDX, EBP, 8);
     e.op(0x8B, EBX, EDX, 0x140); e.b(0x4B); e.op(0x89, EBX, EDX, 0x140);   // depth--
     e.b(0x69); e.b(0xDB); e.d(0x130);                                      // imul ebx, ebx, 0x130
-    e.b(0x8D); e.b(0x9C); e.b(0x1D); e.d((DWORD)-0x4C74);                  // lea ebx, [ebp + ebx - 0x4C74]: caller record
+    e.b(0x8D); e.b(0x9C); e.b(0x1D); e.d((DWORD)g_idRecBase);               // lea ebx, [ebp + ebx - 0x4C74]: caller record (interpdepth.h)
     e.op(0xFF, 6, EBP, -0x2C);                                             // push callee record
     e.op(0x8B, EDI, EBX, 4); e.op(0x8B, ESI, EBX, 8);
     e.op(0x8B, EDX, EBX, 0); e.op(0x89, EDX, EBP, -8);                     // caller MonoInvocation
@@ -202,7 +202,7 @@ static void* JitRtBegin(JitRegs* r, DWORD op, bool busy) {
     if (!JitRtEligible(ebp, r->esi, op)) return NULL;
     const DWORD inv = *(const DWORD*)(uintptr_t)(ebp - 8), st = *(const DWORD*)(uintptr_t)(ebp + 8);
     const DWORD d = *(const DWORD*)(uintptr_t)(st + 0x140), chunk = *(const DWORD*)(uintptr_t)(st + 0x13C);
-    const DWORD rec0 = ebp - 0x4C74 + (d - 1) * 0x130;
+    const DWORD rec0 = ebp + (DWORD)g_idRecBase + (d - 1) * 0x130;
     v.nr = 0;
     const bool ok = JrtAdd(v, ebp - 0x80, 0x80) && JrtAdd(v, st + 0x13C, 0x14) && JrtAdd(v, chunk, 0x10) &&
                     JrtAdd(v, *(const DWORD*)(uintptr_t)(ebp + 0xC), 0x18) && JrtAdd(v, rec0, 0x260) && JrtAdd(v, inv, 0x28) &&

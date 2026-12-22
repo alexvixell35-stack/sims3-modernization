@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function defaultBranch(cwd: string, git: (...a: string[]) => string = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()): string {
+export function defaultBranch(cwd: string, git: (...a: string[]) => string = (...a) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()): string {
   const has = (r: string) => { try { git('rev-parse', '-q', '--verify', `${r}^{commit}`); return true; } catch { return false; } };
   for (const b of ['master', 'main']) if (has(b)) return b;
   try { const h = git('symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'); if (h && has(h)) return h; } catch { /* no origin/HEAD */ }
@@ -17,7 +17,7 @@ export function defaultBranch(cwd: string, git: (...a: string[]) => string = (..
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--self-check')) {
     const assert = (await import('node:assert')).strict;
-    const mk = (b: string) => { const d = mkdtempSync(join(tmpdir(), 'defbr-')); const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, stdio: 'ignore' }); g('init', '-q', '-b', b); g('commit', '-q', '--allow-empty', '-m', 'x'); return { d, g }; };
+    const mk = (b: string) => { const d = mkdtempSync(join(tmpdir(), 'defbr-')); const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { windowsHide: true, cwd: d, stdio: 'ignore' }); g('init', '-q', '-b', b); g('commit', '-q', '--allow-empty', '-m', 'x'); return { d, g }; };
     const m = mk('master'), n = mk('main'), o = mk('trunk');
     try {
       assert.equal(defaultBranch(m.d), 'master'); assert.equal(defaultBranch(n.d), 'main');

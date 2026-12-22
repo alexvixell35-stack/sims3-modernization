@@ -88,7 +88,7 @@ static void TestDoorMemoXGrow() {
 static void TestAskLent() {
     static_assert(offsetof(Ts3nCounters, auMode) == 0x4FFC && offsetof(Ts3nCounters, auStaleAfter) == 0x500C &&
                       offsetof(Ts3nCounters, dmxMode) == 0x5014 && offsetof(Ts3nCounters, dmxMismatch) == 0x5028 &&
-                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6883 * 4,
+                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v126 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -202,11 +202,16 @@ static void TestAskLent() {
     t_hcScope = 2;  // an unseen job: the memo may answer it (household rule cases below)
     LONG c0 = g_hcFakeCalls;
     t_hcJob = 10, g_hcFakeAns = 2;
+    t_jobDoor = JobDoor();  // docs/183 §8: the job's asks for its "routefail job:" text (the worker clears it per job)
     assert(HcAsk(400) == 2 && k.dmxClear == 1 && k.dmxMiss == 1 && g_hcFakeCalls == c0 + 1);  // flip clears, miss, kept
+    assert(t_jobDoor.asks == 1 && t_jobDoor.live == 1 && !t_jobDoor.locked && t_jobDoor.nativeLocked == 1);
     t_hcJob = 11, g_hcFakeAns = 1;
     assert(HcAsk(400) == 2 && HcAsk(400, 0x77770000) == 2 && k.dmxHit == 2 && g_hcFakeCalls == c0 + 1);  // other job: memo
+    assert(t_jobDoor.asks == 3 && t_jobDoor.live == 1 && !t_jobDoor.locked);  // a memo answer is an ask, not a live one
     t_hcJob = 12;
     assert(HcAsk(401) == 1 && k.dmxMiss == 2);  // "locked": asked, not kept
+    assert(t_jobDoor.asks == 4 && t_jobDoor.live == 2 && t_jobDoor.locked == 1 && t_jobDoor.first[0] == 9 && !t_jobDoor.first[1] &&
+           t_jobDoor.first[2] == 3 && t_jobDoor.first[3] == 4 && t_jobDoor.first[4] == 1);  // the first locked: portal 9, rooms 3 > 4
     t_hcJob = 13;
     assert(HcAsk(401) == 1 && k.dmxMiss == 3 && g_hcFakeCalls == c0 + 3);
     k.snIc[14]++;  // SetPortalLockStatus: the row no longer holds
@@ -235,6 +240,17 @@ static void TestAskLent() {
     t_hcJob = 19;
     assert(HcAsk(403) == 2 && k.dmxInval == 5);
     g_dmxTicks = g_qpf.QuadPart / 4;
+    // docs/585 §8: the routing ICs outside 4-14 that change rooms, door locks or lots move the generation too
+    static const int kGenIc[] = {16, 22, 24, 29, 30, 31, 32};
+    t_hcJob = 100;
+    for (int ic : kGenIc) {
+        t_hcJob++, g_hcFakeAns = 2;
+        assert(HcAsk(404) == 2);  // kept under the current generation
+        const LONG inv = k.dmxInval;
+        k.snIc[ic]++;
+        t_hcJob++, g_hcFakeAns = 1;
+        assert(HcAsk(404) == 1 && k.dmxInval == inv + 1);  // the row no longer holds: live ask
+    }
     // shadow: the flip clears, valid rows asked anyway and compared
     k.dmxMode = 2;
     t_hcJob = 20, g_hcFakeAns = 2;
@@ -242,6 +258,23 @@ static void TestAskLent() {
     assert(HcAsk(500) == 2 && k.dmxClear == 2 && g_hcFakeCalls == c0 + 1);
     t_hcJob = 21, g_hcFakeAns = 1;
     assert(HcAsk(500) == 1 && k.dmxShadow == 1 && k.dmxMismatch == 1 && g_hcFakeCalls == c0 + 2);
+    // op 42: the mismatch waits for ts3fixes, bit by bit (live answer 1 at bits 288+, memo answer 2 at 320+), then frees the slot
+    assert(DmxKeyOp(0, 0) == 1 && DmxKeyOp(288, 1) == 1 && DmxKeyOp(289, 1) == 0 && DmxKeyOp(320, 1) == 0 && DmxKeyOp(321, 1) == 1);
+    assert(DmxKeyOp(352, 1) == 0 && DmxKeyOp(0, 2) == 1 && DmxKeyOp(0, 0) == 0);
+    // docs/585 §10: a door input changed while the checked ask was out (generation, delegate or lot hold): the row went stale
+    // during the ask, so it is not compared (no mismatch, the memo stays on) and the live answer is the one used
+    {
+        const LONG st0 = ts3native_doorgen.staleAsk, sd0 = ts3native_doorgen.staleDiff, sh0 = k.dmxShadow;
+        t_hcJob = 23, g_hcFakeAns = 1, g_hcFakeBump = 14;  // SetPortalLockStatus served before the ask
+        assert(HcAsk(500) == 1 && k.dmxShadow == sh0 && k.dmxMismatch == 1 && k.dmxMode == 2 && ts3native_doorgen.staleAsk == st0 + 1 &&
+               ts3native_doorgen.staleDiff == sd0 + 1);
+        g_hcFakeBump = 0, g_hcFakeAns = 2;
+        t_hcJob = 24;
+        assert(HcAsk(500) == 2);  // kept under the new generation
+        t_hcJob = 25, g_hcFakeAns = 1;
+        assert(HcAsk(500) == 1 && k.dmxShadow == sh0 + 1 && k.dmxMismatch == 2 && ts3native_doorgen.staleAsk == st0 + 1 &&
+               ts3native_doorgen.staleDiff == sd0 + 1);  // no change: still a mismatch
+    }
     // back to 1: rows from shadow mode are dropped; off: straight through, nothing counted
     k.dmxMode = 1, g_hcFakeAns = 2;
     t_hcJob = 22;
@@ -258,43 +291,23 @@ static void TestAskLent() {
     g_workerTid = me + 7;
     assert(HcAsk(500) == 2 && g_hcFakeCalls == c0 + 2);
     g_workerTid = me;
-    // household rule (DoorMemoX=3, armed): a valid row for key 600, kept by an unseen job. Household and selected Sims (ts3fixes
-    // op 10 = scope 1) and unknown scope (0, no answer) always get the live ask; a seen NPC (3) and an unseen Sim (2) take the memo
+    // docs/1024 (2026-12-17, DoorMemoX=3, armed): a valid row for key 600, kept by an unseen job. Every scope takes the memo:
+    // household and selected Sims (ts3fixes op 10 = scope 1), unknown scope (0, no answer), a seen NPC (3) and an unseen Sim (2)
     const LONG sArmed = ts3native_doorgen.armed;
     ts3native_doorgen.armed = 1, k.dmxMode = 3;
     t_hcScope = 2, t_hcJob = 30, g_hcFakeAns = 2;
     assert(HcAsk(600) == 2);  // the flip to mode 3 clears; asked, kept
     const LONG ex0 = ts3native_doorgen.exempt, hit0 = k.dmxHit;
-    static const LONG kLive[] = {1, 1, 0};  // household, selected, unknown
-    for (LONG s : kLive) {
-        t_hcScope = s, t_hcJob++, g_dmxSelf = 0;
-        c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 + 1 && k.dmxHit == hit0);
-    }
-    assert(ts3native_doorgen.exempt == ex0 + 3);
-    static const LONG kMemo[] = {3, 2};  // seen NPC, unseen
-    for (LONG s : kMemo) {
-        t_hcScope = s, t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
-        c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0 + 3);
-    }
-    assert(k.dmxHit == hit0 + 2);
-    // docs/271 [Experimental] HouseholdToo=1: household, selected and unknown scope take the memo as a seen NPC does, each counted
-    // once (hhTooLift); unseen and seen-NPC asks are not counted; flag back off = live asks again (the stale-row case below)
-    g_hhToo = 1;
+    static const LONG kAll[] = {1, 1, 0, 3, 2};  // household, selected, unknown, seen NPC, unseen
     const LONG lift0 = k.hhTooLift;
-    for (LONG s : kLive) {
+    for (LONG s : kAll) {
         t_hcScope = s, t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
         c0 = g_hcFakeCalls;
-        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0 + 3);
+        assert(HcAsk(600) == 2 && g_hcFakeCalls == c0 && ts3native_doorgen.exempt == ex0);
     }
-    assert(k.hhTooLift == lift0 + 3 && k.dmxHit == hit0 + 5);
-    t_hcScope = 3, t_hcJob++, g_dmxSelf = 0;
-    assert(HcAsk(600) == 2 && k.hhTooLift == lift0 + 3);
-    g_hhToo = 0;
-    assert(HhExempt(true) && !HhExempt(false) && k.hhTooLift == lift0 + 3);
-    // the sim's answer changed: a household Sim still gets it live (vanilla), and the stale row turns the memo off
-    t_hcScope = 1, t_hcJob++, g_hcFakeAns = 1;
+    assert(k.dmxHit == hit0 + 5 && k.hhTooLift == lift0);  // HouseholdToo is no longer asked here
+    // the sim's answer changed: a household Sim's 1-in-8 re-ask sees it, and the stale row turns the memo off
+    t_hcScope = 1, t_hcJob++, g_hcFakeAns = 1, g_dmxSelf = g_dmxEvery - 1;
     assert(HcAsk(600) == 1 && k.dmxMode == 0);
     // hhsearch-sv-1116: a lot with a privacy / mod door handler (op 36 sub 1) skips the memo: no hit, nothing kept, no compare,
     // so an answer that follows the asking Sim's interaction never turns the memo off; sub 2 frees it, arm (lo 1) clears all
@@ -316,6 +329,41 @@ static void TestAskLent() {
     for (DWORD l = 1; l <= 33; l++) DmxHoldSet(0x9000 + l, true);  // overflow: every lot held
     assert(DmxHeld(700) && DmxHeld(0));
     assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(700) && !DmxHeld(0x9001));  // arm clears
+    // docs/585 §9 (Becca Bijou, the bouncer of The Prosper Room, at a single-gender door whose answer follows the venue's
+    // opening hours): an "unlocked" answer is kept only with the ask's own sub 3 note. Not vouched for (sub 4), no note, or a
+    // note for another ask: live, not kept, so the next job asks live too and a later "locked" answer meets no stale row
+    static const DWORD kNoKeep[] = {4, 0, 5};
+    DWORD lot = 800;
+    for (DWORD n : kNoKeep) {
+        const LONG un0 = ts3native_doorgen.unnoted, mm1 = k.dmxMismatch;
+        g_hcFakeNote = n, g_hcFakeAns = 2, t_hcJob++, g_dmxSelf = 0;
+        c0 = g_hcFakeCalls;
+        assert(HcAsk(lot) == 2 && g_hcFakeCalls == c0 + 1 && ts3native_doorgen.unnoted == un0 + 1);
+        g_hcFakeAns = 1, t_hcJob++, g_dmxSelf = 0;  // 25 ms later the venue opened: "locked"
+        assert(HcAsk(lot) == 1 && g_hcFakeCalls == c0 + 2 && k.dmxMismatch == mm1 && k.dmxMode == 3);
+        lot++;
+    }
+    // vouched for (sub 3): kept, the next job's ask is a memo hit; a "locked" answer sends no note and counts nothing here
+    g_hcFakeNote = 3, g_hcFakeAns = 2, t_hcJob++, g_dmxSelf = 0;
+    c0 = g_hcFakeCalls;
+    const LONG un1 = ts3native_doorgen.unnoted;
+    assert(HcAsk(lot) == 2 && g_hcFakeCalls == c0 + 1);
+    t_hcJob++, g_dmxSelf = 0;
+    assert(HcAsk(lot) == 2 && g_hcFakeCalls == c0 + 1 && ts3native_doorgen.unnoted == un1);
+    g_hcFakeAns = 1, t_hcJob++;
+    assert(HcAsk(lot + 1) == 1 && ts3native_doorgen.unnoted == un1);
+    // test-only DoorMemoXCheckEvery=1: a valid row is never answered from, every one is asked live and compared
+    g_hcFakeAns = 2, g_dmxEvery = 1;
+    const LONG sh0 = k.dmxShadow, hit2 = k.dmxHit;
+    c0 = g_hcFakeCalls;
+    for (int i = 0; i < 3; i++) t_hcJob++, assert(HcAsk(lot) == 2);
+    assert(g_hcFakeCalls == c0 + 3 && k.dmxShadow == sh0 + 3 && k.dmxHit == hit2);
+    g_dmxEvery = 8;
+    // op 36 hi 5-7: the §9 writer hooks are counted apart, the generation does not move (their source bump does)
+    { const LONG w0 = ts3native_doorgen.writers[0], w2 = ts3native_doorgen.writers[2], gen = ts3native_doorgen.gen;
+      DmxScriptOp(0, 5), DmxScriptOp(0, 7), DmxScriptOp(0, 7);
+      assert(ts3native_doorgen.writers[0] == w0 + 1 && ts3native_doorgen.writers[2] == w2 + 2 && ts3native_doorgen.gen == gen); }
+    g_hcFakeNote = 3;
     ts3native_doorgen.armed = sArmed, t_hcScope = 0;
     k.dmxMode = 0;
     t_hcJob = 0;

@@ -81,6 +81,7 @@ namespace Ts3Fixes
         {
             public void PlayHook(SimQueue.WaitBehavior behavior, IGameObject target, Sim sim)
             {
+                if (LswSkipRouteFail(sim)) return;  // docs/686 §25 (LineSwitch.cs): the Sim walks to the free twin it was just given
                 if (sim != null && sim == sSrfSim)
                 {
                     bool sameTick = sSrfTick == SimClock.CurrentTicks;
@@ -95,6 +96,8 @@ namespace Ts3Fixes
                     }
                     catch (Exception) { PatchCounters()[2765]++; }
                 }
+                if (FglQuiet(sim)) return;  // fridgeline (FridgeBusy.cs): a soft fail at a fridge's line
+                FglBalloon(target, sim);
                 PlayOrig(behavior, target, sim);
             }
             public void PlayOrig(SimQueue.WaitBehavior behavior, IGameObject target, Sim sim) { } // SimQueue.PlayRouteFail

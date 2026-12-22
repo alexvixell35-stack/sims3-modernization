@@ -14,6 +14,7 @@ node tools/harness/apex-run.ts --restore     # a killed run left probe-out/apex/
 node tools/harness/status.ts --apex          # progress, min left per load
 ```
 
+- Backup: apex-run.ts runs `node tools/harness/backup-docs.ts` (scoped) at its start; never copy the user folder by hand (docs/283 §7).
 - Our pair: `--release` (newest release asi + ini, docs/data/builds.json), a given pair, or Bin's pair as found. Bin's start pair always comes back at the end (also on Ctrl+C); a WARN line says when that is not a release build.
 - `--arms with,alone` is a bisect: refused unless Rodney said "ok bisect" (then `--ok-bisect`). AGENTS.md crash rule: logging rounds first.
 - Output: `probe-out/apex/<tag>/summary.txt` (per load: exit codes, crash, crash-ledger triage, `DRAW BAD|HEAP|crash forensics: DUMP` lines), `runs.jsonl`, per-load runner log and `ts3native.log` copy. Read the summary, not the raw logs, unless it cannot explain a crash.
