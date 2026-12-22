@@ -273863,5 +273863,843 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "tvromancecry-force",
+    "bug": "TV.WatchTV.PostLoopTraitAndBuffSpecificStuff keys the Dramatic / Over-Emotional JoyousCrying reaction on sTVChannelDictionary[Target.mLastPlayedChannel], which is the channel before the one watched while the TV stays on (and throws for a missing key) (docs/5503)",
+    "fix": "ts3fixes ElecMisc.cs: tvromancecry (default on, EA bug fix), docs/5503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: TV.ChangePlayingChannel sets mLastPlayedChannel = mPlayingChannel only on a channel change or turn-off; EA's StopSkillGainForSim uses the playing channel, or the last one when none plays. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 46640 up). on: 'verdict: FIXED' (fixed 46641 up). errors 46642 = 0.",
+    "switches": [
+      "tvromancecry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvromancecry": false
+        },
+        "mustMatch": "\"tvromancecry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with Dramatic (added for the test if needed) and a TV whose last channel is romantic and whose playing channel is not"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds EA's TV.WatchTV for the Sim and calls its PostLoopTraitAndBuffSpecificStuff"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvRomanceCryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvromancecry": true
+        },
+        "mustMatch": "\"tvromancecry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with Dramatic (added for the test if needed) and a TV whose last channel is romantic and whose playing channel is not"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds EA's TV.WatchTV for the Sim and calls its PostLoopTraitAndBuffSpecificStuff"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvRomanceCryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvromancecry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tvromancecry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tvromancecry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tvromancecry force (switch off): Ann Lee on TVCheap, last channel romantic, playing channel not; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvromancecry force (switch on): Ann Lee on TVCheap, last channel romantic, playing channel not; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tvromancecry force (switch off): Ann Lee on TVCheap, last channel romantic, playing channel not; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tvromancecry force (switch on): Ann Lee on TVCheap, last channel romantic, playing channel not; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvromancecry force (switch off): Ann Lee on TVCheap, last channel romantic, playing channel not; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tvromancecry force (switch on): Ann Lee on TVCheap, last channel romantic, playing channel not; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tvromancecry\":false": {
+        "match": [
+          "{\"tvromancecry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tvromancecry\":true}"
+        ]
+      },
+      "\"tvromancecry\":true": {
+        "match": [
+          "{\"tvromancecry\":true}"
+        ],
+        "noMatch": [
+          "{\"tvromancecry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0"
+        ],
+        "noMatch": [
+          "tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0",
+          "tvromancecry result (switch off): would 46640=0, fixed 46641=0, errors 46642=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0"
+        ],
+        "noMatch": [
+          "tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0",
+          "tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=2",
+          "tvromancecry result (switch on): would 46640=1, fixed 46641=0, errors 46642=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stereorankties-force",
+    "bug": "Stereo.CompareQuality returns -1 for both (a, b) and (b, a) on a full tie (cost, wired, ranking), so RankStereosInLot's List.Sort can move the StereoMaster role on each re-rank (docs/5503)",
+    "fix": "ts3fixes ElecMisc.cs: stereorankties (default on, EA bug fix), docs/5503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CompareQuality's innermost branch returns -1 when mCurrentLotStereoRanking is equal; new stereos all start at int.MaxValue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (-1 both ways, would 46643 up). on: 'verdict: FIXED' (opposite signs, fixed 46644 up). errors 46645 = 0.",
+    "switches": [
+      "stereorankties"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "stereo 1 of 2 on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "stereo 2 of 2, the same product (same cost)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stereorankties": false
+        },
+        "mustMatch": "\"stereorankties\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two stereos of the same product on one lot (bought by the pre-steps), same ranking set for the test"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's Stereo.CompareQuality both ways"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StereoRankTiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stereorankties": true
+        },
+        "mustMatch": "\"stereorankties\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two stereos of the same product on one lot (bought by the pre-steps), same ranking set for the test"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's Stereo.CompareQuality both ways"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StereoRankTiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stereorankties": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stereorankties": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stereorankties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stereorankties force (switch off): StereoCheap, CompareQuality(a,b) -1, (b,a) -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stereorankties force (switch on): StereoCheap, CompareQuality(a,b) -1, (b,a) 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stereorankties force (switch off): StereoCheap, CompareQuality(a,b) -1, (b,a) -1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stereorankties force (switch on): StereoCheap, CompareQuality(a,b) -1, (b,a) 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stereorankties force (switch off): StereoCheap, CompareQuality(a,b) -1, (b,a) -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stereorankties force (switch on): StereoCheap, CompareQuality(a,b) -1, (b,a) 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stereorankties\":false": {
+        "match": [
+          "{\"stereorankties\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stereorankties\":true}"
+        ]
+      },
+      "\"stereorankties\":true": {
+        "match": [
+          "{\"stereorankties\":true}"
+        ],
+        "noMatch": [
+          "{\"stereorankties\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0"
+        ],
+        "noMatch": [
+          "stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0",
+          "stereorankties result (switch off): would 46643=0, fixed 46644=0, errors 46645=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0"
+        ],
+        "noMatch": [
+          "stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0",
+          "stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=2",
+          "stereorankties result (switch on): would 46643=1, fixed 46644=0, errors 46645=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tvbrokenrecheck-force",
+    "bug": "TV+SabotageTV, TV+UpgradeMakeUnbreakable and TV+UpgradeBoostChannels do not re-check Repairable.Broken after RouteToSlotAndCheckInUse, so a TV that broke during the walk is sabotaged again or upgraded while broken (docs/5503)",
+    "fix": "ts3fixes ElecMisc.cs: tvbrokenrecheck (default on, EA bug fix), docs/5503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SabotageTV.Run re-checks only Upgradable.Unbreakable after the walk; RepairTV re-checks Broken there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (sabotage goes on, would 46646 up). on: 'verdict: FIXED' (Run stops after the walk, fixed 46647 up). errors 46648 = 0.",
+    "switches": [
+      "tvbrokenrecheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvbrokenrecheck": false
+        },
+        "mustMatch": "\"tvbrokenrecheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with Technophobe (AntiTV, added for the test) about 10 m from a working TV"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: queues EA's TV+SabotageTV and breaks the TV with EA's BreakObject once the Run has started (during the walk)"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvBrokenRecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvbrokenrecheck": true
+        },
+        "mustMatch": "\"tvbrokenrecheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with Technophobe (AntiTV, added for the test) about 10 m from a working TV"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: queues EA's TV+SabotageTV and breaks the TV with EA's BreakObject once the Run has started (during the walk)"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvBrokenRecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvbrokenrecheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tvbrokenrecheck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tvbrokenrecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tvbrokenrecheck force (switch off): Ann Lee on TVCheap, TV broken during the walk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvbrokenrecheck force (switch on): Ann Lee on TVCheap, TV broken during the walk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tvbrokenrecheck force (switch off): Ann Lee on TVCheap, TV broken during the walk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tvbrokenrecheck force (switch on): Ann Lee on TVCheap, TV broken during the walk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvbrokenrecheck force (switch off): Ann Lee on TVCheap, TV broken during the walk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tvbrokenrecheck force (switch on): Ann Lee on TVCheap, TV broken during the walk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tvbrokenrecheck\":false": {
+        "match": [
+          "{\"tvbrokenrecheck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tvbrokenrecheck\":true}"
+        ]
+      },
+      "\"tvbrokenrecheck\":true": {
+        "match": [
+          "{\"tvbrokenrecheck\":true}"
+        ],
+        "noMatch": [
+          "{\"tvbrokenrecheck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tvbrokenrecheck result (switch off): would 46646=1, fixed 46647=0, errors 46648=0"
+        ],
+        "noMatch": [
+          "tvbrokenrecheck result (switch on): would 46646=1, fixed 46647=1, errors 46648=0",
+          "tvbrokenrecheck result (switch off): would 46646=0, fixed 46647=0, errors 46648=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tvbrokenrecheck result (switch on): would 46646=1, fixed 46647=1, errors 46648=0"
+        ],
+        "noMatch": [
+          "tvbrokenrecheck result (switch off): would 46646=1, fixed 46647=0, errors 46648=0",
+          "tvbrokenrecheck result (switch on): would 46646=1, fixed 46647=1, errors 46648=2",
+          "tvbrokenrecheck result (switch on): would 46646=1, fixed 46647=0, errors 46648=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cpuwizshockcount-force",
+    "bug": "RepairableComponent.StartRepair rolls Handiness.ShouldElectrocute (which counts mTimesElectrocuted) before it clears the shock for isCpuWiz, so a Computer Whiz's Handiness journal counts shocks that never happen (docs/5503)",
+    "fix": "ts3fixes ElecMisc.cs: cpuwizshockcount (default on, EA bug fix), docs/5503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RepairComputer passes isCpuWiz = HasElement(ComputerWhiz); StartRepair sets flag = false for it after ShouldElectrocute already counted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (journal +1, would 46649 up). on: 'verdict: FIXED' (journal unchanged, fixed 46650 up). errors 46651 = 0.",
+    "switches": [
+      "cpuwizshockcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cpuwizshockcount": false
+        },
+        "mustMatch": "\"cpuwizshockcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Computer Whiz (trait added for the test) at a computer EA's BreakObject broke; the computer's electrocution chance set to 100 for the test"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: queues EA's Computer.RepairComputer for the Sim"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CpuWizShockCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cpuwizshockcount": true
+        },
+        "mustMatch": "\"cpuwizshockcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Computer Whiz (trait added for the test) at a computer EA's BreakObject broke; the computer's electrocution chance set to 100 for the test"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: queues EA's Computer.RepairComputer for the Sim"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CpuWizShockCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cpuwizshockcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cpuwizshockcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cpuwizshockcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cpuwizshockcount\":false": {
+        "match": [
+          "{\"cpuwizshockcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cpuwizshockcount\":true}"
+        ]
+      },
+      "\"cpuwizshockcount\":true": {
+        "match": [
+          "{\"cpuwizshockcount\":true}"
+        ],
+        "noMatch": [
+          "{\"cpuwizshockcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cpuwizshockcount result (switch off): would 46649=1, fixed 46650=0, errors 46651=0"
+        ],
+        "noMatch": [
+          "cpuwizshockcount result (switch on): would 46649=1, fixed 46650=1, errors 46651=0",
+          "cpuwizshockcount result (switch off): would 46649=0, fixed 46650=0, errors 46651=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cpuwizshockcount result (switch on): would 46649=1, fixed 46650=1, errors 46651=0"
+        ],
+        "noMatch": [
+          "cpuwizshockcount result (switch off): would 46649=1, fixed 46650=0, errors 46651=0",
+          "cpuwizshockcount result (switch on): would 46649=1, fixed 46650=1, errors 46651=2",
+          "cpuwizshockcount result (switch on): would 46649=1, fixed 46650=0, errors 46651=0"
+        ]
+      }
+    }
   }
 ]

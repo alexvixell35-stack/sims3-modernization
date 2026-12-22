@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tvromancecry-force (2026-12-22): tvromancecry off then on (runtime switch, default on): the crying test on a TV whose last channel was romantic; off = keyed on the old channel (would 46640), on = the playing one (fixed 46641). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tvromancecry",
+      "note": "[est 8 min] tvromancecry off then on (runtime switch, default on): the crying test on a TV whose last channel was romantic; off = keyed on the old channel (would 46640), on = the playing one (fixed 46641).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tvromancecry-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTvRomanceCry(, |$)": 1,
+        "^ts3fixes: tvromancecry result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tvromancecry result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tvromancecry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTvRomanceCry(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTvRomanceCry, kZzz",
+            "ts3fixes: settings on: kTvRomanceCry"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTvRomanceCryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tvromancecry result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tvromancecry result (switch off): would 46640=0, fixed 46641=0, errors 46642=0",
+            "ts3fixes: tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0",
+            "tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0"
+          ]
+        },
+        "^ts3fixes: tvromancecry result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tvromancecry result (switch on): would 46640=1, fixed 46641=0, errors 46642=0",
+            "ts3fixes: tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0",
+            "tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0"
+          ]
+        },
+        "^ts3fixes: tvromancecry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tvromancecry result (switch on): would 46640=1, fixed 46641=1, errors 46642=0",
+            "ts3fixes: tvromancecry result (switch off): would 46640=1, fixed 46641=0, errors 46642=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

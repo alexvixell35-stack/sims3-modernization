@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stereorankties-force (2026-12-22): stereorankties off then on (runtime switch, default on): two equal stereos compared both ways; off = -1 both ways (would 46643), on = a total order (fixed 46644). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stereorankties",
+      "note": "[est 8 min] stereorankties off then on (runtime switch, default on): two equal stereos compared both ways; off = -1 both ways (would 46643), on = a total order (fixed 46644).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stereorankties-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStereoRankTies(, |$)": 1,
+        "^ts3fixes: stereorankties result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stereorankties result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stereorankties result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStereoRankTies(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStereoRankTies, kZzz",
+            "ts3fixes: settings on: kStereoRankTies"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStereoRankTiesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stereorankties result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stereorankties result (switch off): would 46643=0, fixed 46644=0, errors 46645=0",
+            "ts3fixes: stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0",
+            "stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0"
+          ]
+        },
+        "^ts3fixes: stereorankties result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stereorankties result (switch on): would 46643=1, fixed 46644=0, errors 46645=0",
+            "ts3fixes: stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0",
+            "stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0"
+          ]
+        },
+        "^ts3fixes: stereorankties result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stereorankties result (switch on): would 46643=1, fixed 46644=1, errors 46645=0",
+            "ts3fixes: stereorankties result (switch off): would 46643=1, fixed 46644=0, errors 46645=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
