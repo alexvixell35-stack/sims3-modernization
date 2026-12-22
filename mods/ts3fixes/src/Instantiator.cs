@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kGlassrows = true;  // ON by default (EA's own rows for a juice); glassrows (docs/10301): a Sim keeps his seat, or looks for one, to drink a glass from the Into the Future bar or a juice keg, as for EA's other glasses
         [Tunable] public static bool kCarryseat = true;  // ON by default (restores EA's intent; the values come from the game's tuning); carryseat (docs/10300): a Sim with a glass in the hand who starts to watch TV takes a free seat with a view, as with empty hands
         [Tunable] public static bool kDrinksit = true;  // ON by default (EA's own rows for a juice); drinksit (docs/10300): after the first taste of a drink taken standing up a Sim sits down with it when a seat is near
         [Tunable] public static bool kTvsip = true;  // ON by default (as EA does it for other watchers); tvsip (docs/10300): a Sim who watches TV with a glass drinks while watching, in his seat, and goes on watching

@@ -11,7 +11,7 @@ Never commit the output: it is EA data.
 """
 import os, struct, sys
 
-XML_TYPE = 0x0333406C
+XML_TYPE = int(os.environ.get("TS3_XML_TYPE", "0x0333406C"), 16)  # 0x03B33DDF: interaction tuning (posture-rows.py)
 
 
 def refpack(data):

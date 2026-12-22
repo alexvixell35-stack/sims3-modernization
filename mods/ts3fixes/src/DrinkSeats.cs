@@ -10,25 +10,29 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Counters;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.Seating;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
 using Sims3.SimIFace.SACS;
+using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
     // Drinking and seats (docs/10300). carryseat: a Sim with a glass looks for a seat with a view, as a Sim with empty hands does.
     // drinksit: after the first taste of a drink taken standing up a Sim sits down with it when a seat is near. tvsip: a Sim who
-    // watches TV drinks while watching.
+    // watches TV or the Store's movie screen drinks while watching. glassrows (docs/10301): the glasses of the Into the Future bar and
+    // of the juice keg get the posture rows of EA's other glasses, so a Sim keeps his seat for them or looks for one.
     // Seats are found by EA's own search (Posture.FindTransitionInteraction) with the values of the game's tuning; the walk and the
     // sitting down are EA's Sit. One search per order to watch or per drink taken, none per tick.
     public static partial class Fixes
     {
-        const int kDskCarry = 90000, kDskDrink = 90003, kDskSip = 90006;
+        const int kDskCarry = 90000, kDskDrink = 90003, kDskSip = 90006, kDskRows = 90020;
         const BindingFlags kDskAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         delegate InteractionInstance DskFindFn(InteractionInstance interaction, CommodityKind requiredCheck);
@@ -63,6 +67,12 @@ namespace Ts3Fixes
             {
                 Patch(typeof(Glass), "OnDrink", Type.EmptyTypes, typeof(DskGlassHook), "OnDrinkHook", "OnDrinkOrig");
                 Patch(typeof(TV.WatchTV), "WatchTVDelegate", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(DskWatchHook), "LoopHook", "LoopOrig");
+                Patch(typeof(MovieScreen.WatchMovie), "WatchTVDelegate", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(DskMovieHook), "LoopHook", "LoopOrig");
+            }
+            if (ShortcutOn("glassrows"))  // for glassrows
+            {
+                Patch(typeof(FutureBar.FutureBarGlass), "PushDrinkAsContinuation", new Type[] { typeof(Sim) }, typeof(DskFutureGlassHook), "PushHook", "PushOrig");
+                Patch(typeof(JuiceKeg.Glass), "PushDrinkAsContinuation", new Type[] { typeof(Sim) }, typeof(DskKegGlassHook), "PushHook", "PushOrig");
             }
         }
 
@@ -80,7 +90,7 @@ namespace Ts3Fixes
             GameObject seat = target as GameObject;
             float far = Bar.MakeDrink.kMaxDistanceToMoveAwayWhenFinished;  // EA: how far a Sim goes with his drink
             if (seat == null || seat.RoomId != sDskSim.RoomId || seat.Level != sDskSim.Level || seat.GetDistanceToObjectSquared(sDskSim) > far * far) return 0f;
-            if (sDskKind == 1) return seat is ChairBarStool && seat.Parent is IBar ? 1f : 0f;
+            if (sDskKind == 1) return DskAtBar(seat as ChairBarStool) ? 1f : 0f;
             if (sDskKind == 2) return GameObject.MutuallyFacing(seat, sDskTv) > 0f ? 1f : 0f;
             return 1f;
         }
@@ -222,9 +232,19 @@ namespace Ts3Fixes
             return null;
         }
 
+        // A stool at a bar, or at a counter that is part of a professional bar.
+        static bool DskAtBar(ChairBarStool c)
+        {
+            if (c == null || c.Parent == null) return false;
+            if (c.Parent is IBar) return true;
+            if (c.Parent is CounterIsland)
+                foreach (BarProfessional b in Sims3.Gameplay.Queries.GetObjects<BarProfessional>(c.LotCurrent, c.RoomId)) if (b.IsParentedExtended(c)) return true;
+            return false;
+        }
+
         static bool DskStoolHere(Sim s)
         {
-            foreach (ChairBarStool c in Sims3.Gameplay.Queries.GetObjects<ChairBarStool>(s.LotCurrent, s.RoomId)) if (c != null && c.Parent is IBar && !c.InUse) return true;
+            foreach (ChairBarStool c in Sims3.Gameplay.Queries.GetObjects<ChairBarStool>(s.LotCurrent, s.RoomId)) if (c != null && !c.InUse && DskAtBar(c)) return true;
             return false;
         }
 
@@ -265,12 +285,12 @@ namespace Ts3Fixes
 
         // ---- tvsip
 
-        // The TV watch this Sim is in the middle of, or null.
+        // The watch (TV or movie screen) this Sim is in the middle of, or null.
         static InteractionInstance DskWatching(Sim s)
         {
             if (s == null || s.InteractionQueue == null || s.HasExitReason(ExitReason.Default)) return null;
             InteractionInstance w = s.InteractionQueue.RunningInteraction;
-            return w is TV.WatchTV && w.StandardEntryCalled && w.mCurrentStateMachine != null && !s.Posture.Satisfies(CommodityKind.Relaxing, null) ? w : null;
+            return (w is TV.WatchTV || w is MovieScreen.WatchMovie) && w.StandardEntryCalled && w.mCurrentStateMachine != null && !s.Posture.Satisfies(CommodityKind.Relaxing, null) ? w : null;
         }
 
         // One sip as EA does it for Sims who watch darts, an arcade machine, the half pipe or the fire walk: the drink runs inside the loop.
@@ -313,26 +333,86 @@ namespace Ts3Fixes
             public void OnDrinkOrig() { }
         }
 
+        // The due sip, taken inside the loop of this watch.
+        static void DskSipDue(InteractionInstance w)
+        {
+            if (sDskDue.Count == 0) return;
+            try
+            {
+                Sim s = w.InstanceActor as Sim;
+                InteractionInstance due;
+                if (s == null || !sDskDue.TryGetValue(s.ObjectId.Value, out due)) return;
+                sDskDue.Remove(s.ObjectId.Value);
+                Glass g = s.GetObjectInRightHand() as Glass;
+                if (due == w && g != null && DskWatching(s) == w) DskSipNow(w, s, g);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kDskSip + 2]++; }
+        }
+
         public class DskWatchHook
         {
             public void LoopHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
                 LoopOrig(smc, loopData);
-                if (sDskDue.Count == 0) return;
-                try
-                {
-                    TV.WatchTV w = (TV.WatchTV)(object)this;
-                    Sim s = w.Actor;
-                    InteractionInstance due;
-                    if (s == null || !sDskDue.TryGetValue(s.ObjectId.Value, out due)) return;
-                    sDskDue.Remove(s.ObjectId.Value);
-                    Glass g = s.GetObjectInRightHand() as Glass;
-                    if (due == w && g != null && DskWatching(s) == w) DskSipNow(w, s, g);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDskSip + 2]++; }
+                DskSipDue((InteractionInstance)(object)this);
             }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
+        }
+
+        public class DskMovieHook
+        {
+            public void LoopHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
+            {
+                LoopOrig(smc, loopData);
+                DskSipDue((InteractionInstance)(object)this);
+            }
+            public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
+        }
+
+        // ---- glassrows
+
+        // Does this Sim get the rows? One who sits keeps his seat. One who stands looks for a seat, but not at a party (a keg).
+        internal static bool DskRowsFor(bool sits, bool party) { return sits || !party; }
+
+        // The drink just queued for this glass has no posture rows in the tuning: EA then lets the Sim stand up for it. It gets those of
+        // the base game's juice, which has the same drinking animation (Loop Drink Glass). The tuning itself is not touched.
+        static void DskGiveRows(GameObject glass, Sim s)
+        {
+            try
+            {
+                if (s == null || glass == null) return;
+                InteractionInstance drink = null;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is EatHeldFood && i.Target == glass) drink = i;
+                if (drink == null || drink.PosturePreconditions != null || !DskRowsFor(s.Posture is SittingPosture, Party.IsInvolvedInAnyTypeOfParty(s, true))) return;
+                if (!ShortcutOn("glassrows")) { PatchCounters()[kDskRows]++; return; }
+                PosturePreconditionOptionsData d = DskJuiceRows();
+                if (d == null) return;
+                drink.PosturePreconditions = new PreconditionOptions(d);
+                PatchCounters()[kDskRows + 1]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kDskRows + 2]++; }
+        }
+
+        public class DskFutureGlassHook
+        {
+            public void PushHook(Sim actor)
+            {
+                PushOrig(actor);
+                DskGiveRows((GameObject)(object)this, actor);
+            }
+            public void PushOrig(Sim actor) { }
+        }
+
+        public class DskKegGlassHook
+        {
+            public void PushHook(Sim actor)
+            {
+                PushOrig(actor);
+                DskGiveRows((GameObject)(object)this, actor);
+            }
+            public void PushOrig(Sim actor) { }
         }
     }
 }

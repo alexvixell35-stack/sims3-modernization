@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro drinkstools-force (2026-12-22): drinksit off then on (runtime switch, default on) at a bar with two stools on a community lot: he tastes his drink near a sofa; then he gets a new glass on a stool; off = BROKEN (would 90003), on = FIXED (fixed 90004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-drinkstools",
+      "note": "[est 8 min] drinksit off then on (runtime switch, default on) at a bar with two stools on a community lot: he tastes his drink near a sofa; then he gets a new glass on a stool; off = BROKEN (would 90003), on = FIXED (fixed 90004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "drinkstools-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDrinksit(, |$)": 1,
+        "^ts3fixes: drinksit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: drinksit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: drinksit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDrinksit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDrinksit, kZzz",
+            "ts3fixes: settings on: kDrinksit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDrinksitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: drinksit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drinksit result (switch off): would 90003=0, fixed 90004=0, errors 90005=0",
+            "ts3fixes: drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0",
+            "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+          ]
+        },
+        "^ts3fixes: drinksit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drinksit result (switch on): would 90003=1, fixed 90004=0, errors 90005=0",
+            "ts3fixes: drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0",
+            "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0"
+          ]
+        },
+        "^ts3fixes: drinksit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0",
+            "ts3fixes: drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

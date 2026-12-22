@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Harness checks of DrinkSeats.cs (docs/10300). Read-only.
+    // Harness checks of DrinkSeats.cs (docs/10300, docs/10301). Read-only.
     public static partial class Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
@@ -8,6 +8,7 @@ namespace Ts3Fixes
         public static object CarryseatCheck(string what) { return DskCheck("carryseat", what, kDskCarry); }
         public static object DrinksitCheck(string what) { return DskCheck("drinksit", what, kDskDrink); }
         public static object TvsipCheck(string what) { return DskCheck("tvsip", what, kDskSip); }
+        public static object GlassrowsCheck(string what) { return DskCheck("glassrows", what, kDskRows); }
 
         // would / fixed / errors are three slots in a row
         static object DskCheck(string sw, string what, int would)
@@ -22,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = DskSitFirst(1f, 0.5f) && !DskSitFirst(0f, 0f) && !DskSitFirst(1f, 1f);
+            bool rows = DskSitFirst(1f, 0.5f) && !DskSitFirst(0f, 0f) && !DskSitFirst(1f, 1f) && DskRowsFor(true, true) && DskRowsFor(false, false) && !DskRowsFor(false, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

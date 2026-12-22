@@ -274571,5 +274571,477 @@
         ]
       }
     }
+  },
+  {
+    "id": "glassrows-force",
+    "bug": "the tuning of FutureBarGlass.DrinkHeldGlass and JuiceKeg.Glass.DrinkHeldGlass has no posture rows. InteractionQueue.ProcessOneInteraction then asks the posture for its way to standing up. The same drinking animation (Loop Drink Glass) for the base game's juice has Sitting 1, Standing 0.3 (docs/10301)",
+    "fix": "ts3fixes DrinkSeats.cs: glassrows (default on, EA's own rows for a juice), docs/10301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim sits at the future bar, orders and gets off the stool to drink. A Sim who takes a glass from a keg at home stands with it next to a free sofa. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90020 up). on: 'verdict: FIXED' (fixed 90021 up). errors 90022 = 0.",
+    "switches": [
+      "glassrows"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "glassrows": false
+        },
+        "mustMatch": "\"glassrows\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "a glass from the keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlassrowsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "glassrows": true
+        },
+        "mustMatch": "\"glassrows\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "a glass from the keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlassrowsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "glassrows": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "glassrows": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"glassrows force (switch off): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"glassrows force (switch on): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"glassrows force (switch off): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"glassrows force (switch on): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"glassrows force (switch off): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"glassrows force (switch on): keeps the seat for a glass of the future bar (SofaDorm) True, sits down with a glass from the keg (SofaDorm) True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"glassrows\":false": {
+        "match": [
+          "{\"glassrows\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"glassrows\":true}"
+        ]
+      },
+      "\"glassrows\":true": {
+        "match": [
+          "{\"glassrows\":true}"
+        ],
+        "noMatch": [
+          "{\"glassrows\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "glassrows result (switch off): would 90020=1, fixed 90021=0, errors 90022=0"
+        ],
+        "noMatch": [
+          "glassrows result (switch on): would 90020=1, fixed 90021=1, errors 90022=0",
+          "glassrows result (switch off): would 90020=0, fixed 90021=0, errors 90022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "glassrows result (switch on): would 90020=1, fixed 90021=1, errors 90022=0"
+        ],
+        "noMatch": [
+          "glassrows result (switch off): would 90020=1, fixed 90021=0, errors 90022=0",
+          "glassrows result (switch on): would 90020=1, fixed 90021=1, errors 90022=2",
+          "glassrows result (switch on): would 90020=1, fixed 90021=0, errors 90022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drinkstools-force",
+    "bug": "with Late Night drinks no seat is looked for: at a bar with free stools the Sim stands with his glass (docs/10300, docs/10301)",
+    "fix": "ts3fixes DrinkSeats.cs: drinksit (default on, EA's own rows for a juice), docs/10300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: on a community lot the free stools at a bar in the room come first, although the sofa here is much nearer. The last case is the same in both arms: a Sim on a stool who gets a new glass with EA's push to drink it, as at the end of an order, keeps the stool. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90003 up). on: 'verdict: FIXED' (fixed 90004 up). errors 90005 = 0.",
+    "switches": [
+      "drinksit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": false
+        },
+        "mustMatch": "\"drinksit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: a TV, a sofa, chairs and a bar with two stools on free ground of a community lot; a grown-up of the household stands near the sofa with a full glass"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: lets him taste the drink"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 30,
+        "note": "the seat is written down; he puts the glass away and sits down on a stool"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "a new glass and EA's push to drink it"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "mustMatch": "\"drinksit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: a TV, a sofa, chairs and a bar with two stools on free ground of a community lot; a grown-up of the household stands near the sofa with a full glass"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: lets him taste the drink"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 30,
+        "note": "the seat is written down; he puts the glass away and sits down on a stool"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "a new glass and EA's push to drink it"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drinkstools force (switch off): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkstools force (switch on): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drinkstools force (switch off): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drinkstools force (switch on): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkstools force (switch off): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drinkstools force (switch on): takes a stool at the bar before the nearer sofa (BarstoolValue) True, one who sits on a stool keeps it for his drink (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drinksit\":false": {
+        "match": [
+          "{\"drinksit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":true}"
+        ]
+      },
+      "\"drinksit\":true": {
+        "match": [
+          "{\"drinksit\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0",
+          "drinksit result (switch off): would 90003=0, fixed 90004=0, errors 90005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0",
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=2",
+          "drinksit result (switch on): would 90003=1, fixed 90004=0, errors 90005=0"
+        ]
+      }
+    }
   }
 ]
