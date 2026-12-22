@@ -13,6 +13,7 @@ static class CelebrityFansTest
         Check(CelebrityFansCore.WaitStale(true, false, false), "refused boo / cheer / skipped photo: stale");
         Check(!CelebrityFansCore.WaitStale(true, true, false), "reaction still queued: kept (its callback takes it off)");
         Check(!CelebrityFansCore.WaitStale(true, false, true), "autograph / photo on the celebrity pending: kept (its Cleanup takes it off)");
+        Check(!CelebrityFansCore.HhGate(true, true) && CelebrityFansCore.HhGate(true, false) && !CelebrityFansCore.HhGate(false, false), "save-data fix keeps the household gate closed, others follow the base switch");
         Check(!CelebrityFansCore.WaitStale(false, false, false), "not on the list: nothing to clear");
 
         // autographfan: the test follows the autographer, not the fan
