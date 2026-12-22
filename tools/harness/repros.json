@@ -270679,6 +270679,410 @@
     ]
   },
   {
+    "id": "homespacelendhh-force",
+    "bug": "a home parking space keeps its reservation for a household car that is in an inventory or parked elsewhere (ParkingSpace.FadeCarIn), and Vehicle.GetClosestUnreservedParkingSpace skips reserved spaces even when empty, so another household car that comes home finds no space and CarOwnable.Park puts it in the driver's inventory while a space stands empty (docs/2665)",
+    "fix": "ts3fixes HomeSpaceLend.cs (switch homespacelendhh, tuning kHomeSpaceLendHousehold, default on): at the active household's lot, when EA's TryParkCarInSpace finds no space, an empty space reserved for another car of the same lot that is in an inventory or parked on another lot (and not in use) is released with UnReserveSpot and the car parks there with EA's ParkVehicle; counters 29573 would, 29572 fixed, 29574 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler puts car X in a household member's inventory and writes ParkingSpace.mReservedVehicle = X on every empty home space (the state FadeCarIn leaves), then calls EA's TryParkCarInSpace(home, Y) for a second home-owned car, the call CarOwnable.Park makes. vehparkreserve keeps a live household car's reservation by rule, so it does not clear these. Reservations are put back at read. The save needs a home space with no car; the setup says so if none.",
+    "expect": "off: 'verdict: BROKEN' (no space), household would (29573) +1. on: 'verdict: FIXED' (parked in a held space), household fixed (29572) +1. errors 0.",
+    "switches": [
+      "homespacelendhh"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelendhh": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"homespacelendhh\":false"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeSpaceLendCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelendhh": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"homespacelendhh\":true"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeSpaceLendCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelendhh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelendhh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"homespacelendhh\":false": {
+        "match": [
+          "{\"homespacelendhh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homespacelendhh\":true,\"x\":false}"
+        ]
+      },
+      "\"homespacelendhh\":true": {
+        "match": [
+          "{\"homespacelendhh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"homespacelendhh\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homespacelendhh force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homespacelendhh force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"homespacelendhh force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homespacelendhh force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homespacelendhh force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"homespacelendhh force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0",
+          "\"homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0\""
+        ],
+        "noMatch": [
+          "homespacelendhh result (switch off): would 29573=0, fixed 29572=0, errors 29574=0",
+          "homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0",
+          "\"homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0\""
+        ],
+        "noMatch": [
+          "homespacelendhh result (switch on): would 29573=1, fixed 29572=0, errors 29574=0",
+          "homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=1",
+          "homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homespacelend-force",
+    "bug": "a home parking space keeps its reservation for a household car that is in an inventory or parked elsewhere (ParkingSpace.FadeCarIn), and Vehicle.GetClosestUnreservedParkingSpace skips reserved spaces even when empty, so another household car that comes home finds no space and CarOwnable.Park puts it in the driver's inventory while a space stands empty (docs/2665)",
+    "fix": "ts3fixes HomeSpaceLend.cs (switch homespacelend, tuning kHomeSpaceLend, default on): the same on lots of households the player does not play; counters 29571 would, 29570 fixed, 29574 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler puts car X in a household member's inventory and writes ParkingSpace.mReservedVehicle = X on every empty home space (the state FadeCarIn leaves), then calls EA's TryParkCarInSpace(home, Y) for a second home-owned car, the call CarOwnable.Park makes. vehparkreserve keeps a live household car's reservation by rule, so it does not clear these. Reservations are put back at read. The save needs a home space with no car; the setup says so if none.",
+    "expect": "off: 'verdict: BROKEN', would (29571) +1. on: 'verdict: FIXED', fixed (29570) +1. errors 0.",
+    "switches": [
+      "homespacelend"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelend": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"homespacelend\":false"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeSpaceLendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelend": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"homespacelend\":true"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "homespacelend_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeSpaceLendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelend": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homespacelend": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"homespacelend\":false": {
+        "match": [
+          "{\"homespacelend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homespacelend\":true,\"x\":false}"
+        ]
+      },
+      "\"homespacelend\":true": {
+        "match": [
+          "{\"homespacelend\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"homespacelend\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homespacelend force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homespacelend force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"homespacelend force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homespacelend force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homespacelend force (switch off): EA's park of a household car at home, every empty space held for a car in a pocket: no space, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"homespacelend force (switch on): EA's park of a household car at home, every empty space held for a car in a pocket: parked in a held space, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0",
+          "\"homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0\""
+        ],
+        "noMatch": [
+          "homespacelend result (switch off): would 29571=0, fixed 29570=0, errors 29574=0",
+          "homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0",
+          "\"homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0\""
+        ],
+        "noMatch": [
+          "homespacelend result (switch on): would 29571=1, fixed 29570=0, errors 29574=0",
+          "homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=1",
+          "homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

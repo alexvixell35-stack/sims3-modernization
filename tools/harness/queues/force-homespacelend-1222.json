@@ -1,0 +1,151 @@
+{
+  "note": "Forced repros of homespacelendhh and homespacelend (both default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-homespacelendhh",
+      "note": "[est 5 min] homespacelendhh-force: forced homespacelendhh case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "homespacelendhh-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHomeSpaceLendHousehold(, |$)": 1,
+        "^ts3fixes: homespacelendhh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: homespacelendhh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: homespacelendhh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: homespacelendhh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelendhh result (switch off): would 29573=0, fixed 29572=0, errors 29574=0",
+            "ts3fixes: homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0"
+          ]
+        },
+        "^ts3fixes: homespacelendhh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelendhh result (switch on): would 29573=1, fixed 29572=0, errors 29574=0",
+            "ts3fixes: homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0"
+          ]
+        },
+        "^ts3fixes: homespacelendhh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=1"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelendhh result (switch on): would 29573=1, fixed 29572=1, errors 29574=0",
+            "ts3fixes: homespacelendhh result (switch off): would 29573=1, fixed 29572=0, errors 29574=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kHomeSpaceLendHousehold(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kHomeSpaceLendHousehold, kZ",
+            "ts3fixes: settings on: kHomeSpaceLendHousehold"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kHomeSpaceLendHouseholdX, kZ",
+            "ts3fixes: settings off: kHomeSpaceLendHousehold"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-homespacelend",
+      "note": "[est 5 min] homespacelend-force: forced homespacelend case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "homespacelend-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHomeSpaceLend(, |$)": 1,
+        "^ts3fixes: homespacelend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: homespacelend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: homespacelend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: homespacelend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelend result (switch off): would 29571=0, fixed 29570=0, errors 29574=0",
+            "ts3fixes: homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0"
+          ]
+        },
+        "^ts3fixes: homespacelend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelend result (switch on): would 29571=1, fixed 29570=0, errors 29574=0",
+            "ts3fixes: homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0"
+          ]
+        },
+        "^ts3fixes: homespacelend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=1"
+          ],
+          "noMatch": [
+            "ts3fixes: homespacelend result (switch on): would 29571=1, fixed 29570=1, errors 29574=0",
+            "ts3fixes: homespacelend result (switch off): would 29571=1, fixed 29570=0, errors 29574=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kHomeSpaceLend(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kHomeSpaceLend, kZ",
+            "ts3fixes: settings on: kHomeSpaceLend"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kHomeSpaceLendX, kZ",
+            "ts3fixes: settings off: kHomeSpaceLend"
+          ]
+        }
+      }
+    }
+  ]
+}
