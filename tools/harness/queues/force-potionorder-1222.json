@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro potionorder-force (2026-12-22): potionorder off then on (runtime switch, default on): lets him go on with a half-done potion and then start a new one, both on his own; off = BROKEN (would 74030), on = FIXED (fixed 74031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-potionorder",
+      "note": "[est 8 min] potionorder off then on (runtime switch, default on): lets him go on with a half-done potion and then start a new one, both on his own; off = BROKEN (would 74030), on = FIXED (fixed 74031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "potionorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPotionorder(, |$)": 1,
+        "^ts3fixes: potionorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: potionorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: potionorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPotionorder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPotionorder, kZzz",
+            "ts3fixes: settings on: kPotionorder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPotionorderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: potionorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionorder result (switch off): would 74030=1, fixed 74031=0, errors 74032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionorder result (switch off): would 74030=0, fixed 74031=0, errors 74032=0",
+            "ts3fixes: potionorder result (switch on): would 74030=1, fixed 74031=1, errors 74032=0",
+            "potionorder result (switch off): would 74030=1, fixed 74031=0, errors 74032=0"
+          ]
+        },
+        "^ts3fixes: potionorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionorder result (switch on): would 74030=1, fixed 74031=1, errors 74032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionorder result (switch on): would 74030=1, fixed 74031=0, errors 74032=0",
+            "ts3fixes: potionorder result (switch off): would 74030=1, fixed 74031=0, errors 74032=0",
+            "potionorder result (switch on): would 74030=1, fixed 74031=1, errors 74032=0"
+          ]
+        },
+        "^ts3fixes: potionorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionorder result (switch on): would 74030=1, fixed 74031=1, errors 74032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: potionorder result (switch on): would 74030=1, fixed 74031=1, errors 74032=0",
+            "ts3fixes: potionorder result (switch off): would 74030=1, fixed 74031=0, errors 74032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

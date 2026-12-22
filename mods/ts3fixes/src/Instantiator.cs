@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPotionorder = true;  // ON by default (EA bug fix); potionorder (docs/8701): a potion a Sim makes on his own is paid for, and a half-done potion stays what it is
+        [Tunable] public static bool kPotioncontinuepay = true;  // ON by default (EA bug fix); potioncontinuepay (docs/8701): going on with a potion that is paid for does not ask for the money again
+        [Tunable] public static bool kOrderowncopy = true;  // ON by default (EA bug fix); orderowncopy (docs/8701): resort guests, microwave snacks, the drink synthesizer and trend followers no longer share one order
+        [Tunable] public static bool kFollowercooldown = true;  // ON by default (EA bug fix); followercooldown (docs/8701): Ask Followers waits per Sim
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

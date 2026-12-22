@@ -315,6 +315,7 @@ namespace Ts3Fixes
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flagwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flowersinuse": return EpLive(typeof(FlowersInUseHook), 1);
+                case "followercooldown": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ShdCheckInHook), 0), EpLive(typeof(ShdCostHook), 0)), EpLive(typeof(ShdDrinkHook), 0)), EpLive(typeof(ShdGiveRunHook), 0)), EpLive(typeof(ShdGiveTestHook), 0)), EpLive(typeof(ShdHelpRunHook), 0)), EpLive(typeof(ShdHelpTestHook), 0)), EpLive(typeof(ShdInitHook), 0)), EpLive(typeof(ShdPayRunHook), 0, "sShdCont", sShdCont, typeof(bool))), EpLive(typeof(ShdSnackHook), 0)), EpLive(typeof(ShdTrendHook), 0));
                 case "followerlasttry": return EpLive(typeof(RrFollowHook), 0);
                 case "followveh": return EpLive(typeof(FvRouteHook), 1);
                 case "followvehhh": return EpLive(typeof(FvRouteHook), 1);
@@ -599,6 +600,7 @@ namespace Ts3Fixes
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
+                case "orderowncopy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ShdCheckInHook), 0), EpLive(typeof(ShdCostHook), 0)), EpLive(typeof(ShdDrinkHook), 0)), EpLive(typeof(ShdGiveRunHook), 0)), EpLive(typeof(ShdGiveTestHook), 0)), EpLive(typeof(ShdHelpRunHook), 0)), EpLive(typeof(ShdHelpTestHook), 0)), EpLive(typeof(ShdInitHook), 0)), EpLive(typeof(ShdPayRunHook), 0, "sShdCont", sShdCont, typeof(bool))), EpLive(typeof(ShdSnackHook), 0)), EpLive(typeof(ShdTrendHook), 0));
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);
                 case "outerwearrestore": return EpLive(typeof(OwRunHook), 1);
                 case "outfitmissing": return EpLive(typeof(OutfitMissingHook), 1, "sSohNoChange", sSohNoChange, null);
@@ -669,6 +671,8 @@ namespace Ts3Fixes
                 case "posturecastguard": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturecastguardhh": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
+                case "potioncontinuepay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ShdCheckInHook), 0), EpLive(typeof(ShdCostHook), 0)), EpLive(typeof(ShdDrinkHook), 0)), EpLive(typeof(ShdGiveRunHook), 0)), EpLive(typeof(ShdGiveTestHook), 0)), EpLive(typeof(ShdHelpRunHook), 0)), EpLive(typeof(ShdHelpTestHook), 0)), EpLive(typeof(ShdInitHook), 0)), EpLive(typeof(ShdPayRunHook), 0, "sShdCont", sShdCont, typeof(bool))), EpLive(typeof(ShdSnackHook), 0)), EpLive(typeof(ShdTrendHook), 0));
+                case "potionorder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ShdCheckInHook), 0), EpLive(typeof(ShdCostHook), 0)), EpLive(typeof(ShdDrinkHook), 0)), EpLive(typeof(ShdGiveRunHook), 0)), EpLive(typeof(ShdGiveTestHook), 0)), EpLive(typeof(ShdHelpRunHook), 0)), EpLive(typeof(ShdHelpTestHook), 0)), EpLive(typeof(ShdInitHook), 0)), EpLive(typeof(ShdLabTestHook), 0)), EpLive(typeof(ShdPayRunHook), 0, "sShdCont", sShdCont, typeof(bool))), EpLive(typeof(ShdSnackHook), 0)), EpLive(typeof(ShdTrendHook), 0));
                 case "prankditchempty": return EpLive(typeof(BPdHook), 1, "sPdDoor", sPdDoor, null);
                 case "preferredservice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(PreferredServiceHook), 1, "sPrefNpc", sPrefNpc, null)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
