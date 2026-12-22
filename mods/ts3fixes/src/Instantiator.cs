@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kEatoutsideevents = true;  // ON by default (EA bug fix); eatoutsideevents (docs/9704): a meal at the tables of the bistro counts for each companion
+        [Tunable] public static bool kSpacoupontravel = true;  // ON by default (EA bug fix); spacoupontravel (docs/9704): a day spa coupon survives a trip
+        [Tunable] public static bool kSpacouponfree = true;  // ON by default (EA bug fix); spacouponfree (docs/9704): a free spa treatment in the resort does not use up a coupon
+        [Tunable] public static bool kDonatecancel = true;  // ON by default (EA bug fix); donatecancel (docs/9704): a cancelled donation to the fund for the future is not paid
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

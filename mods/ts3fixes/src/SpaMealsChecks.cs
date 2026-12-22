@@ -1,0 +1,30 @@
+namespace Ts3Fixes
+{
+    // Harness checks of SpaMeals.cs (docs/9704). Read-only.
+    public static partial class Fixes
+    {
+        // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
+        // (also to ts3native.log for the queue's logRequire)
+        public static object EatoutsideeventsCheck(string what) { return SpmCheck("eatoutsideevents", what, kSpmMeal); }
+        public static object SpacoupontravelCheck(string what) { return SpmCheck("spacoupontravel", what, kSpmTrip); }
+        public static object SpacouponfreeCheck(string what) { return SpmCheck("spacouponfree", what, kSpmFree); }
+        public static object DonatecancelCheck(string what) { return SpmCheck("donatecancel", what, kSpmGive); }
+
+        // would / fixed / errors are three slots in a row
+        static object SpmCheck(string sw, string what, int would)
+        {
+            int[] c = PatchCounters();
+            bool on = ShortcutOn(sw);
+            if (what == "result")
+            {
+                string line = sw + " result (switch " + (on ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + (would + 1) + "=" + c[would + 1]
+                    + ", errors " + (would + 2) + "=" + c[would + 2];
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return sw + " <run|result>";
+            bool rows = SpmTable(0, new int[] { 2, 2 }) == 0 && SpmTable(3, new int[] { 2, 2 }) == 1 && SpmTable(4, new int[] { 2, 2 }) == -1 && SpmCancelled(Sims3.Gameplay.Actors.ExitReason.UserCanceled) && !SpmCancelled(Sims3.Gameplay.Actors.ExitReason.StageComplete);
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+        }
+    }
+}

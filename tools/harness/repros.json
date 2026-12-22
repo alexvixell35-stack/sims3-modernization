@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "eatoutsideevents-force",
+    "bug": "the event for a companion is sent only when a table is full and the next one begins, for whoever sat down last; a party that fills its last table to the last seat gets no event at all; a Sim alone gets the event for company (docs/9704)",
+    "fix": "ts3fixes SpaMeals.cs: eatoutsideevents (default on, EA bug fix), docs/9704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two friends eat outside: the wish \"eat out with a friend\" does not come true. Inside it does. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84120 up). on: 'verdict: FIXED' (fixed 84121 up). errors 84122 = 0.",
+    "switches": [
+      "eatoutsideevents"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsideevents": false
+        },
+        "mustMatch": "\"eatoutsideevents\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at a bistro with tables"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: seats the NPC alone"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatoutsideeventsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsideevents": true
+        },
+        "mustMatch": "\"eatoutsideevents\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at a bistro with tables"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: seats the NPC alone"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatoutsideeventsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsideevents": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsideevents": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "eatoutsideevents_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"eatoutsideevents force (switch off): a meal alone counts as a meal with others True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eatoutsideevents force (switch on): a meal alone counts as a meal with others True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eatoutsideevents force (switch off): a meal alone counts as a meal with others True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"eatoutsideevents force (switch on): a meal alone counts as a meal with others True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eatoutsideevents force (switch off): a meal alone counts as a meal with others True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eatoutsideevents force (switch on): a meal alone counts as a meal with others True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"eatoutsideevents\":false": {
+        "match": [
+          "{\"eatoutsideevents\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"eatoutsideevents\":true}"
+        ]
+      },
+      "\"eatoutsideevents\":true": {
+        "match": [
+          "{\"eatoutsideevents\":true}"
+        ],
+        "noMatch": [
+          "{\"eatoutsideevents\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "eatoutsideevents result (switch off): would 84120=1, fixed 84121=0, errors 84122=0"
+        ],
+        "noMatch": [
+          "eatoutsideevents result (switch on): would 84120=1, fixed 84121=1, errors 84122=0",
+          "eatoutsideevents result (switch off): would 84120=0, fixed 84121=0, errors 84122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "eatoutsideevents result (switch on): would 84120=1, fixed 84121=1, errors 84122=0"
+        ],
+        "noMatch": [
+          "eatoutsideevents result (switch off): would 84120=1, fixed 84121=0, errors 84122=0",
+          "eatoutsideevents result (switch on): would 84120=1, fixed 84121=1, errors 84122=2",
+          "eatoutsideevents result (switch on): would 84120=1, fixed 84121=0, errors 84122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spacoupontravel-force",
+    "bug": "the way out never finds the treatment, because it compares two new objects; the way in accepts only shops, and a spa is none; a world without a spa drops the coupon (docs/9704)",
+    "fix": "ts3fixes SpaMeals.cs: spacoupontravel (default on, EA bug fix), docs/9704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A coupon for a massage is in the pocket, the family goes to China for a day: the coupon is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84123 up). on: 'verdict: FIXED' (fixed 84124 up). errors 84125 = 0.",
+    "switches": [
+      "spacoupontravel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacoupontravel": false
+        },
+        "mustMatch": "\"spacoupontravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a day spa in town"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: writes the coupon the way a trip does"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpacoupontravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacoupontravel": true
+        },
+        "mustMatch": "\"spacoupontravel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a day spa in town"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: writes the coupon the way a trip does"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpacoupontravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacoupontravel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spacoupontravel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spacoupontravel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spacoupontravel force (switch off): the treatment of the coupon is lost on a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spacoupontravel force (switch on): the treatment of the coupon is lost on a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spacoupontravel force (switch off): the treatment of the coupon is lost on a trip True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spacoupontravel force (switch on): the treatment of the coupon is lost on a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spacoupontravel force (switch off): the treatment of the coupon is lost on a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spacoupontravel force (switch on): the treatment of the coupon is lost on a trip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spacoupontravel\":false": {
+        "match": [
+          "{\"spacoupontravel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spacoupontravel\":true}"
+        ]
+      },
+      "\"spacoupontravel\":true": {
+        "match": [
+          "{\"spacoupontravel\":true}"
+        ],
+        "noMatch": [
+          "{\"spacoupontravel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spacoupontravel result (switch off): would 84123=1, fixed 84124=0, errors 84125=0"
+        ],
+        "noMatch": [
+          "spacoupontravel result (switch on): would 84123=1, fixed 84124=1, errors 84125=0",
+          "spacoupontravel result (switch off): would 84123=0, fixed 84124=0, errors 84125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spacoupontravel result (switch on): would 84123=1, fixed 84124=1, errors 84125=0"
+        ],
+        "noMatch": [
+          "spacoupontravel result (switch off): would 84123=1, fixed 84124=0, errors 84125=0",
+          "spacoupontravel result (switch on): would 84123=1, fixed 84124=1, errors 84125=2",
+          "spacoupontravel result (switch on): would 84123=1, fixed 84124=0, errors 84125=0"
+        ]
+      }
+    }
   }
 ]

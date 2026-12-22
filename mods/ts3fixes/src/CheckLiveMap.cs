@@ -229,6 +229,7 @@ namespace Ts3Fixes
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
+                case "donatecancel": return EpJoin(EpJoin(EpLive(typeof(SpmDataHook), 0), EpLive(typeof(SpmGiveHook), 0)), EpLive(typeof(SpmTripHook), 0, "sSpmKinds", sSpmKinds, null, "sSpmKinds", sSpmKinds, "static"));
                 case "doorbumpdedup": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "doorgen": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DoorGenBuffHook), 2), EpLive(typeof(DoorGenBuffHook2), 2)), EpLive(typeof(DoorGenDescHook), 4)), EpLive(typeof(DoorGenDoorHook), 5)), EpLive(typeof(DoorGenFireHook), 2)), EpLive(typeof(DoorGenHouseholdHook), 4)), EpLive(typeof(DoorGenLotHook), 2)), EpLive(typeof(DoorGenOccultHook), 1)), EpLive(typeof(DoorGenPoolHook), 2)), EpLive(typeof(DoorGenResortHook), 6)), EpLive(typeof(DoorGenRoleHook), 2)), EpLive(typeof(DoorGenRoleTaskHook), 1)), EpLive(typeof(DoorGenServiceHook), 1)), EpLive(typeof(DoorGenSimHook), 2)), EpLive(typeof(DoorGenVipHook), 2));
                 case "doorlockowner": return EpLive(typeof(BDlHook), 2);
@@ -248,6 +249,7 @@ namespace Ts3Fixes
                 case "easpreadlotsverify": return EpLive(typeof(LotCleanupHook), 0);
                 case "easpreadpets": return EpLive(typeof(PetPoolHook), 0);
                 case "eatoutsidecount": return EpLive(typeof(EocHook), 2, "sEocFollowers", sEocFollowers, null, "sEocLeft", sEocLeft, null, "sEocLeft", sEocLeft, typeof(int));
+                case "eatoutsideevents": return EpJoin(EpJoin(EpLive(typeof(SpmDataHook), 0), EpLive(typeof(SpmMealHook), 0)), EpLive(typeof(SpmTripHook), 0, "sSpmKinds", sSpmKinds, null, "sSpmKinds", sSpmKinds, "static"));
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
@@ -847,6 +849,8 @@ namespace Ts3Fixes
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
                 case "socialworkerpromise": return EpLive(typeof(W86MgrHook), 3);
                 case "spacesimpartner": return EpJoin(EpLive(typeof(SsHook), 1), EpLive(typeof(SsSimHook), 1));
+                case "spacouponfree": return EpJoin(EpJoin(EpLive(typeof(SpmDataHook), 0), EpLive(typeof(SpmFreeHook), 0)), EpLive(typeof(SpmTripHook), 0, "sSpmKinds", sSpmKinds, null, "sSpmKinds", sSpmKinds, "static"));
+                case "spacoupontravel": return EpJoin(EpLive(typeof(SpmDataHook), 0), EpLive(typeof(SpmTripHook), 0, "sSpmKinds", sSpmKinds, null, "sSpmKinds", sSpmKinds, "static"));
                 case "spatialcache": return EpLive(typeof(SpatialCacheHook), 0);
                 case "spawncapcount": return EpLive(typeof(SpawnCapHook), 2);
                 case "spawncapprobe": return EpLive(typeof(SpawnCapHook), 2);
