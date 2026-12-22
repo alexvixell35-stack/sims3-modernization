@@ -76,7 +76,11 @@ namespace Ts3Fixes
                 case "boardingschoolmoney": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
                 case "boatgetoutdiag": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
+                case "boathomepark": return EpLive(typeof(FmbHomeHook), 1);
+                case "boathomereturn": return EpLive(typeof(FmbHomeHook), 1);
+                case "boatkidshome": return EpJoin(EpLive(typeof(FmbExitHook), 0), EpLive(typeof(FmbHomeHook), 1));
                 case "boatlandstuck": return EpLive(typeof(BoatLandStuckHook), 1);
+                case "boatreboard": return EpJoin(EpJoin(EpLive(typeof(FmbAskHook), 0), EpLive(typeof(FmbHomeHook), 1)), EpLive(typeof(FmbRouteHook), 0));
                 case "boatroamcap": return EpJoin(EpLive(typeof(BrcRunHook), 1), EpLive(typeof(BrcShoreHook), 1));
                 case "boatroutenull": return EpLive(typeof(BoatRouteNullHook), 1);
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
@@ -225,6 +229,7 @@ namespace Ts3Fixes
                 case "disposespread": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DestroyMyselfHook), 1), EpLive(typeof(DisposeSaveHook), 1)), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
+                case "diveboatwait": return EpJoin(EpLive(typeof(FmbExitHook), 0), EpLive(typeof(FmbHomeHook), 1));
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
@@ -362,6 +367,7 @@ namespace Ts3Fixes
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
+                case "gohomeboat": return EpLive(typeof(FmbHomeHook), 1);
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
@@ -581,6 +587,7 @@ namespace Ts3Fixes
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcanimalbigpark": return EpLive(typeof(SpnParkHook), 1);
+                case "npcboatowner": return EpJoin(EpLive(typeof(FmbHomeHook), 1), EpLive(typeof(FmbOwnerHook), 0));
                 case "npccarexit": return EpLive(typeof(NpcExitHook), 1);
                 case "npcdriverpool": return EpLive(typeof(NpcDriverPoolHook), 1);
                 case "npcloopexit": return EpLive(typeof(NleLoopHook), 0);
@@ -796,6 +803,7 @@ namespace Ts3Fixes
                 case "shoodef": return EpLive(typeof(B12SdHook), 1);
                 case "shoostrayroute": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "shoostrayroutehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
+                case "shorehouseboat": return EpJoin(EpLive(typeof(FmbHomeHook), 1), EpLive(typeof(FmbShoreHook), 0));
                 case "shorememo": return EpLive(typeof(ShoreMemoHook), 0);
                 case "shorememoverify": return EpLive(typeof(ShoreMemoHook), 0);
                 case "showstagerelease": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));

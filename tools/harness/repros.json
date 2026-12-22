@@ -273863,5 +273863,1637 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "gohomeboat-force",
+    "bug": "Sim.MakeSimGoHome asks for a car first and for the boat only when there is none; the car knows nobody of this trip (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: gohomeboat (default on, EA bug fix), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The family goes to the beach in its boat, a car stands on the drive. The driver presses Home: he goes alone, everybody else stays at the beach. Without a car it works. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98000 up). on: 'verdict: FIXED' (fixed 98001 up). errors 98002 = 0.",
+    "switches": [
+      "gohomeboat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gohomeboat": false
+        },
+        "mustMatch": "\"gohomeboat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: two NPCs of one home on a community lot"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the driver of a boat trip go home while the family owns a car"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GohomeboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gohomeboat": true
+        },
+        "mustMatch": "\"gohomeboat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: two NPCs of one home on a community lot"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the driver of a boat trip go home while the family owns a car"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GohomeboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gohomeboat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gohomeboat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gohomeboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gohomeboat force (switch off): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gohomeboat force (switch on): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gohomeboat force (switch off): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gohomeboat force (switch on): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gohomeboat force (switch off): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gohomeboat force (switch on): Go Home after a boat trip, with a car of the family around: order given True, passengers taken along 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gohomeboat\":false": {
+        "match": [
+          "{\"gohomeboat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gohomeboat\":true}"
+        ]
+      },
+      "\"gohomeboat\":true": {
+        "match": [
+          "{\"gohomeboat\":true}"
+        ],
+        "noMatch": [
+          "{\"gohomeboat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0"
+        ],
+        "noMatch": [
+          "gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0",
+          "gohomeboat result (switch off): would 98000=0, fixed 98001=0, errors 98002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0"
+        ],
+        "noMatch": [
+          "gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0",
+          "gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=2",
+          "gohomeboat result (switch on): would 98000=1, fixed 98001=0, errors 98002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boathomereturn-force",
+    "bug": "EA parks the reserved car at home when its driver arrives (Sim.InternalOnSetLotCurrent), but not the reserved boat (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: boathomereturn (default on, restores EA's rule for cars; a boat stays when another driver of the family is still there or somebody swims beside it), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: He goes out by boat and comes home by car, taxi or carpool: the boat stays at the port, holds the mooring post, and at home the family gets the water taxi. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98003 up). on: 'verdict: FIXED' (fixed 98004 up). errors 98005 = 0.",
+    "switches": [
+      "boathomereturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomereturn": false
+        },
+        "mustMatch": "\"boathomereturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: an adult NPC on a community lot"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: sends him home by teleport while his boat lies on the lot"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoathomereturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomereturn": true
+        },
+        "mustMatch": "\"boathomereturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: an adult NPC on a community lot"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: sends him home by teleport while his boat lies on the lot"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoathomereturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomereturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomereturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boathomereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boathomereturn force (switch off): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boathomereturn force (switch on): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boathomereturn force (switch off): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boathomereturn force (switch on): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boathomereturn force (switch off): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boathomereturn force (switch on): the driver came home without his boat (at home True): the boat came home too False, still reserved True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boathomereturn\":false": {
+        "match": [
+          "{\"boathomereturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boathomereturn\":true}"
+        ]
+      },
+      "\"boathomereturn\":true": {
+        "match": [
+          "{\"boathomereturn\":true}"
+        ],
+        "noMatch": [
+          "{\"boathomereturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0"
+        ],
+        "noMatch": [
+          "boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0",
+          "boathomereturn result (switch off): would 98003=0, fixed 98004=0, errors 98005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0"
+        ],
+        "noMatch": [
+          "boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0",
+          "boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=2",
+          "boathomereturn result (switch on): would 98003=1, fixed 98004=0, errors 98005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boathomepark-force",
+    "bug": "EA parks a vehicle at home only when it is not in the inventory, and a trip that ends at a lot without a post puts the boat there (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: boathomepark (default on, same rule as carhomepark; not for a boat he already carried when he left home), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: After a trip to the beach the boat is in the pocket of the driver. He comes home by taxi: nobody else of the family can use the boat although the post at home is free. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98006 up). on: 'verdict: FIXED' (fixed 98007 up). errors 98008 = 0.",
+    "switches": [
+      "boathomepark"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomepark": false
+        },
+        "mustMatch": "\"boathomepark\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: an adult NPC on a community lot whose home has a free mooring post"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: sends him home by teleport with the boat of the home in his pocket"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoathomeparkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomepark": true
+        },
+        "mustMatch": "\"boathomepark\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: an adult NPC on a community lot whose home has a free mooring post"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: sends him home by teleport with the boat of the home in his pocket"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoathomeparkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomepark": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boathomepark": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boathomepark_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boathomepark force (switch off): home with a boat in the pocket and a free post (at home True): moored False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and a free post (at home True): moored False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boathomepark force (switch off): home with a boat in the pocket and a free post (at home True): moored False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and a free post (at home True): moored False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boathomepark force (switch off): home with a boat in the pocket and a free post (at home True): moored False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and a free post (at home True): moored False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boathomepark\":false": {
+        "match": [
+          "{\"boathomepark\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boathomepark\":true}"
+        ]
+      },
+      "\"boathomepark\":true": {
+        "match": [
+          "{\"boathomepark\":true}"
+        ],
+        "noMatch": [
+          "{\"boathomepark\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boathomepark result (switch off): would 98006=1, fixed 98007=0, errors 98008=0"
+        ],
+        "noMatch": [
+          "boathomepark result (switch on): would 98006=1, fixed 98007=1, errors 98008=0",
+          "boathomepark result (switch off): would 98006=0, fixed 98007=0, errors 98008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boathomepark result (switch on): would 98006=1, fixed 98007=1, errors 98008=0"
+        ],
+        "noMatch": [
+          "boathomepark result (switch off): would 98006=1, fixed 98007=0, errors 98008=0",
+          "boathomepark result (switch on): would 98006=1, fixed 98007=1, errors 98008=2",
+          "boathomepark result (switch on): would 98006=1, fixed 98007=0, errors 98008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boatreboard-force",
+    "bug": "Sim.GetOwnedAndUsableBoat drops the reserved boat when somebody sits in it, even when it is only asked, and looks for another boat or a water taxi (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: boatreboard (default on, EA's own way back into the boat, used for every trip; the order itself stays), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Dad jumps in for a swim, the children wait in the boat. Home: Dad leaves in a taxi, the children sit in a boat without a driver, and nobody under teen can take the helm. EA has the way back into the boat (shipped kDistanceAttemptToSwimBackToReservedBoat 50), but only Boat Here uses it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98009 up). on: 'verdict: FIXED' (fixed 98010 up). errors 98011 = 0.",
+    "switches": [
+      "boatreboard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatreboard": false
+        },
+        "mustMatch": "\"boatreboard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a speedboat at sea with a passenger, its driver in the water beside it"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: gives the driver the order to go home"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatreboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatreboard": true
+        },
+        "mustMatch": "\"boatreboard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a speedboat at sea with a passenger, its driver in the water beside it"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: gives the driver the order to go home"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatreboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatreboard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatreboard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatreboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boatreboard force (switch off): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatreboard force (switch on): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boatreboard force (switch off): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boatreboard force (switch on): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatreboard force (switch off): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boatreboard force (switch on): Go Home beside the own boat with a passenger in it: the driver left in a BoatTaxi, own boat still his False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boatreboard\":false": {
+        "match": [
+          "{\"boatreboard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatreboard\":true}"
+        ]
+      },
+      "\"boatreboard\":true": {
+        "match": [
+          "{\"boatreboard\":true}"
+        ],
+        "noMatch": [
+          "{\"boatreboard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatreboard result (switch off): would 98009=1, fixed 98010=0, errors 98011=0"
+        ],
+        "noMatch": [
+          "boatreboard result (switch on): would 98009=1, fixed 98010=1, errors 98011=0",
+          "boatreboard result (switch off): would 98009=0, fixed 98010=0, errors 98011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatreboard result (switch on): would 98009=1, fixed 98010=1, errors 98011=0"
+        ],
+        "noMatch": [
+          "boatreboard result (switch off): would 98009=1, fixed 98010=0, errors 98011=0",
+          "boatreboard result (switch on): would 98009=1, fixed 98010=1, errors 98011=2",
+          "boatreboard result (switch on): would 98009=1, fixed 98010=0, errors 98011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "diveboatwait-force",
+    "bug": "SwimmingInPool.OnExitPosture clears the boat of a driver who goes ashore, and it also runs when a dive or windsurfing ends the swim posture (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: diveboatwait (default on, EA's code is for a driver who leaves; a diver comes back), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The family watches from the boat, Dad dives: every passenger is sent into the open sea by an order nobody can cancel, and the boat goes home or into his pocket. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98012 up). on: 'verdict: FIXED' (fixed 98013 up). errors 98014 = 0.",
+    "switches": [
+      "diveboatwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveboatwait": false
+        },
+        "mustMatch": "\"diveboatwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a speedboat on a dive lot with a passenger, its driver in the water beside it"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: lets the driver dive"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveboatwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveboatwait": true
+        },
+        "mustMatch": "\"diveboatwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a speedboat on a dive lot with a passenger, its driver in the water beside it"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: lets the driver dive"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveboatwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveboatwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "diveboatwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "diveboatwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"diveboatwait force (switch off): the driver dives: passenger still seated False, boat still there False, still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveboatwait force (switch on): the driver dives: passenger still seated False, boat still there False, still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"diveboatwait force (switch off): the driver dives: passenger still seated False, boat still there False, still his False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveboatwait force (switch on): the driver dives: passenger still seated False, boat still there False, still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveboatwait force (switch off): the driver dives: passenger still seated False, boat still there False, still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveboatwait force (switch on): the driver dives: passenger still seated False, boat still there False, still his False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"diveboatwait\":false": {
+        "match": [
+          "{\"diveboatwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"diveboatwait\":true}"
+        ]
+      },
+      "\"diveboatwait\":true": {
+        "match": [
+          "{\"diveboatwait\":true}"
+        ],
+        "noMatch": [
+          "{\"diveboatwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "diveboatwait result (switch off): would 98012=1, fixed 98013=0, errors 98014=0"
+        ],
+        "noMatch": [
+          "diveboatwait result (switch on): would 98012=1, fixed 98013=1, errors 98014=0",
+          "diveboatwait result (switch off): would 98012=0, fixed 98013=0, errors 98014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "diveboatwait result (switch on): would 98012=1, fixed 98013=1, errors 98014=0"
+        ],
+        "noMatch": [
+          "diveboatwait result (switch off): would 98012=1, fixed 98013=0, errors 98014=0",
+          "diveboatwait result (switch on): would 98012=1, fixed 98013=1, errors 98014=2",
+          "diveboatwait result (switch on): would 98012=1, fixed 98013=0, errors 98014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boatkidshome-force",
+    "bug": "nothing in EA's code looks after passengers whose driver died, travelled, was reset or stays away; nobody under teen can take the helm (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: boatkidshome (default on, nobody is left at sea; EA's own Go Home, helm change and park), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: With diveboatwait the passengers keep their seats. If the diver is gone, or stays away longer than EA's longest dive (shipped kDiveTimePerLevel, 420 minutes at level 10), children would sit at sea for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98015 up). on: 'verdict: FIXED' (fixed 98016 up). errors 98017 = 0.",
+    "switches": [
+      "boatkidshome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatkidshome": false
+        },
+        "mustMatch": "\"boatkidshome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: a speedboat at sea with a child in it, an adult on land"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the boat wait for that adult and takes two looks"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatkidshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatkidshome": true
+        },
+        "mustMatch": "\"boatkidshome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: a speedboat at sea with a child in it, an adult on land"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the boat wait for that adult and takes two looks"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatkidshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatkidshome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatkidshome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatkidshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boatkidshome force (switch off): a child alone in a boat at sea, the driver on land: on the way home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatkidshome force (switch on): a child alone in a boat at sea, the driver on land: on the way home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boatkidshome force (switch off): a child alone in a boat at sea, the driver on land: on the way home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boatkidshome force (switch on): a child alone in a boat at sea, the driver on land: on the way home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatkidshome force (switch off): a child alone in a boat at sea, the driver on land: on the way home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boatkidshome force (switch on): a child alone in a boat at sea, the driver on land: on the way home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boatkidshome\":false": {
+        "match": [
+          "{\"boatkidshome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatkidshome\":true}"
+        ]
+      },
+      "\"boatkidshome\":true": {
+        "match": [
+          "{\"boatkidshome\":true}"
+        ],
+        "noMatch": [
+          "{\"boatkidshome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatkidshome result (switch off): would 98015=1, fixed 98016=0, errors 98017=0"
+        ],
+        "noMatch": [
+          "boatkidshome result (switch on): would 98015=1, fixed 98016=1, errors 98017=0",
+          "boatkidshome result (switch off): would 98015=0, fixed 98016=0, errors 98017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatkidshome result (switch on): would 98015=1, fixed 98016=1, errors 98017=0"
+        ],
+        "noMatch": [
+          "boatkidshome result (switch off): would 98015=1, fixed 98016=0, errors 98017=0",
+          "boatkidshome result (switch on): would 98015=1, fixed 98016=1, errors 98017=2",
+          "boatkidshome result (switch on): would 98015=1, fixed 98016=0, errors 98017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shorehouseboat-force",
+    "bug": "Boat.ReturnToShore takes the nearest land to the lot the boat came from, also when that lot is a houseboat (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: shorehouseboat (default on, EA's own way from a boat onto a houseboat), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A Sim who lives on a houseboat at sea sails out and orders Return to Shore: he lands on some beach and needs a second order to get home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98018 up). on: 'verdict: FIXED' (fixed 98019 up). errors 98020 = 0.",
+    "switches": [
+      "shorehouseboat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shorehouseboat": false
+        },
+        "mustMatch": "\"shorehouseboat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a speedboat 40 m from a houseboat of another household, one of its Sims at the helm"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: gives the order Return to Shore"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShorehouseboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shorehouseboat": true
+        },
+        "mustMatch": "\"shorehouseboat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a speedboat 40 m from a houseboat of another household, one of its Sims at the helm"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: gives the order Return to Shore"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShorehouseboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shorehouseboat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shorehouseboat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shorehouseboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shorehouseboat force (switch off): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shorehouseboat force (switch on): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shorehouseboat force (switch off): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shorehouseboat force (switch on): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shorehouseboat force (switch off): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shorehouseboat force (switch on): Return to Shore in a boat of a houseboat: the Sim ended on the houseboat False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shorehouseboat\":false": {
+        "match": [
+          "{\"shorehouseboat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shorehouseboat\":true}"
+        ]
+      },
+      "\"shorehouseboat\":true": {
+        "match": [
+          "{\"shorehouseboat\":true}"
+        ],
+        "noMatch": [
+          "{\"shorehouseboat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shorehouseboat result (switch off): would 98018=1, fixed 98019=0, errors 98020=0"
+        ],
+        "noMatch": [
+          "shorehouseboat result (switch on): would 98018=1, fixed 98019=1, errors 98020=0",
+          "shorehouseboat result (switch off): would 98018=0, fixed 98019=0, errors 98020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shorehouseboat result (switch on): would 98018=1, fixed 98019=1, errors 98020=0"
+        ],
+        "noMatch": [
+          "shorehouseboat result (switch off): would 98018=1, fixed 98019=0, errors 98020=0",
+          "shorehouseboat result (switch on): would 98018=1, fixed 98019=1, errors 98020=2",
+          "shorehouseboat result (switch on): would 98018=1, fixed 98019=0, errors 98020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcboatowner-force",
+    "bug": "Sim.GetNpcBoat sets the home of the new boat but not its owner lot; Board Boat asks for the owner lot (docs/11100)",
+    "fix": "ts3fixes FamilyBoats.cs: npcboatowner (default on, EA bug fix), docs/11100",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: An NPC jumps off his new boat for a swim: he cannot climb back in, and drownboardboat (docs of #1363) cannot use the boat either. The first stay in a pocket sets the owner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98021 up). on: 'verdict: FIXED' (fixed 98022 up). errors 98023 = 0.",
+    "switches": [
+      "npcboatowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcboatowner": false
+        },
+        "mustMatch": "\"npcboatowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with a home"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the boat EA makes for an NPC trip"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcboatownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcboatowner": true
+        },
+        "mustMatch": "\"npcboatowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with a home"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the boat EA makes for an NPC trip"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcboatownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcboatowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcboatowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcboatowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcboatowner force (switch off): the new boat of an NPC has an owner False, his home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcboatowner force (switch on): the new boat of an NPC has an owner False, his home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcboatowner force (switch off): the new boat of an NPC has an owner False, his home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcboatowner force (switch on): the new boat of an NPC has an owner False, his home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcboatowner force (switch off): the new boat of an NPC has an owner False, his home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcboatowner force (switch on): the new boat of an NPC has an owner False, his home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcboatowner\":false": {
+        "match": [
+          "{\"npcboatowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcboatowner\":true}"
+        ]
+      },
+      "\"npcboatowner\":true": {
+        "match": [
+          "{\"npcboatowner\":true}"
+        ],
+        "noMatch": [
+          "{\"npcboatowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcboatowner result (switch off): would 98021=1, fixed 98022=0, errors 98023=0"
+        ],
+        "noMatch": [
+          "npcboatowner result (switch on): would 98021=1, fixed 98022=1, errors 98023=0",
+          "npcboatowner result (switch off): would 98021=0, fixed 98022=0, errors 98023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcboatowner result (switch on): would 98021=1, fixed 98022=1, errors 98023=0"
+        ],
+        "noMatch": [
+          "npcboatowner result (switch off): would 98021=1, fixed 98022=0, errors 98023=0",
+          "npcboatowner result (switch on): would 98021=1, fixed 98022=1, errors 98023=2",
+          "npcboatowner result (switch on): would 98021=1, fixed 98022=0, errors 98023=0"
+        ]
+      }
+    }
   }
 ]

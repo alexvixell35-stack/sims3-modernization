@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gohomeboat-force (2026-12-22): gohomeboat off then on (runtime switch, default on): lets the driver of a boat trip go home while the family owns a car; off = BROKEN (would 98000), on = FIXED (fixed 98001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gohomeboat",
+      "note": "[est 8 min] gohomeboat off then on (runtime switch, default on): lets the driver of a boat trip go home while the family owns a car; off = BROKEN (would 98000), on = FIXED (fixed 98001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "gohomeboat-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGohomeboat(, |$)": 1,
+        "^ts3fixes: gohomeboat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gohomeboat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gohomeboat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGohomeboat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGohomeboat, kZzz",
+            "ts3fixes: settings on: kGohomeboat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGohomeboatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gohomeboat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gohomeboat result (switch off): would 98000=0, fixed 98001=0, errors 98002=0",
+            "ts3fixes: gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0",
+            "gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0"
+          ]
+        },
+        "^ts3fixes: gohomeboat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gohomeboat result (switch on): would 98000=1, fixed 98001=0, errors 98002=0",
+            "ts3fixes: gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0",
+            "gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0"
+          ]
+        },
+        "^ts3fixes: gohomeboat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gohomeboat result (switch on): would 98000=1, fixed 98001=1, errors 98002=0",
+            "ts3fixes: gohomeboat result (switch off): would 98000=1, fixed 98001=0, errors 98002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

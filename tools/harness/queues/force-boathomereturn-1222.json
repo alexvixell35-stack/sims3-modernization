@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro boathomereturn-force (2026-12-22): boathomereturn off then on (runtime switch, default on): sends him home by teleport while his boat lies on the lot; off = BROKEN (would 98003), on = FIXED (fixed 98004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boathomereturn",
+      "note": "[est 8 min] boathomereturn off then on (runtime switch, default on): sends him home by teleport while his boat lies on the lot; off = BROKEN (would 98003), on = FIXED (fixed 98004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "boathomereturn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoathomereturn(, |$)": 1,
+        "^ts3fixes: boathomereturn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: boathomereturn result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: boathomereturn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoathomereturn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoathomereturn, kZzz",
+            "ts3fixes: settings on: kBoathomereturn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoathomereturnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: boathomereturn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boathomereturn result (switch off): would 98003=0, fixed 98004=0, errors 98005=0",
+            "ts3fixes: boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0",
+            "boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0"
+          ]
+        },
+        "^ts3fixes: boathomereturn result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boathomereturn result (switch on): would 98003=1, fixed 98004=0, errors 98005=0",
+            "ts3fixes: boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0",
+            "boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0"
+          ]
+        },
+        "^ts3fixes: boathomereturn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: boathomereturn result (switch on): would 98003=1, fixed 98004=1, errors 98005=0",
+            "ts3fixes: boathomereturn result (switch off): would 98003=1, fixed 98004=0, errors 98005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
