@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "sperrorclone-force",
+    "bug": "Demographics.CalculateNewError clones every demographic (about 35) to score one candidate action, though the action changes only the few that override the overloads it calls (docs/4008)",
+    "fix": "ts3fixes SpErrorClone.cs: sperrorclone (default on, performance), docs/4008",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: ScoreAction (and TryOneAction) call CalculateNewError, which clones every demographic, StartChangeCollection on each, runs the action's UpdateDemographics on the clones and sums EndChangeCollectionError; an untouched clone returns its start error, the original's Error. The force step builds actions with EA's own factories, scores each with the live CalculateNewError and with EA's rule written out in the handler as a reference (only clones change; no action runs). The rows check the touch rule; the live census lists the demographics by overload family. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's full clone, would up). on: 'verdict: FIXED' (short way, 37681 and 37682 up, every value equal to EA's rule within 1e-4). errors 0.",
+    "switches": [
+      "sperrorclone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sperrorclone": false
+        },
+        "mustMatch": "\"sperrorclone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: story actions built with EA's own factories (befriend, antagonize, romance, merge, job), those that got targets"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the live Demographics.CalculateNewError for each, and EA's full-clone rule as a reference (only clones change)"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpErrorCloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing changed in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sperrorclone": true
+        },
+        "mustMatch": "\"sperrorclone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: story actions built with EA's own factories (befriend, antagonize, romance, merge, job), those that got targets"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the live Demographics.CalculateNewError for each, and EA's full-clone rule as a reference (only clones change)"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpErrorCloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing changed in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sperrorclone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpErrorCloneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sperrorclone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sperrorclone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing changed in the world"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"sperrorclone force (switch off): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 4, fixed 0, skipped 0, fallback 0, errors 0; verdict: BROKEN\",\"would_37680\":4}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sperrorclone force (switch on): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 0, fixed 4, skipped 110, fallback 0, errors 0; verdict: FIXED\",\"would_37680\":0}",
+          "{\"line\":\"sperrorclone force (switch off): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 0, fixed 0, skipped 0, fallback 0, errors 0; verdict: NOBUG\",\"would_37680\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sperrorclone result (switch off): would 37680=4, fixed 37681=0, skipped 37682=0, fallback 37683=0, errors 37684=0; CalculateNewError swapped"
+        ],
+        "noMatch": [
+          "sperrorclone result (switch on): would 37680=4, fixed 37681=4, skipped 37682=110, fallback 37683=0, errors 37684=0; CalculateNewError swapped",
+          "sperrorclone result (switch off): would 37680=0, fixed 37681=0, skipped 37682=0, fallback 37683=0, errors 37684=0; CalculateNewError swapped"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"sperrorclone force (switch on): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 0, fixed 4, skipped 110, fallback 0, errors 0; verdict: FIXED\",\"would_37680\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sperrorclone force (switch off): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 4, fixed 0, skipped 0, fallback 0, errors 0; verdict: BROKEN\",\"would_37680\":4}",
+          "{\"line\":\"sperrorclone force (switch on): 4 actions scored, 4 equal to EA's full clone, 0 different (worst relative 0.000000); would 0, fixed 0, skipped 0, fallback 0, errors 0; verdict: NOBUG\",\"would_37680\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sperrorclone result (switch on): would 37680=4, fixed 37681=4, skipped 37682=110, fallback 37683=0, errors 37684=0; CalculateNewError swapped"
+        ],
+        "noMatch": [
+          "sperrorclone result (switch off): would 37680=4, fixed 37681=0, skipped 37682=0, fallback 37683=0, errors 37684=0; CalculateNewError swapped",
+          "sperrorclone result (switch on): would 37680=4, fixed 37681=4, skipped 37682=110, fallback 37683=0, errors 37684=2; CalculateNewError swapped",
+          "sperrorclone result (switch on): would 37680=4, fixed 37681=0, skipped 37682=0, fallback 37683=0, errors 37684=0; CalculateNewError swapped"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "sperrorclone check (switch on): rows=True, CalculateNewError swapped; live: 35 demographics, by family lot 1, household 9, Sim 22, relationship 4, none 0; verdict: FIXED; would 37680=4, fixed 37681=4, skipped 37682=110, fallback 37683=0, errors 37684=0"
+        ],
+        "noMatch": [
+          "sperrorclone check (switch on): rows=False, CalculateNewError swapped; live: 35 demographics, by family lot 1, household 9, Sim 22, relationship 4, none 0; verdict: UNEXPECTED; would 37680=4, fixed 37681=4, skipped 37682=110, fallback 37683=0, errors 37684=0"
+        ]
+      },
+      "\"sperrorclone\":false": {
+        "match": [
+          "{\"sperrorclone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sperrorclone\":true}"
+        ]
+      },
+      "\"sperrorclone\":true": {
+        "match": [
+          "{\"sperrorclone\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sperrorclone\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
