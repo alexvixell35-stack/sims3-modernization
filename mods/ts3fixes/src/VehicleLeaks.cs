@@ -32,8 +32,9 @@ namespace Ts3Fixes
     //   vehfrankentaxi (S4, L4)  the Frankensim intro taxi that never entered the world is released at the intro's Cleanup.
     //   vehprotestcar  (S5, L5)  protest break-up cop cars with no driver, no user and no queued drive-away one sim-hour
     //                            after the outcome started are destroyed.
-    // Household rule (CLAUDE.md): nothing is done to a vehicle a household, selected or unknown-scope Sim drives, rides,
-    // uses, or routed with (S2 checks the routing Sim), or to a player car or boat (CarOwnable / BoatOwnable not generated
+    // Household rule (CLAUDE.md, docs/1024): no vehicle a household, selected or unknown-scope Sim drives, rides or uses is
+    // released, and no vehicle goes into such a Sim's inventory (S2: a throwaway kind it routed with is released; S1 clears
+    // dead reservations on any lot; S3 clears dead references with such a Sim aboard), nothing is done to a player car or boat (CarOwnable / BoatOwnable not generated
     // for an NPC); bikes, motorcycles and brooms are never touched. Throwaway kinds = CarNpcWithNpcDriver except carpools
     // (limos included: CarLimo is a CarpoolWithDriver) and the moving van, AdultTaxiBicycle and ChildTaxiBicycle (with
     // their scooter subclasses), BoatTaxi. Work that destroys runs in a LoopTask on the next tick and re-checks first.
@@ -71,6 +72,7 @@ namespace Ts3Fixes
             sVlParkSeen.Clear();
             sVlGiActive.Clear();
             sVlGiGot.Clear();
+            FmsWorldLoad();  // fakemetabackoff (FakeMetaSeen.cs)
             sVlGiArmed = false;
             UtWorldLoad();  // npccarexit (UnseenTraffic.cs)
             BtWorldLoad();  // boattrip (BoatTrip.cs)
@@ -198,13 +200,12 @@ namespace Ts3Fixes
             return null;
         }
 
-        // household rule: the active household's own lot, or a player vehicle that still exists
+        // kept: no lot, or a player vehicle that still exists
         static bool VlParkKept(IGameObject reserved, Lot lot)
         {
             try
             {
-                Household act = Household.ActiveHousehold;
-                if (lot == null || (act != null && (lot.Household == act || act.LotHome == lot))) return true;
+                if (lot == null) return true;  // docs/1024: a dead reservation on the household's lot is cleared too
                 if (!VlGone(reserved) && (reserved is CarOwnable || reserved is BoatOwnable) && !VlNpcGenerated(reserved as Vehicle)) return true;
                 return false;
             }
@@ -357,9 +358,11 @@ namespace Ts3Fixes
         {
             public Vehicle GetHook(Lot lot, bool allowUFO)
             {
+                uint t0 = sCtAny ? SrcNowUs() : 0u;  // cartrip(log) spawn timing (CarTrip.cs, docs/693)
                 Vehicle v = GetOrig(lot, allowUFO);
                 try
                 {
+                    if (t0 != 0u && ((Sim)(object)this).IsNPC) CtSpawnTimed(unchecked(SrcNowUs() - t0));
                     if (sVlGiActive.Count > 0)
                     {
                         Sim s = (Sim)(object)this;
@@ -441,31 +444,30 @@ namespace Ts3Fixes
             try
             {
                 Sim s = e.TargetObject as Sim;
+                if (s != null && sFmbLive.Count > 0) FmbGone(s);  // fakemetabackoff (FakeMetaSeen.cs)
                 if (s == null || !GameStates.IsLiveState) return ListenerAction.Keep;
                 Posture p = s.Posture;
                 if (!(p is SittingInVehicle) && !(p is SittingInBoat)) return ListenerAction.Keep;
                 Vehicle v = p.Container as Vehicle;
                 if (v == null) return ListenerAction.Keep;
-                bool hh = IsPlayerSim(s);  // at the top of Sim.Destroy: not destroyed yet, so this is the Sim's real scope
                 string name = s.FullName;
-                Simulator.AddObject(new LoopTask(delegate { try { VlSeatFix(v, s, hh, name); } catch (Exception ex) { VlThrew("vehseatdestroy", ex); } }));
+                Simulator.AddObject(new LoopTask(delegate { try { VlSeatFix(v, s, name); } catch (Exception ex) { VlThrew("vehseatdestroy", ex); } }));
             }
             catch (Exception) { }
             return ListenerAction.Keep;
         }
 
-        static void VlSeatFix(Vehicle v, Sim dead, bool deadHh, string name)
+        static void VlSeatFix(Vehicle v, Sim dead, string name)
         {
             if (VlGone(v)) return;  // EA's own release destroyed it (taxi drivers, carpools): the normal case
             int[] c = PatchCounters();
             c[2209]++;
-            if (!ShortcutOn("vehseatdestroy") || deadHh) return;
+            if (!ShortcutOn("vehseatdestroy")) return;
             if (!(v is Car) && !(v is Boat) && !VlThrowaway(v)) return;  // owned bikes, brooms: not ours
             if ((v is CarOwnable || v is BoatOwnable) && !VlNpcGenerated(v)) return;  // player vehicle
             bool hh, other;
             VlWho(v, null, out hh, out other);
-            if (hh) return;
-            // dead references EA leaves (SittingInBoat never releases them; Sim.Dispose does it later for cars only)
+            // dead references (cleared with a live household Sim aboard too, docs/1024: an EA bug fix) EA leaves (SittingInBoat never releases them; Sim.Dispose does it later for cars only)
             int refs = 0;
             List<Sim> all = new List<Sim>();
             if (v.Driver != null) all.Add(v.Driver);
@@ -480,7 +482,7 @@ namespace Ts3Fixes
             }
             c[2210] += refs;
             string act = refs + " dead reference(s) cleared";
-            if (VlThrowaway(v) && !other) { VlRelease(v); c[2211]++; act += ", released"; }
+            if (VlThrowaway(v) && !other && !hh) { VlRelease(v); c[2211]++; act += ", released"; }
             VlLog("vehseatdestroy", "vehseatdestroy: " + name + " destroyed while seated in " + VlName(v) + ": " + act
                 + "; seen " + c[2209] + ", refs cleared " + c[2210] + ", released " + c[2211]);
         }

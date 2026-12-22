@@ -236,7 +236,7 @@ async function runHost(replay: string | undefined, env: Record<string, string>, 
   const log = join(dir, 'monohost.exe.log');
   const childEnv = { ...process.env, ...env, ...(replay ? { MONOHOST_JITREPLAY: replay } : {}) };
   let exited = 0;  // a host that dies without a last log line (2026-11-13: bp replay hung 20 min after the 'jit bind' lines) ends the wait
-  const child = spawn(join(dir, 'monohost.exe'), [join(gc, 'monohost', 'TS3W.exe'), join(gc, 'assemblies'), 'selftest', join(gc, 'monohost', 'hostdata.txt')], { stdio: 'ignore', env: childEnv, cwd: dir, detached: true });
+  const child = spawn(join(dir, 'monohost.exe'), [join(gc, 'monohost', 'TS3W.exe'), join(gc, 'assemblies'), 'selftest', join(gc, 'monohost', 'hostdata.txt')], { windowsHide: true, stdio: 'ignore', env: childEnv, cwd: dir, detached: true });
   child.on('exit', () => { exited = Date.now(); }); child.unref();
   const end = Date.now() + timeoutMs;
   for (;;) {

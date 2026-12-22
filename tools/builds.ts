@@ -6,6 +6,10 @@
 //   node tools/builds.ts add <file> --kind apex --name apex.<tag>|ts3wrap.<tag> [--version v] [--commit c] [--note ...]
 //        an Apex Radiance fork build (ApexRadiance.asi or ts3wrap.exe): sha only; version from --version or the binary's "Apex Radiance X.Y.Z"
 //   node tools/builds.ts check <file> --expect <name>                            exit 1 when the file is not that build
+//   add of a set build (ts3native.asi/ini, ts3fixes, ts3agent .<set>) stamps a lineage: --lineage <l>, else the set's own (or its base
+//        set's) lineage, else lineageOf(set); none derivable = refused, so auto-repin and rule 7 always have data (docs/1014 #6)
+//   node tools/builds.ts register <set> --lineage <l> [--no-repin]               stamp lineage on the set's entries, then repin.ts --auto <set>:
+//        every not-started queue (and a running chain's remaining jobs) on an older set of that lineage moves to <set> (docs/1010)
 //   node tools/builds.ts --self-check
 // DB: docs/data/builds.json, one entry per line. asi entries are byte-identical builds (sha256 + the `ts3native X.Y.Z`
 // version string in the binary). ts3fixes packages are NOT byte-reproducible: csc writes a new PE timestamp, MVID and
@@ -14,7 +18,15 @@
 // (0x0333406C, instance fnv64("Ts3Fixes.Instantiator"): the release defaults, what went wrong on 2026-10-24) and
 // srcDigest = sha256 of `git ls-tree -r <commit> -- mods/ts3fixes/src` (the source blobs it was built from; provenance only,
 // it cannot be read back from a package). queue.ts checks asi sha256 + version, and the installed package's tuningDigest.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+// mutant: ["lineage not stamped", "b.lineage = lin; }", "}"]
+// mutant: ["lineage change not noted", "b.lineage && b.lineage !== lin", "false"]
+// mutant: ["register stamps all sets", "const mine = setEntries(db as any, set)", "const mine = (db as any[])"]
+// mutant: ["rc not integration", "return 'integration';", "return undefined;"]
+// mutant: ["earc mixed with retail", "return 'integration-ea';", "return 'integration';"]
+// mutant: ["date suffix kept", "*\\d*$/i.exec(set)?.[1]", "*\\d*$/i.exec(set)?.[0]"]
+// mutant: ["set lineage not inherited", "const own = db.find(b => b.lineage &&", "const own = db.find(b => false &&"]
+// mutant: ["explicit lineage ignored", "if (explicit) return explicit;", ""]
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -66,8 +78,14 @@ export function packageTuning(pkg: Buffer): { digest: string; tuning: Record<str
 }
 // the TUNING_XML literal of tools/setup/build-fixes.ts (build-fixes writes it as UTF-8 bytes, so its digest is the package's)
 export const tuningXmlOf = (src: string) => { const m = /const TUNING_XML = `([^`]*)`;/.exec(src); if (!m) throw new Error('no TUNING_XML in build-fixes.ts'); return m[1]; };
-const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { maxBuffer: 64 << 20 }).toString();
+const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { windowsHide: true, maxBuffer: 64 << 20 }).toString();
 export const srcDigestAt = (commit: string) => sha256(git('ls-tree', '-r', commit, '--', 'mods/ts3fixes/src'));
+
+// queue.ts asi "tested" = the newest master build set asi (ts3native.asi.m<mmdd>[letter], copied to game-copy/ by the merger),
+// so "tested" moves with master; the old pinned native/ts3native/out/ts3native.asi sat at 0.10.1 and every job warned STALE
+export const MASTER_ASI_RE = /^ts3native\.asi\.m\d{4}[a-z]?$/;
+export const testedBuild = (db: Build[]) =>
+  db.filter((b): b is AsiBuild => b.kind === 'asi' && MASTER_ASI_RE.test(b.name)).sort((a, b) => a.created.localeCompare(b.created)).pop();
 
 // ---- checks used by queue.ts: '' = ok, else why
 export function asiCheck(db: Build[], jobAsi: Buffer, jobAsiName: string, binAsi: Buffer): { fails: string[]; sha: string; names: string[]; version?: string } {
@@ -110,7 +128,28 @@ export function logVersionCheck(log: string, want?: string): string {
   return v === want ? '' : `ts3native.log first line says ${v ? `ts3native ${v}` : 'no version'}, expected ${want ?? '?'} (the game did not load the expected asi)`;
 }
 
+// lineage of a set tag that register never named (docs/1014 #6): master / rc / rel / mNNNN sets = integration, earc (EA 1.69 packages share
+// the ts3fixes.package. prefix with retail) = integration-ea, a lane set = its tag without the mmdd suffix (clouded-cost-1208z = clouded-cost)
+export function lineageOf(set: string): string | undefined {
+  if (/^(?:master|rc|rel)(?:[-\d]|$)|^m\d{4}/.test(set)) return 'integration';
+  if (/^earc(?:[-\d]|$)|^eam\d{4}/.test(set)) return 'integration-ea';
+  return /^([a-z][\w.+]*?(?:-[a-z][\w.+]*?)*)-?\d{4}[a-z]*\d*$/i.exec(set)?.[1];
+}
+// add: explicit --lineage, else an entry of the same set (or of its base set, for <set>-<variant>), else lineageOf
+export function lineageFor(db: { name: string; lineage?: string }[], set: string, setOf: (n: string) => string | undefined, explicit?: string): string | undefined {
+  if (explicit) return explicit;
+  const own = db.find(b => b.lineage && (setOf(b.name) === set || set.startsWith(`${setOf(b.name)}-`)));
+  return own?.lineage ?? lineageOf(set);
+}
+
 // ---- CLI
+// register: lineage on the set's entries (exact tag + ts3fixes tuning variants <set>-*, repin.ts setEntries); a set is superseded by a newer one of its lineage
+export async function stampLineage(db: Build[], set: string, lin: string): Promise<{ names: string[]; notes: string[] }> {
+  const { setEntries } = await import('./harness/repin.ts');
+  const mine = setEntries(db as any, set) as (Build & { lineage?: string })[], notes: string[] = [];
+  for (const b of mine) { if (b.lineage && b.lineage !== lin) notes.push(`note: ${b.name} lineage ${b.lineage} -> ${lin}`); b.lineage = lin; }
+  return { names: mine.map(b => b.name), notes };
+}
 if (process.argv[1]?.endsWith('builds.ts')) {
   const args = process.argv.slice(2);
   const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -121,7 +160,14 @@ if (process.argv[1]?.endsWith('builds.ts')) {
     const xml = tuningXmlOf(readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8'));
     const pkg = (x: string) => writePackage([{ type: 0x073faa07, group: 0, instance: fnv64('Ts3Fixes'), data: Buffer.from('MZ asm') },
       { type: TYPE_XML, group: 0, instance: TUNING_INST, data: Buffer.from(x, 'utf8') }]);
+    // a key twice (merge residue, kFireNre/kFireCount 2026-11-23) leaves the game's value to parser order
+    const keys = [...xml.matchAll(/<(k\w+) value=/g)].map(m => m[1]);
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], 'tuning key listed twice in build-fixes.ts');
     const p1 = pkg(xml), t1 = packageTuning(p1);
+    const ab = (name: string, created: string) => ({ name, kind: 'asi' as const, sha256: '0', version: '0', created });
+    assert.equal(testedBuild([ab('ts3native.asi.m1120u', '2026-11-20T13:20'), ab('ts3native.asi.m1121b', '2026-11-21T06:15'), ab('ts3native.asi.mkit2-1121', '2026-11-21T09:00'),
+      ab('ts3native.asi.m1121', '2026-11-21T02:32'), ab('ts3native.asi.lane-1122', '2026-11-22T00:00')])?.name, 'ts3native.asi.m1121b', 'tested = newest master set, lane and kit builds skipped');
+    assert.equal(testedBuild([ab('ts3native.asi.mcname1-1119', '2026-11-19')]), undefined);
     assert.equal(t1.digest, sha256(Buffer.from(xml, 'utf8')), 'tuning digest = sha256 of the XML build-fixes.ts writes');
     assert.equal(t1.tuning.kInstantiator, true); assert.equal(typeof t1.tuning.kUnseenThrottleEvery, 'number');
     assert.deepEqual(tuningMap('<kA value="True" /><kB value="False" /><kC value="4" />'), { kA: true, kB: false, kC: 4 });
@@ -160,12 +206,32 @@ if (process.argv[1]?.endsWith('builds.ts')) {
       assert.match(b.sha256, /^[0-9a-f]{64}$/, `${b.name}: sha256`);
       if (b.kind === 'asi') assert.match(b.version, /^\d+\.\d+\.\d+/, `${b.name}: version`);
       else if (b.kind === 'ts3fixes') { assert.match(b.tuningDigest, /^[0-9a-f]{64}$/, `${b.name}: tuningDigest`); assert.ok(Object.keys(b.tuning).length > 10, `${b.name}: tuning`); }
-      else if (b.kind === 'apex') assert.match(b.name, /^(apex|ts3wrap)\.[\w.+-]+$/, `${b.name}: apex.<tag> or ts3wrap.<tag>`);
+      if (b.kind === 'apex') assert.match(b.name, /^(apex|ts3wrap)\.[\w.+-]+$/, `${b.name}: apex.<tag> or ts3wrap.<tag>`);
     }
     assert.equal(apexVersion(Buffer.from('x\0Apex Radiance 4.0.11\0Apex Radiance 4.0.11 stays idle\0', 'latin1')), '4.0.11');
     assert.equal(apexVersion(Buffer.from('Apex Radiance 4.0.12-dev.3\0', 'latin1')), '4.0.12-dev.3');
     assert.equal(apexVersion(Buffer.from('Apex Radiance 4.0.11 stays idle\0ts3native 0.36.37\0', 'latin1')), undefined);
     assert.equal(listLine({ name: 'apex.t', kind: 'apex', sha256: 'a'.repeat(64), version: '4.0.11', created: '2026-11-20' }), `${'apex.t'.padEnd(36)} apex     aaaaaaaaaaaa Apex 4.0.11 - 2026-11-20 `);
+    { // register stamps the set and its fixes variants only
+      const ldb: any[] = [{ name: 'ts3native.asi.s1', lineage: 'lane' }, { name: 'ts3native.ini.s1', lineage: 'integration' }, { name: 'ts3fixes.package.s1-arrive' }, { name: 'ts3native.asi.s1-x' }, { name: 'ts3native.asi.s2' }];
+      const st = await stampLineage(ldb, 's1', 'integration');
+      assert.deepEqual(st.names, ['ts3native.asi.s1', 'ts3native.ini.s1', 'ts3fixes.package.s1-arrive']); assert.deepEqual(st.notes, ['note: ts3native.asi.s1 lineage lane -> integration']);
+      assert.deepEqual(ldb.map(b => b.lineage ?? '-'), ['integration', 'integration', 'integration', '-', '-']);
+      assert.deepEqual((await stampLineage(ldb, 'nope', 'x')).names, []);
+    }
+    { // add derives or inherits a lineage (docs/1014 #6)
+      assert.deepEqual(['rc-v034-1211c', 'rc-final-1211', 'master-1116b', 'm1212c', 'rel033', 'm1203dm1', 'eam1203sg', 'earc-v034-1211b', 'earc-fire1211', 'clouded-cost-1208z', 'clouded-integ-1205b2', 'recloud-rc1l-1205', 'clouded-rhquery-off-1205', '0311', 'lane'].map(lineageOf),
+        ['integration', 'integration', 'integration', 'integration', 'integration', 'integration', 'integration-ea', 'integration-ea', 'integration-ea', 'clouded-cost', 'clouded-integ', 'recloud-rc1l', 'clouded-rhquery-off', undefined, undefined]);
+      const { setOf, superseded } = await import('./harness/repin.ts');
+      assert.ok(superseded(db as any, 'rc-final-1211').includes('rc-v034-1210'), 'auto-repin has real data: rc-final-1211 supersedes rc-v034-1210');
+      const ldb = [{ name: 'ts3native.asi.weird', lineage: 'mine' }];
+      assert.equal(lineageFor(ldb, 'weird', setOf), 'mine', 'a set registered before keeps its lineage');
+      assert.equal(lineageFor(ldb, 'weird-arrive', setOf), 'mine', 'a fixes variant inherits its base set');
+      assert.equal(lineageFor(ldb, 'odd', setOf), undefined, 'nothing to derive: add refuses');
+      assert.equal(lineageFor(ldb, 'weird', setOf, 'x'), 'x', 'explicit wins');
+      const cur = db.filter(b => setOf(b.name) && (b.created ?? '') >= '2026-11-28');
+      assert.ok(cur.length && cur.every(b => (b as any).lineage), `every current set build has a lineage (${cur.filter(b => !(b as any).lineage).map(b => b.name).slice(0, 3).join(', ')})`);
+    }
     console.log(`builds self-check ok (${db.length} DB entries)`);
     process.exit(0);
   }
@@ -201,11 +267,31 @@ if (process.argv[1]?.endsWith('builds.ts')) {
         entry = { name, kind: 'asi', sha256: sha256(buf), version, ...(commit && { commit }), created, ...(note && { note }) };
       }
     }
+    { const { setOf } = await import('./harness/repin.ts'), set = setOf(name);
+      if (set) { const lin = lineageFor(db, set, setOf, opt('lineage'));
+        if (!lin) { console.error(`add: no lineage for set ${set}: pass --lineage <integration | lane name> (docs/1010; auto-repin needs it)`); process.exit(2); }
+        if (!/^[\w.+-]+$/.test(lin)) { console.error('add: --lineage <letters, digits, . _ + ->'); process.exit(2); }
+        (entry as Build & { lineage?: string }).lineage = lin; } }
     const same = db.filter(b => b.sha256 === entry.sha256).map(b => b.name);
     if (same.length) console.log(`note: same file as ${same.join(', ')}`);
     db.push(entry); saveDb(db);
     console.log(`added ${name}: ${entry.kind} ${entry.sha256.slice(0, 12)} ${what(entry)}`);
+    // test-audit.ts register moment (docs/1011 §3.2): not-started queues on this set or its lineage, what is stale; prints only
+    const set = name.replace(/^ts3(?:native\.(?:asi|ini)|fixes\.package|fixes|agent\.package|agent)\./, '');
+    if (set !== name) try { execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'test-audit.ts'), '--at', 'register', set], { stdio: 'inherit', windowsHide: true, timeout: 300000 }); } catch { /* print-only */ }
     process.exit(0);
+  }
+  if (cmd === 'register' && file) { // file = the build set tag: stamp its lineage, then repin every queue still on a superseded set
+    const lin = opt('lineage');
+    if (!lin || !/^[\w.+-]+$/.test(lin)) { console.error('register <set> --lineage <integration | lane name> [--no-repin]'); process.exit(2); }
+    const st = await stampLineage(db, file, lin);
+    if (!st.names.length) { console.error(`register: no ts3native.asi / ini / ts3fixes / ts3agent entry of set ${file} (builds.ts add them first)`); process.exit(2); }
+    for (const n of st.notes) console.log(n);
+    saveDb(db);
+    console.log(`register ${file}: lineage ${lin} on ${st.names.join(', ')}`);
+    if (args.includes('--no-repin')) { console.log('auto-repin skipped (--no-repin: baseline work)'); process.exit(0); }
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'repin.ts'), '--auto', file], { stdio: 'inherit', windowsHide: true, cwd: ROOT, timeout: 3600000 });
+    process.exit(r.status ?? 1);
   }
   if (cmd === 'check' && file && opt('expect')) {
     const want = db.find(b => b.name === opt('expect'));
@@ -217,6 +303,6 @@ if (process.argv[1]?.endsWith('builds.ts')) {
     console.log(why ? `MISMATCH: ${file}: ${why}` : `OK: ${file} is ${want.name}`);
     process.exit(why ? 1 : 0);
   }
-  console.error('usage: node tools/builds.ts list | add <file|-> --name n [--commit c] [--note t] [--kind ts3fixes --sha256 h | --kind apex [--version v]] | check <file> --expect <name> | --self-check');
+  console.error('usage: node tools/builds.ts list | add <file|-> --name n [--commit c] [--note t] [--kind ts3fixes --sha256 h | --kind apex [--version v]] | check <file> --expect <name> | register <set> --lineage <l> [--no-repin] | --self-check');
   process.exit(2);
 }

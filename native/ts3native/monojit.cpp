@@ -55,6 +55,12 @@ static bool g_jitCallExit, g_jitPureIcalls;
 // docs/537 §20 B2b, off by default: [MonoJit] NewVt=1 (host MONOHOST_JITNEWVT): newobj of a value-type class calls the ctor's lazy
 // body natively (this = the vt cursor, EA's 0xE5620C), see EmitLazyCall
 static bool g_jitNewVt;
+// docs/537 §35 (J5), off by default: [MonoJit] LazyRetVt=1 (host MONOHOST_JITLAZYRETVT): ret.vt in a lazy body returns natively,
+// as EA's handler 0xE5923E does (memcpy(retval->data.p, [esi-8], size); the frame return 0xE543C7 then copies the 8-byte retval to
+// the caller's top for every non-void method, which the lazy call site already does), so a value-type getter keeps its lazy body
+static bool g_jitLazyRetVt;
+static DWORD g_jitRetVtOp = 0xFFFF;  // ret.vt's opcode (JitTemplates, by name; 0x08 on Steam 1.67)
+static LONG g_jitLazyRetVtN;         // lazy ret.vt sites emitted (log cap)
 // docs/537 §20 C3, off by default: [MonoJit] FastCopy=1 (host MONOHOST_JITFASTCOPY): Array.FastCopy runs inline at its call site for
 // same-element value-type arrays without references (EA's memmove path); every other input exits to EA's call (JitFastCopy)
 static bool g_jitFastCopy;
@@ -105,10 +111,44 @@ static int g_jitRowN = kJitRowN;
 static bool g_jitYRows;
 static const JitRow* g_jitYRowP = kJitYRows;
 static int g_jitYRowCnt = kJitYRowN;
+// docs/537 §34, default 0: [MonoJit] CoreModMatch=1 also accepts a listed method whose IL equals a row's body up to metadata token
+// numbers (monojit-norm.h): the core mods' re-emitted Sims3GameplaySystems / ScriptCore. The exact hash stays the first check.
+static bool g_jitCoreMod;
+static const JitRow* g_jitNormRows = kJitNormRows;  // the token-normalized hashes of kJitRows / kJitYRows (same generator run)
+static int g_jitNormRowN = kJitNormRowN;
+static const JitRow* g_jitYNormRows = kJitYNormRows;
+static int g_jitYNormRowN = kJitYNormRowN;
+static LONG g_jitNormHits;  // methods let through by the normalized hash (the refusal summary line); under g_jitCs
+// docs/537 §36 (J9), default 0: [MonoJit] YieldBodies=1 adds kJitYbRows (tools/jit-hot.ts YB_ADMIT): class-Y methods whose own body
+// holds a yield opcode (0x1A6-0x1A8) or calls a yielding method. They compile as region code only: every call, ret and yield
+// opcode is an exit to EA's handler on EA's frame (no lazy body, direct call, inlining, icall shortcut or RetTeardown), a body with
+// exception clauses is refused, and the verifier never runs one twice (JitVerifyStep ends the passes around it).
+static bool g_jitYb, g_jitYbNow;     // the switch; JitOne -> JitCompile: the method being compiled is a yield-body row
+static bool g_jitYbRun = true;       // the run-time arm (counter jitYbOn, --ab yieldbodies): false = the yield bodies run on EA's words
+static const JitRow* g_jitYbRowP = kJitYbRows;
+static int g_jitYbRowCnt = kJitYbRowN;
+// docs/537 §37, default 0 (needs YieldBodies=1): [MonoJit] YieldBodiesClauses=1 adds kJitYbcRows (tools/jit-hot.ts YBC_ADMIT), the
+// yield bodies WITH exception clauses (SimUpdate.Simulate, Motive.UpdateMotiveBuffs, Lot.UpdateReactions). EA's clause search
+// (0xE540C4) and finally walk (0xE54198) read only the frame's ip (inv+0x1C), which every EA handler that can throw, call or leave
+// writes itself from edi / [ebp-4], the two an exit sets [verified, docs/537 §37.1]. Rules here on top of §36's region code:
+// - handler positions (catch and finally bodies) are not compiled: their words stay EA's, the interpreter runs them (JitYbClauseMap);
+// - a native run never crosses a clause boundary: at a try start / range end the run ends, ip is stored and the dispatcher
+//   re-enters at that word (EmitYbSplit), so the last ip compiled code stored is always in the region it is running in;
+// - leave, endfinally, throw, rethrow and every faulting path are exits, as in every compiled body.
+static bool g_jitYbc;
+static JitRow g_jitYbAll[64];        // the table in force: kJitYbRows, then kJitYbcRows with the sub-switch
+static void JitYbRowsSet() {
+    int n = 0;
+    for (int i = 0; i < kJitYbRowN && n < 64; i++) g_jitYbAll[n++] = kJitYbRows[i];
+    for (int i = 0; g_jitYbc && i < kJitYbcRowN && n < 64; i++) g_jitYbAll[n++] = kJitYbcRows[i];
+    g_jitYbRowP = g_jitYbAll, g_jitYbRowCnt = n;
+}
 // ts3fixes' body swaps (Fixes.SwapMethod keeps each method's own name) move EA's body of a Y key into the hook's stub, on the key's
 // class: with motivemultonce (docs/589 B11 §2, default on) EA's UpdateMotiveWithDecay runs as Motive.DecayOrig and the key name never
 // transforms (hotres2 BP 1117: no Motive line, jitHotKB 1800 to the end). The IL hash still has to be EA's.
-static const char* const kJitYAlias[][2] = {{"Motive.UpdateMotiveWithDecay", "Motive.DecayOrig"}};
+// §36: the same for the yield-body keys ts3fixes swaps (WakePark, LoopSkip632) [inferred from Fixes.SwapMethod, as DecayOrig was]
+static const char* const kJitYAlias[][2] = {{"Motive.UpdateMotiveWithDecay", "Motive.DecayOrig"}, {"Sim.DoInteraction", "Sim.DoOrig"}, {"Sim.WaitForExitReason", "Sim.WaitOrig"},
+                                             {"Lot.UpdateReactions", "Lot.ReactOrig"}};  // §37: WakePark swaps it too [inferred, as the others]
 static bool JitYEnds(const char* full, const char* key) {  // full is the Y key, or its swap stub's name on the same class
     if (JitEndsWith(full, key)) return true;
     for (const auto& a : kJitYAlias) if (!strcmp(a[0], key) && JitEndsWith(full, a[1])) return true;
@@ -120,13 +160,23 @@ static bool JitYEnds(const char* full, const char* key) {  // full is the Y key,
 // full" at 8188 of 8192 KB, 4084 methods). The room is JitCompile's own `need` bound for the measured body, not its real size.
 // shortcut: one method's room for all Y keys (today one key); size it per key when a second Y key is admitted.
 static const int JIT_HOT_POS = 1792, JIT_HOT_WORDS = 4096;  // Motive.UpdateMotiveWithDecay: 1686 positions, 3931 mint words (monohost dump), + ~6%
+// §36: all yield-body keys together (5 keys, 819 IL instructions, docs/data/jit-yield-runs.csv; mint positions are of that order) + 25%
+static const int JIT_YB_POS = 1024, JIT_YB_WORDS = 4096;
+// §37: the three clause keys (1194 IL instructions) + 25%
+static const int JIT_YBC_POS = 1536, JIT_YBC_WORDS = 6144;
+static int g_jitHotPos;              // positions held with the reserve (shrinks by each settled key's share, review 11-29)
+static int g_jitHotPosY, g_jitHotPosYb;  // one YRows key's / one yield-body key's share of g_jitHotPos
+static const char* JitYbKey(const char* full) {  // the yield-body row key this method name ends in (YieldBodies=1), else NULL
+    for (int i = 0; g_jitYb && i < g_jitYbRowCnt; i++) if (JitYEnds(full, g_jitYbRowP[i].key)) return g_jitYbRowP[i].key;
+    return NULL;
+}
 static size_t g_jitHotBytes;         // the code reserve while any Y key is pending (0: off or released)
 static int g_jitHotPend;             // Y keys not settled yet
 static bool g_jitHotNow;             // JitOne -> JitCompile: the method being compiled is a Y row (it may use the reserve)
-static const char* g_jitHotSettled[8];
+static const char* g_jitHotSettled[16];
 static const char* JitHotKey(const char* full) {  // the Y row key this method name ends in, else NULL
     for (int i = 0; i < g_jitYRowCnt; i++) if (JitYEnds(full, g_jitYRowP[i].key)) return g_jitYRowP[i].key;
-    return NULL;
+    return JitYbKey(full);
 }
 static char g_jitUserBuf[512];       // [MonoJit] List=: narrows the built-in list (a name not in it stays refused: no known hash)
 static const char* g_jitUser[32];
@@ -178,10 +228,15 @@ static const char* JitMethodName(const u8* rm, char* buf, int n) {  // "ns.Class
         memcpy(buf + n - 4, "...", 4);
     return buf;
 }
+// docs/537 §35: kJitLrvRows (Enumerator.get_Current) only with LazyRetVt=1 + Direct=1 + NewVt=1 + VtOps=1; with any of them off those bodies
+// exit at newobj / ldelem.any.vt / ret.vt and run slower than EA's call (host count 2026-11-29), so they stay interpreted
+static bool JitLrvRowsOn() { return g_jitLazyRetVt && g_jitLazy && g_jitNewVt && g_jitVtOps; }  // Direct=0: no lazy body, ret.vt an exit (review 11-29)
 static bool JitListed(const char* full) {
     bool hit = false;
     for (int i = 0; i < g_jitRowN && !hit; i++) hit = JitEndsWith(full, g_jitRows[i].key);
     for (int i = 0; g_jitYRows && i < g_jitYRowCnt && !hit; i++) hit = JitYEnds(full, g_jitYRowP[i].key);
+    if (!hit) hit = JitYbKey(full) != NULL;
+    for (int i = 0; JitLrvRowsOn() && i < kJitLrvRowN && !hit; i++) hit = JitEndsWith(full, kJitLrvRows[i].key);
     if (!hit || !g_jitUserN) return hit;
     for (int i = 0; i < g_jitUserN; i++) if (JitEndsWith(full, g_jitUser[i])) return true;
     return false;
@@ -243,6 +298,7 @@ enum JitKind : u8 {
     K_INITOBJ, K_ISINST, K_SHRUN8, K_LDFP, K_STFP, K_STINARGFP, K_LDCFP,  // round 10 C5 (docs/207 §16.3)
     K_STFLDVT, K_LDELEMVT, K_STELEMVT, K_LDOBJVT, K_STOBJVT,  // docs/537 §20 B1, group 1024 ([MonoJit] VtOps=1)
     K_FCMP, K_FBRS, K_FBR,  // docs/221, the float compares
+    K_BC8S, K_BC8, K_LDC8,  // docs/537 §39, group 2048 ([MonoJit] I8Tmpl=1): the i8 compare-and-branches and ldc.i8
     K_FARITH, K_FNEG, K_FILD, K_FR4R8, K_CVT, K_FISTT, K_LDINDFP, K_STINDFP, K_LDSTR, K_LDTOKEN, K_CASTCLASS  // S5, group 512: stay last
 };
 // width: 1 = i1, 2 = u1, 3 = i2, 4 = u2, 5 = 32-bit, 6 = 64-bit, 7 = r4 (x87), 8 = typed by the field or class at compile
@@ -288,6 +344,14 @@ static const struct { const char* name; u8 kind, width; int x; } kJitTmpl[] = {
     {"beq.i4", K_BC, 0, 0x84}, {"bne.un.i4", K_BC, 0, 0x85}, {"blt.i4", K_BC, 0, 0x8C}, {"ble.i4", K_BC, 0, 0x8E},
     {"bgt.i4", K_BC, 0, 0x8F}, {"bge.i4", K_BC, 0, 0x8D}, {"blt.un.i4", K_BC, 0, 0x82}, {"ble.un.i4", K_BC, 0, 0x86},
     {"bgt.un.i4", K_BC, 0, 0x87}, {"bge.un.i4", K_BC, 0, 0x83},
+    // docs/537 §39 [MonoJit] I8Tmpl (group 2048): x = jcc | 0x100 b - a | 0x200 equality (EmitBr8, monojit-ybi.h)
+    {"ldc.i8", K_LDC8, 6, 0},
+    {"beq.i8.s", K_BC8S, 0, 0x284}, {"bne.un.i8.s", K_BC8S, 0, 0x285}, {"blt.i8.s", K_BC8S, 0, 0x8C}, {"bge.i8.s", K_BC8S, 0, 0x8D},
+    {"bgt.i8.s", K_BC8S, 0, 0x18C}, {"ble.i8.s", K_BC8S, 0, 0x18D}, {"blt.un.i8.s", K_BC8S, 0, 0x82}, {"bge.un.i8.s", K_BC8S, 0, 0x83},
+    {"bgt.un.i8.s", K_BC8S, 0, 0x182}, {"ble.un.i8.s", K_BC8S, 0, 0x183},
+    {"beq.i8", K_BC8, 0, 0x284}, {"bne.un.i8", K_BC8, 0, 0x285}, {"blt.i8", K_BC8, 0, 0x8C}, {"bge.i8", K_BC8, 0, 0x8D},
+    {"bgt.i8", K_BC8, 0, 0x18C}, {"ble.i8", K_BC8, 0, 0x18D}, {"blt.un.i8", K_BC8, 0, 0x82}, {"bge.un.i8", K_BC8, 0, 0x83},
+    {"bgt.un.i8", K_BC8, 0, 0x182}, {"ble.un.i8", K_BC8, 0, 0x183},
     {"ldlen", K_LDLEN, 0, 0},
     {"ldelem.i1", K_LDELEM, 1, 0}, {"ldelem.u1", K_LDELEM, 2, 0}, {"ldelem.i2", K_LDELEM, 3, 0}, {"ldelem.u2", K_LDELEM, 4, 0},
     {"ldelem.i4", K_LDELEM, 5, 0}, {"ldelem.u4", K_LDELEM, 5, 0}, {"ldelem.i", K_LDELEM, 5, 0}, {"ldelem.ref", K_LDELEM, 5, 0},
@@ -400,20 +464,27 @@ static_assert(sizeof(JitEnt) == 16 && offsetof(JitEnt, native) == 4 && offsetof(
 // methods, positions (24 a method, R1's ratio), lazy cells and guard sites at install; the ip table is sized for the largest cap
 // (JitEnter's mask is an immediate). Table grow (docs/537 §30): 4096 was full in every jit-bundle-ab-1113 ON run (jitMethods 4096,
 // jitTableFull 1147-1435 in 10 min: each closed generic type is its own runtime method), so the cap is 8192 and the ip table 2^18.
-// shortcut: MaxMethods tops out at 8192, a larger cap needs a 2^19 ip table (+4 MB).
-static const DWORD JIT_TAB_N = 1 << 18;  // JitEnter's mask
-static const int JIT_METH_MAX = 8192, JIT_METH_OLD = 2048, JIT_POS_PER = 24, JIT_MAX_POS = 4000, JIT_MAX_WORDS = 16384;
+// kit k2 (docs/537 §34.5): a core-mod tester filled 12285 of 12288 KB with 8059 methods (1555 refused), so the ip table is 2^19
+// (+4 MB, always committed while the jit is on) and MaxMethods goes to 16384; the default stays 8192 (JIT_METH_DEF).
+static const DWORD JIT_TAB_N = 1 << 19;  // JitEnter's mask
+static const int JIT_METH_DEF = 8192;    // [MonoJit] MaxMethods when the ini does not set it
+static const int JIT_METH_MAX = 16384, JIT_METH_OLD = 2048, JIT_POS_PER = 24, JIT_MAX_POS = 4000, JIT_MAX_WORDS = 16384;
 static int g_jitMethCap = JIT_METH_MAX, g_jitPosCap = JIT_METH_MAX * JIT_POS_PER;  // [MonoJit] MaxMethods in force (JitAlloc)
 static size_t g_jitCodeBytes = 2 << 20;  // [MonoJit] CodeKB (JitCodeBytes); the selftest keeps 2 MB
-static const int JIT_REF_REASONS = 16, JIT_REF_NAMES = 32;  // R1: refusal reasons tracked, names logged per reason
+// R1: refusal reasons tracked, names logged per reason (32 until docs/537 §34: a tester's core-mod log hid the hot names past 32)
+static const int JIT_REF_REASONS = 16, JIT_REF_NAMES = 256;
 struct JitRefWhy { const char* why; LONG n; };
 static JitRefWhy g_jitRefWhy[JIT_REF_REASONS];  // under g_jitCs
 static int g_jitRefWhyN;
 static LONG g_jitRefSave = -1, g_jitRefLogged;  // JitTick: saveCount and jitRefused at the last summary
-struct JitMeth { u8* rm; unsigned short* code; int words; int pos0, posN; char name[96]; int nativeOps, exitOps, bytes; u8* native0; bool verifyOk, dead; DWORD tick; };
+struct JitMeth { u8* rm; unsigned short* code; int words; int pos0, posN; char name[96]; int nativeOps, exitOps, bytes; u8* native0; bool verifyOk, dead, yld, yb; DWORD tick; };  // docs/537 §36: yb = a yield-body row; yld = that, or a body holding a yield opcode: never run twice
 struct JitFix { u8* rel; int targetW; bool abs; };  // abs: a switch table slot takes the label itself
+// docs/323 L2: the most one position may emit, checked before each one against what is left of the method's reserve
+// ([inferred]: the per-position budget below is 256, the largest template the selftest measures stays under it)
+static const size_t kJitPosRoom = 256;
+static int g_jitPosMaxBytes;  // the largest position emitted so far (switch tables included; selftest)
 // posReal: an EA instruction start (dispatch can land there), not a superop's inner position
-struct JitScratch { int posW[JIT_MAX_POS + 64]; unsigned short posOp[JIT_MAX_POS + 64]; bool posReal[JIT_MAX_POS + 64], posCold[JIT_MAX_POS + 64], posProt[JIT_MAX_POS + 64]; u8* label[JIT_MAX_POS + 64]; JitFix fix[JIT_MAX_POS + 64]; int wordToPos[JIT_MAX_WORDS]; };
+struct JitScratch { int posW[JIT_MAX_POS + 64]; unsigned short posOp[JIT_MAX_POS + 64]; bool posReal[JIT_MAX_POS + 64], posCold[JIT_MAX_POS + 64], posProt[JIT_MAX_POS + 64], posHnd[JIT_MAX_POS + 64], posSplit[JIT_MAX_POS + 64]; u8* label[JIT_MAX_POS + 64]; u8* entry[JIT_MAX_POS + 64]; JitFix fix[JIT_MAX_POS + 64]; int wordToPos[JIT_MAX_WORDS]; };
 static JitEnt* g_jitTab;                 // JIT_TAB_N entries + a 4096-entry overflow tail (no wrap in the probe loop)
 static JitMeth* g_jitMeth;
 static int g_jitMethN;
@@ -533,15 +604,25 @@ static void JitTrapCloseStub();
 // and positions run per compiled method. Off = no table, no emitted byte. Counters live in one VirtualAlloc block (never in a save);
 // JcnReport logs them as the host's jitbail / jitmat / jitnew / jitcalls / jitexit lines every 5 min, after each save and at exit.
 // Increments are plain `inc [abs]` (not locked): compiled code runs on the sim thread (and the loading thread before the first tick).
-static const int JCN_SITES = 32768, JCN_BAILS = 8192, JCN_MATS = 4096, JCN_LINES = 6000, JCN_REPORTS = 64;
+// Exit sites (docs/537 §38): compiled code increments each site's counter by its absolute address (EmitExit -> incAbs(&s.n)), so a
+// site never moves: the table is a list of 32768-entry chunks (16 bytes each, 512 KB), the next one committed at the insert that
+// needs it (compile time, under g_jitCs; the readers are JcnReport on the sim thread and the selftest). [MonoJit] ExitSiteMaxMB
+// (default 16, 1-64) caps the chunks; past it a site is dropped and counted (jcsDrop). The 11-18 fixed 32768 table was full on BP
+// 11-29 before the late compiles (the yield bodies), and their exit counts read 0.
+static const int JCN_CHUNK = 32768, JCN_CHUNKS_MAX = 128;
+static int g_jcnChunkCap = 32;  // ExitSiteMaxMB * 2
+static const int JCN_BAILS = 8192, JCN_MATS = 4096, JCN_LINES = 6000, JCN_REPORTS = 64;
 static const char* const kJcnBail[12] = {"null this", "null *this", "null vtable", "remoting", "boxed vt", "cache class", "no lazy body",
                                          "ForceJIT", "depth slot", "no MonoInvocation", "no arena chunk", "arena full"};
 struct JcnSite { int meth; unsigned short op; bool slow; volatile LONG n; const unsigned short* ip; };
 struct JcnBail { const u8* callerRm; const unsigned short* ip; unsigned short op; bool lazy, guard; volatile LONG r[12]; JitGuardSite* gs; };
 struct JcnMat { const u8* rm; DWORD ip; unsigned short op; LONG n; };
 struct JcnTabs {
-    JcnSite site[JCN_SITES]; JcnBail bail[JCN_BAILS]; JcnMat mat[JCN_MATS];
+    JcnSite* chunk[JCN_CHUNKS_MAX]; JcnBail bail[JCN_BAILS]; JcnMat mat[JCN_MATS];
     volatile LONG calls[JIT_METH_MAX], posRun[JIT_METH_MAX];
+    // docs/537 §36 R-4: yield-body exits per method, apart from site[] (BP 11-29 filled all 32768 sites before the yield bodies
+    // compiled, so their ybrow lines read 0 exits)
+    volatile LONG ybRet[JIT_METH_MAX], ybEx[JIT_METH_MAX], ybYld[JIT_METH_MAX];
     int siteN, bailN, matN, matLast, meth, reports; bool slow; DWORD lastTick; LONG lastSave;
 };
 static JcnTabs* g_jcn;
@@ -550,10 +631,26 @@ static bool JcnOn() {
     if (g_jcn) g_jcn->lastTick = GetTickCount(), g_jcn->lastSave = ts3native_counters.saveCount;
     return g_jcn != NULL;
 }
+static JcnSite& JcnSiteAt(JcnTabs* t, int i) { return t->chunk[i / JCN_CHUNK][i % JCN_CHUNK]; }
+// the next site slot: a new chunk when the last one is full, NULL (counted) past the cap or when the commit fails
+static JcnSite* JcnSiteNew(JcnTabs* t) {
+    const int c = t->siteN / JCN_CHUNK;
+    if (c >= g_jcnChunkCap) { InterlockedIncrement(&ts3native_counters.jcsDrop); return NULL; }
+    if (!t->chunk[c]) {
+        t->chunk[c] = (JcnSite*)VirtualAlloc(NULL, sizeof(JcnSite) * JCN_CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+        if (!t->chunk[c]) { InterlockedIncrement(&ts3native_counters.jcsDrop); return NULL; }
+        InterlockedIncrement(&ts3native_counters.jcsChunks);
+        InterlockedExchangeAdd(&ts3native_counters.jcsKB, (LONG)(sizeof(JcnSite) * JCN_CHUNK >> 10));
+    }
+    InterlockedIncrement(&ts3native_counters.jcsEntries);
+    return &t->chunk[c][t->siteN++ % JCN_CHUNK];
+}
 static void JcnExitSite(Em& e, const unsigned short* ip, DWORD op) {
     JcnTabs* t = g_jcn;
-    if (!t || t->siteN >= JCN_SITES) return;
-    JcnSite& s = t->site[t->siteN++];
+    if (!t) return;
+    JcnSite* const p = JcnSiteNew(t);
+    if (!p) return;
+    JcnSite& s = *p;
     s.meth = t->meth, s.op = (unsigned short)op, s.slow = t->slow, s.n = 0, s.ip = ip;
     e.incAbs(&s.n);
 }
@@ -592,7 +689,8 @@ static int JcnReportTo(const char* why, JcnOut out) {
     char line[640], cn[128];
     int lines = 0, cut = 0;
     auto put = [&]() { if (lines < JCN_LINES) out(line), lines++; else cut++; };
-    sprintf_s(line, "jitcount: begin %s #%d, %d methods, %d exit sites, %d call sites, %d mat rows", why, t->reports + 1, g_jitMethN, t->siteN, t->bailN, t->matN);
+    SFmt(line, "jitcount: begin %s #%d, %d methods, %d exit sites, %d call sites, %d mat rows, %ld site chunks (%ld KB), %ld sites dropped", why, t->reports + 1, g_jitMethN, t->siteN, t->bailN, t->matN,
+         ts3native_counters.jcsChunks, ts3native_counters.jcsKB, ts3native_counters.jcsDrop);
     out(line);
     for (int i = 0; i < t->bailN; i++) {
         const JcnBail& S = t->bail[i];
@@ -601,7 +699,7 @@ static int JcnReportTo(const char* why, JcnOut out) {
         rs[0] = 0;
         for (int r = 0; r < 12; r++) if (S.r[r]) o += _snprintf_s(rs + o, sizeof(rs) - o, _TRUNCATE, " %s=%ld", kJcnBail[r], S.r[r]);
         if (!o) continue;
-        sprintf_s(line, "jitbail %s %d %X %s %s%s", JitMethodName(S.callerRm, cn, sizeof(cn)), (int)(S.ip - *(const unsigned short* const*)S.callerRm),
+        SFmt(line, "jitbail %s %d %X %s %s%s", JitMethodName(S.callerRm, cn, sizeof(cn)), (int)(S.ip - *(const unsigned short* const*)S.callerRm),
                   S.op, S.lazy ? "lazy" : "normal", S.guard ? "guard" : "direct", rs);
         put();
     }
@@ -611,7 +709,7 @@ static int JcnReportTo(const char* why, JcnOut out) {
         const JcnBail& S = t->bail[i];
         if (!S.gs) continue;
         if (S.gs->tOther) {  // targets past the named rows: native flag unknown
-            sprintf_s(line, "jitcallee %s %d %X %s (other) native=? bound=0 nolazy=%ld", JitMethodName(S.callerRm, cn, sizeof(cn)),
+            SFmt(line, "jitcallee %s %d %X %s (other) native=? bound=0 nolazy=%ld", JitMethodName(S.callerRm, cn, sizeof(cn)),
                       (int)(S.ip - *(const unsigned short* const*)S.callerRm), S.op, S.lazy ? "lazy" : "normal", S.gs->tOther);
             put();
         }
@@ -619,7 +717,7 @@ static int JcnReportTo(const char* why, JcnOut out) {
             if (!S.gs->tNoLazy[k]) continue;
             const u8* r = S.gs->tRm[k];
             char tn[128];
-            sprintf_s(line, "jitcallee %s %d %X %s %s native=%d bound=%d nolazy=%ld", JitMethodName(S.callerRm, cn, sizeof(cn)),
+            SFmt(line, "jitcallee %s %d %X %s %s native=%d bound=%d nolazy=%ld", JitMethodName(S.callerRm, cn, sizeof(cn)),
                       (int)(S.ip - *(const unsigned short* const*)S.callerRm), S.op, S.lazy ? "lazy" : "normal", r ? JitMethodName(r, tn, sizeof(tn)) : "(none)",
                       r && *(const DWORD*)(r + 0x24) ? 1 : 0, r == S.gs->rm ? S.gs->bound : 0, S.gs->tNoLazy[k]);
             put();
@@ -627,7 +725,7 @@ static int JcnReportTo(const char* why, JcnOut out) {
     }
     // "jitnew <meth> <word> <exits> <vt> <class flags +0x14> <ctor>", vt = EA's value-type test 0xE52160 (as the host's line)
     for (int s = 0; s < t->siteN; s++) {
-        const JcnSite& S = t->site[s];
+        const JcnSite& S = JcnSiteAt(t, s);
         if (S.op != 0xF4 || !S.n || S.meth >= g_jitMethN) continue;
         const u8* rm = g_jitMeth[S.meth].rm;
         const u8* c = (const u8*)(uintptr_t)(*(const DWORD* const*)(rm + 0x14))[S.ip[1]];
@@ -636,24 +734,24 @@ static int JcnReportTo(const char* why, JcnOut out) {
         if (!k) continue;
         const bool vt = k[0xA6] == 0x11 ? !(k[0x14] & 0x10)
                       : k[0xA6] == 0x15 && (*(const DWORD*)(*(const u8* const*)(*(const u8* const*)(k + 0xA0) + 4) + 0x14) >> 3 & 1);
-        sprintf_s(line, "jitnew %d %d %ld %d %X %s", S.meth, (int)(S.ip - *(const unsigned short* const*)rm), S.n, vt, *(const DWORD*)(k + 0x14), JitMethodName(c, cn, sizeof(cn)));
+        SFmt(line, "jitnew %d %d %ld %d %X %s", S.meth, (int)(S.ip - *(const unsigned short* const*)rm), S.n, vt, *(const DWORD*)(k + 0x14), JitMethodName(c, cn, sizeof(cn)));
         put();
     }
     for (int i = 0; i < t->matN; i++) {
         const JcnMat& S = t->mat[i];
-        sprintf_s(line, "jitmat %ld %s %d %s", S.n, JcnOpName(S.op), (int)((const unsigned short*)(uintptr_t)S.ip - *(const unsigned short* const*)S.rm),
+        SFmt(line, "jitmat %ld %s %d %s", S.n, JcnOpName(S.op), (int)((const unsigned short*)(uintptr_t)S.ip - *(const unsigned short* const*)S.rm),
                   JitMethodName(S.rm, cn, sizeof(cn)));
         put();
     }
     for (int m = 0; m < g_jitMethN; m++)
         if (t->calls[m] || t->posRun[m]) {
-            sprintf_s(line, "jitcalls %d %ld %ld %d %s", m, t->calls[m], t->posRun[m], g_jitMeth[m].posN - g_jitMeth[m].pos0, g_jitMeth[m].name);
+            SFmt(line, "jitcalls %d %ld %ld %d %s", m, t->calls[m], t->posRun[m], g_jitMeth[m].posN - g_jitMeth[m].pos0, g_jitMeth[m].name);
             put();
         }
     for (int s = 0; s < t->siteN; s++) {
-        const JcnSite& S = t->site[s];
+        const JcnSite& S = JcnSiteAt(t, s);
         if (!S.n || S.meth >= g_jitMethN) continue;
-        sprintf_s(line, "jitexit %d %X %s %s %ld", S.meth, S.op, JcnOpName(S.op), S.slow ? "slow" : "op", S.n);
+        SFmt(line, "jitexit %d %X %s %s %ld", S.meth, S.op, JcnOpName(S.op), S.slow ? "slow" : "op", S.n);
         put();
     }
     // docs/537 §31 (M2 gate): one uncapped line per YRows method (the capped jitexit rows of ~5k methods can leave them out):
@@ -665,7 +763,7 @@ static int JcnReportTo(const char* why, JcnOut out) {
         LONG rets = 0, exits = 0;
         int taken = 0, callTaken = 0;
         for (int s = 0; s < t->siteN; s++) {
-            const JcnSite& S = t->site[s];
+            const JcnSite& S = JcnSiteAt(t, s);
             if (S.meth != m || !S.n) continue;
             const char* on = JcnOpName(S.op);
             taken++;
@@ -673,11 +771,20 @@ static int JcnReportTo(const char* why, JcnOut out) {
             exits += S.n;
             if ((S.op >= 0xEA && S.op <= 0xED) || S.op == 0xF4) callTaken++;
         }
-        sprintf_s(line, "jitcount yrow %s: entries %ld, ret exits %ld, other exits %ld, exit sites taken %d, call-exit sites taken %d",
+        SFmt(line, "jitcount yrow %s: entries %ld, ret exits %ld, other exits %ld, exit sites taken %d, call-exit sites taken %d",
                   g_jitMeth[m].name, t->calls[m], rets, exits, taken, callTaken);
         out(line);
     }
-    sprintf_s(line, "jitcount: end %s #%d, %d lines, %d left out (cap %d)", why, ++t->reports, lines, cut, JCN_LINES);
+    // docs/537 §36 R-4 (go gate: <= 0.25 exits per executed position): one uncapped line per compiled yield-body row
+    for (int m = 0; g_jitYb && m < g_jitMethN; m++) {
+        if (!g_jitMeth[m].yld || !JitYbKey(g_jitMeth[m].name)) continue;
+        const LONG rets = t->ybRet[m], exits = t->ybEx[m], yields = t->ybYld[m];
+        const LONG pos = t->posRun[m];
+        SFmt(line, "jitcount ybrow %s: entries %ld, positions run %ld, ret exits %ld, other exits %ld, yield exits %ld, exits per position %.3f",
+                  g_jitMeth[m].name, t->calls[m], pos, rets, exits, yields, pos > 0 ? (double)(rets + exits) / pos : 0.0);
+        out(line);
+    }
+    SFmt(line, "jitcount: end %s #%d, %d lines, %d left out (cap %d)", why, ++t->reports, lines, cut, JCN_LINES);
     out(line);
     return lines;
 }
@@ -698,6 +805,11 @@ static void JcnExit() { JcnReport("exit"); JtReport("exit"); }  // DLL_PROCESS_D
 static void EmitExit(Em& e, const unsigned short* ip, DWORD op, bool ret) {
     e.incAbs(&ts3native_counters.jitExits);
     if (g_jcn) JcnExitSite(e, ip, op);
+    if (g_jcn && g_jitYbNow) {  // docs/537 §36 R-4 (count mode only): exits of the yield bodies, and the yield opcodes among them
+        e.incAbs(&ts3native_counters.jitYbExits);
+        e.incAbs(ret ? &g_jcn->ybRet[g_jitMethN] : &g_jcn->ybEx[g_jitMethN]);  // K_RET (ret, ret.void, ret.vt); rethrow is an other exit (review 11-29)
+        if (op >= 0x1A6 && op <= 0x1A8) e.incAbs(&ts3native_counters.jitYbYieldExits), e.incAbs(&g_jcn->ybYld[g_jitMethN]);
+    }
     e.b(0xBF); e.d((DWORD)(uintptr_t)ip);   // mov edi, ip
     if (g_jitLazyPass) {                     // lazy body: write the frame first, then the same exit
         e.movRI(EAX, op);
@@ -705,11 +817,21 @@ static void EmitExit(Em& e, const unsigned short* ip, DWORD op, bool ret) {
         return;
     }
     if (ret && g_jitMode == 2) { e.jmpTo((const void*)JitVerifyExitStub); return; }
-    if (ret && (op == 6 || op == 7) && g_jitRtOn && !g_jitRtDead) { e.jmpTo(g_jitRtEntry[op - 6]); ts3native_counters.rtdSites++; return; }  // RetTeardown
+    if (ret && (op == 6 || op == 7) && g_jitRtOn && !g_jitRtDead && !g_jitYbNow) { e.jmpTo(g_jitRtEntry[op - 6]); ts3native_counters.rtdSites++; return; }  // RetTeardown
     e.op(0x89, EDI, EBP, -4);                // mov [ebp-4], edi
     e.movRI(EAX, op);
     e.rr(0x8B, EAX, EDX);                    // mov edx, eax (rr: r/m operand first, reg operand second)
     e.b(0xFF); e.b(0x25); e.d((DWORD)(uintptr_t)(g_jitTableP + op));  // jmp dword ptr [table + op*4]: the live entry (Satb's stub in a span)
+}
+// docs/537 §37: the end of a native run at a clause boundary. ip is stored as an exit stores it and the dispatch goes through the
+// live JIT_OP entry (JitEnter), which starts the next run at this word's own entry (behind this stub)
+static void EmitYbSplit(Em& e, const unsigned short* ip) {
+    e.incAbs(&ts3native_counters.jitYbcSplitRuns);
+    e.b(0xBF); e.d((DWORD)(uintptr_t)ip);    // mov edi, ip
+    e.op(0x89, EDI, EBP, -4);                // mov [ebp-4], edi
+    e.movRI(EAX, JIT_OP);
+    e.rr(0x8B, EAX, EDX);                    // mov edx, eax
+    e.b(0xFF); e.b(0x25); e.d((DWORD)(uintptr_t)(g_jitTableP + JIT_OP));
 }
 // the value-type moves' pieces: the vt cursor ([ebp-0xC], or the block's B_VT in a lazy body), a memcpy through EA's CRT thunk
 // (cdecl: eax, ecx, edx go). The block reads happen with esp at the body's entry value, so the opEsp offsets hold.
@@ -995,7 +1117,7 @@ static bool EmitLazyCall(Em& e, const unsigned short* ip, DWORD op, const u8* ca
     e.b(0x40);                                                    // eax = depth + 1 (+ pending)
     e.op(0x3B, EAX, EBP, -0x30); why[nb] = 8, bail[nb++] = e.jcc(0x8D);        // the slot must hold a MonoInvocation (JitLazyMat needs it; slots fill in order)
     e.b(0x69); e.b(0xC0); e.d(0x130);                             // imul eax, eax, 0x130
-    e.b(0x83); e.b(0xBC); e.b(0x05); e.d((DWORD)-0x4C74); e.b(0); why[nb] = 9, bail[nb++] = e.jcc(0x84);  // cmp dword [ebp+eax-0x4C74], 0
+    e.b(0x83); e.b(0xBC); e.b(0x05); e.d((DWORD)g_idRecBase); e.b(0); why[nb] = 9, bail[nb++] = e.jcc(0x84);  // cmp dword [ebp+eax-0x4C74], 0
     e.op(0x8B, EDX, EDX, 0x13C); e.rr(0x85, EDX, EDX); why[nb] = 10, bail[nb++] = e.jcc(0x84);              // arena chunk with room
     e.op(0x8B, EAX, EDX, 0);
     if (guard) { e.b(0x03); e.b(0x05); e.d((DWORD)(uintptr_t)&gs->w38); } else { e.b(0x05); e.d(w38); }
@@ -1052,7 +1174,7 @@ static bool EmitLazyCall(Em& e, const unsigned short* ip, DWORD op, const u8* ca
         e.op(0x8B, EDX, EBP, 8); e.op(0x8B, EAX, EDX, 0x140);
         if (lazy) e.opEsp(0x03, EAX, 4 + B_LVL);
         e.b(0x69); e.b(0xC0); e.d(0x130);                         // imul eax, eax, 0x130
-        e.b(0x8B); e.b(0x84); e.b(0x05); e.d((DWORD)(-0x4C74 + 0x24));  // mov eax, [ebp + eax - 0x4C74 + 0x24]
+        e.b(0x8B); e.b(0x84); e.b(0x05); e.d((DWORD)(g_idRecBase + 0x24));  // mov eax, [ebp + eax - 0x4C74 + 0x24]
         e.op(0x89, EAX, ESI, 4); e.addEsi(8);
     }
     u8* skip = e.jmp();
@@ -1093,6 +1215,27 @@ static void EmitLazyRet(Em& e, const unsigned short* ip, DWORD op, const u8* rm,
     e.b(0xC3);
     Fix(slow, e.p);
     EmitExit(e, ip, op, true);
+}
+// LazyRetVt (docs/537 §35): lazy body ret.vt. Values left below the one returned go to EA's ret.vt (it logs), as EmitLazyRet; else
+// EA's copy memcpy(retval->data.p, [esi-8], size) through the same CRT thunk (retval = the return slot the lazy call site wrote,
+// data.p = the caller's vt cursor), the arena pop and a native ret. The call site copies the slot's 8 bytes to the caller's top
+// (non-void), as EA's frame return 0xE5448F does; the caller's vtresult advances the cursor.
+static void EmitLazyRetVt(Em& e, const unsigned short* ip, DWORD op, const u8* rm) {
+    const unsigned short w3E = *(const unsigned short*)(rm + 0x3E);
+    const DWORD size = *(const DWORD*)(ip + 1);
+    e.op(0x8D, EAX, EBX, w3E + 8); e.rr(0x39, ESI, EAX);
+    u8* slow = e.jcc(0x87);
+    e.opEsp(0x8B, EAX, 4 + B_RSLOT); e.op(0x8B, EAX, EAX, 0);  // eax = retval->data.p
+    e.op(0x8B, ECX, ESI, -8);                                   // ecx = the value's address
+    VtCopy(e, EAX, ECX, size);                                  // esp is back at the body's entry value after it
+    e.op(0x8B, EAX, EBP, 8); e.op(0x8B, EAX, EAX, 0x13C); e.op(0x89, EBX, EAX, 0);  // [chunk] = callee arena base
+    e.b(0xC3);
+    Fix(slow, e.p);
+    EmitExit(e, ip, op, true);
+    if (InterlockedIncrement(&g_jitLazyRetVtN) <= 32) {
+        char nm[256];
+        Log("jit: lazy ret.vt %s (%lu bytes)", JitMethodName(rm, nm, sizeof(nm)), (unsigned long)size);
+    }
 }
 
 // ---- inlining of tiny leaf instance methods at compiled call / callvirt sites (docs/207 §8, docs/537 §9) ----
@@ -1255,6 +1398,20 @@ static bool JitTryInline(Em& e, const unsigned short* ip, DWORD op, const u8* ca
     return true;
 }
 
+// docs/537 §39: I8Tmpl's emitters and YbInline (shared with monohost)
+#define JYB_FORCEJIT ((DWORD)(uintptr_t)g_jitForceJit)
+#define JYB_PROXY ((DWORD)(uintptr_t)g_jitProxyClassP)
+#define JYB_OPLEN(w) g_jitOpLen[w]
+#define JYB_SUPER(w) (g_jitSuper + 0x48 * ((w) - 0x1AA))
+#define JYB_OPNAME(op) g_jitOpNames[op]
+#define JYB_LOG(...) Log(__VA_ARGS__)
+#include "monojit-ybi.h"
+// a call site's inlining: JitTryInline (Inline=1|2), then YbInline's keyed callees. A yield body (docs/537 §36, feature/jit-yieldbodies)
+// calls this too when YbInline=1, before its "every call is EA's" exit.
+static bool JitInlineAt(Em& e, const unsigned short* ip, DWORD op, const u8* rm) {
+    if ((op == 0xEA || op == 0xEC || (op == 0xEB && g_jitInline >= 2)) && g_jitInline && JitTryInline(e, ip, op, rm)) return true;
+    return g_jitYbInline && JitYbiSite(e, ip, op, rm);
+}
 // a position whose straight run ends in throw is cold: its exit writes the frame, as a null or bound exit does, on the way to an
 // exception, so such a K_EXIT does not hold a lazy body back (docs/537 §8). No clauses here, so nothing resumes in the body.
 static bool JitFlowName(const char* s) {  // ends a straight run: ret*, branches, switch, leave, endfinally
@@ -1287,6 +1444,31 @@ static bool JitClauseMark(const u8* rm, int n, const int* posW, int words, bool*
     }
     return true;
 }
+// docs/537 §37: a clause yield body's map. hnd = the position is inside a handler range (stays EA's); split = a clause range starts
+// or ends at the position (a native run ends there). NULL = ok, else why the body stays interpreted. Clause table as JitClauseMark
+// reads it; the handler length at +0x10 is [verified]: EA's leave tests ip against [clause+0xC] .. +[clause+0x10] (0xE59367-0xE59386).
+static const char* JitYbClauseMap(const u8* rm, int n, const int* posW, const bool* posReal, int words, bool* hnd, bool* split) {
+    for (int k = 0; k < n; k++) hnd[k] = split[k] = false;
+    const DWORD* cl = *(const DWORD* const*)(rm + 0x18);
+    if (!cl) return "a yield body without its clause table";
+    for (int i = 0; i < rm[0x41]; i++, cl += 6) {
+        if (cl[0] != 0 && cl[0] != 2) return "a yield body clause that is not a catch or a finally";
+        for (int r = 1; r <= 3; r += 2) {
+            if (cl[r] > (DWORD)words || cl[r + 1] > (DWORD)words - cl[r]) return "a yield body clause range past the code";
+            const DWORD lo = cl[r], hi = cl[r] + cl[r + 1];
+            bool atLo = false, atHi = hi == (DWORD)words;
+            for (int k = 0; k < n; k++) {
+                const DWORD w = (DWORD)posW[k];
+                if (r == 3 && w >= lo && w < hi) hnd[k] = true;
+                if (w != lo && w != hi) continue;
+                if (!posReal[k]) return "a clause boundary inside a superop";
+                split[k] = true, atLo |= w == lo, atHi |= w == hi;
+            }
+            if (!atLo || !atHi) return "a clause boundary that is not an instruction start";
+        }
+    }
+    return NULL;
+}
 // before a listed method is compiled: EA's transform for its listed direct callees that are not transformed yet (a lazy
 // site bakes in the callee's frame sizes, and a callee compiled first has its lazy body when the caller is emitted). Only
 // listed callees: nothing else gets a lazy body. Transform builds code only; a failure returns its exception and is left
@@ -1307,7 +1489,7 @@ static void JitPreTransform(u8* rm, void* ctx) {
             if (c && mm && !(*(const DWORD*)(c + 0x44) & 0x100) && (w == 0xEB || !(*(const unsigned short*)mm & 0x40))) {
                 char name[256];
                 JitMethodName(c, name, sizeof(name));
-                if (JitListed(name)) IlpXform(c, ctx);
+                if (JitListed(name) || (g_jitYbInline && !*(const DWORD*)(c + 0x24) && JybKeyName(name))) IlpXform(c, ctx);  // §39: a keyed callee's words are read at the site
             }
         }
         if (w == 0xF4 && g_jitNewVt && g_jitLazy) {  // B2b: a value-type ctor's site bakes in its frame sizes too
@@ -1337,7 +1519,7 @@ static bool JitHotHold() {
     if (g_jitHotT0 && (LONG)(GetTickCount() - g_jitHotT0) > (LONG)JIT_HOT_DEADLINE_MS) {  // signed: T0 is the tick | 1, one ahead on an even tick
         Log("jit: HotReserve released (deadline: %d YRows keys not transformed %lu s after the first held compile) at code region %lu of %ld KB, %d methods; general compiles held back: %ld",
             g_jitHotPend, JIT_HOT_DEADLINE_MS / 1000, (unsigned long)(g_jitCodeUsed >> 10), ts3native_counters.jitRegionKB, g_jitMethN, ts3native_counters.jitHotHeld);
-        g_jitHotPend = 0, g_jitHotBytes = 0, ts3native_counters.jitHotKB = 0;
+        g_jitHotPend = 0, g_jitHotBytes = 0, g_jitHotPos = 0, ts3native_counters.jitHotKB = 0;
         return false;
     }
     return true;
@@ -1348,11 +1530,19 @@ static const char* JitHotHeld(const char* why) {  // a general body refused for 
     return why;
 }
 static const char* JitCompile(u8* rm) {
-    if (g_jitMethN >= g_jitMethCap) return ts3native_counters.jitTableFull++, "method table full";
+    if (g_jitMethN >= g_jitMethCap) {
+        static bool logged;  // docs/537 §34: say once what fills it and what to change (the refusal lines name only the methods)
+        if (!logged) logged = true, Log("jit: the method table is full at %d methods (MaxMethods=%d, CodeKB=%ld): every closed generic type is its own method, load-time methods count too; later methods stay interpreted. MaxMethods=8192 with CodeKB=12288 holds the measured ~5.7k (docs/537 §30)",
+                                        g_jitMethN, g_jitMethCap, ts3native_counters.jitRegionKB);
+        return ts3native_counters.jitTableFull++, "method table full";
+    }
     const bool hotHold = JitHotHold();  // docs/537 §32: a general body leaves the Y rows' room alone (until the deadline)
     if (hotHold && g_jitMethN >= g_jitMethCap - g_jitHotPend) return JitHotHeld("method table full (HotReserve)");
     if (g_jcn) g_jcn->meth = g_jitMethN;  // count mode: the index this method gets if it compiles
-    if (rm[0x41] && !g_jitWide) return "exception clauses";
+    const bool yb = g_jitYbNow;  // docs/537 §36: region code only
+    const bool ybc = yb && rm[0x41] && g_jitYbc;  // docs/537 §37: a clause yield body (no Wide needed: no S5 template is asked for)
+    if (rm[0x41] && !g_jitWide && !ybc) return "exception clauses";
+    if (yb && rm[0x41] && !ybc) return "a yield body with exception clauses";
     g_jitFrTestNow = false;
     if (g_jitFrTestN > 0 && !g_jitFrTestRm) { char nm[96]; g_jitFrTestNow = JitEndsWith(JitMethodName(rm, nm, sizeof(nm)), g_jitFrTestName); }
     unsigned short* code = *(unsigned short**)rm;
@@ -1386,6 +1576,10 @@ static const char* JitCompile(u8* rm) {
             posW[n] = i, posOp[n] = (unsigned short)op, posReal[n++] = true;
         i += len;
     }
+    bool* const posHnd = g_js->posHnd;
+    bool* const posSplit = g_js->posSplit;
+    int ybcHnd = 0, ybcSplit = 0;
+    if (ybc) if (const char* no = JitYbClauseMap(rm, n, posW, posReal, words, posHnd, posSplit)) return ts3native_counters.jitYbcRefused++, no;
     // 2. emit. With lazy frames, a method whose every position is native, ret / ret.void or a call this compiler makes lazily
     // (a target with no lazy body at run time means JitLazyMat, then EA's call; DirectLeaf: no call at all) first gets its
     // lazy body, then the normal one; label[] and fix[] end as the normal body's. A leaf or chain body with exit-free templates
@@ -1393,7 +1587,7 @@ static const char* JitCompile(u8* rm) {
     // ClauseLazy (docs/537 §24): only an allow-listed clause method, and never after the session kill switch
     const bool clauseOk = g_jitClauseLazy && g_jitClauseOk && !g_jitClauseDead && g_jitClMethN < JIT_CL_METH;
     if (rm[0x41] && g_jitLazy && g_jitClauseLazy && !clauseOk) ts3native_counters.clNotListed++;
-    bool lazyOk = g_jitLazy && (!rm[0x41] || clauseOk);
+    bool lazyOk = g_jitLazy && (!rm[0x41] || clauseOk) && !yb;
     bool* const posCold = g_js->posCold;
     bool* const posProt = g_js->posProt;
     if (lazyOk) JitMarkCold(n, posOp, posCold), lazyOk = JitClauseMark(rm, n, posW, words, posProt);
@@ -1409,7 +1603,7 @@ static const char* JitCompile(u8* rm) {
         // its meaning (only leaves get a lazy body): a call site still drops it there (the host has no DirectLeaf).
         if ((g_jitPureIcalls || g_jitFastCopy) && (posOp[k] == 0xEA || posOp[k] == 0xEC) && posReal[k] && JitPureIcall(code + posW[k], posOp[k], rm)) continue;  // native, not a call
         const bool ce = g_jitCallExit && !(g_jitLeafOnly && posOp[k] >= 0xEA && posOp[k] <= 0xED);
-        if ((t.kind == K_EXIT && !posCold[k] && !ce) || (t.kind == K_RET && posOp[k] != 0x06 && posOp[k] != 0x07 && !ce)) lazyOk = false;
+        if ((t.kind == K_EXIT && !posCold[k] && !ce) || (t.kind == K_RET && posOp[k] != 0x06 && posOp[k] != 0x07 && !(g_jitLazyRetVt && posOp[k] == g_jitRetVtOp) && !ce)) lazyOk = false;
     }
     // bound: 256 bytes per position, as the host's pool check (a lazy site in both bodies: 768); a switch's table is 2 bytes
     // per mint word it takes
@@ -1422,6 +1616,7 @@ static const char* JitCompile(u8* rm) {
     u8* const start = g_jitCode + g_jitCodeUsed;
     JitProt(start, need, PAGE_READWRITE);  // from the end of the last method on: no finished code lives here (its last page flips below)
     u8** const label = g_js->label;
+    u8** const entry = g_js->entry;  // JitEnter's address of a position: label[k], or behind the §37 split stub
     JitFix* const fix = g_js->fix;
     int* const wordToPos = g_js->wordToPos;
     for (int k = 0; k < words; k++) wordToPos[k] = -1;
@@ -1444,10 +1639,17 @@ static const char* JitCompile(u8* rm) {
     }
     for (int k = 0; k < n; k++) {
         label[k] = e.p;
+        if (k && e.p - label[k - 1] > g_jitPosMaxBytes) g_jitPosMaxBytes = (int)(e.p - label[k - 1]);  // selftest reads it (L2)
+        // docs/323 L1 / L2: never past fix[] or the code reserved above; the method stays on EA's interpreter
+        if (nf >= JIT_MAX_POS + 64 - 1) { why = "branch fix table full"; break; }
+        if ((size_t)(start + need - e.p) < kJitPosRoom) { why = "code budget passed"; break; }
+        if (ybc && posSplit[k] && !posHnd[k]) EmitYbSplit(e, code + posW[k]), ybcSplit++;  // §37: native arrivals end their run here
+        entry[k] = e.p;
         if (g_jcn) {  // count mode: positions run; entering the normal body at word 0 is a call
             // shortcut: a branch back to word 0 counts as a call too (rare: M.verifyOk names those methods), fine for a census
             if (!k && !g_jitLazyPass) e.incAbs(&g_jcn->calls[g_jitMethN]);
             e.incAbs(&g_jcn->posRun[g_jitMethN]);
+            if (yb) { if (!k) e.incAbs(&ts3native_counters.jitYbEntries); e.incAbs(&ts3native_counters.jitYbPos); }  // §36 R-4
         }
         if (!k && !g_jitLazyPass && g_jitFrTestNow) {  // [MonoJit] FaultTest: call N of the normal body reads address 0 (JitFrVeh resumes it)
             e.incAbs(&ts3native_counters.frTestCalls);
@@ -1459,6 +1661,8 @@ static const char* JitCompile(u8* rm) {
         DWORD op = posOp[k];
         JitOpInfo t = op < 0x1C1 ? g_opInfo[op] : JitOpInfo{K_EXIT, 0, 0};
         if (g_jitLazyPass && posProt[k]) { EmitExit(e, ip, op, false); ex++; continue; }  // ClauseLazy: EA runs the region on its frame
+        // §37: a handler position has no entry and keeps EA's word; a native arrival (not legal IL) hands the word to EA's handler
+        if (ybc && posHnd[k]) { EmitExit(e, ip, op, false); ex++, ybcHnd++; continue; }
         int w = t.width, o16 = (short)ip[1];
         unsigned u16 = ip[1];
         u8* exitRel[3] = {NULL, NULL, NULL};
@@ -1627,7 +1831,9 @@ static const char* JitCompile(u8* rm) {
             e.addEsi(8); break;
         case K_LDFP: if (w == 7) e.fld4(t.x ? EDI : EBX, u16); else e.fld8(t.x ? EDI : EBX, u16); e.fstp8(ESI, 0); e.addEsi(8); break;
         case K_STFP: e.fld8(ESI, -8); EmitFpStore(e, w, EDI, u16); e.addEsi(-8); break;
-        case K_STINARGFP: e.op(0x8B, ECX, EBP, -8); e.op(0x8B, ECX, ECX, 0x14); e.fld8(ECX, u16 * 8); EmitFpStore(e, w, EBX, (int)argOff[u16]); break;
+        case K_STINARGFP:  // a lazy body has no frame: the args are the call site's B_ARGS, as K_STINARG (the host had this already)
+            if (g_jitLazyPass) e.opEsp(0x8B, ECX, 4 + B_ARGS); else { e.op(0x8B, ECX, EBP, -8); e.op(0x8B, ECX, ECX, 0x14); }
+            e.fld8(ECX, u16 * 8); EmitFpStore(e, w, EBX, (int)argOff[u16]); break;
         case K_CKNULL: e.b(0x83); e.m(7, ESI, -8); e.b(0); exitRel[0] = e.jcc(0x84); break;  // cmp dword [esi-8], 0
         case K_STRLEN:  // EA strings: length at +4, chars at +8 (4-byte object header, docs/130 §2)
             e.op(0x8B, EAX, ESI, -8); e.rr(0x85, EAX, EAX); exitRel[0] = e.jcc(0x84);
@@ -1656,6 +1862,11 @@ static const char* JitCompile(u8* rm) {
             e.op(0x8B, EAX, ESI, -16); e.addEsi(-16); e.op(0x3B, EAX, ESI, 8);
             fix[nf].rel = e.jcc(t.x), fix[nf].abs = false, fix[nf++].targetW = tw; break;
         }
+        case K_BC8S: case K_BC8: {  // docs/537 §39 I8Tmpl
+            const int tw = posW[k] + (t.kind == K_BC8S ? o16 : *(const int*)(ip + 1));
+            fix[nf].rel = EmitBr8(e, t.x), fix[nf].abs = false, fix[nf++].targetW = tw; break;
+        }
+        case K_LDC8: EmitLdc8(e, ip); break;
         case K_LDLEN: e.op(0x8B, EAX, ESI, -8); e.rr(0x85, EAX, EAX); exitRel[0] = e.jcc(0x84); e.op(0x8B, EAX, EAX, 8); e.op(0x89, EAX, ESI, -8); break;
         case K_LDELEM: {  // null and bounds checks exit before any change; element at data + 0x10
             int sz = w <= 2 ? 1 : w <= 4 ? 2 : w == 5 || w == 7 ? 4 : 8, sc = sz == 1 ? 0 : sz == 2 ? 1 : sz == 4 ? 2 : 3;
@@ -1694,7 +1905,8 @@ static const char* JitCompile(u8* rm) {
             e.fld8(ESI, -16); e.fld8(ESI, -8); e.b(0xE8); e.d(g_jitFmod - ((DWORD)(uintptr_t)e.p + 4)); e.fstp8(ESI, -16); e.addEsi(-8); break;
         case K_SWITCH: {  // value [esi-8]; u32 n at ip+1, then n i32 word offsets from the end of the instruction (EA's 0xE558B1);
             const int cnt = *(const int*)(ip + 1);  // out of range falls through
-            if (cnt < 0 || cnt > 1024 || nf + cnt > 4000) { EmitExit(e, ip, op, false); ex++; continue; }
+            // docs/323 L2: its table (4 bytes a case) must fit in what is left as well, or the switch exits to EA
+            if (cnt < 0 || cnt > 1024 || nf + cnt > 4000 || (size_t)(start + need - e.p) < kJitPosRoom + 4 * (size_t)cnt) { EmitExit(e, ip, op, false); ex++; continue; }
             e.op(0x8B, EAX, ESI, -8); e.addEsi(-8);
             e.b(0x3D); e.d((DWORD)cnt);  // cmp eax, n
             u8* over = e.jcc(0x83);  // jae: next instruction
@@ -1824,13 +2036,18 @@ static const char* JitCompile(u8* rm) {
             else if (t.x >= 4) { e.load(t.x == 4 ? 1 : t.x == 5 ? 2 : t.x == 6 ? 3 : 4, EAX, ESI, -8); e.op(0x89, EAX, ESI, -8); }
             break;  // conv.i4.i8: the low word already is the result
         default:
+            if (yb) {  // §36: every call, ret and yield opcode is EA's; §39 YbInline: the keyed leaf calls (and Inline's getters) inline
+                if (g_jitYbInline && !ybc && posReal[k] && JitInlineAt(e, ip, op, rm)) { nat++; continue; }
+                EmitExit(e, ip, op, t.kind == K_RET); ex++; continue;
+            }
             if (op == 0xEA && (g_jitGroups & 256) && !g_jitLazyPass) {
                 if (const DWORD fn = JitIcallFn(ip, rm)) { exitRel[0] = EmitIcall(e, fn); break; }
             }
             if ((op == 0xEA || op == 0xEC) && (g_jitPureIcalls || g_jitFastCopy) && posReal[k])
                 if (const int pk = JitPureIcall(ip, op, rm)) { EmitPureIcall(e, pk, exitRel); pure++; break; }
             if (g_jitLazyPass && (op == 0x06 || op == 0x07)) { EmitLazyRet(e, ip, op, rm, op == 0x06); nat++; continue; }
-            if ((op == 0xEA || op == 0xEC || (op == 0xEB && g_jitInline >= 2)) && g_jitInline && posReal[k] && JitTryInline(e, ip, op, rm)) { nat++; continue; }
+            if (g_jitLazyPass && g_jitLazyRetVt && op == g_jitRetVtOp) { EmitLazyRetVt(e, ip, op, rm); nat++; continue; }
+            if (posReal[k] && JitInlineAt(e, ip, op, rm)) { nat++; continue; }
             if (((op >= 0xEA && op <= 0xED) || (op == 0xF4 && g_jitNewVt)) && g_jitLazy && !(g_jitLeafOnly && g_jitLazyPass) && posReal[k] && EmitLazyCall(e, ip, op, rm)) { nat++; continue; }
             EmitExit(e, ip, op, t.kind == K_RET);
             ex++;
@@ -1865,17 +2082,20 @@ static const char* JitCompile(u8* rm) {
     // 3. publish: table entries for every position, then patch the opcode words (positions of EA instruction starts and
     // superop inner positions alike; inner words are never read by the superop handlers)
     if (g_jitPosN + n > g_jitPosCap) return "position table full";
-    if (hotHold && g_jitPosN + n > g_jitPosCap - JIT_HOT_POS) return JitHotHeld("position table full (HotReserve)");
+    if (hotHold && g_jitPosN + n > g_jitPosCap - g_jitHotPos) return JitHotHeld("position table full (HotReserve)");
     JitMeth& M = g_jitMeth[g_jitMethN];
     M.rm = rm, M.code = code, M.words = words, M.pos0 = g_jitPosN, M.nativeOps = nat, M.exitOps = ex, M.native0 = start, M.bytes = bytes;
     JitMethodName(rm, M.name, sizeof(M.name));
     bool branch0 = false;
     for (int f = 0; f < nf; f++) branch0 |= fix[f].targetW == 0;
-    M.verifyOk = !rm[0x41] && !branch0;
+    M.yld = M.yb = yb;
+    for (int k = 0; k < n; k++) M.yld |= posOp[k] >= 0x1A6 && posOp[k] <= 0x1A8;
+    M.verifyOk = !rm[0x41] && !branch0 && !M.yld;
     for (int k = 0; k < n; k++) {
+        if (ybc && posHnd[k]) continue;  // §37: never patched, never entered: EA interprets the handler bodies
         JitEnt* en = JitAdd((DWORD)(uintptr_t)(code + posW[k]));
         if (!en) return "ip table full";
-        en->native = label[k], en->orig = code[posW[k]], en->m = &M;
+        en->native = entry[k], en->orig = code[posW[k]], en->m = &M;
         g_jitPos[g_jitPosN] = (unsigned short)posW[k];
         g_jitOrigW[g_jitPosN++] = code[posW[k]];
     }
@@ -1902,13 +2122,18 @@ static const char* JitCompile(u8* rm) {
             if (g_jitGuard[i].rm == rm && !g_jitGuard[i].entry) JitGuardFill(&g_jitGuard[i], rm);
     }
     // docs/537 §32: a YRows body's line is outside the 256-line cap (it compiles after ~4k others; the M2 queues require it)
-    if (g_jitLogN++ < 256 || (g_jitYRows && JitHotKey(M.name))) Log("jit: compiled %s: %d positions, %d native, %d exits, %d bytes%s%s%s", M.name, n, nat, ex, bytes, lazyEntry ? ", lazy body" : "", M.verifyOk ? "" : ", not verified (branch to word 0)", pure ? ", pure icalls" : "");
+    if (yb) ts3native_counters.jitYbMeth++;
+    if (ybc) {
+        ts3native_counters.jitYbcMeth++, ts3native_counters.jitYbcHnd += ybcHnd, ts3native_counters.jitYbcSplits += ybcSplit;
+        Log("jit: clause yield body %s (docs/537 §37): %d clauses, %d of %d positions in handlers stay EA's, %d split sites", M.name, rm[0x41], ybcHnd, n, ybcSplit);
+    }
+    if (g_jitLogN++ < 256 || ((g_jitYRows || yb) && JitHotKey(M.name))) Log("jit: compiled %s: %d positions, %d native, %d exits, %d bytes%s%s%s%s", M.name, n, nat, ex, bytes, lazyEntry ? ", lazy body" : "", M.verifyOk || M.yld ? "" : ", not verified (branch to word 0)", pure ? ", pure icalls" : "", yb ? ", yield body (not verified)" : "");
     return NULL;
 }
 
 // patch (true) or restore (false) one method's opcode words; the native code stays
 static void JitPatchMeth(const JitMeth& m, bool on) {
-    for (int k = m.pos0; k < m.posN; k++) m.code[g_jitPos[k]] = on && !m.dead ? JitWord(g_jitOrigW[k]) : g_jitOrigW[k];
+    for (int k = m.pos0; k < m.posN; k++) m.code[g_jitPos[k]] = on && !m.dead && (!m.yb || g_jitYbRun) ? JitWord(g_jitOrigW[k]) : g_jitOrigW[k];
 }
 static void JitSetPatched(bool on) {
     for (int m = 0; m < g_jitMethN; m++) JitPatchMeth(g_jitMeth[m], on);
@@ -1956,7 +2181,7 @@ static LONG CALLBACK JitClauseVeh(EXCEPTION_POINTERS* x) {
     if ((code & 0xF0000000) != 0xC0000000 || !JitClauseHit(x->ContextRecord->Eip)) return EXCEPTION_CONTINUE_SEARCH;
     InterlockedIncrement(&ts3native_counters.clFaults);
     char what[96];
-    sprintf_s(what, "fault 0x%08lX at eip %08lX", code, x->ContextRecord->Eip);
+    SFmt(what, "fault 0x%08lX at eip %08lX", code, x->ContextRecord->Eip);
     JitClauseKill(2, what);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -2082,7 +2307,46 @@ static bool JitFrRetAddr(const JitMeth& m, const u8* w) {  // w follows a call: 
 }
 static void JitFrBan(JitMeth& m) {
     if (!m.dead) m.dead = true, JitPatchMeth(m, false), JitLazyOff(m.rm);
-    if (!JitFrBanned(m.name) && g_jitFrBadN < 32) strcpy_s(g_jitFrBad[g_jitFrBadN++], m.name);
+    if (!JitFrBanned(m.name) && g_jitFrBadN < 32) SCpy(g_jitFrBad[g_jitFrBadN++], m.name);
+}
+// The images whose faults can be a compiled body's helper: TS3W.exe (EA's helpers), MSVCR80, this module (JitFrInstall). A
+// first-chance fault in any other module, such as ApexRadiance.asi, which probes pointers and catches its own AVs (thousands per
+// session), belongs to that module: a return address into the region further up the stack does not make the body the cause, so
+// such a fault is never touched and the method stays on (docs/537 §29a). Counted; the tick names the first one's module.
+static DWORD g_jitFrImg[3][2];
+static volatile LONG g_jitFrForeignN;
+static volatile LONG g_jitFrForeignEip;
+static bool JitFrOwnImage(DWORD eip) {
+    for (int i = 0; i < 3; i++) if (eip >= g_jitFrImg[i][0] && eip < g_jitFrImg[i][1]) return true;
+    return false;
+}
+static void JitFrImgRange(HMODULE m, DWORD* r) {
+    if (!m) return;
+    const u8* b = (const u8*)m;
+    r[0] = (DWORD)(uintptr_t)b, r[1] = r[0] + ((const IMAGE_NT_HEADERS*)(b + ((const IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.SizeOfImage;
+}
+// the tick's line (not the handler: module lookups take the loader lock): every 5 min while the count grows
+static void JitFrForeignTick() {
+    static DWORD last;
+    static LONG logged;
+    const DWORD now = GetTickCount();
+    const LONG n = g_jitFrForeignN;
+    if (!n || n == logged || (last && now - last < 300000)) return;
+    last = now, logged = n;
+    const DWORD eip = (DWORD)g_jitFrForeignEip;
+    HMODULE m = NULL;
+    wchar_t w[MAX_PATH] = L"?";
+    char nm[MAX_PATH] = "?";
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(uintptr_t)eip, &m) && m &&
+        GetModuleFileNameW(m, w, MAX_PATH)) {
+        const wchar_t* b = w;
+        for (const wchar_t* q = w; *q; q++) if (*q == L'\\' || *q == L'/') b = q + 1;
+        int i = 0;
+        for (; b[i] && i < MAX_PATH - 1; i++) nm[i] = (char)b[i];
+        nm[i] = 0;
+    }
+    Log("jit: foreign faults left alone: %ld first-chance faults in other modules with a compiled body further up the stack, first at %s+0x%lX (docs/537 §29a)",
+        n, nm, m ? eip - (DWORD)(uintptr_t)m : eip);
 }
 // shortcut: no g_jitCs here (a compile on another thread could race the ban); compiles run on the sim thread, the faulting one
 static LONG CALLBACK JitFrVeh(EXCEPTION_POINTERS* x) {
@@ -2108,6 +2372,10 @@ static LONG CALLBACK JitFrVeh(EXCEPTION_POINTERS* x) {
             }
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
         if (!m) return EXCEPTION_CONTINUE_SEARCH;  // not ours: untouched
+        if (!JitFrOwnImage(eip)) {  // another module's own first-chance fault: untouched, the method stays on
+            if (InterlockedIncrement(&g_jitFrForeignN) == 1) InterlockedExchange(&g_jitFrForeignEip, (LONG)eip);
+            return EXCEPTION_CONTINUE_SEARCH;
+        }
     }
     const JitEnt* at = NULL;
     const char* why = !m ? "no compiled method there (a shared stub)"
@@ -2139,6 +2407,11 @@ static LONG CALLBACK JitFrVeh(EXCEPTION_POINTERS* x) {
 }
 static void JitFrInstall(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"MonoJit", L"FaultRecover", 1, ini)) return;
+    {
+        HMODULE self = NULL;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(void*)JitFrOwnImage, &self);
+        JitFrImgRange(GetModuleHandleW(NULL), g_jitFrImg[0]), JitFrImgRange(GetModuleHandleW(L"msvcr80.dll"), g_jitFrImg[1]), JitFrImgRange(self, g_jitFrImg[2]);
+    }
     if (!(g_jitFrVeh = AddVectoredExceptionHandler(1, JitFrVeh))) { Log("SKIP mono jit FaultRecover: AddVectoredExceptionHandler (err %lu)", GetLastError()); return; }
     g_jitFrOn = true, ts3native_counters.frOn = 1;
     wchar_t w[96] = L"";
@@ -2158,7 +2431,7 @@ static __declspec(naked) void JitEnter() {
     __asm {
         mov eax, edi
         shr eax, 1
-        and eax, 0x3FFFF           // JIT_TAB_N - 1
+        and eax, 0x7FFFF           // JIT_TAB_N - 1
         shl eax, 4
         add eax, g_jitTab
     probe:
@@ -2406,7 +2679,7 @@ static bool JitSameBytes(const u8* x, const u8* y, DWORD n, DWORD* at) {
             const DWORD* yb = GcBase((void*)(uintptr_t)b) == (u8*)(uintptr_t)b ? (const DWORD*)(uintptr_t)b : NULL;
             DWORD fk = 0;
             if (xa && yb) while (fk < g_jn->o[k].n / 4 && xa[fk] == yb[fk]) fk++;
-            sprintf_s(g_jvWhat, "compiled %08lX interpreted %08lX; kept %d size %lu/%lu words %08lX %08lX %08lX %08lX / %08lX %08lX %08lX %08lX; "
+            SFmt(g_jvWhat, "compiled %08lX interpreted %08lX; kept %d size %lu/%lu words %08lX %08lX %08lX %08lX / %08lX %08lX %08lX %08lX; "
                       "first differing word %lu: %08lX / %08lX; compiled word in entry snapshot %d, kept n %d used %lu over %d", a, b,
                       k, k >= 0 ? g_jn->o[k].n : 0, yb ? GcSize((const u8*)yb) : 0, xa ? xa[0] : 0, xa ? xa[1] : 0, xa ? xa[2] : 0, xa ? xa[3] : 0,
                       yb ? yb[0] : 0, yb ? yb[1] : 0, yb ? yb[2] : 0, yb ? yb[3] : 0, fk, xa && yb ? xa[fk] : 0, xa && yb ? yb[fk] : 0, g_jvS0 && g_jvS0->Contains(a), g_jn ? g_jn->n : -1, g_jn ? g_jn->used : 0, g_jn ? g_jn->over : 0);
@@ -2533,7 +2806,7 @@ static LONG CALLBACK JitTrapVeh(EXCEPTION_POINTERS* e) {
 static void JitTrapPoison(u8* ebp, DWORD d) {
     const DWORD hwm = *(const DWORD*)(ebp - 0x30);
     for (DWORD i = d + 1; i < hwm && i <= d + 8; i++) {
-        DWORD* rec = (DWORD*)(ebp + i * 0x130 - 0x4C74);
+        DWORD* rec = (DWORD*)(ebp + i * 0x130 + g_idRecBase);
         rec[1] = rec[2] = rec[3] = rec[4] = rec[5] = JIT_TRAP_POISON | i;
         rec[0x128 / 4] = rec[0x12C / 4] = JIT_TRAP_POISON | i;
         if (DWORD* inv = (DWORD*)(uintptr_t)rec[0]) for (int w = 0; w < 10; w++) inv[w] = JIT_TRAP_POISON | i;
@@ -2548,7 +2821,7 @@ static void __cdecl JitTrapOpen(u8* ebp) {
     if (*g_curState != g_jitTrapState) g_jitTrapNotCur++;
     JitTrapPoison(ebp, d);
     ts3native_counters.jitTrapWindows++;
-    const u8* slot = *(const u8* const*)(ebp + (d + 1) * 0x130 - 0x4C74);
+    const u8* slot = *(const u8* const*)(ebp + (d + 1) * 0x130 + g_idRecBase);
     g_jitTrapOther[0] = (DWORD)(uintptr_t)(ctx + 8), g_jitTrapOther[1] = (DWORD)(uintptr_t)(st + 0x140);
     g_jitTrapOpen = true;
     JitTrapArm(g_jitTrapOther[0], g_jitTrapOther[1], (DWORD)(uintptr_t)(slot + 4), TS3A(0x011F4170));
@@ -2651,7 +2924,7 @@ static void __cdecl JitLazyMatC(JitRegs* r) {
         const DWORD ebx = i == 0 ? r->ebx : blk[i - 1][B_EBX / 4];  // this frame's arena base: the inner call site saved it
         const DWORD d = ++*(DWORD*)(st + 0x140);
         if ((int)d > *(const int*)(st + 0x144)) *(DWORD*)(st + 0x144) = d;
-        u8* rec = ebp + d * 0x130 - 0x4C74;
+        u8* rec = ebp + d * 0x130 + g_idRecBase;
         DWORD* prev = (DWORD*)(rec - 0x130);
         prev[0] = F(-8), prev[1] = B[B_RIP / 4], prev[2] = B[B_RSP / 4], prev[3] = F(-0xC), prev[4] = F(-0x14);
         *(DWORD*)(uintptr_t)(F(-8) + 0x1C) = B[B_CIP / 4];  // caller's throw ip
@@ -2739,6 +3012,11 @@ static void* JitVerifyStep(JitRegs* r, JitEnt* e, int fromExit) {
     Ts3nCounters& C = ts3native_counters;
     JitMeth* const m = e->m;
     const u8* rm = m->rm;
+    if (m->yld) {  // docs/537 §36 R-2: a body that can yield runs once. No pass starts on it, and every pass of this activation
+        // ends here (a verified caller reached it): the pass in flight stands as it ran, as after a collection in pass 1
+        for (DWORD k = 0; k < JIT_VD; k++) if (g_jitV[k].active && g_jitV[k].ebp == r->ebp) g_jitV[k].active = false, C.jitAbandoned++, C.jitYbAbandon++;
+        return fromExit ? JitOrig(r, r->edi, e->orig) : JitNative(r, e);
+    }
     DWORD depth = *(const DWORD*)(uintptr_t)(*(const DWORD*)(uintptr_t)(r->ebp + 8) + 0x140);
     if (depth >= JIT_VD) return fromExit ? JitOrig(r, r->edi, e->orig) : JitNative(r, e);
     JitV& v = g_jitV[depth];
@@ -2833,7 +3111,7 @@ static void* JitVerifyStep(JitRegs* r, JitEnt* e, int fromExit) {
                         const u8* kl = *(const u8* const*)(uintptr_t)*(const DWORD*)ra;
                         if (kl) cls = *(const char* const*)(kl + 0x34);
                     }
-                    sprintf_s(what, "region %d (%lu bytes, class %.60s)", i, v.s0->r[i].n, cls ? cls : "?");
+                    SFmt(what, "region %d (%lu bytes, class %.60s)", i, v.s0->r[i].n, cls ? cls : "?");
                     JitVLog(v, what, at);
                 }
             // a collection during pass 2: no retry (its restore could write into reclaimed cells) and no mismatch (the cells the
@@ -2908,10 +3186,29 @@ static bool JitHashKnown(const char* full, const char* mn, DWORD size, const BYT
         if (g_jitRows[i].size == size && !memcmp(g_jitRows[i].sha, sha, 32) && JitEndsWith(full, g_jitRows[i].key)) return true;
     for (int i = 0; g_jitYRows && i < g_jitYRowCnt; i++)
         if (g_jitYRowP[i].size == size && !memcmp(g_jitYRowP[i].sha, sha, 32) && JitYEnds(full, g_jitYRowP[i].key)) return true;
+    for (int i = 0; g_jitYb && i < g_jitYbRowCnt; i++)
+        if (g_jitYbRowP[i].size == size && !memcmp(g_jitYbRowP[i].sha, sha, 32) && JitYEnds(full, g_jitYbRowP[i].key)) return true;
+    for (int i = 0; JitLrvRowsOn() && i < kJitLrvRowN; i++)
+        if (kJitLrvRows[i].size == size && !memcmp(kJitLrvRows[i].sha, sha, 32) && JitEndsWith(full, kJitLrvRows[i].key)) return true;
     for (int i = 0; i < kIlpSpecN; i++) {  // a core that carries an [IlPatch] fix in the converter's form (docs/527 §1)
         if (strcmp(mn, kIlpSpecs[i].name)) continue;
         for (DWORD b = 0; b < kIlpSpecs[i].nBuilds; b++) if (!memcmp(kIlpSpecs[i].builds[b].patched, sha, 32)) return true;
     }
+    return false;
+}
+#include "monojit-norm.h"  // docs/537 §34: JnNormSha, JnImageBytes
+// docs/537 §34 [MonoJit] CoreModMatch: the body's token-normalized hash is a row's (same name rule as JitHashKnown)
+static bool JitNormKnown(const char* full, const BYTE* mm, const BYTE* code, DWORD size) {
+    const BYTE* b;
+    DWORD n;
+    BYTE sha[32];
+    if (!g_jitCoreMod || !JnImageBytes(mm, &b, &n) || !JnNormSha(b, n, code, size, sha)) return false;
+    for (int i = 0; i < g_jitNormRowN; i++)
+        if (g_jitNormRows[i].size == size && !memcmp(g_jitNormRows[i].sha, sha, 32) && JitEndsWith(full, g_jitNormRows[i].key)) return true;
+    for (int i = 0; g_jitYRows && i < g_jitYNormRowN; i++)
+        if (g_jitYNormRows[i].size == size && !memcmp(g_jitYNormRows[i].sha, sha, 32) && JitYEnds(full, g_jitYNormRows[i].key)) return true;
+    for (int i = 0; JitLrvRowsOn() && i < kJitLrvNormRowN; i++)  // docs/537 §35: ScriptCore get_Current a core mod re-emits
+        if (kJitLrvNormRows[i].size == size && !memcmp(kJitLrvNormRows[i].sha, sha, 32) && JitEndsWith(full, kJitLrvNormRows[i].key)) return true;
     return false;
 }
 // NULL = compiled or nothing to do; else why not (name and note filled)
@@ -2923,7 +3220,7 @@ static const char* JitOne(BYTE* rm, void* ctx, char* name, int nameN, char* note
     if (g_jitSimTid && GetCurrentThreadId() != g_jitSimTid) return "another thread";
     if (*g_jitForceJit != 0x75) return "MonoPatcher ForceJIT is on";
     for (int i = 0; i < g_jitMethN; i++) if (g_jitMeth[i].rm == rm) return NULL;  // a repeat transform: compiled once
-    if (rm[0x41] && !g_jitWide) return "exception clauses";  // before the hash and the callees: nothing here for a lazy site either
+    if (rm[0x41] && !g_jitWide && !(g_jitYbc && JitYbKey(name))) return "exception clauses";  // before the hash and the callees: nothing here for a lazy site either
     // PR #334 (#295 594a2df), docs/223 §1: EA bound a native body in this transform (0xE645FF, before our post-pass); its calls
     // take that body, not mint, so compiled code (and a lazy cell, set only by JitCompile) would run the wrong one
     if (*(const DWORD*)(rm + 0x24)) return "an EA native body (+0x24)";
@@ -2934,19 +3231,23 @@ static const char* JitOne(BYTE* rm, void* ctx, char* name, int nameN, char* note
     BYTE sha[32];
     if (!code || !size || size > (1u << 20) || !IlpSha256(code, size, sha)) return "no readable IL body";
     if (!JitHashKnown(name, *(const char* const*)(mm + 0x18), size, sha)) {
-        char hex[17];
-        sprintf_s(note, noteN, " (%lu bytes, sha256 %s...)", size, IlpHex(sha, 8, hex));
-        return "the IL hash is not a known one";
+        if (!JitNormKnown(name, mm, code, size)) {
+            char hex[17];
+            SFmt(note, noteN, " (%lu bytes, sha256 %s...)", size, IlpHex(sha, 8, hex));
+            return "the IL hash is not a known one";
+        }
+        if (++g_jitNormHits <= JIT_REF_NAMES) Log("jit: %s matched by the token-normalized IL hash (%lu bytes, CoreModMatch, docs/537 §34)", name, size);
     }
     g_jitClauseOk = rm[0x41] && JitClauseAllowed(name, size, sha);
     g_jitDomain = ctx ? *(void**)ctx : NULL;
     g_jitObjectClass = *g_jitObjectClassP;
-    if (g_jitLazy || g_jitInline) JitPreTransform(rm, ctx);
+    if (g_jitLazy || g_jitInline || g_jitYbInline) JitPreTransform(rm, ctx);
     const int s0 = g_jcn ? g_jcn->siteN : 0, b0 = g_jcn ? g_jcn->bailN : 0;
     JtTagBegin();
     g_jitHotNow = g_jitHotPend > 0 && JitHotKey(name);
+    g_jitYbNow = JitYbKey(name) != NULL;
     const char* why = JitCompile(rm);
-    g_jitHotNow = false;
+    g_jitHotNow = false, g_jitYbNow = false;
     if (!why) JtTagEnd(g_jitMethN - 1, rm[0x41] ? 1u << 5 : 0);  // [MonoJit] Time: the pieces this method's compile used
     if (why && g_jcn) g_jcn->siteN = s0, g_jcn->bailN = b0;  // count mode: a refused method leaves no rows
     return why;
@@ -2957,6 +3258,12 @@ static int JitRefSlot(const char* why) {
     while (r < g_jitRefWhyN && strcmp(g_jitRefWhy[r].why, why)) r++;
     return r;
 }
+static const char* JitNormNote() {  // docs/537 §34: the summary's tail with CoreModMatch=1 (empty without, so old regexes still match)
+    static char s[64];
+    if (!g_jitCoreMod) return "";
+    SFmt(s, "; %ld matched by the normalized hash", g_jitNormHits);
+    return s;
+}
 // one line: every reason with its count, the region and the "code region full" bound; under g_jitCs
 static void JitRefSummary(const char* when) {
     char line[1024];
@@ -2966,17 +3273,23 @@ static void JitRefSummary(const char* when) {
         n = k < 0 ? -1 : n + k;
     }
     const Ts3nCounters& C = ts3native_counters;
-    Log("%s%s; code region %lu of %ld KB, %d methods, %ld refused \"code region full\" asking %ld KB", line, g_jitRefWhyN ? "" : " none",
-        (unsigned long)(g_jitCodeUsed >> 10), C.jitRegionKB, g_jitMethN, C.jitFullN, C.jitFullBytes >> 10);
+    Log("%s%s; code region %lu of %ld KB, %d methods, %ld refused \"code region full\" asking %ld KB%s", line, g_jitRefWhyN ? "" : " none",
+        (unsigned long)(g_jitCodeUsed >> 10), C.jitRegionKB, g_jitMethN, C.jitFullN, C.jitFullBytes >> 10, JitNormNote());
 }
 // docs/537 §32: a Y key is settled once compiled or refused for any reason but "another thread" (a later transform can still come);
 // the reserve goes back to general compiles when every Y key is settled. Under g_jitCs.
 static void JitHotSettle(const char* name, const char* why) {
     const char* key = JitHotKey(name);
     if (!key || (why && !strcmp(why, "another thread"))) return;
-    for (int i = 0; i < 8; i++) if (g_jitHotSettled[i] && !strcmp(g_jitHotSettled[i], key)) return;
-    for (int i = 0; i < 8; i++) if (!g_jitHotSettled[i]) { g_jitHotSettled[i] = key; break; }
+    // review 11-29: a hash refusal (e.g. the alias stub under a ts3fixes swap: Sim.DoInteraction before Sim.DoOrig) is not this key's
+    // last word, the matching body can still come: settle only on a compile or a refusal of a hash-known body (the deadline covers the rest)
+    if (why && !strcmp(why, "the IL hash is not a known one")) return;
+    for (int i = 0; i < 16; i++) if (g_jitHotSettled[i] && !strcmp(g_jitHotSettled[i], key)) return;
+    for (int i = 0; i < 16; i++) if (!g_jitHotSettled[i]) { g_jitHotSettled[i] = key; break; }
+    g_jitHotPos -= JitYbKey(name) ? g_jitHotPosYb : g_jitHotPosY;  // review 11-29: the settled key's positions go back to general compiles
+    if (g_jitHotPos < 0) g_jitHotPos = 0;
     if (--g_jitHotPend > 0) return;
+    g_jitHotPos = 0;
     Log("jit: HotReserve released (%s %s%s) at code region %lu of %ld KB, %d methods; general compiles held back: %ld", name, why ? "refused: " : "compiled",
         why ? why : "", (unsigned long)(g_jitCodeUsed >> 10), ts3native_counters.jitRegionKB, g_jitMethN, ts3native_counters.jitHotHeld);
     g_jitHotBytes = 0, ts3native_counters.jitHotKB = 0;
@@ -2984,21 +3297,30 @@ static void JitHotSettle(const char* name, const char* why) {
 // docs/537 §32: [MonoJit] HotReserve (default 1) with YRows=1: the room JitCompile's bound asks for one Y body under this session's
 // Direct / Count switches (Direct + Count=1: 1800 KB; Direct only: 1352 KB; neither: 456 KB), at most half the region
 static void JitHotInit(const wchar_t* ini) {
-    g_jitHotPend = 0, g_jitHotBytes = 0, g_jitHotNow = false, g_jitHotT0 = 0;
+    g_jitHotPend = 0, g_jitHotBytes = 0, g_jitHotNow = false, g_jitHotT0 = 0, g_jitHotPos = 0, g_jitHotPosY = 0, g_jitHotPosYb = 0;
     memset(g_jitHotSettled, 0, sizeof(g_jitHotSettled));
-    if (!g_jitYRows || !GetPrivateProfileIntW(L"MonoJit", L"HotReserve", 1, ini)) return;
-    for (int i = 0; i < g_jitYRowCnt; i++) {
+    if ((!g_jitYRows && !g_jitYb) || !GetPrivateProfileIntW(L"MonoJit", L"HotReserve", 1, ini)) return;
+    for (int i = 0; g_jitYRows && i < g_jitYRowCnt; i++) {
         bool dup = false;
         for (int j = 0; j < i; j++) dup |= !strcmp(g_jitYRowP[i].key, g_jitYRowP[j].key);
         g_jitHotPend += !dup;
     }
-    if (g_jitHotPend > 8) g_jitHotPend = 8;  // g_jitHotSettled's size; kJitYRows has one key today
+    const int yKeys = g_jitHotPend;
+    for (int i = 0; g_jitYb && i < g_jitYbRowCnt; i++) {  // §36: the yield-body keys wait behind the same ~4k general bodies
+        bool dup = false;
+        for (int j = 0; j < i; j++) dup |= !strcmp(g_jitYbRowP[i].key, g_jitYbRowP[j].key);
+        g_jitHotPend += !dup;
+    }
+    if (g_jitHotPend > 16) g_jitHotPend = 16;  // g_jitHotSettled's size; kJitYRows has one key, kJitYbRows five, kJitYbcRows three
     if (!g_jitHotPend) return;
-    g_jitHotBytes = ((g_jitLazy ? 768 : 256) + (g_jcn ? 256 : 0)) * (size_t)JIT_HOT_POS + 2 * JIT_HOT_WORDS + 512;
+    const size_t per = (g_jitLazy ? 768 : 256) + (g_jcn ? 256 : 0);  // JitCompile's bound per position
+    if (yKeys) g_jitHotBytes = per * JIT_HOT_POS + 2 * JIT_HOT_WORDS + 512, g_jitHotPos = JIT_HOT_POS, g_jitHotPosY = JIT_HOT_POS / yKeys;
+    const int ybPos = JIT_YB_POS + (g_jitYbc ? JIT_YBC_POS : 0), ybWords = JIT_YB_WORDS + (g_jitYbc ? JIT_YBC_WORDS : 0);  // §37: the clause keys' room too
+    if (g_jitHotPend > yKeys) g_jitHotBytes += per * ybPos + 2 * ybWords + 512 * (g_jitHotPend - yKeys), g_jitHotPos += ybPos, g_jitHotPosYb = ybPos / (g_jitHotPend - yKeys);
     if (g_jitHotBytes > g_jitCodeBytes / 2) g_jitHotBytes = g_jitCodeBytes / 2;
     ts3native_counters.jitHotKB = (LONG)(g_jitHotBytes >> 10);
-    Log("OK   mono jit hot reserve (docs/537 §32): HotReserve=1, %lu KB of the %lu KB region, %d method slots, %d positions held for %d YRows keys until they compile",
-        (unsigned long)(g_jitHotBytes >> 10), (unsigned long)(g_jitCodeBytes >> 10), g_jitHotPend, JIT_HOT_POS, g_jitHotPend);
+    Log("OK   mono jit hot reserve (docs/537 §32): HotReserve=1, %lu KB of the %lu KB region, %d method slots, %d positions held for %d %s keys until they compile",
+        (unsigned long)(g_jitHotBytes >> 10), (unsigned long)(g_jitCodeBytes >> 10), g_jitHotPend, g_jitHotPos, g_jitHotPend, g_jitHotPend > yKeys ? "YRows / YieldBodies" : "YRows");
 }
 static void __cdecl JitPostPass(BYTE* rm, void* ctx) {
     if (g_jitDead) return;
@@ -3013,7 +3335,7 @@ static void __cdecl JitPostPass(BYTE* rm, void* ctx) {
         JitProt(g_jitCode, g_jitCodeBytes, PAGE_EXECUTE_READ);
         Log("jit: fault 0x%08lX while compiling %s: no more compiles this session", GetExceptionCode(), name);
     }
-    g_jitHotNow = false;
+    g_jitHotNow = false, g_jitYbNow = false;
     if (g_jitHotPend > 0) JitHotSettle(name, why);
     if (why) {  // R1: own cap per reason (they shared the compile lines' 256 and lost: docs/537 §20.0)
         ts3native_counters.jitRefused++;
@@ -3025,7 +3347,7 @@ static void __cdecl JitPostPass(BYTE* rm, void* ctx) {
     }
     LeaveCriticalSection(&g_jitCs);
 }
-static size_t JitCodeBytes(int kb) { return (size_t)(kb < 1024 ? 1024 : kb > 16384 ? 16384 : kb) << 10; }  // [MonoJit] CodeKB, 1-16 MB
+static size_t JitCodeBytes(int kb) { return (size_t)(kb < 1024 ? 1024 : kb > 24576 ? 24576 : kb) << 10; }  // [MonoJit] CodeKB, 1-24 MB (kit k2)
 // End of every Simulate iteration (sim thread): names the sim thread, applies jitSwitch
 static void __cdecl JitTick() {
     if (!g_jitSimTid) {
@@ -3041,8 +3363,15 @@ static void __cdecl JitTick() {
         if (first || ts3native_counters.jitRefused != g_jitRefLogged) JitRefSummary(first ? "first tick" : "save"), g_jitRefLogged = ts3native_counters.jitRefused;
         LeaveCriticalSection(&g_jitCs);
     }
+    if (g_jitFrOn) JitFrForeignTick();
     const bool on = ts3native_counters.jitSwitch != 0;
     if (on != g_jitPatched) JitSetPatched(on);
+    // docs/537 §36: the in-load A/B arm of the yield bodies alone. Between ticks no compiled code runs; a frame suspended in one
+    // of them (a call, a sleep) dispatches whatever word its ip holds when it resumes, EA's or 0x1A9, with the same frame
+    if (g_jitYb && (ts3native_counters.jitYbOn != 0) != g_jitYbRun) {
+        g_jitYbRun = !g_jitYbRun;
+        for (int m = 0; m < g_jitMethN; m++) if (g_jitMeth[m].yb) JitPatchMeth(g_jitMeth[m], g_jitPatched);
+    }
     if (g_jitTrap) JitTrapTick();
     if (g_jcOn) JcTick();
     if (g_jcn) JcnTick();
@@ -3054,18 +3383,18 @@ static bool JitFaultName(DWORD eip, char* out, int n) {
         const JitMeth& m = g_jitMeth[i];
         if (eip < (DWORD)(uintptr_t)m.native0 || eip >= (DWORD)(uintptr_t)m.native0 + (DWORD)m.bytes) continue;
         ts3native_counters.jitFaults++;
-        sprintf_s(out, n, "%s +0x%lX", m.name, eip - (DWORD)(uintptr_t)m.native0);
+        SFmt(out, n, "%s +0x%lX", m.name, eip - (DWORD)(uintptr_t)m.native0);
         return true;
     }
     return false;
 }
 // the template table for this build's opcode numbers (names as the host; [MonoJit] Groups = MONOHOST_JITC2's bits: 1 float
 // fields + ldflda, 2 static fields, 4 array loads / stores, 8 stobj, 16 cknull / strlen / getchr, 32 div.un.i4 / rem.un.i4 /
-// rem.r8, 64 switch, 128 the value-type moves and ceq.i8, 256 initobj / isinst / shr.un.i8 and the direct internal calls, 512 Wide, 1024 VtOps); returns the rows that found their opcode
+// rem.r8, 64 switch, 128 the value-type moves and ceq.i8, 256 initobj / isinst / shr.un.i8 and the direct internal calls, 512 Wide, 1024 VtOps, 2048 I8Tmpl); returns the rows that found their opcode
 static int JitTemplates(unsigned groups) {
     int n = 0;
     for (auto& t : kJitTmpl) {
-        const unsigned g = t.kind >= K_FARITH ? 512 : t.kind == K_LDFLDA || !strcmp(t.name, "ldfld.r4") || !strcmp(t.name, "ldfld.r8") || !strcmp(t.name, "stfld.r4") || !strcmp(t.name, "stfld.r8") ? 1
+        const unsigned g = t.kind >= K_FARITH ? 512 : t.kind == K_BC8S || t.kind == K_BC8 || t.kind == K_LDC8 ? 2048 : t.kind == K_LDFLDA || !strcmp(t.name, "ldfld.r4") || !strcmp(t.name, "ldfld.r8") || !strcmp(t.name, "stfld.r4") || !strcmp(t.name, "stfld.r8") ? 1
             : t.kind == K_LDSFLD || t.kind == K_LDSFLDA || t.kind == K_STSFLD ? 2
             : t.kind == K_STELEM || t.kind == K_STELEMREF || !strcmp(t.name, "ldelem.r4") || !strcmp(t.name, "ldelem.r8") ? 4
             : t.kind == K_STOBJ ? 8 : t.kind == K_CKNULL || t.kind == K_STRLEN || t.kind == K_GETCHR ? 16
@@ -3077,6 +3406,9 @@ static int JitTemplates(unsigned groups) {
         for (DWORD op = 0; op <= 0x1A8; op++)
             if (g_jitOpNames[op] && !strcmp(g_jitOpNames[op], t.name)) { g_opInfo[op] = {t.kind, t.width, t.x}; n++; break; }
     }
+    g_jitRetVtOp = 0xFFFF;
+    for (DWORD op = 0; op <= 0x1A8; op++)
+        if (g_jitOpNames[op] && !strcmp(g_jitOpNames[op], "ret.vt")) { g_jitRetVtOp = op; break; }
     return n;
 }
 // the region: the tables, the work area and the code, carved from one allocation
@@ -3104,7 +3436,8 @@ static bool JitAlloc(int cap = JIT_METH_MAX) {
     return true;
 }
 static_assert(JIT_METH_MAX * JIT_POS_PER <= (int)(JIT_TAB_N * 3 / 4), "the ip table stays under 3/4 full");
-static int JitMaxMethods(int n) { return n < 512 ? 512 : n > JIT_METH_MAX ? JIT_METH_MAX : n; }  // [MonoJit] MaxMethods, 512-8192
+static_assert(JIT_TAB_N - 1 == 0x7FFFF, "JitEnter's and-mask immediate is JIT_TAB_N - 1");
+static int JitMaxMethods(int n) { return n < 512 ? 512 : n > JIT_METH_MAX ? JIT_METH_MAX : n; }  // [MonoJit] MaxMethods, 512-16384
 // T4096: MaxMethods / CodeKB as asked, else R1's 2048 methods / 4096 KB (logged); false = neither fits
 static bool JitAllocOrFallback(int cap) {
     if (JitAlloc(cap)) return true;
@@ -3160,11 +3493,14 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     const u8* base = (const u8*)GetModuleHandleW(NULL);
     const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)(base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
     if (nt->FileHeader.TimeDateStamp != JIT_PE_STAMP || !Ts3HostImageOk(nt)) { Log("SKIP mono jit: not the " JIT_EXE_NAME " exe"); return false; }
-    for (const auto& c : kMcCode)  // [GcRootCheck] TailWatch and any other owner of the call path
-        if (McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv && (!c.fnv2 || McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv2)) {
+    for (const auto& c : kMcCode) {  // [GcRootCheck] TailWatch and any other owner of the call path
+        u8 ea[0x200];  // EA's bytes: [Interp] Depth128 rewrites record offsets in two of these spans (interpdepth.h)
+        const DWORD h = McFnv(IdOrig(c.at, c.n, ea), c.n);
+        if (h != c.fnv && (!c.fnv2 || h != c.fnv2)) {
             Log("SKIP mono jit: EA code at 0x%08lX (%lu bytes) is not the stock " JIT_EXE_NAME " bytes", c.at, c.n);
             return false;
         }
+    }
     const DWORD ent = (DWORD)(uintptr_t)JitEnter;
     const bool mcChain = g_jitTableP[JIT_OP] == (DWORD)(uintptr_t)McVCatch;  // [MonoFast] CallPath=2: chain behind its verify catch
     if (g_jitTableP[JIT_OP] != JIT_EA_UNIMPLEMENTED && !mcChain) { Log("SKIP mono jit: jump-table entry 0x%03lX is 0x%08lX, not EA's (another owner)", JIT_OP, g_jitTableP[JIT_OP]); return false; }
@@ -3175,10 +3511,12 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     if ((g_jitVtOps = GetPrivateProfileIntW(L"MonoJit", L"VtOps", 0, ini) != 0)) g_jitGroups |= 1024;  // docs/537 §20 B1
     const int templates = JitTemplates((unsigned)g_jitGroups);
     if (!templates) { Log("SKIP mono jit: no template matches EA's opcode names"); return false; }
+    // docs/537 §39: [MonoJit] I8Tmpl=1 adds group 2048 (kept out of Groups, so the OK line's Groups= stays as queues read it)
+    const int i8Tmpl = GetPrivateProfileIntW(L"MonoJit", L"I8Tmpl", 0, ini) ? JitTemplates((unsigned)g_jitGroups | 2048) - templates : 0;
     // R1, docs/537 §20.0; T4096 (§25): 4096 KB held only ~2100 Mode=1 bodies; §30: 12288 KB default (merge: ~5.5k bodies x ~1.7 KB = 9.4 MB, 25% headroom; max 16384), 8192 KB held 4096 Mode=1 bodies
     // (jit-bundle-ab-1113: 6944-6986 KB, ~1.7 KB a method) and ~3860 Mode=2 ones (jit-bundle-verify-1113: full at 8188 KB)
     g_jitCodeBytes = JitCodeBytes(GetPrivateProfileIntW(L"MonoJit", L"CodeKB", 12288, ini));
-    const int capWant = JitMaxMethods(GetPrivateProfileIntW(L"MonoJit", L"MaxMethods", JIT_METH_MAX, ini));
+    const int capWant = JitMaxMethods(GetPrivateProfileIntW(L"MonoJit", L"MaxMethods", JIT_METH_DEF, ini));
     if (!JitAllocOrFallback(capWant)) { Log("SKIP mono jit: no address space for the region (%lu KB)", (unsigned long)(g_jitCodeBytes >> 10)); return false; }
     C.jitRegionKB = (LONG)(g_jitCodeBytes >> 10), C.jitMethCap = g_jitMethCap;
     // docs/537 §27 [MonoJit] RetTeardown: the block takes the region's first page before any compile (RX from here on)
@@ -3205,17 +3543,16 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     g_jitLazy = GetPrivateProfileIntW(L"MonoJit", L"Direct", 0, ini) != 0;
     g_jitLeafOnly = GetPrivateProfileIntW(L"MonoJit", L"DirectLeaf", 1, ini) != 0;
     g_jitInline = GetPrivateProfileIntW(L"MonoJit", L"Inline", 0, ini);
+    g_jitYbInline = GetPrivateProfileIntW(L"MonoJit", L"YbInline", 0, ini) != 0;  // docs/537 §39
     g_jitCallExit = GetPrivateProfileIntW(L"MonoJit", L"CallExit", 0, ini) != 0;  // docs/537 §20 A
     g_jitPureIcalls = g_jitCallExit && JitPureIcallsOk();
     if (g_jitCallExit && !g_jitPureIcalls) Log("jit: CallExit: the Array icall bytes differ, pure icalls stay EA calls");
     g_jitNewVt = GetPrivateProfileIntW(L"MonoJit", L"NewVt", 0, ini) != 0;  // docs/537 §20 B2b (needs Direct=1)
+    g_jitLazyRetVt = GetPrivateProfileIntW(L"MonoJit", L"LazyRetVt", 0, ini) != 0;  // docs/537 §35 (needs Direct=1)
+    if (g_jitLazyRetVt) Log("jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35)%s; %d get_Current rows %s", g_jitLazy ? "" : "; inert: Direct=0",
+        kJitLrvRowN, JitLrvRowsOn() ? "in force" : "off (need Direct=1, NewVt=1 and VtOps=1)");
     g_jitBc = (JitBoundStats*)&C.bcOn;  // docs/537 §22: BoundCall=1 (needs Direct=1, DirectLeaf=0 for guards), BoundCallMask = kJitBound rows
-#if defined(TS3A_TABLE) && !defined(TS3A_RETAIL)  // retail 1.67 has the rows (docs/273)
-    if (GetPrivateProfileIntW(L"MonoJit", L"BoundCall", 0, ini)) Log("SKIP jit BoundCall ([MonoJit] BoundCall, monojit-bound.h rows): no EA 1.69 address, docs/232 §8");
-    if (!ts3a_noaddr && GetPrivateProfileIntW(L"MonoJit", L"BoundCall", 0, ini)) {
-#else
     if (GetPrivateProfileIntW(L"MonoJit", L"BoundCall", 0, ini)) {
-#endif
         const unsigned want = (unsigned)GetPrivateProfileIntW(L"MonoJit", L"BoundCallMask", (1 << JIT_BOUND_N) - 1, ini);
         const unsigned on = JitBoundInit(want);
         if (on != want) Log("jit: BoundCall: mask 0x%X asked, 0x%X in force (a row's EA bytes differ, or no such row)", want, on);
@@ -3224,7 +3561,12 @@ static bool ApplyMonoJit(const wchar_t* ini) {
         if (mode != 2) Log("jit: Time=1 needs Mode=2 (it times the two verify passes), timing off");
         else if (!JtOn(g_jitMethCap)) Log("jit: Time: no memory for the rows, timing off");
     }
-    if (GetPrivateProfileIntW(L"MonoJit", L"Count", 0, ini) && !JcnOn()) Log("jit: Count: no memory for the tables (%u KB), count mode off", (unsigned)(sizeof(JcnTabs) >> 10));
+    {  // docs/537 §38: the exit-site table cap, 1-64 MB in 512 KB chunks
+        const int mb = (int)GetPrivateProfileIntW(L"MonoJit", L"ExitSiteMaxMB", 16, ini);
+        g_jcnChunkCap = (mb < 1 ? 1 : mb > 64 ? 64 : mb) * 2;
+    }
+    if (GetPrivateProfileIntW(L"MonoJit", L"Count", 0, ini) && JcnOn()) Log("OK   mono jit count: exit sites in %d-entry chunks of %u KB, ExitSiteMaxMB=%d (docs/537 §38)", JCN_CHUNK, (unsigned)(sizeof(JcnSite) * JCN_CHUNK >> 10), g_jcnChunkCap / 2);
+    else if (GetPrivateProfileIntW(L"MonoJit", L"Count", 0, ini)) Log("jit: Count: no memory for the tables (%u KB), count mode off", (unsigned)(sizeof(JcnTabs) >> 10));
     const bool fcWant = GetPrivateProfileIntW(L"MonoJit", L"FastCopy", 0, ini) != 0;  // docs/537 §20 C3
     g_jitFastCopy = fcWant && JitFastCopyOk();
     if (fcWant && !g_jitFastCopy) Log("jit: FastCopy: EA's Array.FastCopy bytes differ, it stays an EA call");
@@ -3235,6 +3577,11 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     }
     g_jitClauseLazy = GetPrivateProfileIntW(L"MonoJit", L"ClauseLazy", 0, ini) != 0;  // handoff C5, guards docs/537 §24
     g_jitYRows = GetPrivateProfileIntW(L"MonoJit", L"YRows", 0, ini) != 0;  // docs/537 §31 M2
+    g_jitYb = GetPrivateProfileIntW(L"MonoJit", L"YieldBodies", 0, ini) != 0;  // docs/537 §36 J9
+    g_jitYbc = g_jitYb && GetPrivateProfileIntW(L"MonoJit", L"YieldBodiesClauses", 0, ini) != 0;  // docs/537 §37
+    JitYbRowsSet();
+    C.jitYbOn = g_jitYb ? 1 : 0, C.jitYbRows = g_jitYb ? g_jitYbRowCnt : 0, g_jitYbRun = true;
+    C.jitYbcOn = g_jitYbc ? 1 : 0, C.jitYbcRows = g_jitYbc ? kJitYbcRowN : 0;
     C.clOn = g_jitClauseLazy ? 1 : 0;
     C.jitDirect = g_jitLazy ? (g_jitLeafOnly ? 1 : 2) : 0;
     if (g_jitLazy && GetPrivateProfileIntW(L"MonoJit", L"Trap", 0, ini)) {
@@ -3248,11 +3595,19 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     JitFrInstall(ini);  // docs/537 §29
     g_jitMode = mode;
     JitHotInit(ini);  // docs/537 §32: its own line; the OK line stays as it is (queues read it)
+    if ((g_jitCoreMod = GetPrivateProfileIntW(L"MonoJit", L"CoreModMatch", 0, ini) != 0))  // docs/537 §34: its own line too
+        Log("OK   mono jit core-mod match (docs/537 §34): CoreModMatch=1, %d normalized rows + %d YRows, form jn1", g_jitNormRowN, g_jitYNormRowN);
+    if (i8Tmpl) Log("OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, %d templates (ldc.i8 and the i8 compare-and-branches, short and long)", i8Tmpl);
+    if (g_jitYbInline) Log("OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, %d keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=%d)",
+                           (int)(sizeof(kJybKeys) / sizeof(kJybKeys[0])), g_jitInline);
     g_jitPatched = true;
     C.jitSwitch = 1;
     C.jitOn = mode;
     g_ilpPost = JitPostPass;
     Log("OK   mono jit (docs/527): Mode=%d, %d templates (Groups=%d), %d list rows%s, VerifyEvery=%lu, code region %lu KB (CodeKB), %d methods (MaxMethods), Direct=%ld (docs/537), Trap=%d, VtOps=%d, CallExit=%d, NewVt=%d, Count=%d, FastCopy=%d, Ldsflda=%d, BoundCall=0x%lX, ClauseLazy=%d, RetTeardown=%d, FaultRecover=%d, YRows=%d", mode, templates, g_jitGroups, g_jitRowN, g_jitUserN ? " narrowed by List=" : "", g_jitEvery, (unsigned long)(g_jitCodeBytes >> 10), g_jitMethCap, C.jitDirect, g_jitTrap ? 1 : 0, g_jitVtOps ? 1 : 0, g_jitCallExit ? 1 : 0, g_jitNewVt ? 1 : 0, g_jcn ? 1 : 0, g_jitFastCopy ? 1 : 0, g_jitLdsflda ? 1 : 0, (unsigned long)C.bcOn, g_jitClauseLazy ? 1 : 0, g_jitRtOn ? 1 : 0, g_jitFrOn ? 1 : 0, g_jitYRows ? g_jitYRowCnt : 0);
+    // its own line: the OK line above stays as it is (queues read its end)
+    if (g_jitYb && !g_jitYbc) Log("OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, %d rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified", g_jitYbRowCnt);
+    if (g_jitYbc) Log("OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, %d rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (%d clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified", g_jitYbRowCnt, kJitYbcRowN);
     if (g_jt) Log("OK   mono jit time (docs/handoff/jit-paired-timing.md): Time=1, VerifyEvery=%lu, Count=%d, %d rows, report every 10 min, after saves and at exit", g_jitEvery, g_jcn ? 1 : 0, g_jtCap);  // a separate line: the OK line above stays as it is
     return true;
 }

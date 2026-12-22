@@ -61,6 +61,7 @@ struct PdSess {
     DWORD handle;
     bool ceil;                     // docs/197 §7: runs under KdSeenCeilMs instead of the caps below
     LONG wouldUs;                  // that plan's old cap (us), <= 0 = none
+    LONG scope;                    // docs/663: the router's scope at the session's open (KdScopeTag; 0 unknown = household)
 };
 static __declspec(thread) PdSess t_pd;
 static DWORD g_pdMinute, g_pdLinesMin;
@@ -77,8 +78,9 @@ static DWORD g_pdMinute, g_pdLinesMin;
 // the last) has no backoff: ts3fixes stuckcheckcap already plans the last round uncut.
 // Not distinguished here (no field in the job): car / boat drivers, NRaas GoHere, crowds: they are own or foreign jobs by START.
 // P5/P6 clone runs (p5.cpp) read only a foreign job's deadline: with [RouteSnap] Mode=2 an own clone job is not cut (off in release).
-// shortcut: 64 followers, oldest cut evicted; a town with more Sims cut inside 10 s loses their backoff (they then stay at
-// the base deadline); grow kKdRows if kdBackoff stays 0 while kdCut is high.
+// docs/321 H2: 64 follower rows to start; a new follower takes a free row, else the row cut longest ago once that cut is older
+// than kKdStuckMs (no rule reads it then: the same pick as before), else the table doubles (up to g_kdCapMax), so a follower
+// cut in the last 30 s keeps its backoff on a world with more Sims. Only at the ceiling a live row is evicted (CAP_KD full).
 enum { KD_PLAN, KD_REPLAN, KD_PFP, KD_RFP, KD_A10F, KD_FGN, KD_PROBE, KD_N };
 static const wchar_t* const kKdIniKey[KD_N] = {L"KdOwnPlanMs", L"KdOwnReplanMs", L"KdOwnPlanFromPointMs", L"KdOwnReplanFromPositionMs",
                                                L"KdA10ForeignMs", L"KdForeignPlanMs", L"KdProbeMs"};
@@ -97,7 +99,9 @@ static volatile LONG g_kdUfCapLines;
 static const DWORD kKdWinMs = 10000, kKdStuckMs = 30000;
 static const int kKdRows = 64;
 struct KdRow { u64 id; DWORD cutTick; LONG level, pending; DWORD cutH; u64 cutGoal; };  // level = cuts in a row (1 doubled, 2 uncut); pending = a cut not yet followed; cutH / cutGoal = that job (routefail retry)
-static KdRow g_kdTab[kKdRows];
+static KdRow g_kdTab0[kKdRows];
+static KdRow* g_kdTab = g_kdTab0;  // g_kdTab0 or a heap block; replaced only under g_kdLock exclusive
+static int g_kdCap = kKdRows, g_kdCapMax = 4096;  // 4096 rows = 160 KB; selftest lowers the ceiling
 static SRWLOCK g_kdLock = SRWLOCK_INIT;
 static __declspec(thread) bool t_kdUncut;  // this job runs uncut because of its follower's backoff
 // docs/197 §7 [RouteAsync] KdExemptSeen: a job of a Sim the player can see never gets a KindDeadlines cut (player report 2026-11-07:
@@ -119,7 +123,6 @@ static LONG g_kdScope, g_kdScopeIa;
 // sim thread (UdTextMsg): this route's scope, good for its next START only; ia = the routefail interaction id sent with it (RfIaName)
 static void KdScopeSet(DWORD handle, LONG scope, LONG ia) { g_kdScopeH = handle, g_kdScope = scope, g_kdScopeIa = ia, ts3native_counters.kdScopeN++; }
 static LONG RfIaPeek(DWORD handle) { return handle && g_kdScopeH == handle ? g_kdScopeIa : 0; }  // START, before KdScopeTake
-static LONG KdScopePeek(DWORD handle) { return handle && g_kdScopeH == handle ? g_kdScope : 0; }  // docs/288 §4
 static LONG KdScopeTake(DWORD handle) {
     const LONG s = handle && g_kdScopeH == handle ? g_kdScope : 0;
     g_kdScopeH = 0;
@@ -130,7 +133,7 @@ static __declspec(thread) bool t_kdSeen, t_kdNpc;  // this sync plan's scope was
 // docs/197 §7 [RouteAsync] KdCutCamRecheck: a cut of a route known unseen tests its start and goals against the camera of the last sim
 // pass, because the scope was read once, at START. The worker may not call the frustum query, so this is the reach rule only, in xz:
 // never farther than the 3D distance of UfSphereUnseen, so it can only hold more than that rule. In view or no fresh snapshot = no cut:
-// the job or plan runs on to the NPC ceiling (scope 2 is never household). One test per job or plan, at its first cut; a hold is not retested.
+// the job or plan runs on to the NPC ceiling (scope 2 includes unseen household Sims since docs/1024 §1; they get the same). One test per job or plan, at its first cut; a hold is not retested.
 // Stale: 1 s, above every kind deadline (backoff doubled = 500 ms), because the sim stops publishing while it waits on the job's +0x918.
 // "Held" = not cut: the job or plan simply runs on, as a seen NPC's does under KdExemptSeen (same KdSeenNpcCeilMs, same exempt
 // records); nothing waits on the sim thread that a seen Sim's job would not make it wait for. Mode 2 = mode 1, plus: if that
@@ -252,8 +255,9 @@ static void ReadKindDeadlines(const wchar_t* ini) {
     k.kdCeilUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdSeenCeilMs", 10000, ini), 1000, 60000) * 1000;
     k.kdNpcCeilUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdSeenNpcCeilMs", 2000, ini), 1000, 60000) * 1000;
     k.kdCamMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdCutCamRecheck", 0, ini), 0, 2);
-    g_pfMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"PlayerFirst", 0, ini), 0, 1);  // docs/631
-    if (g_pfMode) Log("route async: PlayerFirst=1: queued jobs of player-ordered routes (ts3fixes playerfirst) run first (docs/631)");
+    g_pfMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"PlayerFirst", 0, ini), 0, 2);  // docs/631
+    if (g_pfMode) Log("route async: PlayerFirst=%ld: queued jobs of player-ordered routes (ts3fixes playerfirst) run first (docs/631)%s", g_pfMode,
+                      g_pfMode == 1 ? "; an unmarked job is passed at most 8 times, a replan after a failed job keeps START order (docs/631 §5)" : "; no limits");
     g_kdUfCap = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdUnseenForeignCap", 0, ini), 0, 2);
     if (g_kdUfCap) Log("route async: KdUnseenForeignCap=%d: %s jobs of unseen followers keep the doubled deadline at backoff level 2 (docs/197 §7)",
                        g_kdUfCap, g_kdUfCap == 2 ? "foreign and own" : "foreign");
@@ -298,14 +302,32 @@ static u64 KdFollower(DWORD handle) {
         return 0;
     }
 }
-// caller holds g_kdLock (shared for add = false); add = take a free row, else the one cut longest ago
+// caller holds g_kdLock (shared for add = false; add needs it exclusive); add = take a free row, else the one cut longest
+// ago if that cut is stale, else grow (docs/321 H2)
 static KdRow* KdFind(u64 id, bool add) {
     KdRow* victim = &g_kdTab[0];
-    for (KdRow& r : g_kdTab) {
+    for (int i = 0; i < g_kdCap; i++) {
+        KdRow& r = g_kdTab[i];
         if (r.id == id) return &r;
         if (victim->id && (!r.id || (LONG)(r.cutTick - victim->cutTick) < 0)) victim = &r;
     }
     if (!add) return NULL;
+    if (victim->id) {  // no free row
+        const DWORD now = GetTickCount();
+        LONG live = 0;
+        for (int i = 0; i < g_kdCap; i++) live += now - g_kdTab[i].cutTick < kKdStuckMs;
+        CapSee(CAP_KD, live + 1, g_kdCap);
+        if (now - victim->cutTick < kKdStuckMs) {  // the oldest cut still counts: grow rather than drop its backoff
+            const int cap = g_kdCap * 2 > g_kdCapMax ? g_kdCapMax : g_kdCap * 2;
+            KdRow* t = cap > g_kdCap ? (KdRow*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(KdRow) * cap) : NULL;
+            if (t) {
+                memcpy(t, g_kdTab, sizeof(KdRow) * g_kdCap);
+                if (g_kdTab != g_kdTab0) HeapFree(GetProcessHeap(), 0, g_kdTab);
+                victim = &t[g_kdCap];
+                g_kdTab = t, g_kdCap = cap;
+            } else CapFull(CAP_KD);  // ceiling: the old eviction
+        }
+    }
     memset(victim, 0, sizeof(*victim));
     victim->id = id;
     return victim;
@@ -433,6 +455,7 @@ struct RfRec {
     LONG us, planUs, hostUs, capAtUs, tailUs, capUs, wouldUs, nodes, plans, res, kdKind, uf, scope, cutMask, ia;
     const char* why;  // the cut's owner, NULL = uncut
     u64 follower;
+    JobDoor door;     // docs/183 §8: the job's portal lock asks
 };
 static const int kRfN = 64;
 static RfRec g_rfJobs[kRfN];
@@ -457,14 +480,21 @@ static void RfIaText(LONG ia, char* b, size_t n) {
 }
 static void RfText(const RfRec& r, char* b, size_t n) {
     char dl[48];
-    if (r.why) sprintf_s(dl, "cut (%s, mask %ld)", r.why, r.cutMask);
-    else if (r.wouldUs) sprintf_s(dl, "uncut (exempt)");
-    else sprintf_s(dl, "uncut");
+    if (r.why) SFmt(dl, "cut (%s, mask %ld)", r.why, r.cutMask);
+    else if (r.wouldUs) SFmt(dl, "uncut (exempt)");
+    else SFmt(dl, "uncut");
+    // docs/183 §8: which answer left a household with no way down. "locked" = event 59 answers 1 (a script lock: a privacy
+    // situation is the only vanilla one for a stair), "native" = asks that came in already locked (cost, age / species mask,
+    // the route's forbidden list). The scope word stays last (unseen-scorecard.ts RE_JOB ends on it).
+    char door[96] = "";
+    const JobDoor& d = r.door;
+    if (d.locked) SFmt(door, ", first locked portal %08lX%08lX rooms %lu>%lu%s", d.first[1], d.first[0], d.first[2], d.first[3], d.first[4] ? " native" : "");
     _snprintf_s(b, n, _TRUNCATE, ", job seq %lu %ld ms result %ld, %s, kind %s deadline %ld ms, follower %016I64X, plan %ld host %ld other %ld ms, "
-                "capAt %ld tail %ld ms, nodes %ld in %ld plans, %s", r.seq, r.us / 1000, r.res, dl, r.kdKind ? kKdName[r.kdKind - 1] : "off",
+                "capAt %ld tail %ld ms, nodes %ld in %ld plans, door asks %ld live %ld locked %ld discouraged %ld native %ld%s, %s", r.seq, r.us / 1000,
+                r.res, dl, r.kdKind ? kKdName[r.kdKind - 1] : "off",
                 (r.capUs ? r.capUs : r.wouldUs) / 1000, r.follower, r.planUs / 1000, r.hostUs / 1000, (r.us - r.planUs - r.hostUs) / 1000,
-                r.capAtUs < 0 ? -1 : r.capAtUs / 1000, r.tailUs < 0 ? -1 : r.tailUs / 1000, r.nodes, r.plans,
-                r.uf || r.scope == 2 ? "unseen" : r.scope == 3 ? "seen npc" : r.scope == 1 ? "seen" : "scope unknown");
+                r.capAtUs < 0 ? -1 : r.capAtUs / 1000, r.tailUs < 0 ? -1 : r.tailUs / 1000, r.nodes, r.plans, d.asks, d.live, d.locked, d.discouraged,
+                d.nativeLocked, door, r.uf || r.scope == 2 ? "unseen" : r.scope == 3 ? "seen npc" : r.scope == 1 ? "seen" : "scope unknown");
 }
 // "KD NPC CEILING CUT" lines, 30 a minute; a lost race between the worker and the sim costs a line at most
 static bool KdNpcLineOk() {
@@ -502,13 +532,14 @@ static void RfJobNote(const AsyncJob* j, bool capped, LONG us, const JobSplit& s
     r.kdKind = t_kdKind, r.uf = j->uf, r.scope = j->kdScope, r.cutMask = cutMask, r.follower = j->kdId;
     r.why = !capped ? NULL : t_kdExemptUs ? "KdSeenCeilMs" : j->uf ? "UnseenFallback" : t_kdKind ? "KindDeadlines" : j->probe ? "PlanDeadlineMs" : "FbJobCapMs";
     r.ia = j->rfIa;
+    r.door = t_jobDoor;
     char ia[kRfIaLen + 4];
     AcquireSRWLockExclusive(&g_rfLock);
     g_rfJobs[g_rfNext++ % kRfN] = r;
     RfIaText(r.ia, ia, sizeof(ia));
     ReleaseSRWLockExclusive(&g_rfLock);
     const bool unseen = r.uf || r.scope == 2;
-    char t[320];
+    char t[480];
     RfText(r, t, sizeof(t));
     if (t_kdExemptUs) Max(&ts3native_counters.kdExemptMaxUs, us);
     if (t_kdExemptUs && us >= t_kdExemptUs) {
@@ -584,6 +615,7 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     g_cwIni = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"ClosestWpsCut", 0, ini), 0, 2);    // CowFindSkip below
     k.owReady = GetPrivateProfileIntW(L"RouteAsync", L"OwnJobWait", 0, ini) ? 1 : 0;          // docs/178 T4 (observe only)
     k.jyMode = GetPrivateProfileIntW(L"RouteAsync", L"JobYield", 0, ini) ? 1 : 0;             // docs/183 (runtime switch)
+    g_jyFollowed = GetPrivateProfileIntW(L"RouteAsync", L"JobYieldFollowed", 0, ini) ? 1 : 0; // docs/183 §7: 1 = a followed route's plan steps aside too
     k.rwMode = GetPrivateProfileIntW(L"RouteAsync", L"WorkerWait", 0, ini) ? 1 : 0;           // docs/203 §6 (runtime switch)
     ts3native_readydrain.mode = GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrain", 0, ini) ? 1 : 0;  // ts3native.cpp ReadyDrain
     ts3native_readydrain.budgetUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainUs", 2000, ini), 100, 10000);
@@ -594,8 +626,8 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     ReadKindDeadlines(ini);                                                                    // docs/197
     ReadCutOnWait(ini);                                                                        // docs/850 [RouteAsync] CutOnWait
     ReadUnseenFallback(ini);                                                                   // docs/202 (unseenfb.cpp)
-    Log("route async: PlanDeadlineMs=%ld PlanDeadlineOwnMs=%ld FailMemo=%d FbJobDeadline=%d OwnJobWait=%ld JobYield=%ld WorkerWait=%ld",
-        k.pdUs / 1000, k.pdOwnUs / 1000, g_fmIni, g_fbjdIni, k.owReady, k.jyMode, k.rwMode);
+    Log("route async: PlanDeadlineMs=%ld PlanDeadlineOwnMs=%ld FailMemo=%d FbJobDeadline=%d OwnJobWait=%ld JobYield=%ld WorkerWait=%ld "
+        "JobYieldFollowed=%ld", k.pdUs / 1000, k.pdOwnUs / 1000, g_fmIni, g_fbjdIni, k.owReady, k.jyMode, k.rwMode, g_jyFollowed);
 }
 
 static LONGLONG PdNow() { LARGE_INTEGER q; QueryPerformanceCounter(&q); return q.QuadPart; }
@@ -614,7 +646,7 @@ static void PdOpen(int entry, LONG us) {
     s.dl = s.t0 + (LONGLONG)us * g_qpf.QuadPart / 1000000;
     s.savedDl = t_fbDeadline;
     t_fbDeadline = s.dl;  // read by CallPlanBudget for every Route_PlanLocked of the session (D1, D2)
-    strcpy_s(s.ent, "Route_PlanLocked (no IC)");
+    SCpy(s.ent, "Route_PlanLocked (no IC)");
     InterlockedExchange((volatile LONG*)&g_pdTid, (LONG)GetCurrentThreadId());
     InterlockedIncrement(&ts3native_counters.pdSessions[entry]);
 }
@@ -691,9 +723,18 @@ static LONG PdIcUs(int why, bool scLast) {
     InterlockedIncrement(&k.pdOwnExempt);  // pdMode 1 with pdOwnUs 0: pdUs is set
     return -1;
 }
+// docs/663 ([RouteSpeed] NeighbourMemo's router scope): the scope this session's plan was asked with, read as KdSyncCeilUs
+// reads it; a marked UnseenFallback session is unseen. Read once at the open, so a later answer for another route cannot
+// change it mid-plan.
+static LONG PdScopeAt(DWORD handle) {
+    if (t_ufSess) return 2;
+    return g_kdScopeH && (!handle || g_kdScopeH == handle) ? g_kdScope : 0;
+}
 static void PdIcBegin(LONG us, int kind, int why, const char* entry, DWORD handle) {
+    const LONG scope = PdScopeAt(handle);
     PdOpen(0, us);
-    sprintf_s(t_pd.ent, "IC %s/%s/%s", kArIcName[kind & 3], kRfbName[why], entry);
+    t_pd.scope = scope;
+    SFmt(t_pd.ent, "IC %s/%s/%s", kArIcName[kind & 3], kRfbName[why], entry);
     t_pd.handle = handle;
     t_pd.ceil = t_kdCeil != 0, t_pd.wouldUs = t_kdCeil;
     KdCamSyncArm(handle);
@@ -704,7 +745,9 @@ static bool PdPlanBegin() {
     const Ts3nCounters& k = ts3native_counters;
     if (k.pdMode != 1 || !k.pdUs || t_pd.open || t_pdNoCut || !RgIsSim(GetCurrentThreadId())) return false;
     const LONG ceil = KdSyncCeilUs(0);
+    const LONG scope = PdScopeAt(0);
     PdOpen(1, ceil ? ceil : k.pdUs);
+    t_pd.scope = scope;
     if (ceil) t_pd.ceil = true, t_pd.wouldUs = k.pdUs, t_pd.handle = g_kdScopeH;
     else KdCamSyncArm(0);
     return true;
@@ -965,7 +1008,7 @@ static __declspec(naked) void CowFindStub() {
 }
 static const u8 kCowFindPro[] = {0x51, 0x53, 0x8B, 0x5C, 0x24, 0x2C};  // push ecx; push ebx; mov ebx,[esp+2Ch]
 static void CowFindInstall() {
-    g_cowFindOrig = InstallDetour("ClosestWaypoints_Find (cut on wait, closest waypoint cut)", TS3A_R(0x0065BB90), kCowFindPro, sizeof(kCowFindPro), (void*)CowFindStub, &g_cowFindOrig);
+    g_cowFindOrig = InstallDetour("ClosestWaypoints_Find (cut on wait, closest waypoint cut)", TS3A(0x0065BB90), kCowFindPro, sizeof(kCowFindPro), (void*)CowFindStub, &g_cowFindOrig);
     ts3native_closestwps.mode = g_cowFindOrig && g_cwIni == 1 ? 1 : 0;
     Log("%s cut on wait: ClosestWaypoints_Find 0x65BB90 answers none past the moved deadline of a job a sim wait asked to end "
         "(CutOnWait %ld) and, ClosestWpsCut mode %ld (ini %d, 2 = count only), past the deadline of a job whose route is known unseen",

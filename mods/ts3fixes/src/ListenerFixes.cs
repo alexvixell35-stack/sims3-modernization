@@ -67,7 +67,13 @@ namespace Ts3Fixes
         {
             public static void ExportHook(Sim actor, DnPExportData data) { ExportOrig(actor, data); LfFixManager(actor); }
             public static void ExportOrig(Sim actor, DnPExportData data) { }
-            public static void InitHook(Sim actor) { InitOrig(actor); LfFixManager(actor); }
+            public static void InitHook(Sim actor)
+            {
+                if (!LwOn()) { InitOrig(actor); LfFixManager(actor); return; }
+                uint t0 = LwBegin();  // lwishlog (LifetimeWishCost.cs): times the new manager, diagnostics only
+                try { InitOrig(actor); } finally { LwEnd(actor, t0); }
+                LfFixManager(actor);
+            }
             public static void InitOrig(Sim actor) { }
         }
 

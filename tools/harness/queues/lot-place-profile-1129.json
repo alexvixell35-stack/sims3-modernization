@@ -1,0 +1,68 @@
+{
+  "note": "NOT RUN (2026-11-29). Why does placing a lot in Edit Town take long? One job profiles it. Repro et-lot-cycle (agent et_lot_cycle, MemStressHandlers.cs): 5 cycles of Breezy Getaway from the Library placed on one plot and bulldozed; per cycle the agent result has place_ms (BeginPlaceLotContents .. EndPlaceLotContents wall time) and the [MemDiag] marks et-ph-place / et-ph-placed bracket it with timestamps. Where the main thread spends the time: [StallWatch] sub-second sampling (StallMs 250, EveryMs 250, Lines 40, docs/67 §25 + docs/666 §5): every 250 ms of a stall it logs the sim thread stack with function names (Names=1), the managed script stack (Managed=12) and a main (render) thread sample (MainThread=1); KeepNoSim=1 keeps samples outside the Simulate loop (Edit Town placement may run there). Read: join the 'stall watch:' lines to the place_ms windows by timestamp; frames in Mono/script = managed, ts3native/TS3W routing, portal, terrain or file I/O frames = native. worlds: BP only, because the repro's save is Baseline-BP-Spring and its Library lot (Breezy Getaway) is placed on a BP plot. Master release build set m395-1129 (0.36.308-m395). Sampling adds some cost per stall, so place_ms here is an upper bound; stall lines say it directly. [est 12 min]",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^ts3native 0\\.36\\.308-m395 ": {
+      "match": ["ts3native 0.36.308-m395 2026-11-29 12:34:49"],
+      "noMatch": ["ts3native 0.36.308-m669 2026-11-29 12:34:49", "ts3native 0.36.308-m3951 2026-11-29 12:34:49"]
+    },
+    "^OK   stall watch deep stacks \\(docs/666\\): StackKB=\\d+ Frames=\\d+ KeepNoSim=1 MainThread=1 Names=1 \\(\\d+ names\\) Managed=12, deep line": {
+      "match": ["OK   stall watch deep stacks (docs/666): StackKB=32 Frames=24 KeepNoSim=1 MainThread=1 Names=1 (1500 names) Managed=12, deep line"],
+      "noMatch": [
+        "OK   stall watch deep stacks (docs/666): StackKB=8 Frames=24 KeepNoSim=0 MainThread=0 Names=0 (1500 names) Managed=0, old line",
+        "OK   stall watch (docs/67 §25): sim thread stack logged after 250 ms without a finished Simulate iteration, every 250 ms, poll 1000 ms, up to 40 lines"
+      ]
+    },
+    "^diag: mem #\\d+ mark ev=et-ph-placed ": {
+      "match": ["diag: mem #41 mark ev=et-ph-placed commit=1234"],
+      "noMatch": ["diag: mem #40 mark ev=et-ph-place commit=1234", "diag: mem #42 mark ev=et-empty commit=1234"]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-lot-place-profile",
+      "note": "[est 12 min] BP, Edit Town lot placement profile: repro et-lot-cycle (5 place + bulldoze cycles), [StallWatch] 250 ms main + sim + managed stacks with names. Pass: cycles_done 5, placed true each cycle, 5 x et-ph-placed marks, StallWatch deep line read back.",
+      "asi": "game-copy/ts3native.asi.m395-1129",
+      "iniBase": "game-copy/ts3native.ini.m395-1129",
+      "fixesPackage": "game-copy/ts3fixes.package.m395-1129",
+      "agentPackage": "game-copy/ts3agent.package.m395-1129",
+      "pinReason": "master set m395-1129 (0.36.308-m395, commit 789ecccec, the latest registered master set); contains et_lot_cycle (RareHandlers.cs registers it, MemStressHandlers.cs EtLotCycle)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 25,
+      "ini": {
+        "StallWatch.Enabled": 1,
+        "StallWatch.StallMs": 250,
+        "StallWatch.EveryMs": 250,
+        "StallWatch.Lines": 40,
+        "StallWatch.KeepNoSim": 1,
+        "StallWatch.MainThread": 1,
+        "StallWatch.Names": 1,
+        "StallWatch.Managed": 12,
+        "StallWatch.StackKB": 32
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.308-m395 ": 1,
+        "^OK   stall watch deep stacks \\(docs/666\\): StackKB=\\d+ Frames=\\d+ KeepNoSim=1 MainThread=1 Names=1 \\(\\d+ names\\) Managed=12, deep line": 1,
+        "^diag: mem #\\d+ mark ev=et-ph-placed ": 5
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^SKIP stall watch": 0
+      },
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "et-lot-cycle"
+        }
+      }
+    }
+  ]
+}

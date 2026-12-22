@@ -170,14 +170,14 @@ static void GsStepEnd(RjpThread& t, const RjpFrame& f, LONG self, LONGLONG incl)
             int at = 0;
             for (int i = 0; i < 8; i++) {
                 const LONG us = t.gsPh[RJP_GS0 + i];
-                at += sprintf_s(split + at, sizeof(split) - at, "%s%s %ld.%ld/%ld", i ? ", " : "", kGsShort[i], us / 1000,
+                at += SFmt(split + at, sizeof(split) - at, "%s%s %ld.%ld/%ld", i ? ", " : "", kGsShort[i], us / 1000,
                                 us / 100 % 10, t.gsPhN[RJP_GS0 + i]);
             }
             at = 0;
             other[0] = 0;
             for (int i = 0; i < RJP_GS0; i++)
                 if (t.gsPhN[i])
-                    at += sprintf_s(other + at, sizeof(other) - at, "%s%s %ld.%ld/%ld", at ? ", " : "", kRjpPhName[i],
+                    at += SFmt(other + at, sizeof(other) - at, "%s%s %ld.%ld/%ld", at ? ", " : "", kRjpPhName[i],
                                     t.gsPh[i] / 1000, t.gsPh[i] / 100 % 10, t.gsPhN[i]);
             const LONGLONG q0 = f.t0 * 1000 / g_qpf.QuadPart, q1 = (f.t0 + incl) * 1000 / g_qpf.QuadPart;
             Log("route phases: goal step %ld ms qpc %lld-%lld ms, job kind %d route %08lX: P-GS sites %s; other phases inside %s "
@@ -368,7 +368,7 @@ static void FbjdPhaseLine(const RjpThread& t, LONG us) {
     if (lines++ >= 20) return;
     InterlockedIncrement(&k.fbjdLines);
     char gs[24];
-    if (k.pgReady & 2) sprintf_s(gs, "%ld", t.pgUs[1] / 1000); else strcpy_s(gs, "n/a");
+    if (k.pgReady & 2) SFmt(gs, "%ld", t.pgUs[1] / 1000); else SCpy(gs, "n/a");
     const LONG* p = t.jobUs;
     Log("route phases: foreign job %ld ms (route %08lX, deadline %s): world %ld, cell %ld, water %ld, portal %ld, lot legs %ld, "
         "goal step %s, candidate %ld, lot graph %ld, plan %ld, post %ld, insert %ld, host %ld, alloc %ld, other %ld ms; cut world %ld, "
@@ -410,7 +410,7 @@ static bool RjpInstallAt(int i, DWORD at, void** owner) {
     const RjpSite& s = kRjpSites[i];
     if (Matches((const void*)(uintptr_t)at, s.pro, s.len)) {
         char name[80];
-        sprintf_s(name, "%s (route phases)", s.name);
+        SFmt(name, "%s (route phases)", s.name);
         return (g_rjpJmp[i] = InstallDetour(name, at, s.pro, s.len, (void*)kRjpStubs[i], &g_rjpJmp[i])) != NULL;
     }
     if (owner && *owner) {
@@ -443,6 +443,9 @@ static void** RjpOwner(int i) {
         if (void** o = RtOwnerAt(at)) return o;
         return at == TS3A(0x0063D2F0) && g_lpJmp[LP_ROOMFIRST] ? &g_lpJmp[LP_ROOMFIRST] : NULL;
     }
+    // docs/644 §8 CandidateSplit (plancand.cpp): cell A* (own detour, or after the plan deadline stub, RJS_CELL below) and LotPlan
+    if (i == RJS_CELL || i == RJS_LOTLEG)
+        if (void** o = PccOwnerAt(kRjpSites[i].at)) return o;
     switch (i) {
         case RJS_PLAN: return (void**)&g_planOrig;
         case RJS_LOCK: return (void**)&g_lockOrig;
@@ -450,7 +453,8 @@ static void** RjpOwner(int i) {
         case RJS_LOTGRAPH: return g_rgTramp[3] ? &g_rgTramp[3] : &g_lpJmp[LP_LOTGRAPH];
         case RJS_PENDING: return RtOwnerAt(kRjpSites[RJS_PENDING].at);
         case RJS_CELL: return &g_pdOrig[0];  // docs/164 §7 [RouteAsync] PlanDeadlineMs entry stubs (plandeadline.cpp)
-        case RJS_WATER: return &g_pdOrig[1];
+        case RJS_WATER: return g_pdOrig[1] || !WgcOwner() ? &g_pdOrig[1] : WgcOwner();  // docs/644: WaterGoalCheck's own detour
+        case RJS_CAND: case RJS_LOTSEARCH: return PccOwnerAt(kRjpSites[i].at);         // docs/644 CandidateSplit (plancand.cpp)
         case RJS_GSTEP: return g_rgTramp[10] ? &g_rgTramp[10] : NULL;  // [RouteGate] goal step (coarse) entry stub
         case RJS_GEDIT: return g_avTwTramp[1] ? &g_avTwTramp[1] : NULL;  // [AvoidRO] T-AV wrapper
         default: return NULL;

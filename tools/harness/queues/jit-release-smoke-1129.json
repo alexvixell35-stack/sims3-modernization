@@ -1,0 +1,212 @@
+{
+  "note": "worlds: BP because the JIT bodies and the known quit-time ScriptError both show on BP (jit-final-1129) and this is a one-cycle release smoke of the exact build; no second world needed. jit-release-smoke-1129 (Rodney 11-29: release with diag; rerun on jit1129c after the bar-service yield fix).",
+  "agentPackage": "game-copy/ts3agent.package.jit-1129c",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "bp-jit1129c-smoke",
+      "note": "[est 13 min] Release smoke rerun (Rodney 11-29): 0.36.308-jit1129c (on master 81da78314: bar service RunBehavior via a delegate) + shipped ini + ts3fixes jit-1129c (the 8 JIT switches ON, [YieldRefuseDiag] on), BP Mode=1, ONE save-reload cycle (play 4 min, save, quit to menu, load, play 2 min). Pass: JIT clean (0 faults, MISMATCH 0, no forbidden lines), every feature read back, the yield-refusal diag installed, 0 unknown script errors. The known rare quit / world-switch ScriptError (Services.Simulate sim_sleep, seen 11-26 sv-switch-warm-2 and 11-29 jit-final-1129) is REPORTED, not a FAIL; if it fires, its \"yieldrefuse: EA yield refused\" line must be in ts3native.log (checked when reading the result). Rerun pass adds: 0 \"yieldrefuse\" lines naming RunBehavior (logForbid), the unseen bar service counters (unseenservice_* at each mark) still rising; NRaas ErrorTrap's StackOverflowException (63-frame interpreter limit) is reported, not a FAIL.",
+      "asi": "game-copy/ts3native.asi.jit-1129c",
+      "iniBase": "game-copy/ts3native.ini.jit-1129c",
+      "fixesPackage": "game-copy/ts3fixes.package.jit-1129c",
+      "pinReason": "release candidate: asi 0.36.308-jit1129c + shipped ini + ts3fixes / ts3agent jit-1129c (builds.json)",
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "ini": {
+        "MemDiag.Enabled": 1,
+        "UserDiag.Enabled": 1
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.308-jit1129c ": 1,
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+        "^jit: compiled ": 1,
+        "^jit: refusals by reason \\(first tick\\)": 1,
+        "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": 1,
+        "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": 1,
+        "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": 1,
+        "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": 1,
+        "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": 1,
+        "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": 1
+      },
+      "logForbid": {
+        "jit verify MISMATCH": 0,
+        "jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0,
+        "^yieldrefuse: .*RunBehavior": 0
+      },
+      "scriptErrorsMax": 0,
+      "run": {
+        "script": [
+          "save-reload.ts",
+          "--world",
+          "BP",
+          "--play",
+          "4",
+          "--after",
+          "2",
+          "--cycles",
+          "1",
+          "--no-direct",
+          "--name",
+          "SaveReload-BP-jit1129c",
+          "--native",
+          "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+          "--fixes-on",
+          "errortrapspreaddiag",
+          "--fixes-report",
+          "etspread,unseenservice"
+        ]
+      },
+      "timeoutMin": 25,
+      "scriptErrorsReport": [
+        "Attempting to yield in a non-yielding context",
+        "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+      ]
+    }
+  ],
+  "regexCases": {
+    "^jit: compiled ": {
+      "match": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "^jit: refusals by reason \\(first tick\\)": {
+      "match": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+        "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0"
+      ]
+    },
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+      "match": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ],
+      "noMatch": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ]
+    },
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+      "match": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ],
+      "noMatch": [
+        "OK   mono jit yield-body inlining (docs/537 §38): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ]
+    },
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+      "match": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows in force"
+      ],
+      "noMatch": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+      ]
+    },
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+      "match": [
+        "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+      ],
+      "noMatch": [
+        "jit: lazy ret.vt  (28 bytes)"
+      ]
+    },
+    "jit verify MISMATCH": {
+      "match": [
+        "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "jit: fault": {
+      "match": [
+        "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+      ],
+      "noMatch": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ]
+    },
+    "jit verify: .* off for the session": {
+      "match": [
+        "jit verify: 3 mismatches, off for the session"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "^FAIL mono jit": {
+      "match": [
+        "FAIL mono jit clause lazy: bad table"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+      "match": [
+        "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+      ],
+      "noMatch": [
+        "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E593B7 differ"
+      ]
+    },
+    "Attempting to yield in a non-yielding context": {
+      "match": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ],
+      "noMatch": [
+        "System.NullReferenceException: Object reference not set to an instance of an object."
+      ]
+    },
+    "^ts3native 0\\.36\\.308-jit1129c ": {
+      "match": [
+        "ts3native 0.36.308-jit1129c 2026-11-29 19:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.308-jit1129b 2026-11-29 18:09:12",
+        "ts3native 0.36.308-jit1129cx 2026-11-29 19:00:00"
+      ]
+    },
+    "^yieldrefuse: .*RunBehavior": {
+      "match": [
+        "yieldrefuse: EA yield refused #1 (thread 27128): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 5, state+0x148 0; in Sims3.SimIFace.StateMachineClient.RequestState ip 0xF5B0DA76; records: [0] fin=0 OrderDrink.RunBehavior [1] fin=0 Sims3.Gameplay.ActorSystems.CarrySystem.PickUpWithoutRouting"
+      ],
+      "noMatch": [
+        "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in Sims3.Gameplay.Services.Services.Simulate ip 0x37; records: [0] fin=0 ScriptCore.ScriptProxy.Simulate"
+      ]
+    },
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+      "match": [
+        "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+      ],
+      "noMatch": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ]
+    }
+  }
+}

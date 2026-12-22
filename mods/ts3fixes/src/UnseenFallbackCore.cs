@@ -24,6 +24,15 @@ namespace Ts3Fixes
         // near a viewer) may start a split route; the household, held Sims, Sims with a seen social partner and out-of-live never
         public static bool SeenButMovable(int why) { return why == kActiveLot || why == kOnScreen || why == kNearViewers; }
 
+        // UfWhyBody's household test: UfWhy (cut false) stops at a player Sim; UfWhyCut (docs/1024 §1) never does
+        // mutant: ["cut ignored","!cut && player","player"]
+        // mutant: ["player ignored","!cut && player","!cut"]
+        // mutant: ["cut inverted","!cut && player","cut && player"]
+        // mutant: ["or for and","!cut && player","!cut || player"]
+        // mutant: ["always false","return !cut && player;","return false;"]
+        // mutant: ["player inverted","!cut && player","!cut && !player"]
+        public static bool HouseholdLine(bool cut, bool player) { return !cut && player; }
+
         // Household or scope unknown (Why stopped before the household test, or -1: a failed check): counted as household.
         public static bool HouseholdScope(int why) { return why != kSeen && why <= kHousehold; }
 
@@ -33,8 +42,8 @@ namespace Ts3Fixes
         public static bool SeenNpc(int why) { return why >= kActiveLot && why <= kBirth; }
         // the UserDiag op that tells native a route's scope: 11 unseen, 13 seen NPC, 10 household or unknown
         public static int KdScopeOp(int why) { return why == kSeen ? 11 : SeenNpc(why) ? 13 : 10; }
-        // a kHeld Sim held only by the vehicle it sits in (not riding, carried-by or carrying, no household or selectable occupant)
-        // is unseen to native's KindDeadlines; UfPlanBody still keeps its why at kHeld
+        // a kHeld Sim held only by the vehicle it sits in (not riding, carried-by or carrying) is unseen to native's KindDeadlines;
+        // UfPlanBody still keeps its why at kHeld. UfVehicleNpcOnly passes householdAboard false since docs/1024 §1 (deadlines apply to all Sims)
         public static bool KdHeldUnseen(bool inVehicle, bool ridingOrCarrying, bool householdAboard) { return inVehicle && !ridingOrCarrying && !householdAboard; }
 
         // docs/197 §7 goalhhexempt: why an unseen NPC's route works for the household. A check that did not finish exempts (ok false).
@@ -92,8 +101,6 @@ namespace Ts3Fixes
         readonly Dictionary<string, E> mRows = new Dictionary<string, E>();
         readonly Dictionary<ulong, int> mSims = new Dictionary<ulong, int>();
         public int Count { get { return mRows.Count; } }
-        // household, selected and no-household (unknown scope) Sims are never remembered or answered
-        public static bool Eligible(bool selectable, bool hasHousehold, bool inActiveHousehold) { return !selectable && hasHousehold && !inActiveHousehold; }
         // a failed plan with an empty path, made for an interaction, to a goal on a lot (one failed street spot must not block every street spot)
         public static bool Remembers(bool failed, float pathM, string interaction, ulong goalLot) { return failed && !(pathM > 0f) && !string.IsNullOrEmpty(interaction) && goalLot != 0UL; }
         static string Key(ulong sim, string interaction, ulong startLot, ulong goalLot, ulong opts) { return sim + ":" + interaction + ":" + startLot + ":" + goalLot + ":" + opts; }
@@ -335,6 +342,7 @@ namespace Ts3Fixes
         // assemblies scanned for mod subclasses of the trip interactions: not the game's, not the runtime's, not ours
         static readonly string[] kGameAssemblies = { "mscorlib", "System", "System.Xml", "ScriptCore", "SimIFace", "Sims3GameplaySystems",
             "Sims3GameplayObjects", "Sims3StoreObjects", "Sims3Metadata", "UI" };
+        public static bool GameAssembly(string name) { return System.Array.IndexOf(kGameAssemblies, name) >= 0; }
         public static bool TripScanAssembly(string name, string ours)
         {
             if (name == null || name == ours) return false;
@@ -346,6 +354,15 @@ namespace Ts3Fixes
         // Definition classes included); every NRaas interaction too (GoHere's own walks, Overwatch/ErrorTrap helpers).
         static readonly string[] kDeny = { "Jog", "Walk", "GoHere", "Stroll", "Sightsee", "Sneak", "Haunt", "Parade", "Chase", "Follow",
             "Wander", "Leash", "Patrol", "Tour", "Explore", "Flee", "Swim", "Dive", "Trick", "Mount", "Ride", "Carry", "Stalk" };
+        // docs/328 §7.5 (switch unseenfbgohere, off): NRaas GoHere's plain trips, exact names only (kDeny's "GoHere" matches its
+        // namespace): VisitLotEx runs EA's VisitLot.Run after its teleport check; VisitCommunityLotEx is a near copy of EA's Run whose
+        // route still ends in EA's DoSingleRouteEx [verified source + V46; safe for D / the finish: inferred]
+        public static readonly string[] kGoHereTrips = { "NRaas.GoHereSpace.Interactions.VisitLotEx", "NRaas.GoHereSpace.Interactions.VisitCommunityLotEx" };
+        public static bool Denied(string fullTypeName, bool goHereTrips)
+        {
+            if (goHereTrips && System.Array.IndexOf(kGoHereTrips, fullTypeName) >= 0) return false;
+            return Denied(fullTypeName);
+        }
         public static bool Denied(string fullTypeName)
         {
             if (fullTypeName == null || fullTypeName.StartsWith("NRaas")) return true;
@@ -585,6 +602,7 @@ namespace Ts3Fixes
         // GoHere stay denied (groups, its own walks)
         public const string kTerrainGoHere = "Sims3.Gameplay.Core.Terrain+GoHere";
         public static bool Denied(string fullTypeName) { return fullTypeName != kTerrainGoHere && UfPreCore.Denied(fullTypeName); }
+        public static bool Denied(string fullTypeName, bool goHereTrips) { return fullTypeName != kTerrainGoHere && UfPreCore.Denied(fullTypeName, goHereTrips); }
 
         // a claimed hold at a check: 0 keep holding, 1 finish now, 2 give up (the Sim walks on from where it stood)
         public const int kKeep = 0, kFinish = 1, kGiveUp = 2;
@@ -651,7 +669,8 @@ namespace Ts3Fixes
         // that route [verified, decompiled]; UbAlone reads its private followers, the goal verdict stays in UbGate.
         static readonly string[] kFollowers = { "Sims3.Gameplay.Core.GoHome.Run", "Sims3.Gameplay.Core.GoToLot.Run", "Sims3.Gameplay.Core.GoToCommunityLot.Run",
             "Sims3.Gameplay.Core.VisitCommunityLot.Run", "Sims3.Gameplay.Core.VisitLot.Run", "Sims3.Gameplay.Abstracts.RabbitHole.RouteOutside", "Ts3Fixes.Fixes+GoHomeHook.Run", "Ts3Fixes.Fixes+GoToLotHook.Run",
-            "Ts3Fixes.Fixes+GoToCommunityLotHook.Run", "Ts3Fixes.Fixes+VisitCommunityLotHook.Run", "Ts3Fixes.Fixes+VisitLotHook.Run", "Ts3Fixes.Fixes+VclSubHook0.Run", "Ts3Fixes.Fixes+VclSubHook1.Run", "Ts3Fixes.Fixes+VclSubHook2.Run" };
+            "Ts3Fixes.Fixes+GoToCommunityLotHook.Run", "Ts3Fixes.Fixes+VisitCommunityLotHook.Run", "Ts3Fixes.Fixes+VisitLotHook.Run", "Ts3Fixes.Fixes+VclSubHook0.Run", "Ts3Fixes.Fixes+VclSubHook1.Run", "Ts3Fixes.Fixes+VclSubHook2.Run",
+            "Ts3Fixes.Fixes+VclSubHook3.Run", "Ts3Fixes.Fixes+VclSubHook4.Run", "Ts3Fixes.Fixes+VclSubHook5.Run" };
         // Lot helpers between a trip's Run and the plan; each plans once [verified, decompiled]. No proof alone: RouteToDoor with doRoute
         // false only hands the route back, so the frame above them decides
         static readonly string[] kLotHelpers = { "PlanToLot", "PlanToLotEx", "PlanRouteIntoLot", "RouteToDoor", "RouteToFrontDoor", "RouteToFrontDoorOrMailbox", "RouteToMailbox", "PlanToMailbox" };
