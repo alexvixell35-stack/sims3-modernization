@@ -273863,5 +273863,482 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "moodferalgate-force",
+    "bug": "MoodManager.UpdateMoodLerp sends kMoodTransformation for every Sim below mood -40 and calls OccultWerewolf.ForceTransformation without using its result, every lerp; EA's siblings send the event only after a successful transformation; docs/5201",
+    "fix": "ts3fixes MoodLerpGate.cs: moodferalgate (default on), docs/5201",
+    "save": "Baseline-BP-Spring (any world with a selected Sim and an instantiated NPC human)",
+    "note": "Case trace: the feral check sits at the end of UpdateMoodLerp with no werewolf test; ForceTransformation returns false at once for a non-werewolf (OccultManager check), and EA sends the event before it regardless. The check picks an NPC human that is not a werewolf, not Mean-Spirited, has no trait chips and no What Just Happened buff, sets its UI and target axes to a settled -60 (restored after) and runs one lerp of 1 sim minute (UI off, the NPC path). Off: event sent (would +1). On: skipped (fixed +1). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 44810 +1). on: 'verdict: FIXED' (fixed 44811 +1). mood -60 in both; errors 44813 = 0.",
+    "switches": [
+      "moodferalgate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodferalgate": false
+        },
+        "mustMatch": "\"moodferalgate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodFeralCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moodferalgate force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: EA's MoodManager.UpdateMoodLerp on an NPC human (not a werewolf) whose mood axes are set to a settled -60, one lerp"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodFeralCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodferalgate": true
+        },
+        "mustMatch": "\"moodferalgate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodFeralCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moodferalgate force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: EA's MoodManager.UpdateMoodLerp on an NPC human (not a werewolf) whose mood axes are set to a settled -60, one lerp"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodFeralCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodferalgate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moodferalgate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"moodferalgate\":false": {
+        "match": [
+          "{\"moodferalgate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moodferalgate\":true}"
+        ]
+      },
+      "\"moodferalgate\":true": {
+        "match": [
+          "{\"moodferalgate\":true}"
+        ],
+        "noMatch": [
+          "{\"moodferalgate\":false}"
+        ]
+      },
+      "moodferalgate force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moodferalgate force (switch off): Ann Lee, mood -60, would +1, fixed +0, transformed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moodferalgate force (switch on): Ann Lee, mood -60, would +0, fixed +1, transformed +0, errors +0; verdict: FIXED",
+          "moodferalgate force (switch off): Ann Lee, mood -60, would +1, fixed +0, transformed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "moodferalgate force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "moodferalgate force (switch on): Ann Lee, mood -60, would +0, fixed +1, transformed +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moodferalgate force (switch off): Ann Lee, mood -60, would +1, fixed +0, transformed +0, errors +0; verdict: BROKEN",
+          "moodferalgate force (switch on): Ann Lee, mood -60, would +0, fixed +1, transformed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0"
+        ],
+        "noMatch": [
+          "moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0",
+          "moodferalgate result (switch off): would 44810=0, fixed 44811=0, errors 44813=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0"
+        ],
+        "noMatch": [
+          "moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0",
+          "moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=2",
+          "moodferalgate result (switch on): would 44810=1, fixed 44811=0, errors 44813=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodlerpgate-force",
+    "bug": "SimUpdate calls the active Sim's MoodManager.UpdateMoodLerp(dt, shouldUpdateUI: true) every frame and it fires MoodChanged (HudModel.UpdateSimInfo rebuild) and World.UpdateMoodState even when nothing moved; docs/5201",
+    "fix": "ts3fixes MoodLerpGate.cs: moodlerpgate (default on), docs/5201",
+    "save": "Baseline-BP-Spring (any world with a selected Sim and an instantiated NPC human)",
+    "note": "Case trace: MoodChanged has no change test in UpdateMoodLerp; the HUD's SimInfo.OnMoodChanged subscribes for the selected Sim. The check settles the selected Sim's UI axes with one long lerp, then 5 tiny lerps change no mood value, axis or motive bar (Motives.UpdateMotiveLerp is not called between them). Off: MoodChanged sent each time (would +5). On: skipped (fixed +5). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 44814 +5). on: 'verdict: FIXED' (fixed 44815 +5). errors 44813 = 0.",
+    "switches": [
+      "moodlerpgate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlerpgate": false
+        },
+        "mustMatch": "\"moodlerpgate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLerpGateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moodlerpgate force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: the selected Sim's UpdateMoodLerp with UI on: one settle call, then 5 calls of 0.001 sim minute in which nothing moves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLerpGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlerpgate": true
+        },
+        "mustMatch": "\"moodlerpgate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLerpGateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moodlerpgate force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the selected Sim's UpdateMoodLerp with UI on: one settle call, then 5 calls of 0.001 sim minute in which nothing moves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLerpGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlerpgate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlerpgate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"moodlerpgate\":false": {
+        "match": [
+          "{\"moodlerpgate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlerpgate\":true}"
+        ]
+      },
+      "\"moodlerpgate\":true": {
+        "match": [
+          "{\"moodlerpgate\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlerpgate\":false}"
+        ]
+      },
+      "moodlerpgate force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moodlerpgate force (switch off): Ann Lee, calls 5 (MoodChanged), would +5, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moodlerpgate force (switch on): Ann Lee, calls 5 (MoodChanged), would +0, fixed +5, errors +0; verdict: FIXED",
+          "moodlerpgate force (switch off): Ann Lee, calls 5 (MoodChanged), would +5, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "moodlerpgate force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "moodlerpgate force (switch on): Ann Lee, calls 5 (MoodChanged), would +0, fixed +5, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moodlerpgate force (switch off): Ann Lee, calls 5 (MoodChanged), would +5, fixed +0, errors +0; verdict: BROKEN",
+          "moodlerpgate force (switch on): Ann Lee, calls 5 (MoodChanged), would +0, fixed +5, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moodlerpgate result (switch off): would 44814=1, fixed 44815=0, errors 44813=0"
+        ],
+        "noMatch": [
+          "moodlerpgate result (switch on): would 44814=1, fixed 44815=1, errors 44813=0",
+          "moodlerpgate result (switch off): would 44814=0, fixed 44815=0, errors 44813=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "moodlerpgate result (switch on): would 44814=1, fixed 44815=1, errors 44813=0"
+        ],
+        "noMatch": [
+          "moodlerpgate result (switch off): would 44814=1, fixed 44815=0, errors 44813=0",
+          "moodlerpgate result (switch on): would 44814=1, fixed 44815=1, errors 44813=2",
+          "moodlerpgate result (switch on): would 44814=1, fixed 44815=0, errors 44813=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plumbbobfade-force",
+    "bug": "MoodManager.UpdatePlumbbobColorTransition re-sends the band colour with a 0 s SetColorTint on every same-band frame, cutting EA's tuned 0.5 s colour fade after a band change; docs/5201",
+    "fix": "ts3fixes MoodLerpGate.cs: plumbbobfade (default on), docs/5201",
+    "save": "Baseline-BP-Spring (any world with a selected Sim and an instantiated NPC human)",
+    "note": "Case trace: UpdatePlumbbobColorTransition runs every frame for PlumbBob.SelectedActor and sends SetColorTint(..., 0) whenever the band did not change on that frame. The check settles the selected Sim (not ensorcelled) and runs 5 tiny same-band lerps. Off: 0 s tint re-sent each time (would +5). On: not re-sent (fixed +5). The visual effect (fade no longer cut) is inferred, not measured. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 44818 +5). on: 'verdict: FIXED' (fixed 44819 +5). errors 44813 = 0.",
+    "switches": [
+      "plumbbobfade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbbobfade": false
+        },
+        "mustMatch": "\"plumbbobfade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbbobFadeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "plumbbobfade force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: the selected Sim's UpdateMoodLerp with UI on: one settle call, then 5 same-band calls"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbbobFadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbbobfade": true
+        },
+        "mustMatch": "\"plumbbobfade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbbobFadeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "plumbbobfade force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the selected Sim's UpdateMoodLerp with UI on: one settle call, then 5 same-band calls"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbbobFadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbbobfade": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbbobfade": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"plumbbobfade\":false": {
+        "match": [
+          "{\"plumbbobfade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plumbbobfade\":true}"
+        ]
+      },
+      "\"plumbbobfade\":true": {
+        "match": [
+          "{\"plumbbobfade\":true}"
+        ],
+        "noMatch": [
+          "{\"plumbbobfade\":false}"
+        ]
+      },
+      "plumbbobfade force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "plumbbobfade force (switch off): Ann Lee, calls 5 (0 s tint), would +5, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "plumbbobfade force (switch on): Ann Lee, calls 5 (0 s tint), would +0, fixed +5, errors +0; verdict: FIXED",
+          "plumbbobfade force (switch off): Ann Lee, calls 5 (0 s tint), would +5, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "plumbbobfade force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "plumbbobfade force (switch on): Ann Lee, calls 5 (0 s tint), would +0, fixed +5, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "plumbbobfade force (switch off): Ann Lee, calls 5 (0 s tint), would +5, fixed +0, errors +0; verdict: BROKEN",
+          "plumbbobfade force (switch on): Ann Lee, calls 5 (0 s tint), would +0, fixed +5, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0"
+        ],
+        "noMatch": [
+          "plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0",
+          "plumbbobfade result (switch off): would 44818=0, fixed 44819=0, errors 44813=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0"
+        ],
+        "noMatch": [
+          "plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0",
+          "plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=2",
+          "plumbbobfade result (switch on): would 44818=1, fixed 44819=0, errors 44813=0"
+        ]
+      }
+    }
   }
 ]
