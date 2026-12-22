@@ -1,0 +1,116 @@
+{
+  "note": "forced repro(s) salecredit-force (built 2026-12-22 from code, not yet run in game): off arm shows the bug (would counter), on arm the fix (fixed counter), errors 0",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-salecredit",
+      "note": "[est 6 min] salecredit forced repro on Baseline-BP-Spring: off: both 'verdict: BROKEN' (sales credited to A, journal short of the price). on: both 'verdict: FIXED'. errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "salecredit-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSaleCredit(, |$)": 1,
+        "^ts3fixes: salecredit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: salecredit result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kRelicSalePrice(, |$)": 1,
+        "^ts3fixes: relicsaleprice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: relicsaleprice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: salecredit result .*errors \\d+=[1-9]": 0,
+        "^ts3fixes: relicsaleprice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSaleCredit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaleCredit, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaleCreditX, kZ",
+            "ts3fixes: settings off: kSaleCredit"
+          ]
+        },
+        "^ts3fixes: salecredit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salecredit result (switch off): would 49000=2, fixed 49001=0, errors 49002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: salecredit result (switch off): would 49000=0, fixed 49001=0, errors 49002=0",
+            "ts3fixes: salecredit result (switch on): would 49000=2, fixed 49001=1, errors 49002=0"
+          ]
+        },
+        "^ts3fixes: salecredit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salecredit result (switch on): would 49000=2, fixed 49001=3, errors 49002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: salecredit result (switch on): would 49000=2, fixed 49001=0, errors 49002=0",
+            "ts3fixes: salecredit result (switch off): would 49000=2, fixed 49001=0, errors 49002=0"
+          ]
+        },
+        "^ts3fixes: salecredit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salecredit result (switch on): would 49000=2, fixed 49001=3, errors 49002=1"
+          ],
+          "noMatch": [
+            "ts3fixes: salecredit result (switch on): would 49000=2, fixed 49001=3, errors 49002=0"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kRelicSalePrice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kRelicSalePrice, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kRelicSalePriceX, kZ",
+            "ts3fixes: settings off: kRelicSalePrice"
+          ]
+        },
+        "^ts3fixes: relicsaleprice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsaleprice result (switch off): would 49003=2, fixed 49004=0, errors 49005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsaleprice result (switch off): would 49003=0, fixed 49004=0, errors 49005=0",
+            "ts3fixes: relicsaleprice result (switch on): would 49003=2, fixed 49004=1, errors 49005=0"
+          ]
+        },
+        "^ts3fixes: relicsaleprice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsaleprice result (switch on): would 49003=2, fixed 49004=3, errors 49005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsaleprice result (switch on): would 49003=2, fixed 49004=0, errors 49005=0",
+            "ts3fixes: relicsaleprice result (switch off): would 49003=2, fixed 49004=0, errors 49005=0"
+          ]
+        },
+        "^ts3fixes: relicsaleprice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsaleprice result (switch on): would 49003=2, fixed 49004=3, errors 49005=1"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsaleprice result (switch on): would 49003=2, fixed 49004=3, errors 49005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "ts3fixes: FAILED nothing",
+            "PASS x"
+          ]
+        }
+      }
+    }
+  ]
+}

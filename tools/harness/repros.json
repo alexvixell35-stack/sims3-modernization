@@ -273863,5 +273863,241 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "salecredit-force",
+    "bug": "GameObject.NotifySellBase(seller, value) calls SoldFor(value), whose overrides (gem/rock/metal, insect, ingredient, potion, candle, relic) credit Sim.ActiveActor; the grocery's sell all and the sell dialogs never pass the seller. RelicStatTracking.RelicSold counts the relic's value, not the price paid",
+    "fix": "ts3fixes SaleCredit.cs (switches salecredit, relicsaleprice, default on, docs/5900): the seller is kept for the sale and credited; the journal adds the price. Counters 49000-49005",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: B is another household Sim (else an NPC), never the selected Sim A, so every EA fallback names A. NotifySellBase(B, 10) is the consignment registers' call, SellBase(10) with the item in B's inventory is Grocery.GetValueAndSell's, SellableUIItem.SellItem(B) is ShoppingRabbitHole.SellItems'. A listener on kGotPaid notes who is credited. Journal fields and household funds are put back, items destroyed.",
+    "expect": "off: both 'verdict: BROKEN' (sales credited to A, journal short of the price). on: both 'verdict: FIXED'. errors 0.",
+    "switches": [
+      "salecredit",
+      "relicsaleprice"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "salecredit": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"salecredit\":false"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsaleprice": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"relicsaleprice\":false"
+      },
+      {
+        "cmd": "salecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's sale calls for a seller who is not the selected Sim, then a relic sold above its value"
+      },
+      {
+        "cmd": "salecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read (both verdicts)",
+        "mustMatch": "salecredit force \\(switch off\\).*?verdict: BROKEN[\\s\\S]*relicsaleprice force \\(switch off\\).*?verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged): salecredit",
+        "mustMatch": "salecredit result \\(switch off\\): would 49000=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged): relicsaleprice",
+        "mustMatch": "relicsaleprice result \\(switch off\\): would 49003=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "salecredit": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"salecredit\":true"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsaleprice": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"relicsaleprice\":true"
+      },
+      {
+        "cmd": "salecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's sale calls for a seller who is not the selected Sim, then a relic sold above its value"
+      },
+      {
+        "cmd": "salecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read (both verdicts)",
+        "mustMatch": "salecredit force \\(switch on\\).*?verdict: FIXED[\\s\\S]*relicsaleprice force \\(switch on\\).*?verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged): salecredit",
+        "mustMatch": "salecredit result \\(switch on\\): .*?fixed 49001=[1-9]\\d*, errors 49002=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged): relicsaleprice",
+        "mustMatch": "relicsaleprice result \\(switch on\\): .*?fixed 49004=[1-9]\\d*, errors 49005=0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "salecredit": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsaleprice": true
+        }
+      }
+    ],
+    "regexCases": {
+      "salecredit result \\(switch off\\): would 49000=[1-9]": {
+        "match": [
+          "salecredit result (switch off): would 49000=2, fixed 49001=0, errors 49002=0"
+        ],
+        "noMatch": [
+          "salecredit result (switch off): would 49000=0, fixed 49001=0, errors 49002=0",
+          "salecredit result (switch on): would 49000=2, fixed 49001=1, errors 49002=0"
+        ]
+      },
+      "relicsaleprice result \\(switch off\\): would 49003=[1-9]": {
+        "match": [
+          "relicsaleprice result (switch off): would 49003=2, fixed 49004=0, errors 49005=0"
+        ],
+        "noMatch": [
+          "relicsaleprice result (switch off): would 49003=0, fixed 49004=0, errors 49005=0",
+          "relicsaleprice result (switch on): would 49003=2, fixed 49004=1, errors 49005=0"
+        ]
+      },
+      "salecredit result \\(switch on\\): .*?fixed 49001=[1-9]\\d*, errors 49002=0\\b": {
+        "match": [
+          "salecredit result (switch on): would 49000=2, fixed 49001=3, errors 49002=0"
+        ],
+        "noMatch": [
+          "salecredit result (switch on): would 49000=2, fixed 49001=0, errors 49002=0",
+          "salecredit result (switch on): would 49000=2, fixed 49001=3, errors 49002=1",
+          "salecredit result (switch off): would 49000=2, fixed 49001=3, errors 49002=0"
+        ]
+      },
+      "relicsaleprice result \\(switch on\\): .*?fixed 49004=[1-9]\\d*, errors 49005=0\\b": {
+        "match": [
+          "relicsaleprice result (switch on): would 49003=2, fixed 49004=3, errors 49005=0"
+        ],
+        "noMatch": [
+          "relicsaleprice result (switch on): would 49003=2, fixed 49004=0, errors 49005=0",
+          "relicsaleprice result (switch on): would 49003=2, fixed 49004=3, errors 49005=1",
+          "relicsaleprice result (switch off): would 49003=2, fixed 49004=3, errors 49005=0"
+        ]
+      },
+      "\"salecredit\":true": {
+        "match": [
+          "{\"salecredit\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"salecredit\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\"salecredit\":false": {
+        "match": [
+          "{\"salecredit\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"salecredit\":true,\"savestackmap\":true}"
+        ]
+      },
+      "\"relicsaleprice\":true": {
+        "match": [
+          "{\"relicsaleprice\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"relicsaleprice\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\"relicsaleprice\":false": {
+        "match": [
+          "{\"relicsaleprice\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"relicsaleprice\":true,\"savestackmap\":true}"
+        ]
+      },
+      "salecredit force \\(switch off\\).*?verdict: BROKEN[\\s\\S]*relicsaleprice force \\(switch off\\).*?verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"salecredit force (switch off): 5 sales of B while A is selected: 5 credited to the selected Sim, 0 to the seller; relic journal +40 selected, +0 seller; deltas would 49000=3, fixed 49001=0, errors 49002=0; verdict: BROKEN\",\"price\":\"relicsaleprice force (switch off): relic sold for 65, journal +40; deltas would 49003=3, fixed 49004=0, errors 49005=0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"salecredit force (switch off): 5 sales of B while A is selected: 5 credited to the selected Sim, 0 to the seller; relic journal +40 selected, +0 seller; deltas would 49000=3, fixed 49001=0, errors 49002=0; verdict: BROKEN\",\"price\":\"relicsaleprice force (switch off): relic sold for 65, journal +40; deltas would 49003=0, fixed 49004=0, errors 49005=0; verdict: NOBUG\"}",
+          "{\"line\":\"salecredit force (switch off): 5 sales of B while A is selected: 5 credited to the selected Sim, 0 to the seller; relic journal +40 selected, +0 seller; deltas would 49000=0, fixed 49001=0, errors 49002=0; verdict: NOBUG\",\"price\":\"relicsaleprice force (switch off): relic sold for 65, journal +40; deltas would 49003=3, fixed 49004=0, errors 49005=0; verdict: BROKEN\"}"
+        ]
+      },
+      "salecredit force \\(switch on\\).*?verdict: FIXED[\\s\\S]*relicsaleprice force \\(switch on\\).*?verdict: FIXED": {
+        "match": [
+          "{\"line\":\"salecredit force (switch on): 5 sales of B while A is selected: 0 credited to the selected Sim, 5 to the seller; relic journal +0 selected, +40 seller; deltas would 49000=0, fixed 49001=3, errors 49002=0; verdict: FIXED\",\"price\":\"relicsaleprice force (switch on): relic sold for 65, journal +65; deltas would 49003=0, fixed 49004=3, errors 49005=0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"salecredit force (switch on): 5 sales of B while A is selected: 0 credited to the selected Sim, 5 to the seller; relic journal +0 selected, +40 seller; deltas would 49000=0, fixed 49001=3, errors 49002=0; verdict: FIXED\",\"price\":\"relicsaleprice force (switch on): relic sold for 65, journal +65; deltas would 49003=0, fixed 49004=0, errors 49005=0; verdict: NOBUG\"}",
+          "{\"line\":\"salecredit force (switch on): 5 sales of B while A is selected: 0 credited to the selected Sim, 5 to the seller; relic journal +0 selected, +40 seller; deltas would 49000=0, fixed 49001=0, errors 49002=0; verdict: NOBUG\",\"price\":\"relicsaleprice force (switch on): relic sold for 65, journal +65; deltas would 49003=0, fixed 49004=3, errors 49005=0; verdict: FIXED\"}"
+        ]
+      }
+    }
   }
 ]

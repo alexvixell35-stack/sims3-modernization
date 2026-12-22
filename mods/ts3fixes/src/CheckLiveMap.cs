@@ -712,6 +712,7 @@ namespace Ts3Fixes
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
+                case "relicsaleprice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SlcCandleHook), 0), EpLive(typeof(SlcIngredientHook), 0)), EpLive(typeof(SlcInsectHook), 0)), EpLive(typeof(SlcItemHook), 0)), EpLive(typeof(SlcPotionHook), 0)), EpLive(typeof(SlcRelicHook), 0)), EpLive(typeof(SlcRockHook), 0)), EpLive(typeof(SlcSellHook), 0));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
@@ -757,6 +758,7 @@ namespace Ts3Fixes
                 case "saaallgroupshh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "safelocunhide": return EpLive(typeof(HrResetHook), 1);
                 case "safespotcap": return EpLive(typeof(SafeSpotCapHook), 1);
+                case "salecredit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SlcCandleHook), 0), EpLive(typeof(SlcIngredientHook), 0)), EpLive(typeof(SlcInsectHook), 0)), EpLive(typeof(SlcItemHook), 0)), EpLive(typeof(SlcNotifyHook), 0)), EpLive(typeof(SlcPotionHook), 0)), EpLive(typeof(SlcRelicHook), 0)), EpLive(typeof(SlcRockHook), 0)), EpLive(typeof(SlcSellHook), 0));
                 case "sandscoins": return EpLive(typeof(SandsCoinsHook), 0, "sScFlag", sScFlag, typeof(bool), "sScWeights", sScWeights, null, "sScWeights", sScWeights, "static", "sScLocalize", sScLocalize, 3, "sScFlag", sScFlag, null);
                 case "sandwichalarm": return EpLive(typeof(SaHook), 1, "sSaShow", sSaShow, null, "sSaHandle", sSaHandle, null);
                 case "sarcmummynpc": return EpLive(typeof(SmHook), 1, "sSmMummy", sSmMummy, null);
