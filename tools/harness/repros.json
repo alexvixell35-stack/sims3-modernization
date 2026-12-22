@@ -270679,6 +270679,267 @@
     ]
   },
   {
+    "id": "insanerandom-force",
+    "bug": "Autonomy.TestInsaneAutonomy copies every lot and inventory pair per pass of an idle Insane Sim, draws from the world lot on streets and parks, never runs the random-commodity fallback its tuning comment describes, and its catch reads lotCurrent.Map with a null lot; docs/3203",
+    "fix": "ts3fixes InsaneRandom.cs: insanepick, insanelocallot, insanefallback (all default on), docs/3203",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Check-driven (InsaneRandomCheck on the sim thread). prep cancels the household's queues (test save only) so a Sim meets EA's entry conditions (empty queue, no conversation, no debuff); pick calls TestInsaneAutonomy x20 (addToQueue false) for the first such Sim, timed: the off arm runs EA's body (would), the on arm the rewrite. lot asks the lot rule with the world lot as the active Sim's current lot. fallback runs the fallback on the active Sim's lot (addToQueue false). A NOSIM pick (no Sim meets the entry conditions) fails the step and is a setup miss, not a fix result.",
+    "expect": "off: pick/lot/fallback 'verdict: BROKEN' (would 32833, 32838, 32841). on: 'verdict: FIXED' (rewrite 32832, replaced 32837, fallback search 32839). errors 32834, 32842 = 0.",
+    "switches": [
+      "insanepick",
+      "insanelocallot",
+      "insanefallback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insanepick": false,
+          "insanelocallot": false,
+          "insanefallback": false
+        },
+        "mustMatch": "\"insanepick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "note": "off arm: cancel the household's queues (test save only)",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "pick"
+          ]
+        },
+        "note": "off arm: TestInsaneAutonomy x20 for a Sim meeting EA's entry conditions, timed",
+        "mustMatch": "insanepick check \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off arm: the lot rule with the world lot as current lot",
+        "mustMatch": "insanelocallot check \\(switch off\\): lot world.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "fallback"
+          ]
+        },
+        "note": "off arm: the fallback on the active Sim's lot (addToQueue false)",
+        "mustMatch": "insanefallback check \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches off, off, off\\): passes \\d+=\\d+, would \\d+=[1-9].*lot would \\d+=[1-9].*fallback would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insanepick": true,
+          "insanelocallot": true,
+          "insanefallback": true
+        },
+        "mustMatch": "\"insanepick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "note": "on arm: cancel the household's queues (test save only)",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "pick"
+          ]
+        },
+        "note": "on arm: TestInsaneAutonomy x20 for a Sim meeting EA's entry conditions, timed",
+        "mustMatch": "insanepick check \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on arm: the lot rule with the world lot as current lot",
+        "mustMatch": "insanelocallot check \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "fallback"
+          ]
+        },
+        "note": "on arm: the fallback on the active Sim's lot (addToQueue false)",
+        "mustMatch": "insanefallback check \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches on, on, on\\): passes \\d+=[1-9].*errors \\d+=0, tries.*lot replaced \\d+=[1-9].*fallback \\d+=[1-9].*fallback errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insanepick": true,
+          "insanelocallot": true,
+          "insanefallback": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "insanepick": true,
+          "insanelocallot": true,
+          "insanefallback": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"insanepick\":false": {
+        "match": [
+          "{\"insanepick\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"insanepick\":true,\"counters\":{}}"
+        ]
+      },
+      "\"insanepick\":true": {
+        "match": [
+          "{\"insanepick\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"insanepick\":false,\"counters\":{}}"
+        ]
+      },
+      "insanepick check \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "insanepick check (switch off): Sim Ann Lee, calls 20, us 52000, passed 20; rewrite +0, would +20, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "insanepick check (switch on): Sim Ann Lee, calls 20, us 3100, passed 20; rewrite +20, would +0, errors +0; verdict: FIXED",
+          "insanepick check (switch on): no Sim meets the entry conditions; verdict: NOSIM"
+        ]
+      },
+      "insanepick check \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "insanepick check (switch on): Sim Ann Lee, calls 20, us 3100, passed 20; rewrite +20, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "insanepick check (switch off): Sim Ann Lee, calls 20, us 52000, passed 20; rewrite +0, would +20, errors +0; verdict: BROKEN",
+          "insanepick check (switch on): no Sim meets the entry conditions; verdict: NOSIM"
+        ]
+      },
+      "insanelocallot check \\(switch off\\): lot world.*verdict: BROKEN": {
+        "match": [
+          "insanelocallot check (switch off): lot world; replaced +0, would +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "insanelocallot check (switch on): lot local; replaced +1, would +0; verdict: FIXED"
+        ]
+      },
+      "insanelocallot check \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "insanelocallot check (switch on): lot local; replaced +1, would +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "insanelocallot check (switch off): lot world; replaced +0, would +1; verdict: BROKEN"
+        ]
+      },
+      "insanefallback check \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "insanefallback check (switch off): result False; searches +0, found +0, would +1, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "insanefallback check (switch on): result True; searches +1, found +1, would +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "insanefallback check \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "insanefallback check (switch on): result True; searches +1, found +1, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "insanefallback check (switch off): result False; searches +0, found +0, would +1, errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switches off, off, off\\): passes \\d+=\\d+, would \\d+=[1-9].*lot would \\d+=[1-9].*fallback would \\d+=[1-9]": {
+        "match": [
+          "insanerandom result (switches off, off, off): passes 32832=0, would 32833=20, errors 32834=0, tries 32835=0, null lot 32836=0, lot replaced 32837=0, lot would 32838=1, fallback 32839=0, found 32840=0, fallback would 32841=1, fallback errors 32842=0"
+        ],
+        "noMatch": [
+          "insanerandom result (switches off, off, off): passes 32832=0, would 32833=0, errors 32834=0, tries 32835=0, null lot 32836=0, lot replaced 32837=0, lot would 32838=1, fallback 32839=0, found 32840=0, fallback would 32841=1, fallback errors 32842=0"
+        ]
+      },
+      "\\(switches on, on, on\\): passes \\d+=[1-9].*errors \\d+=0, tries.*lot replaced \\d+=[1-9].*fallback \\d+=[1-9].*fallback errors \\d+=0$": {
+        "match": [
+          "insanerandom result (switches on, on, on): passes 32832=20, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+        ],
+        "noMatch": [
+          "insanerandom result (switches on, on, on): passes 32832=20, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=1",
+          "insanerandom result (switches on, on, on): passes 32832=0, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

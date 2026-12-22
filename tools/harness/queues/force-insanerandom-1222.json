@@ -1,0 +1,107 @@
+{
+  "note": "Check-driven repro insanerandom-force (2026-12-22): insanepick, insanelocallot and insanefallback off then on (runtime switches, default on): TestInsaneAutonomy x20 timed, the world-lot rule, the fallback search. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-insanerandom",
+      "note": "[est 8 min] insanepick + insanelocallot + insanefallback off then on: off = would 32833/32838/32841, on = rewrite 32832, replaced 32837, fallback 32839; us per arm in the pick line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "insanerandom-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInsanePick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInsaneLocalLot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInsaneFallback(, |$)": 1,
+        "^ts3fixes: insanerandom result \\(switches off, off, off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: insanerandom result \\(switches on, on, on\\): passes \\d+=[1-9].*lot replaced \\d+=[1-9].*fallback \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: insanerandom result .*(errors \\d+=[1-9]|fallback errors \\d+=[1-9])": 0,
+        "^ts3fixes: insanepick check .*verdict: NOSIM": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInsanePick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInsanePick, kZzz",
+            "ts3fixes: settings on: kInsanePick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInsanePickX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kInsaneLocalLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInsaneLocalLot, kZzz",
+            "ts3fixes: settings on: kInsaneLocalLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInsaneLocalLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kInsaneFallback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInsaneFallback, kZzz",
+            "ts3fixes: settings on: kInsaneFallback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInsaneFallbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: insanerandom result \\(switches off, off, off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: insanerandom result (switches off, off, off): passes 32832=0, would 32833=20, errors 32834=0, tries 32835=0, null lot 32836=0, lot replaced 32837=0, lot would 32838=1, fallback 32839=0, found 32840=0, fallback would 32841=1, fallback errors 32842=0"
+          ],
+          "noMatch": [
+            "insanerandom result (switches off, off, off): passes 32832=0, would 32833=20, errors 32834=0, tries 32835=0, null lot 32836=0, lot replaced 32837=0, lot would 32838=1, fallback 32839=0, found 32840=0, fallback would 32841=1, fallback errors 32842=0"
+          ]
+        },
+        "^ts3fixes: insanerandom result \\(switches on, on, on\\): passes \\d+=[1-9].*lot replaced \\d+=[1-9].*fallback \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: insanerandom result (switches on, on, on): passes 32832=20, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: insanerandom result (switches on, on, on): passes 32832=0, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+          ]
+        },
+        "^ts3fixes: insanerandom result .*(errors \\d+=[1-9]|fallback errors \\d+=[1-9])": {
+          "match": [
+            "ts3fixes: insanerandom result (switches on, on, on): passes 32832=20, would 32833=20, errors 32834=2, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: insanerandom result (switches on, on, on): passes 32832=20, would 32833=20, errors 32834=0, tries 32835=40, null lot 32836=0, lot replaced 32837=1, lot would 32838=1, fallback 32839=1, found 32840=1, fallback would 32841=1, fallback errors 32842=0"
+          ]
+        },
+        "^ts3fixes: insanepick check .*verdict: NOSIM": {
+          "match": [
+            "ts3fixes: insanepick check (switch on): no Sim meets the entry conditions; verdict: NOSIM"
+          ],
+          "noMatch": [
+            "ts3fixes: insanepick check (switch on): Sim Ann Lee, calls 20, us 3100, passed 20; rewrite +20, would +0, errors +0; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
