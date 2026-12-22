@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "alchemyreserve-force",
+    "bug": "The Alchemy Station checks each recipe line on its own: one item can serve two lines (PotentSleepPotion: Mushroom Any + Red Toadstools), the dialog offers the recipe, and Run brews it with the second line missing (docs/3700)",
+    "fix": "ts3fixes AlchemyReserve.cs: alchemyreserve (default on, EA bug fix), docs/3700",
+    "save": "Baseline-BP-Spring (any save with a household Sim)",
+    "note": "Case trace: AlchemyRecipe's parser makes every Mushroom line 'Any'; Inventory.FindAlchemyIngredient's Mushroom branch takes the cheapest mushroom, the named branch the first item of that name; MixPotion.ShowMixPotionDialog and Run ask AlchemyStation.FindAlchemyIngredient per line in recipe order with nothing reserved; Run removes each found item and goes on when a line finds nothing. The force step keeps the Sim's and the family's mushrooms aside so the one toadstool is the only mushroom, then asks EA's station finder for both lines. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (both lines answered with the one toadstool). on: 'verdict: FIXED' (mushroom line none, named line the toadstool). Counters: off would 35800 up; on fixed 35801 up; errors 35804 = 0.",
+    "switches": [
+      "alchemyreserve"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemyreserve": false
+        },
+        "mustMatch": "\"alchemyreserve\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim holds one Red Toadstool and no other mushroom (its own and the family's mushrooms kept aside); an Alchemy Station made out of world"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AlchemyStation.FindAlchemyIngredient for both PotentSleepPotion lines, in recipe order"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchemyReserveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemyreserve": true
+        },
+        "mustMatch": "\"alchemyreserve\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim holds one Red Toadstool and no other mushroom (its own and the family's mushrooms kept aside); an Alchemy Station made out of world"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AlchemyStation.FindAlchemyIngredient for both PotentSleepPotion lines, in recipe order"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchemyReserveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemyreserve": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemyreserve": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alchemyreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alchemyreserve force (switch off): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> toadstool, Red Toadstools -> toadstool; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchemyreserve force (switch on): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> none, Red Toadstools -> toadstool; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"alchemyreserve force (switch off): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> toadstool, Red Toadstools -> toadstool; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alchemyreserve force (switch on): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> none, Red Toadstools -> toadstool; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchemyreserve force (switch off): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> toadstool, Red Toadstools -> toadstool; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"alchemyreserve force (switch on): Ann Lee, one Red Toadstool, no other mushroom; PotentSleepPotion lines: mushroom -> none, Red Toadstools -> toadstool; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"alchemyreserve\":false": {
+        "match": [
+          "{\"alchemyreserve\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alchemyreserve\":true}"
+        ]
+      },
+      "\"alchemyreserve\":true": {
+        "match": [
+          "{\"alchemyreserve\":true}"
+        ],
+        "noMatch": [
+          "{\"alchemyreserve\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1"
+        ],
+        "noMatch": [
+          "alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2",
+          "alchemyreserve result (switch off): would 35800=0, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2"
+        ],
+        "noMatch": [
+          "alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1",
+          "alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=2, checks 35805=2",
+          "alchemyreserve result (switch on): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

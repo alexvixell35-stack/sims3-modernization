@@ -1,0 +1,81 @@
+{
+  "note": "alchemyreserve off then on (runtime switch, default on): one Red Toadstool, PotentSleepPotion's two lines asked as the Mix Potion dialog asks them; off = one item serves both lines (would 35800), on = the mushroom line is missing (fixed 35801). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-alchemyreserve",
+      "note": "[est 8 min] alchemyreserve off then on (runtime switch, default on): one Red Toadstool, PotentSleepPotion's two lines asked as the Mix Potion dialog asks them; off = one item serves both lines (would 35800), on = the mushroom line is missing (fixed 35801). Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "alchemyreserve-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAlchemyReserve(, |$)": 1,
+        "^ts3fixes: alchemyreserve result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: alchemyreserve result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: alchemyreserve result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAlchemyReserve(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAlchemyReserve, kZzz",
+            "ts3fixes: settings on: kAlchemyReserve"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAlchemyReserveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: alchemyreserve result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1"
+          ],
+          "noMatch": [
+            "ts3fixes: alchemyreserve result (switch off): would 35800=0, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1",
+            "ts3fixes: alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2",
+            "alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1"
+          ]
+        },
+        "^ts3fixes: alchemyreserve result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2"
+          ],
+          "noMatch": [
+            "ts3fixes: alchemyreserve result (switch on): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2",
+            "ts3fixes: alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1",
+            "alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2"
+          ]
+        },
+        "^ts3fixes: alchemyreserve result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=3, checks 35805=2"
+          ],
+          "noMatch": [
+            "ts3fixes: alchemyreserve result (switch on): would 35800=1, fixed 35801=1, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=2",
+            "ts3fixes: alchemyreserve result (switch off): would 35800=1, fixed 35801=0, refused 35802=0, in use 35803=0, errors 35804=0, checks 35805=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
