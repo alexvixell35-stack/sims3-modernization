@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/10000 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // The test Sims are NPCs and a dog made for the test; undo sends everybody on their way.
+    public static partial class Handlers
+    {
+        static void RegisterForceTalkOrders()
+        {
+            Dispatcher.Register("socialorders_force", delegate (Args a) { return FtoRun(a, 0); });
+            Dispatcher.Register("petjoinstalk_force", delegate (Args a) { return FtoRun(a, 1); });
+            Dispatcher.Register("hugkeepsgroup_force", delegate (Args a) { return FtoRun(a, 2); });
+        }
+
+        static readonly string[] kFtoSwitch = { "socialorders", "petjoinstalk", "hugkeepsgroup" };
+        static readonly int[] kFtoWould = { 87000, 87003, 87006 };
+        const BindingFlags kFtoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFtoBase;
+        static bool sFtoSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FtoPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T FtoObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sFtoMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sFtoMade = new List<GameObject>();
+        delegate void FtoVoidFn();
+        static object FtoGet(object o, Type t, string f) { return t.GetField(f, kFtoAll).GetValue(o); }
+        static void FtoSet(object o, Type t, string f, object v) { t.GetField(f, kFtoAll).SetValue(o, v); }
+        static Delegate FtoFn(Type d, object o, Type t, string m, params Type[] args) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFtoAll, null, args, null)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FtoMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFtoAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        delegate bool FtoPushFn(InteractionDefinition socialToPushToTarget, float socialDist, bool paired);
+        static readonly Sim[] sFtoSims = new Sim[4];
+        static Sim sFtoDog;
+        static SocialInteractionA sFtoHug;
+        static AlarmHandle sFtoAlarm = AlarmHandle.kInvalidHandle;
+        static int sFtoMinutes, sFtoStayed;
+        static string sFtoSettled, sFtoWhat;
+        static bool sFtoBug;
+
+        static void FtoTest(Sim s)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                FieldInfo f = t != null ? t.GetField("sTkoTest", kFtoAll) : null;
+                if (f != null) { f.SetValue(null, s); return; }
+            }
+        }
+
+        static void FtoMeet(Sim a, Sim b) { Relationship.Get(a, b, true).LTR.SetLiking(60f); }
+
+        // The social as a click in the pie menu makes it.
+        static SocialInteractionA FtoSocial(string key, Sim a, Sim b)
+        {
+            InteractionDefinition d = new SocialInteractionA.Definition(key, new string[0], null, false);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, b), a, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+            return (SocialInteractionA)d.CreateInstanceFromParameters(ref p);
+        }
+
+        // Once a minute: when the hug is over, who is still in the talk? Then somebody says something, and the group has to stand
+        // well for it: distances and directions 15 minutes later.
+        static void FtoWatch()
+        {
+            Sim a = sFtoSims[0];
+            if (a == null || a.HasBeenDestroyed || sFtoHug == null) { AlarmManager.Global.RemoveAlarm(sFtoAlarm); return; }
+            sFtoMinutes++;
+            if (sFtoStayed < 0)
+            {
+                if (a.InteractionQueue.HasInteraction(sFtoHug) || a.InteractionQueue.TransitionInteraction == sFtoHug) return;
+                sFtoStayed = 0;
+                for (int i = 2; i < 4; i++) if (a.Conversation != null && sFtoSims[i].Conversation == a.Conversation) sFtoStayed++;
+                if (sFtoStayed > 0) a.InteractionQueue.Add(FtoSocial("Chat", a, sFtoSims[2]));
+                sFtoMinutes = 0;
+                return;
+            }
+            if (sFtoMinutes != 15) return;
+            float near = 99f, far = 0f;
+            int look = 0, members = a.Conversation != null ? a.Conversation.NumMembers : 0;
+            Vector3 mid = Vector3.Zero;
+            for (int i = 0; i < 4; i++) mid += sFtoSims[i].Position * 0.25f;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 to = mid - sFtoSims[i].Position;
+                if (to.LengthSqr() > 0.01f && to.Normalize() * sFtoSims[i].ForwardVector > 0.5f) look++;
+                for (int j = 0; j < i; j++) { float d = (sFtoSims[i].Position - sFtoSims[j].Position).Length(); if (d < near) near = d; if (d > far) far = d; }
+            }
+            sFtoSettled = ", 15 minutes later " + members + " in the talk, " + near.ToString("F1") + " to " + far.ToString("F1") + " m apart, " + look + " of 4 look to the middle";
+        }
+
+        static object FtoRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFtoSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FtoUndo(); sFtoSet = true; FtoSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFtoSet; FtoUndo(); return r; }
+            if (!sFtoSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 87008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFtoBase = (int[])c.Clone(); FtoTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFtoBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFtoWould[part];
+            int would = c[ws] - sFtoBase[ws], fixd = c[ws + 1] - sFtoBase[ws + 1], err = c[ws + 2] - sFtoBase[ws + 2];
+            bool bug;
+            string detail = FtoRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FtoSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFtoSwitch[part];
+            switch (sw)
+            {
+                case "socialorders":
+                {
+                    sFtoSims[0] = FtoPick(); sFtoSims[1] = FtoPick(sFtoSims[0]); sFtoSims[2] = FtoPick(sFtoSims[0], sFtoSims[1]);
+                    FtoMeet(sFtoSims[1], sFtoSims[2]); FtoMeet(sFtoSims[0], sFtoSims[1]);
+                    break;
+                }
+                case "petjoinstalk":
+                {
+                    sFtoSims[0] = FtoPick(); sFtoSims[1] = FtoPick(sFtoSims[0]);
+                    sFtoSims[1].SetPosition(sFtoSims[0].Position); sFtoSims[1].AddToWorld();
+                    FtoMeet(sFtoSims[0], sFtoSims[1]);
+                    SimDescription dog = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, CASAgeGenderFlags.Dog);
+                    if (dog == null) throw new McpException("petjoinstalk_force: no dog (Pets is not installed)");
+                    Household.PetHousehold.Add(dog);
+                    sFtoDog = dog.Instantiate(sFtoSims[0].Position);
+                    FtoMeet(sFtoSims[0], sFtoDog);
+                    break;
+                }
+                case "hugkeepsgroup":
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        sFtoSims[i] = i == 0 ? FtoPick() : FtoPick(sFtoSims[0], sFtoSims[1], sFtoSims[2]);
+                        if (i > 0) { sFtoSims[i].SetPosition(sFtoSims[0].Position + new Vector3(i == 1 ? 1.2f : i == 2 ? -1.2f : 0f, 0f, i == 3 ? 1.2f : 0f)); sFtoSims[i].AddToWorld(); }
+                        for (int j = 0; j < i; j++) FtoMeet(sFtoSims[j], sFtoSims[i]);
+                    }
+                    break;
+                }
+            }
+        }
+
+        static void FtoTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFtoSwitch[part];
+            switch (sw)
+            {
+                case "socialorders":
+                {
+                    Sim a = sFtoSims[0], b = sFtoSims[1], c = sFtoSims[2];
+                    FtoTest(b);  // from here on b counts as a Sim of the player
+                    List<InteractionInstance> orders = new List<InteractionInstance>();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        InteractionInstance o = FtoSocial("Chat", b, c);
+                        if (!b.InteractionQueue.Add(o)) throw new McpException("socialorders_force: the order was refused");
+                        orders.Add(o);
+                    }
+                    SocialInteractionA social = FtoSocial("Chat", a, b);
+                    FtoPushFn push = (FtoPushFn)FtoFn(typeof(FtoPushFn), social, typeof(SocialInteraction), "PushSocialB", typeof(InteractionDefinition), typeof(float), typeof(bool));
+                    bool pushed = push(new SocialInteractionB.Definition("Chat", "Chat", false), 1f, false);  // EA's step when a sets off
+                    int left = 0, front = 0;
+                    foreach (InteractionInstance i in b.InteractionQueue.InteractionList)
+                    {
+                        if (orders.Contains(i) && !i.Cancelled) left++;
+                        if (left == 0 && i is SocialInteractionB) front++;
+                    }
+                    sFtoBug = left < 3;
+                    sFtoWhat = left + " of 3 orders are left, the answer to the other Sim comes first " + (front == 1);
+                    if (left == 3 && front != 1) sFtoBug = true;  // kept, but the other Sim would wait for all of them
+                    r["pushed"] = pushed;
+                    break;
+                }
+                case "petjoinstalk":
+                {
+                    Sim a = sFtoSims[0], b = sFtoSims[1];
+                    if (!a.SocialComponent.JoinConversationWith(b)) throw new McpException("petjoinstalk_force: the two do not talk");
+                    GreyedOutTooltipCallback why = null;
+                    InteractionTestResult own = SocialInteractionA.Definition.CanSocializeWith(null, sFtoDog, a, true, ref why, false, false, false);
+                    int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                    int n = c[87003] + c[87004];
+                    InteractionTestResult order = SocialInteractionA.Definition.CanSocializeWith(null, sFtoDog, a, false, ref why, false, false, false);  // an order of the player
+                    if (own == InteractionTestResult.Pass) sFtoDog.SocialComponent.JoinConversationWith(a);  // what EA does when the dog arrives
+                    bool torn = b.Conversation == null;
+                    sFtoBug = torn;
+                    sFtoWhat = "the dog ends the talk of the two people " + torn + ", an order to the dog is still possible " + (order == InteractionTestResult.Pass && c[87003] + c[87004] == n);
+                    r["own"] = own.ToString(); r["order"] = order.ToString();
+                    a.SocialComponent.LeaveConversation();
+                    break;
+                }
+                case "hugkeepsgroup":
+                {
+                    Sim a = sFtoSims[0];
+                    for (int i = 1; i < 4; i++) if (!a.SocialComponent.JoinConversationWith(sFtoSims[i])) throw new McpException("hugkeepsgroup_force: no group talk");
+                    sFtoHug = FtoSocial("Friendly Hug", a, sFtoSims[1]);
+                    a.InteractionQueue.CancelAllInteractions();
+                    if (!a.InteractionQueue.Add(sFtoHug)) throw new McpException("hugkeepsgroup_force: the hug was refused");
+                    sFtoMinutes = 0; sFtoStayed = -1; sFtoSettled = "";
+                    sFtoAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FtoWatch, 1f, TimeUnit.Minutes, "Ts3Agent.hugkeepsgroup", AlarmType.NeverPersisted, null);
+                    r["members"] = a.Conversation.NumMembers;
+                    break;
+                }
+            }
+        }
+
+        static string FtoRead(int part, out bool bug)
+        {
+            if (part == 2)
+            {
+                if (sFtoStayed < 0) throw new McpException("hugkeepsgroup_force: the hug is not over yet");
+                sFtoBug = sFtoStayed < 2;
+                sFtoWhat = "after the hug " + sFtoStayed + " of 2 others are still in the talk" + sFtoSettled;
+            }
+            bug = sFtoBug;
+            return sFtoWhat;
+        }
+
+        static void FtoUndo()
+        {
+            FtoTest(null);
+            AlarmManager.Global.RemoveAlarm(sFtoAlarm);
+            sFtoAlarm = AlarmHandle.kInvalidHandle; sFtoHug = null;
+            if (sFtoDog != null && !sFtoDog.HasBeenDestroyed) { SimDescription d = sFtoDog.SimDescription; sFtoDog.Destroy(); Household.PetHousehold.Remove(d); d.Dispose(); }
+            sFtoDog = null;
+            for (int i = 0; i < 4; i++)
+            {
+                Sim s = sFtoSims[i];
+                sFtoSims[i] = null;
+                if (s == null || s.HasBeenDestroyed) continue;
+                if (s.Conversation != null) s.SocialComponent.LeaveConversation();
+                s.InteractionQueue.CancelAllInteractions();
+            }
+            sFtoWhat = null; sFtoBug = false;
+            sFtoSet = false; sFtoBase = null;
+        }
+    }
+}
