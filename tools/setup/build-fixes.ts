@@ -1240,6 +1240,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhoneLoadReset value="True" />
     <kPhoneCallSchedule value="True" />
     <kPhoneCallRearm value="True" />
+    <kForeignVisitTime value="True" />
     <kWooHootyWait value="True" />
     <kInviteCallReply value="True" />
     <kGradVisitors value="True" />

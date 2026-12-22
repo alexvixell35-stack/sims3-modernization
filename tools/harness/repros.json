@@ -273863,5 +273863,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "foreignvisittime-force",
+    "bug": "Invite visitors (CallInviteOverForeignVisitors) called before 8:00 computes 24 - (hour - 9) hours and brings the visitors tomorrow at 9:00 instead of today (docs/3603)",
+    "fix": "ts3fixes ForeignVisitTime.cs: foreignvisittime (default on, EA bug fix), docs/3603",
+    "save": "Baseline-BP-Spring (an active Sim with a home lot and a phone; EP1 or EP9 for the visitors situation)",
+    "note": "Case trace: CallInviteOverForeignVisitors.OnCallConnected -> num = 24 - (HoursPassedOfDay - kForeignVisitorArrivalTime 9) -> +24 only when < 1 -> new ForeignVisitorsSituation(startTime). At 7:00 that is 26 h. The force step builds EA's own call interaction on the active Sim's phone with an empty guest list, runs OnCallConnected on its own task (EA's dialog is modal; auto_dialog closes it), reads the new situation's start, then ends it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35230 up and the start > 24 h ahead; on fixed 35231 up and the start 2 h ahead; errors 35232 = 0.",
+    "switches": [
+      "foreignvisittime"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittime": false
+        },
+        "mustMatch": "\"foreignvisittime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "waitS": 2,
+        "note": "off arm: 7:00, before EA's 8:00 cut"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Invite visitors call on the active Sim's phone, no guests"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's OnCallConnected on its own task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: close EA's 'visitors at 9 AM' dialog"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittime": true
+        },
+        "mustMatch": "\"foreignvisittime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "waitS": 2,
+        "note": "on arm: 7:00, before EA's 8:00 cut"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Invite visitors call on the active Sim's phone, no guests"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's OnCallConnected on its own task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: close EA's 'visitors at 9 AM' dialog"
+      },
+      {
+        "cmd": "foreignvisittime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisittime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"foreignvisittime force (switch off): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"foreignvisittime force (switch on): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"foreignvisittime force (switch off): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"foreignvisittime force (switch on): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"foreignvisittime force (switch off): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"foreignvisittime force (switch on): Ann Lee called at 7.0 h; visitors due in 2.0 h; would 0, set to today 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"foreignvisittime\":false": {
+        "match": [
+          "{\"foreignvisittime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisittime\":true}"
+        ]
+      },
+      "\"foreignvisittime\":true": {
+        "match": [
+          "{\"foreignvisittime\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisittime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreignvisittime result (switch off): would 35230=1, fixed 35231=0, errors 35232=0"
+        ],
+        "noMatch": [
+          "foreignvisittime result (switch on): would 35230=1, fixed 35231=1, errors 35232=0",
+          "foreignvisittime result (switch off): would 35230=0, fixed 35231=0, errors 35232=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foreignvisittime result (switch on): would 35230=1, fixed 35231=1, errors 35232=0"
+        ],
+        "noMatch": [
+          "foreignvisittime result (switch off): would 35230=1, fixed 35231=0, errors 35232=0",
+          "foreignvisittime result (switch on): would 35230=1, fixed 35231=1, errors 35232=2",
+          "foreignvisittime result (switch on): would 35230=1, fixed 35231=0, errors 35232=0"
+        ]
+      }
+    }
   }
 ]
