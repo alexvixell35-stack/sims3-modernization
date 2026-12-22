@@ -270680,11 +270680,11 @@
   },
   {
     "id": "worldnamecache-force",
-    "bug": "GameUtils.GetCurrentWorld and GetCurrentWorldType make an interface call and a native call on every call (Autonomy.CheckAvailability per autonomy pair with a world restriction, Occupation.IsWorkHour, GetTuning, RoleData); the answer cannot change inside a world session; docs/3901",
+    "bug": "GameUtils.GetCurrentWorldType makes an interface call and a native call on every call (Autonomy.CheckAvailability per autonomy pair with a world restriction, IsOnVacation); the answer cannot change inside a world session; docs/3901",
     "fix": "ts3fixes WorldNameCache.cs: worldnamecache (default ON), docs/3901",
     "save": "Baseline-BP-Spring (any save with an active Sim)",
-    "note": "Case trace: the world name and type are fixed between OnWorldLoadFinished and OnWorldQuit (travel and new games quit the world first). The step calls GetCurrentWorld, GetCurrentWorldType and IsOnVacation 3000 times each, times them and compares the answers with EA's native side, asked directly. Off: every call is a native read (would). On: answers from the session cache (fixed), the same world name and type.",
-    "expect": "off: 'verdict: BROKEN' (would 37008 rises by 9000+). on: 'verdict: FIXED' (fixed 37009 rises), mismatches 0, errors 37010 = 0.",
+    "note": "Case trace: the world type is fixed between OnWorldLoadFinished and OnWorldQuit (travel and new games quit the world first). The step calls GetCurrentWorldType and IsOnVacation 3000 times each, times them and compares the answers with EA's native side, asked directly. Off: every call is a native read (would). On: answers from the session cache (fixed), the same world type.",
+    "expect": "off: 'verdict: BROKEN' (would 37008 rises by 6000+). on: 'verdict: FIXED' (fixed 37009 rises), mismatches 0, errors 37010 = 0.",
     "switches": [
       "worldnamecache"
     ],
@@ -270715,7 +270715,7 @@
             "force"
           ]
         },
-        "note": "off arm: GetCurrentWorld / GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read",
+        "note": "off arm: GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read",
         "mustMatch": "worldname force \\(switch off\\).*verdict: BROKEN",
         "waitS": 1
       },
@@ -270747,7 +270747,7 @@
             "force"
           ]
         },
-        "note": "on arm: GetCurrentWorld / GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read",
+        "note": "on arm: GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read",
         "mustMatch": "worldname force \\(switch on\\).*verdict: FIXED",
         "waitS": 1
       },
@@ -270798,19 +270798,19 @@
       },
       "worldname force \\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"result\":\"worldname force (switch off): calls 9000, us 4000, world BridgePort/Base, would +9000, fixed +0, errors +0, mismatches 0; verdict: BROKEN\"}"
+          "{\"result\":\"worldname force (switch off): calls 6000, us 4000, world type Downtown, would +6000, fixed +0, errors +0, mismatches 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"result\":\"worldname force (switch on): calls 9000, us 4000, world BridgePort/Base, would +9000, fixed +0, errors +0, mismatches 0; verdict: FIXED\"}",
-          "{\"result\":\"worldname force (switch off): calls 9000, us 4000, world BridgePort/Base, would +9000, fixed +0, errors +0, mismatches 0; verdict: NOBUG\"}"
+          "{\"result\":\"worldname force (switch on): calls 6000, us 4000, world type Downtown, would +6000, fixed +0, errors +0, mismatches 0; verdict: FIXED\"}",
+          "{\"result\":\"worldname force (switch off): calls 6000, us 4000, world type Downtown, would +6000, fixed +0, errors +0, mismatches 0; verdict: NOBUG\"}"
         ]
       },
       "worldname force \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"result\":\"worldname force (switch on): calls 9000, us 4000, world BridgePort/Base, would +9000, fixed +0, errors +0, mismatches 0; verdict: FIXED\"}"
+          "{\"result\":\"worldname force (switch on): calls 6000, us 4000, world type Downtown, would +6000, fixed +0, errors +0, mismatches 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"result\":\"worldname force (switch off): calls 9000, us 4000, world BridgePort/Base, would +9000, fixed +0, errors +0, mismatches 0; verdict: BROKEN\"}"
+          "{\"result\":\"worldname force (switch off): calls 6000, us 4000, world type Downtown, would +6000, fixed +0, errors +0, mismatches 0; verdict: BROKEN\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

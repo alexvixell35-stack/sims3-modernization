@@ -62,7 +62,6 @@ namespace Ts3Fixes
             AppDomain.CurrentDomain.SetData("ts3fixes.applied", new List<object>());
             PatchCounters();
             ApplyTaskCountHook();  // first: the setter must not have run yet
-            ApplyWorldNameHooks();  // WorldNameCache.cs (docs/3901): GameUtils.GetCurrentWorld / GetCurrentWorldType before EA compiles them (pass-through until worldnamecache arms them in ApplyTuned)
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
@@ -745,7 +744,7 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplyWorldNameCache();   // WorldNameCache.cs (docs/3901): worldnamecache, ON; arms the hooks ApplyWorldNameHooks put in
+            ApplyWorldNameCache();   // WorldNameCache.cs (docs/3901): worldnamecache, ON
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -3345,7 +3344,7 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
-                case "worldnamecache": return Instantiator.kWorldNameCache;  // WorldNameCache.cs (docs/3901): GameUtils.GetCurrentWorld / GetCurrentWorldType (and IsOnVacation) answer from one native read per world session instead of a native call each time (EA's cheat override still read first), ON
+                case "worldnamecache": return Instantiator.kWorldNameCache;  // WorldNameCache.cs (docs/3901): GameUtils.GetCurrentWorldType (and IsOnVacation) answers from one native read per world session instead of a native call each time (EA's cheat override still read first), ON
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
                 case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)

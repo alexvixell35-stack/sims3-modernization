@@ -14178,7 +14178,7 @@
       "from": 3901,
       "to": 3901,
       "by": "perf-1222",
-      "what": "GameUtils.GetCurrentWorld / GetCurrentWorldType (and IsOnVacation) answer from one native read per world session instead of a native call each time (EA's cheat override still read first) (fix/worldnamecache)",
+      "what": "GameUtils.GetCurrentWorldType (and IsOnVacation) answers from one native read per world session instead of a native call each time (EA's cheat override still read first) (fix/worldnamecache)",
       "at": "2026-12-22T09:00:00.000Z",
       "worktree": "<worktree>"
     }

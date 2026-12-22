@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro worldnamecache-force (2026-12-22): worldnamecache off then on (runtime switch, default on). GetCurrentWorld / GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read Built from code, not yet run in game.",
+  "note": "Forced repro worldnamecache-force (2026-12-22): worldnamecache off then on (runtime switch, default on). GetCurrentWorldType / IsOnVacation x3000, timed, answers compared with the native read. The on arm has not run in game yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
