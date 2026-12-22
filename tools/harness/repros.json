@@ -273863,5 +273863,201 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "gossippets-force",
+    "bug": "Gossip.FindRandomSimToTalkAbout draws the subjects of made-up (untrue) gossip from LotManager.Actors (every Sim object in the world) with only a teen-or-above and a household test, so the gossip can be about a pet, a stray or a wild animal (docs/2133)",
+    "fix": "ts3fixes GossipPets.cs: gossippets (default on, restores EA intent), docs/2133",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: GetBestGossipTextFor and GetGossipAbout call FindRandomSimToTalkAbout when no real gossip fits and put its pick straight into a new untrue GossipElement; nothing later tests the species. The draw is random (up to ten tries, first acceptable Sim object), so the force step calls EA's FindRandomSimToTalkAbout(speaker, listener, null) 3000 times for two human Sims of different households, with at least one grown animal outside both households in the world (an adult dog from EA's GeneticsPet.MakeRandomPet in a townie household if there is none; removed by undo). With one animal among 300 acceptable Sim objects the chance that 3000 draws return no animal is below 1 in 20000. The hook counts inside FindRandomSimToTalkAbout.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28616 up; on fixed 28617 up; errors 28618 = 0.",
+    "switches": [
+      "gossippets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossippets": false
+        },
+        "mustMatch": "\"gossippets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a speaker and a listener of different households, and a grown animal outside both in the world (an adult dog is made if there is none)"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 3000 calls of EA's Gossip.FindRandomSimToTalkAbout for that pair"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "between the arms: remove the dog if setup made one",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossippets": true
+        },
+        "mustMatch": "\"gossippets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a speaker and a listener of different households, and a grown animal outside both in the world (an adult dog is made if there is none)"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 3000 calls of EA's Gossip.FindRandomSimToTalkAbout for that pair"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossippets": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gossippets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gossippets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the dog if setup made one"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"gossippets force (switch off): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 131, humans 2869, nobody 0; animal picks kept 131, replaced 0, errors 0; verdict: BROKEN\",\"would_28616\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gossippets force (switch on): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 0, humans 3000, nobody 0; animal picks kept 0, replaced 127, errors 0; verdict: FIXED\",\"would_28616\":0}",
+          "{\"line\":\"gossippets force (switch off): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 131, humans 2869, nobody 0; animal picks kept 131, replaced 0, errors 0; verdict: NOBUG\",\"would_28616\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"gossippets force (switch on): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 0, humans 3000, nobody 0; animal picks kept 0, replaced 127, errors 0; verdict: FIXED\",\"would_28616\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gossippets force (switch off): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 131, humans 2869, nobody 0; animal picks kept 131, replaced 0, errors 0; verdict: BROKEN\",\"would_28616\":1}",
+          "{\"line\":\"gossippets force (switch on): 3000 made-up gossip subject draws for Ann Lee and Bob Roe with 4 grown animals in the world: animals returned 0, humans 3000, nobody 0; animal picks kept 0, replaced 127, errors 0; verdict: NOBUG\",\"would_28616\":0}"
+        ]
+      },
+      "\"gossippets\":false": {
+        "match": [
+          "{\"gossippets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gossippets\":true}"
+        ]
+      },
+      "\"gossippets\":true": {
+        "match": [
+          "{\"gossippets\":true}"
+        ],
+        "noMatch": [
+          "{\"gossippets\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0"
+        ],
+        "noMatch": [
+          "gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0",
+          "gossippets result (switch off): would 28616=0, fixed 28617=0, errors 28618=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0"
+        ],
+        "noMatch": [
+          "gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0",
+          "gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=2",
+          "gossippets result (switch on): would 28616=1, fixed 28617=0, errors 28618=0"
+        ]
+      }
+    }
   }
 ]

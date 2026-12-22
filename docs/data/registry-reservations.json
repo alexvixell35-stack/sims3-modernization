@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2133",
+      "kind": "doc",
+      "from": 2133,
+      "to": 2133,
+      "by": "entities-1222",
+      "what": "gossippets: made-up gossip names animals",
+      "at": "2026-12-22T02:05:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-28616",
+      "kind": "fixes",
+      "from": 28616,
+      "to": 28619,
+      "by": "entities-1222",
+      "what": "gossippets 28616-28619 (would (animal drawn, runtime switch off) / fixed / errors / spare); part of the entities-1222 block 28600-28619, written by hand under the registry lock",
+      "at": "2026-12-22T02:05:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
