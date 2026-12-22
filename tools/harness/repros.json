@@ -273863,5 +273863,329 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ghostlife-force",
+    "bug": "docs/5801: (A3) three resurrect callers dereference the ghost GhostSpawn did not make (NPC-ghost cap or no spot): NullReferenceException, resurrection lost; (A5) AgeUp of a ghost toddler without its urn throws at FindGhostsGrave(...).GhostSetup and skips StandardExit; (B1) ResurrectSim sends kResurrectedSim while the Sim is still a ghost",
+    "fix": "ts3fixes GhostLife.cs: ghostspawnresurrect, ghostageupgrave, resurrectevent (each default on), docs/5801",
+    "save": "Baseline-BP-Spring (any world; urnstones made by kill_sim)",
+    "note": "Case trace (decompiled): GhostSpawn's only gate is DeadSimsDescription != null && (burial || angry || GhostsInWorld(true) < kGhostMaxGhostsInWorld); the test aid makes GhostsInWorld read the cap inside the resurrect caller's task only, so EA refuses (no fallback: DeathResurrectSim.Run uses CreatedSim at once). On, the hook reports cap-1 inside that task and EA spawns. AgeUp: the only FindGhostsGrave call in Run has no null test; the urn is destroyed before the push, so it must throw off. ResurrectSim: EventCallbackGhostToSim does FindGhostsGrave(Target)?.GhostToSim, no other path, so the Sim stays a ghost and EA still sends the event off (would 48428); on it is held (48427). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "OFF: reaper spawned=false (EA throws, reported), AgeUp throws (reported), event sent for a ghost; would 48421/48425/48428 up. ON: spawned=true ghost=false, AgeUp guarded, event held; fixed 48420/48424/48427 up; errors 0.",
+    "switches": [
+      "ghostspawnresurrect",
+      "ghostageupgrave",
+      "resurrectevent",
+      "ghostspawncaptest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "night"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 5
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "Sims to kill (urnstones) and NPCs to act"
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 5
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 150,
+        "note": "two EA deaths finish: one fresh urnstone per arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostspawnresurrect": false,
+          "ghostageupgrave": false,
+          "resurrectevent": false,
+          "ghostspawncaptest": true
+        },
+        "waitS": 1,
+        "note": "arm off (test aid ghostspawncaptest on: EA's ghost count reads full inside a resurrect caller)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch spawn=False captest=True ageup=False event=False\\)",
+        "note": "switch read-back"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "reaper"
+        },
+        "note": "DeathResurrectSim pushed on an NPC near a fresh urn",
+        "waitS": 60,
+        "mustMatch": "queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "reaper_read"
+        },
+        "note": "off: EA's GhostSpawn refuses at the cap and Run throws (script error, reported)",
+        "waitS": 1,
+        "mustMatch": "spawned=false"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "ageup"
+        },
+        "note": "a playable ghost toddler without its urn gets EA's AgeUp",
+        "waitS": 60,
+        "mustMatch": "ghost=true grave=false queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "ageup_read"
+        },
+        "note": "the age-up ran (off: EA throws after it, reported; on: guarded, EA's exit runs)",
+        "waitS": 1,
+        "mustMatch": "child=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "resurrect"
+        },
+        "note": "a playable ghost without its urn gets EA's ResurrectSim",
+        "waitS": 40,
+        "mustMatch": "ghost=true grave=false queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "resurrect_read"
+        },
+        "note": "EA's GhostToSim cannot run without the urn: still a ghost",
+        "waitS": 1,
+        "mustMatch": "ghost=true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "would 48421=[1-9].*would 48425=[1-9].*would 48428=[1-9]",
+        "note": "off arm counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostspawnresurrect": true,
+          "ghostageupgrave": true,
+          "resurrectevent": true,
+          "ghostspawncaptest": true
+        },
+        "waitS": 1,
+        "note": "arm on (test aid ghostspawncaptest on: EA's ghost count reads full inside a resurrect caller)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch spawn=True captest=True ageup=True event=True\\)",
+        "note": "switch read-back"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "reaper"
+        },
+        "note": "DeathResurrectSim pushed on an NPC near a fresh urn",
+        "waitS": 60,
+        "mustMatch": "queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "reaper_read"
+        },
+        "note": "on: the cap is lifted for the resurrection, EA spawns the ghost and resurrects it",
+        "waitS": 1,
+        "mustMatch": "spawned=true ghost=false"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "ageup"
+        },
+        "note": "a playable ghost toddler without its urn gets EA's AgeUp",
+        "waitS": 60,
+        "mustMatch": "ghost=true grave=false queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "ageup_read"
+        },
+        "note": "the age-up ran (off: EA throws after it, reported; on: guarded, EA's exit runs)",
+        "waitS": 1,
+        "mustMatch": "child=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "resurrect"
+        },
+        "note": "a playable ghost without its urn gets EA's ResurrectSim",
+        "waitS": 40,
+        "mustMatch": "ghost=true grave=false queued=true"
+      },
+      {
+        "cmd": "ghostlife_force",
+        "args": {
+          "op": "resurrect_read"
+        },
+        "note": "EA's GhostToSim cannot run without the urn: still a ghost",
+        "waitS": 1,
+        "mustMatch": "ghost=true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cap lifted 48420=[1-9].*err 48423=0;.*guarded 48424=[1-9].*err 48426=0;.*held 48427=[1-9].*err 48429=0$",
+        "note": "on arm counters (also to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostspawnresurrect": true,
+          "ghostageupgrave": true,
+          "resurrectevent": true,
+          "ghostspawncaptest": false
+        },
+        "note": "defaults back"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ],
+    "regexCases": {
+      "switch spawn=False captest=True ageup=False event=False\\)": {
+        "match": [
+          "ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=0, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=0, err 48426=0; event held 48427=0, would 48428=0, err 48429=0"
+        ],
+        "noMatch": [
+          "ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+        ]
+      },
+      "queued=true": {
+        "match": [
+          "{\"line\":\"ghostlife reaper: Ann Bee actor=Cy Dee queued=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife reaper: Ann Bee actor=Cy Dee queued=false\"}"
+        ]
+      },
+      "spawned=false": {
+        "match": [
+          "{\"line\":\"ghostlife reaper: Ann Bee spawned=false ghost=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife reaper: Ann Bee spawned=true ghost=false\"}"
+        ]
+      },
+      "ghost=true grave=false queued=true": {
+        "match": [
+          "{\"line\":\"ghostlife resurrect: Gil Ho ghost=true grave=false queued=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife resurrect: Gil Ho ghost=false grave=false queued=true\"}"
+        ]
+      },
+      "child=true": {
+        "match": [
+          "{\"line\":\"ghostlife ageup: Eve Fox child=true ghost=true grave=false\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife ageup: Eve Fox child=false ghost=true grave=false\"}"
+        ]
+      },
+      "ghost=true": {
+        "match": [
+          "{\"line\":\"ghostlife resurrect: Gil Ho ghost=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife resurrect: Gil Ho ghost=false\"}"
+        ]
+      },
+      "would 48421=[1-9].*would 48425=[1-9].*would 48428=[1-9]": {
+        "match": [
+          "ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+        ],
+        "noMatch": [
+          "ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=0, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=0, err 48426=0; event held 48427=0, would 48428=0, err 48429=0"
+        ]
+      },
+      "switch spawn=True captest=True ageup=True event=True\\)": {
+        "match": [
+          "ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0"
+        ],
+        "noMatch": [
+          "ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=0, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=0, err 48426=0; event held 48427=0, would 48428=0, err 48429=0"
+        ]
+      },
+      "spawned=true ghost=false": {
+        "match": [
+          "{\"line\":\"ghostlife reaper: Ann Bee spawned=true ghost=false\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ghostlife reaper: Ann Bee spawned=false ghost=true\"}"
+        ]
+      },
+      "cap lifted 48420=[1-9].*err 48423=0;.*guarded 48424=[1-9].*err 48426=0;.*held 48427=[1-9].*err 48429=0$": {
+        "match": [
+          "ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0"
+        ],
+        "noMatch": [
+          "ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=2; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0",
+          "ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+        ]
+      }
+    }
   }
 ]

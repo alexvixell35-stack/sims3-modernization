@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostlife-force (2026-12-22, docs/5801): ghostspawnresurrect, ghostageupgrave, resurrectevent off then on (runtime switches, default on); off-arm throws of EA's DeathResurrectSim and AgeUp are the case (scriptErrorsReport). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostlife-force",
+      "note": "[est 12 min] ghostlife off then on: reaper resurrect at the ghost cap, ghost toddler age-up without urn, Resurrect event for a Sim still a ghost.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostlife-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostSpawnResurrect(, |$)": 1,
+        "^ts3fixes: ghostlife result \\(switch spawn=False captest=True ageup=False event=False\\): .*would 48421=[1-9].*would 48425=[1-9].*would 48428=[1-9]": 1,
+        "^ts3fixes: ghostlife result \\(switch spawn=True captest=True ageup=True event=True\\): cap lifted 48420=[1-9].*guarded 48424=[1-9].*held 48427=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostlife result .*err 484\\d\\d=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "scriptErrorsReport": [
+        "DeathResurrectSim",
+        "AgeUp"
+      ],
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostSpawnResurrect(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kGhostSpawnResurrect, kB",
+            "ts3fixes: settings on: kGhostSpawnResurrect"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kGhostSpawnResurrectX",
+            "ts3fixes: settings on: kA"
+          ]
+        },
+        "^ts3fixes: ghostlife result \\(switch spawn=False captest=True ageup=False event=False\\): .*would 48421=[1-9].*would 48425=[1-9].*would 48428=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=0, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=0, err 48426=0; event held 48427=0, would 48428=0, err 48429=0",
+            "ghostlife result (switch spawn=False captest=True ageup=False event=False): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+          ]
+        },
+        "^ts3fixes: ghostlife result \\(switch spawn=True captest=True ageup=True event=True\\): cap lifted 48420=[1-9].*guarded 48424=[1-9].*held 48427=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=0, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=0, would 48425=1, err 48426=0; event held 48427=0, would 48428=1, err 48429=0"
+          ]
+        },
+        "^ts3fixes: ghostlife result .*err 484\\d\\d=[1-9]": {
+          "match": [
+            "ts3fixes: ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=2; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostlife result (switch spawn=True captest=True ageup=True event=True): cap lifted 48420=1, would 48421=1, ended 48422=0, err 48423=0; ageup guarded 48424=1, would 48425=1, err 48426=0; event held 48427=1, would 48428=1, err 48429=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
