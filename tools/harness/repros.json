@@ -270774,7 +270774,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switches on, on\\): .*fixed \\d+=[1-9], errors \\d+=0, .*neat passed \\d+=[1-9], neat errors \\d+=0\\b",
+        "mustMatch": "\\(switches on, on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0, .*neat passed \\d+=[1-9]\\d*, neat errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270857,7 +270857,7 @@
           "reactimmediate result (switches on, on): would 32800=1, fixed 32801=1, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=0"
         ]
       },
-      "\\(switches on, on\\): .*fixed \\d+=[1-9], errors \\d+=0, .*neat passed \\d+=[1-9], neat errors \\d+=0\\b": {
+      "\\(switches on, on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0, .*neat passed \\d+=[1-9]\\d*, neat errors \\d+=0\\b": {
         "match": [
           "reactimmediate result (switches on, on): would 32800=1, fixed 32801=1, errors 32802=0, neat would 32803=1, neat passed 32804=1, neat errors 32805=0"
         ],
