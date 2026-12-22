@@ -27,6 +27,16 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kPitoolsback value="True" />
+    <kPistationpay value="True" />
+    <kSpiritrelease value="True" />
+    <kSpiritinside value="True" />
+    <kGhostretry value="True" />
+    <kGhostdrive value="True" />
+    <kSpiritstay value="True" />
+    <kInvestigatebar value="True" />
+    <kPifamily value="True" />
+    <kTonepartners value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro spiritrelease-force (2026-12-22): spiritrelease off then on (runtime switch, default on): releases the spirit there; off = BROKEN (would 78066), on = FIXED (fixed 78067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spiritrelease",
+      "note": "[est 8 min] spiritrelease off then on (runtime switch, default on): releases the spirit there; off = BROKEN (would 78066), on = FIXED (fixed 78067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "spiritrelease-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpiritrelease(, |$)": 1,
+        "^ts3fixes: spiritrelease result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spiritrelease result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spiritrelease result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpiritrelease(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpiritrelease, kZzz",
+            "ts3fixes: settings on: kSpiritrelease"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpiritreleaseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: spiritrelease result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spiritrelease result (switch off): would 78066=0, fixed 78067=0, errors 78068=0",
+            "ts3fixes: spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0",
+            "spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0"
+          ]
+        },
+        "^ts3fixes: spiritrelease result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spiritrelease result (switch on): would 78066=1, fixed 78067=0, errors 78068=0",
+            "ts3fixes: spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0",
+            "spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0"
+          ]
+        },
+        "^ts3fixes: spiritrelease result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0",
+            "ts3fixes: spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

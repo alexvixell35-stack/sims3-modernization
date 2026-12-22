@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostdrive-force (2026-12-22): ghostdrive off then on (runtime switch, default on): lets the first job run out; off = BROKEN (would 78075), on = FIXED (fixed 78076). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostdrive",
+      "note": "[est 8 min] ghostdrive off then on (runtime switch, default on): lets the first job run out; off = BROKEN (would 78075), on = FIXED (fixed 78076).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostdrive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostdrive(, |$)": 1,
+        "^ts3fixes: ghostdrive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostdrive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostdrive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostdrive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostdrive, kZzz",
+            "ts3fixes: settings on: kGhostdrive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostdriveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostdrive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostdrive result (switch off): would 78075=0, fixed 78076=0, errors 78077=0",
+            "ts3fixes: ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0",
+            "ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0"
+          ]
+        },
+        "^ts3fixes: ghostdrive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostdrive result (switch on): would 78075=1, fixed 78076=0, errors 78077=0",
+            "ts3fixes: ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0",
+            "ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0"
+          ]
+        },
+        "^ts3fixes: ghostdrive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0",
+            "ts3fixes: ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

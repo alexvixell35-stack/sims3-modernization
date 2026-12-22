@@ -273863,5 +273863,2045 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "pitoolsback-force",
+    "bug": "leaving the career takes both tools away, and coming back returns them only above level 2 and above level 4, while the glass comes with level 2 and the kit with level 4 (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: pitoolsback (default on, EA bug fix: cases that cannot be solved), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Quit and join again: the new level is half of the old one, rounded up, so everybody who left at level 3-4 comes back at 2 without the glass, and everybody who left at 7-8 comes back at 4 without the kit. No later level gives them again. Snoop For Clues and Dust For Prints need them, so many cases cannot be solved any more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78060 up). on: 'verdict: FIXED' (fixed 78061 up). errors 78062 = 0.",
+    "switches": [
+      "pitoolsback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pitoolsback": false
+        },
+        "mustMatch": "\"pitoolsback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes an investigator of level 2 and lost the glass, as leaving the career does"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hires him again"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PitoolsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pitoolsback": true
+        },
+        "mustMatch": "\"pitoolsback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes an investigator of level 2 and lost the glass, as leaving the career does"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hires him again"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PitoolsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pitoolsback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pitoolsback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pitoolsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pitoolsback force (switch off): hired again at level 2, no magnifying glass True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pitoolsback force (switch on): hired again at level 2, no magnifying glass True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pitoolsback force (switch off): hired again at level 2, no magnifying glass True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pitoolsback force (switch on): hired again at level 2, no magnifying glass True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pitoolsback force (switch off): hired again at level 2, no magnifying glass True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pitoolsback force (switch on): hired again at level 2, no magnifying glass True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pitoolsback\":false": {
+        "match": [
+          "{\"pitoolsback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pitoolsback\":true}"
+        ]
+      },
+      "\"pitoolsback\":true": {
+        "match": [
+          "{\"pitoolsback\":true}"
+        ],
+        "noMatch": [
+          "{\"pitoolsback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0"
+        ],
+        "noMatch": [
+          "pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0",
+          "pitoolsback result (switch off): would 78060=0, fixed 78061=0, errors 78062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0"
+        ],
+        "noMatch": [
+          "pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0",
+          "pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=2",
+          "pitoolsback result (switch on): would 78060=1, fixed 78061=0, errors 78062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pistationpay-force",
+    "bug": "the bonus is added for every minute, but the tuning says that it is extra money per hour; the neighbour Pretend To Be Psychic has the same description and divides by 60 (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: pistationpay (default on, restores EA's tuned value; pays less than today), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An investigator works hard at the police station for eight hours: 1,440 extra on top of the base pay of 80, instead of 24. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78063 up). on: 'verdict: FIXED' (fixed 78064 up). errors 78065 = 0.",
+    "switches": [
+      "pistationpay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pistationpay": false
+        },
+        "mustMatch": "\"pistationpay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: any NPC"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets one hour of Work Hard at the police station pass"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PistationpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pistationpay": true
+        },
+        "mustMatch": "\"pistationpay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: any NPC"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets one hour of Work Hard at the police station pass"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PistationpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pistationpay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pistationpay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pistationpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pistationpay force (switch off): tuned bonus for one hour 3, paid 180; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pistationpay force (switch on): tuned bonus for one hour 3, paid 180; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pistationpay force (switch off): tuned bonus for one hour 3, paid 180; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pistationpay force (switch on): tuned bonus for one hour 3, paid 180; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pistationpay force (switch off): tuned bonus for one hour 3, paid 180; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pistationpay force (switch on): tuned bonus for one hour 3, paid 180; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pistationpay\":false": {
+        "match": [
+          "{\"pistationpay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pistationpay\":true}"
+        ]
+      },
+      "\"pistationpay\":true": {
+        "match": [
+          "{\"pistationpay\":true}"
+        ],
+        "noMatch": [
+          "{\"pistationpay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pistationpay result (switch off): would 78063=1, fixed 78064=0, errors 78065=0"
+        ],
+        "noMatch": [
+          "pistationpay result (switch on): would 78063=1, fixed 78064=1, errors 78065=0",
+          "pistationpay result (switch off): would 78063=0, fixed 78064=0, errors 78065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pistationpay result (switch on): would 78063=1, fixed 78064=1, errors 78065=0"
+        ],
+        "noMatch": [
+          "pistationpay result (switch off): would 78063=1, fixed 78064=0, errors 78065=0",
+          "pistationpay result (switch on): would 78063=1, fixed 78064=1, errors 78065=2",
+          "pistationpay result (switch on): would 78063=1, fixed 78064=0, errors 78065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spiritrelease-force",
+    "bug": "the experience is tuned for a spirit that is released at a graveyard, and the action knows whether it is one, but uses that for the text and the effect only (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: spiritrelease (default on, restores EA's tuned rule; gives less than today), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost hunter opens his jars at home: 10 to 200 experience for each, everywhere. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78066 up). on: 'verdict: FIXED' (fixed 78067 up). errors 78068 = 0.",
+    "switches": [
+      "spiritrelease"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritrelease": false
+        },
+        "mustMatch": "\"spiritrelease\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter, at home, with a spirit in a jar"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: releases the spirit there"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritreleaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritrelease": true
+        },
+        "mustMatch": "\"spiritrelease\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter, at home, with a spirit in a jar"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: releases the spirit there"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritreleaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritrelease": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritrelease": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spiritrelease_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spiritrelease force (switch off): released at home, away from a graveyard, experience for the graveyard True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritrelease force (switch on): released at home, away from a graveyard, experience for the graveyard True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spiritrelease force (switch off): released at home, away from a graveyard, experience for the graveyard True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spiritrelease force (switch on): released at home, away from a graveyard, experience for the graveyard True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritrelease force (switch off): released at home, away from a graveyard, experience for the graveyard True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spiritrelease force (switch on): released at home, away from a graveyard, experience for the graveyard True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spiritrelease\":false": {
+        "match": [
+          "{\"spiritrelease\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritrelease\":true}"
+        ]
+      },
+      "\"spiritrelease\":true": {
+        "match": [
+          "{\"spiritrelease\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritrelease\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0"
+        ],
+        "noMatch": [
+          "spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0",
+          "spiritrelease result (switch off): would 78066=0, fixed 78067=0, errors 78068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=0"
+        ],
+        "noMatch": [
+          "spiritrelease result (switch off): would 78066=1, fixed 78067=0, errors 78068=0",
+          "spiritrelease result (switch on): would 78066=1, fixed 78067=1, errors 78068=2",
+          "spiritrelease result (switch on): would 78066=1, fixed 78067=0, errors 78068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spiritinside-force",
+    "bug": "EA rolls the chance (0.2) that a spirit is allowed to go outside when it moves, and then forgets the result; the place is always looked for indoors and outdoors (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: spiritinside (default on, restores EA's intent), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every spirit invasion: the spirits leave the house again and again, and the hunter runs around the garden. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78069 up). on: 'verdict: FIXED' (fixed 78070 up). errors 78071 = 0.",
+    "switches": [
+      "spiritinside"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritinside": false
+        },
+        "mustMatch": "\"spiritinside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult of the household who is a ghost hunter for the test, with a job at a house and a spirit there"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: moves the spirit forty times while the chance for the outdoors is zero"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritinsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritinside": true
+        },
+        "mustMatch": "\"spiritinside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult of the household who is a ghost hunter for the test, with a job at a house and a spirit there"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: moves the spirit forty times while the chance for the outdoors is zero"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritinsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritinside": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritinside": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spiritinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spiritinside force (switch off): no spirit may go outside, 40 moves, outside many; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritinside force (switch on): no spirit may go outside, 40 moves, outside many; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spiritinside force (switch off): no spirit may go outside, 40 moves, outside many; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spiritinside force (switch on): no spirit may go outside, 40 moves, outside many; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritinside force (switch off): no spirit may go outside, 40 moves, outside many; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spiritinside force (switch on): no spirit may go outside, 40 moves, outside many; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spiritinside\":false": {
+        "match": [
+          "{\"spiritinside\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritinside\":true}"
+        ]
+      },
+      "\"spiritinside\":true": {
+        "match": [
+          "{\"spiritinside\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritinside\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spiritinside result (switch off): would 78069=1, fixed 78070=0, errors 78071=0"
+        ],
+        "noMatch": [
+          "spiritinside result (switch on): would 78069=1, fixed 78070=1, errors 78071=0",
+          "spiritinside result (switch off): would 78069=0, fixed 78070=0, errors 78071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spiritinside result (switch on): would 78069=1, fixed 78070=1, errors 78071=0"
+        ],
+        "noMatch": [
+          "spiritinside result (switch off): would 78069=1, fixed 78070=0, errors 78071=0",
+          "spiritinside result (switch on): would 78069=1, fixed 78070=1, errors 78071=2",
+          "spiritinside result (switch on): would 78069=1, fixed 78070=0, errors 78071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostretry-force",
+    "bug": "the scan uses the new ghost without a look whether it could be placed; after the error the marker of the ghost stays in the list with all others of this room (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: ghostretry (default on, crash guard), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Ghostly Presence in a crowded room: the scan ends with a script error, and every later scan of the same room too. The job cannot be finished. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78072 up). on: 'verdict: FIXED' (fixed 78073 up). errors 78074 = 0.",
+    "switches": [
+      "ghostretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostretry": false
+        },
+        "mustMatch": "\"ghostretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter, with a hidden ghost at a place where nobody fits"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: scans the room"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostretry": true
+        },
+        "mustMatch": "\"ghostretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter, with a hidden ghost at a place where nobody fits"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: scans the room"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostretry force (switch off): a ghost without a place ends the scan with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostretry force (switch on): a ghost without a place ends the scan with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostretry force (switch off): a ghost without a place ends the scan with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostretry force (switch on): a ghost without a place ends the scan with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostretry force (switch off): a ghost without a place ends the scan with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostretry force (switch on): a ghost without a place ends the scan with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostretry\":false": {
+        "match": [
+          "{\"ghostretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostretry\":true}"
+        ]
+      },
+      "\"ghostretry\":true": {
+        "match": [
+          "{\"ghostretry\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostretry result (switch off): would 78072=1, fixed 78073=0, errors 78074=0"
+        ],
+        "noMatch": [
+          "ghostretry result (switch on): would 78072=1, fixed 78073=1, errors 78074=0",
+          "ghostretry result (switch off): would 78072=0, fixed 78073=0, errors 78074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostretry result (switch on): would 78072=1, fixed 78073=1, errors 78074=0"
+        ],
+        "noMatch": [
+          "ghostretry result (switch off): would 78072=1, fixed 78073=0, errors 78074=0",
+          "ghostretry result (switch on): would 78072=1, fixed 78073=1, errors 78074=2",
+          "ghostretry result (switch on): would 78072=1, fixed 78073=0, errors 78074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostdrive-force",
+    "bug": "the hidden need that lets the hunter capture and exorcise on his own is made for each job, but it is one need, and the end of any job removes it (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: ghostdrive (default on, EA bug fix), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost hunter has two or three jobs a day. The first one runs out while he works at the second: from then on he stands there and every spirit needs a click. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78075 up). on: 'verdict: FIXED' (fixed 78076 up). errors 78077 = 0.",
+    "switches": [
+      "ghostdrive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostdrive": false
+        },
+        "mustMatch": "\"ghostdrive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter with two jobs that have begun"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the first job run out"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostdriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostdrive": true
+        },
+        "mustMatch": "\"ghostdrive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter with two jobs that have begun"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the first job run out"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostdriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostdrive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostdrive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostdrive force (switch off): the hunter at the second job has no drive to work any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostdrive force (switch on): the hunter at the second job has no drive to work any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostdrive force (switch off): the hunter at the second job has no drive to work any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostdrive force (switch on): the hunter at the second job has no drive to work any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostdrive force (switch off): the hunter at the second job has no drive to work any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostdrive force (switch on): the hunter at the second job has no drive to work any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostdrive\":false": {
+        "match": [
+          "{\"ghostdrive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostdrive\":true}"
+        ]
+      },
+      "\"ghostdrive\":true": {
+        "match": [
+          "{\"ghostdrive\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostdrive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0"
+        ],
+        "noMatch": [
+          "ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0",
+          "ghostdrive result (switch off): would 78075=0, fixed 78076=0, errors 78077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=0"
+        ],
+        "noMatch": [
+          "ghostdrive result (switch off): would 78075=1, fixed 78076=0, errors 78077=0",
+          "ghostdrive result (switch on): would 78075=1, fixed 78076=1, errors 78077=2",
+          "ghostdrive result (switch on): would 78075=1, fixed 78076=0, errors 78077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spiritstay-force",
+    "bug": "every ten minutes EA moves a spirit when the hunter cannot stand exactly 3 m away from it, but the capture takes any place between 0.7 and 4 m (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: spiritstay (default on, EA bug fix), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Small rooms, bathrooms and corridors: the spirit disappears while the hunter is on the way to it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78078 up). on: 'verdict: FIXED' (fixed 78079 up). errors 78080 = 0.",
+    "switches": [
+      "spiritstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritstay": false
+        },
+        "mustMatch": "\"spiritstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: moves spirits around until one is in reach of the gun but not at exactly 3 m"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritstay": true
+        },
+        "mustMatch": "\"spiritstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: moves spirits around until one is in reach of the gun but not at exactly 3 m"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spiritstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spiritstay force (switch off): after 40 places: a spirit in reach of the gun would jump away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritstay force (switch on): after 40 places: a spirit in reach of the gun would jump away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spiritstay force (switch off): after 40 places: a spirit in reach of the gun would jump away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spiritstay force (switch on): after 40 places: a spirit in reach of the gun would jump away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spiritstay force (switch off): after 40 places: a spirit in reach of the gun would jump away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spiritstay force (switch on): after 40 places: a spirit in reach of the gun would jump away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spiritstay\":false": {
+        "match": [
+          "{\"spiritstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritstay\":true}"
+        ]
+      },
+      "\"spiritstay\":true": {
+        "match": [
+          "{\"spiritstay\":true}"
+        ],
+        "noMatch": [
+          "{\"spiritstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spiritstay result (switch off): would 78078=1, fixed 78079=0, errors 78080=0"
+        ],
+        "noMatch": [
+          "spiritstay result (switch on): would 78078=1, fixed 78079=1, errors 78080=0",
+          "spiritstay result (switch off): would 78078=0, fixed 78079=0, errors 78080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spiritstay result (switch on): would 78078=1, fixed 78079=1, errors 78080=0"
+        ],
+        "noMatch": [
+          "spiritstay result (switch off): would 78078=1, fixed 78079=0, errors 78080=0",
+          "spiritstay result (switch on): would 78078=1, fixed 78079=1, errors 78080=2",
+          "spiritstay result (switch on): would 78078=1, fixed 78079=0, errors 78080=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "investigatebar-force",
+    "bug": "the progress of the investigation is kept, but the bar is always made with the whole time (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: investigatebar (default on, EA bug fix, display only), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Send the hunter away for lunch and back: the bar starts at zero and the work ends when it is half full. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78081 up). on: 'verdict: FIXED' (fixed 78082 up). errors 78083 = 0.",
+    "switches": [
+      "investigatebar"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investigatebar": false
+        },
+        "mustMatch": "\"investigatebar\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a ghost hunter and has done half of an investigation in a rabbit hole"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the second half"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvestigatebarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investigatebar": true
+        },
+        "mustMatch": "\"investigatebar\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a ghost hunter and has done half of an investigation in a rabbit hole"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the second half"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvestigatebarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investigatebar": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "investigatebar": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "investigatebar_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"investigatebar force (switch off): half done, 100 minutes left, the bar starts with 200; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"investigatebar force (switch on): half done, 100 minutes left, the bar starts with 200; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"investigatebar force (switch off): half done, 100 minutes left, the bar starts with 200; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"investigatebar force (switch on): half done, 100 minutes left, the bar starts with 200; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"investigatebar force (switch off): half done, 100 minutes left, the bar starts with 200; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"investigatebar force (switch on): half done, 100 minutes left, the bar starts with 200; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"investigatebar\":false": {
+        "match": [
+          "{\"investigatebar\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"investigatebar\":true}"
+        ]
+      },
+      "\"investigatebar\":true": {
+        "match": [
+          "{\"investigatebar\":true}"
+        ],
+        "noMatch": [
+          "{\"investigatebar\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "investigatebar result (switch off): would 78081=1, fixed 78082=0, errors 78083=0"
+        ],
+        "noMatch": [
+          "investigatebar result (switch on): would 78081=1, fixed 78082=1, errors 78083=0",
+          "investigatebar result (switch off): would 78081=0, fixed 78082=0, errors 78083=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "investigatebar result (switch on): would 78081=1, fixed 78082=1, errors 78083=0"
+        ],
+        "noMatch": [
+          "investigatebar result (switch off): would 78081=1, fixed 78082=0, errors 78083=0",
+          "investigatebar result (switch on): would 78081=1, fixed 78082=1, errors 78083=2",
+          "investigatebar result (switch on): would 78081=1, fixed 78082=0, errors 78083=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pifamily-force",
+    "bug": "everybody who comes near a search of trash, mail or a door protests and ends it; nobody asks who it is (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: pifamily (default on, better logic), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims of the family are at the same place: one searches the trash for a case, the other one is shocked and ends it. The case step starts again from zero. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78084 up). on: 'verdict: FIXED' (fixed 78085 up). errors 78086 = 0.",
+    "switches": [
+      "pifamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pifamily": false
+        },
+        "mustMatch": "\"pifamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs of one family"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the second one see how the first one searches a trash can"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PifamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pifamily": true
+        },
+        "mustMatch": "\"pifamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs of one family"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the second one see how the first one searches a trash can"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PifamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pifamily": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pifamily": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pifamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pifamily force (switch off): a family member breaks up the search True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pifamily force (switch on): a family member breaks up the search True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pifamily force (switch off): a family member breaks up the search True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pifamily force (switch on): a family member breaks up the search True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pifamily force (switch off): a family member breaks up the search True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pifamily force (switch on): a family member breaks up the search True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pifamily\":false": {
+        "match": [
+          "{\"pifamily\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pifamily\":true}"
+        ]
+      },
+      "\"pifamily\":true": {
+        "match": [
+          "{\"pifamily\":true}"
+        ],
+        "noMatch": [
+          "{\"pifamily\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pifamily result (switch off): would 78084=1, fixed 78085=0, errors 78086=0"
+        ],
+        "noMatch": [
+          "pifamily result (switch on): would 78084=1, fixed 78085=1, errors 78086=0",
+          "pifamily result (switch off): would 78084=0, fixed 78085=0, errors 78086=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pifamily result (switch on): would 78084=1, fixed 78085=1, errors 78086=0"
+        ],
+        "noMatch": [
+          "pifamily result (switch off): would 78084=1, fixed 78085=0, errors 78086=0",
+          "pifamily result (switch on): would 78084=1, fixed 78085=1, errors 78086=2",
+          "pifamily result (switch on): would 78084=1, fixed 78085=0, errors 78086=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tonepartners-force",
+    "bug": "the time starts again at every change and is also divided by the number of changes, so the wait grows by two hours each time (docs/9102)",
+    "fix": "ts3fixes GhostInvestigator.cs: tonepartners (default on, EA bug fix), docs/9102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A whole shift with Hang With Coworkers (all careers, school too) or Hang With Cops: the partners change after 2, 6 and 12 hours. The tuning says 120 minutes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78087 up). on: 'verdict: FIXED' (fixed 78088 up). errors 78089 = 0.",
+    "switches": [
+      "tonepartners"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tonepartners": false
+        },
+        "mustMatch": "\"tonepartners\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with an ordinary job"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets two hours of Hang With Coworkers pass"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TonepartnersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tonepartners": true
+        },
+        "mustMatch": "\"tonepartners\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with an ordinary job"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets two hours of Hang With Coworkers pass"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TonepartnersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tonepartners": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tonepartners": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tonepartners_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tonepartners force (switch off): the next change comes after 4 hours; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tonepartners force (switch on): the next change comes after 4 hours; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tonepartners force (switch off): the next change comes after 4 hours; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tonepartners force (switch on): the next change comes after 4 hours; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tonepartners force (switch off): the next change comes after 4 hours; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tonepartners force (switch on): the next change comes after 4 hours; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tonepartners\":false": {
+        "match": [
+          "{\"tonepartners\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tonepartners\":true}"
+        ]
+      },
+      "\"tonepartners\":true": {
+        "match": [
+          "{\"tonepartners\":true}"
+        ],
+        "noMatch": [
+          "{\"tonepartners\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tonepartners result (switch off): would 78087=1, fixed 78088=0, errors 78089=0"
+        ],
+        "noMatch": [
+          "tonepartners result (switch on): would 78087=1, fixed 78088=1, errors 78089=0",
+          "tonepartners result (switch off): would 78087=0, fixed 78088=0, errors 78089=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tonepartners result (switch on): would 78087=1, fixed 78088=1, errors 78089=0"
+        ],
+        "noMatch": [
+          "tonepartners result (switch off): would 78087=1, fixed 78088=0, errors 78089=0",
+          "tonepartners result (switch on): would 78087=1, fixed 78088=1, errors 78089=2",
+          "tonepartners result (switch on): would 78087=1, fixed 78088=0, errors 78089=0"
+        ]
+      }
+    }
   }
 ]

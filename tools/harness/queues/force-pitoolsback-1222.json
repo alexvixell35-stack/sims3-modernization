@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro pitoolsback-force (2026-12-22): pitoolsback off then on (runtime switch, default on): hires him again; off = BROKEN (would 78060), on = FIXED (fixed 78061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pitoolsback",
+      "note": "[est 8 min] pitoolsback off then on (runtime switch, default on): hires him again; off = BROKEN (would 78060), on = FIXED (fixed 78061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pitoolsback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPitoolsback(, |$)": 1,
+        "^ts3fixes: pitoolsback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pitoolsback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pitoolsback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPitoolsback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPitoolsback, kZzz",
+            "ts3fixes: settings on: kPitoolsback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPitoolsbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pitoolsback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pitoolsback result (switch off): would 78060=0, fixed 78061=0, errors 78062=0",
+            "ts3fixes: pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0",
+            "pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0"
+          ]
+        },
+        "^ts3fixes: pitoolsback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pitoolsback result (switch on): would 78060=1, fixed 78061=0, errors 78062=0",
+            "ts3fixes: pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0",
+            "pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0"
+          ]
+        },
+        "^ts3fixes: pitoolsback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pitoolsback result (switch on): would 78060=1, fixed 78061=1, errors 78062=0",
+            "ts3fixes: pitoolsback result (switch off): would 78060=1, fixed 78061=0, errors 78062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
