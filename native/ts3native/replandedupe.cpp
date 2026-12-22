@@ -207,6 +207,7 @@ static u8* RdRun(int kind, u8* out, DWORD handle, const float* pt, RdInner inner
     const bool fail = *(const DWORD*)out != 1;
     if (fail) InterlockedIncrement(fm ? &k.fmFails : &k.rdFails[ic]);
     if (!keyed) return r;
+    if (fail && t_cowAgain && t_cowMoved) return r;  // CutOnWaitAgain: cut for a waiting sim thread, not the route's answer; the next run plans it
     if (g_laRdLot) InterlockedIncrement(&g_m8Misses);  // a keyed lookup the table did not answer
     if (rep) {
         const bool same = memcmp(out, prev.res, 0x44) == 0;  // +0x44 is stale stack (docs/93 §2)

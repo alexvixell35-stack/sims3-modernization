@@ -658,6 +658,88 @@ static LONG TpRun(LONG mode, int passes) {
     assert(GetTickCount() - t0 < 20000 && !AsyncBusy());
     return g_tpViolations;
 }
+// --- [RouteAsync] CutOnWaitAgain (plandeadline.cpp): the real worker and the real +0x918 path. A job the sim thread waits for ends
+// at its next deadline check and is planned again after; its caller only ever sees the finished plan ---
+static volatile LONG g_caWorkMs, g_caRuns, g_caCuts;
+static u8* __cdecl CaIc(u8* out, DWORD handle) {  // a search of g_caWorkMs with a deadline check every ms
+    FakeIc(out, handle);
+    InterlockedIncrement(&g_caRuns);
+    LARGE_INTEGER t0;
+    QueryPerformanceCounter(&t0);
+    while (UsSince(t0) < g_caWorkMs * 1000) {
+        if (PdWorkerSkip(0)) {
+            *(DWORD*)out = 16;
+            InterlockedIncrement(&g_caCuts);
+            break;
+        }
+        Sleep(1);
+    }
+    return out;
+}
+static void CaLock() {  // the sim takes and leaves +0x918 (TpPass's release: the fake lock keeps no recursion count)
+    static const DWORD inf = 0xFFFFFFFF;
+    assert(LockAcquireHook(g_rgLock, NULL, &inf) >= 1);
+    LONG* depth = (LONG*)((u8*)g_rgLock + 0x20);
+    *depth = 1;
+    LockReleaseHook(g_rgLock, NULL);
+    *depth = 0;
+}
+static void CaStart(DWORD h, LONG workMs) {
+    g_caRuns = g_caCuts = 0;
+    g_caWorkMs = workMs;
+    assert(Start(h));
+    while (g_async.state != A_RUNNING || !g_caRuns) Sleep(0);
+}
+static void TestCutAgain() {
+    static_assert(offsetof(Ts3nCounters, cowAgain) == 0x4EE8, "hgSpare's slot before scqMode");
+    Ts3nCounters& k = ts3native_counters;
+    const IcPlanFn icSaved = g_icPlanOrig;
+    const LONG rdyS = k.fbjdReady, fmS = k.fbjdMode, ucS = k.kdUncutCeilUs, umS = k.kdUncutMode, cmS = k.cowMode, usS = g_cowAgainUs, n0 = g_cowAgainN;
+    g_icPlanOrig = CaIc;
+    k.fbjdReady = 3, k.fbjdMode = 1, k.kdUncutCeilUs = 30000000, k.kdUncutMode = 1, k.cowMode = 0;
+    u8 out[0x48];
+    LARGE_INTEGER t0;
+    // off: the sim waits for the whole job
+    k.cowAgain = 0;
+    CaStart(kH1, 60);
+    CaLock();
+    WaitReady(kH1);
+    assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && g_caRuns == 1 && !g_caCuts && g_cowAgainN == n0);
+    Cancel(kH1);
+    // on, an own job of unknown scope (counts as household): cut, planned again, the caller gets the plan
+    k.cowAgain = 1, g_cowAgainUs = 8000;
+    CaStart(kH1, 400);
+    QueryPerformanceCounter(&t0);
+    CaLock();
+    TIMING_ASSERT("a 400 ms job holds the sim < 200 ms", UsSince(t0) < 200000);
+    WaitReady(kH1);
+    assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && *(DWORD*)(out + 0x40) == g_workerTid);
+    assert(g_caRuns == 2 && g_caCuts == 1 && g_cowAgainN == n0 + 1 && !g_cowAgainJob && !g_cowOk && !g_cowReq);
+    Cancel(kH1);
+    // a sim that keeps coming back: cut kCowRuns times, then the job runs to its end
+    g_cowAgainUs = 0;
+    CaStart(kH1, 80);
+    while (!Ready(kH1)) CaLock(), Sleep(3);
+    assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && g_caRuns <= kCowRuns + 1 && g_caCuts == g_caRuns - 1 && g_caCuts >= 1);
+    Cancel(kH1);
+    // a job wait asks too and returns with the job still to be planned
+    CaStart(kH1, 400);
+    QueryPerformanceCounter(&t0);
+    WaitAsyncDone(SW_DISC);
+    TIMING_ASSERT("a job wait behind a 400 ms job < 200 ms", UsSince(t0) < 200000);
+    assert(g_caCuts == 1 && JobFor(kH1) && !g_rgOffSimOpen);
+    WaitReady(kH1);
+    assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && g_caRuns == 2);
+    Cancel(kH1);
+    // the route is cancelled while its asked job runs: taken back from the queue (or after its second run), nothing is left
+    CaStart(kH1, 60);
+    InterlockedExchange(&g_cowReq, (LONG)g_asyncSeq);
+    Cancel(kH1);
+    assert(!JobFor(kH1) && !AsyncBusy() && !g_rgOffSimOpen);
+    g_icPlanOrig = icSaved;
+    k.fbjdReady = rdyS, k.fbjdMode = fmS, k.kdUncutCeilUs = ucS, k.kdUncutMode = umS, k.cowMode = cmS, k.cowAgain = 0, g_cowAgainUs = usS, g_cowReq = 0;
+    puts("cut on wait again: cut, planned again, bounded, cancelled");
+}
 static void __fastcall TpPassChecked(void* self, void* edx, float dt) {
     g_lpSelf = self;
     g_lpDt = dt;
@@ -2249,6 +2331,7 @@ static void TestRouteAsync() {
     TestH2Ic();        // docs/177 §4: the same hold around the listed script ICs
     TestRcGuard();     // docs/177 §7: the sim keeps the query's +0x918 level until its caller returns
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
+    TestCutAgain();    // [RouteAsync] CutOnWaitAgain on the same setup
     TestRouteWorkerWait();  // docs/203 §6: job-start wait, no lost wake-ups
     ts3native_counters.rgEnforce = 0;
     ts3native_counters.rgOwnerTid = 0;

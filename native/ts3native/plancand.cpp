@@ -296,7 +296,7 @@ static bool PccPast(LONG* scope, LONGLONG* t0, bool* worker, LONGLONG* now) {
     if (tid == g_pdWkTid && t_fbDeadline && (k.fbjdMode == 1 || t_scProbe || t_kdKind || t_ufJob)) {
         *now = PdNow();
         if (*now < t_fbDeadline) return false;
-        *scope = t_hcScope, *t0 = t_jobT0, *worker = true;
+        *scope = t_cowMoved && t_cowAgain ? 2 : t_hcScope, *t0 = t_jobT0, *worker = true;  // CutOnWaitAgain: planned again, any scope
         return true;
     }
     return false;

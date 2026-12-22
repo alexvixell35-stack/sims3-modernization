@@ -779,6 +779,18 @@ static volatile LONG g_cowCapSeq;    // the last asked job that ended cut
 static volatile LONG g_cowScope;     // g_cowOk's scope (log text)
 static volatile LONGLONG g_cowT0;    // its start (QPC), for the line
 static LONG g_cowUnseenUs = 200000, g_cowNpcUs = 500000, g_cowLock = 1;  // ini
+// [RouteAsync] CutOnWaitAgain (2026-12-22, runtime switch cowAgain, --ab cutonwaitagain; default 0): the cut without the loss.
+// Icopolis 1222n: the sim thread waits 28 s per 30 minutes for +0x918 while the worker plans, 14 s of it in 218 waits of 50 to
+// 1,752 ms, from more than 20 callers (reset spots, slot tests, reservations, placement). Those callers want nothing from the job.
+// After g_cowAgainUs of waiting the sim asks; the job, any Sim's and any age, ends at its next deadline check, gives +0x918 back
+// and goes back to the queue as J_QUEUED instead of J_DONE: planned again from its start once the sim has had the lock. No failure
+// is recorded and no caller sees the cut, so household jobs may be asked too. The price is the worker time of the first try.
+// A job is cut at most kCowRuns times, then it runs to its end (CutOnWait's own rule still applies if that is on).
+static const LONG kCowRuns = 3;
+static LONG g_cowAgainUs = 8000;         // ini CutOnWaitAgainMs
+static volatile LONG g_cowAgainJob;      // the running job's seq while an ask sends it back to the queue, else 0
+static volatile LONG g_cowAgainN, g_cowAgainLostUs;  // jobs queued again, worker time of their cut runs
+static LONG g_cowAgainMaxUs;                         // the longest of them (worker)
 static void ReadCutOnWait(const wchar_t* ini) {
     Ts3nCounters& k = ts3native_counters;
     k.cowMode = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWait", 0, ini) ? 1 : 0;
@@ -786,13 +798,29 @@ static void ReadCutOnWait(const wchar_t* ini) {
     const int npc = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitNpcMs", 500, ini);
     g_cowNpcUs = npc > 0 ? Clamp(npc, 100, 10000) * 1000 : 0;
     g_cowLock = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitLock", 1, ini) ? 1 : 0;
+    k.cowAgain = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitAgain", 0, ini) ? 1 : 0;
+    g_cowAgainUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitAgainMs", 8, ini), 0, 10000) * 1000;
+    Log("route async: CutOnWaitAgain=%ld: a job the sim thread waited %ld ms for ends early and is planned again after (every Sim, at most %ld times a job)",
+        k.cowAgain, g_cowAgainUs / 1000, kCowRuns);
     Log("route async: CutOnWait=%ld (docs/850): a sim wait behind a townie's job ends it at its start + %ld ms (unseen) / %ld ms (seen NPC, 0 = never), lock waits ask %ld; "
         "household, selected and unknown scope never", k.cowMode, g_cowUnseenUs / 1000, g_cowNpcUs / 1000, g_cowLock);
 }
 static void CowJobBegin(const AsyncJob* j, LONGLONG t0) {  // worker, after KdJobBegin, the deadline and the worker slot (ServeAsync)
-    t_cowSeq = 0;
-    if (ts3native_counters.cowMode != 1) return;
-    const LONG minUs = t_kdJobScope == 2 ? g_cowUnseenUs : t_kdJobScope == 3 && !j->uf ? g_cowNpcUs : 0;
+    t_cowSeq = 0, t_cowAgain = t_cowMoved = false;
+    const bool on = ts3native_counters.cowMode == 1;
+    if (!on && ts3native_counters.cowAgain != 1) return;
+    if (ts3native_counters.cowAgain == 1 && j->cowRuns < kCowRuns && j->seq && t_fbDeadline && !t_pd.open && GetCurrentThreadId() == g_pdWkTid) {
+        t_cowAgain = true;
+        t_cowSeq = (LONG)j->seq;
+        t_cowDl = t0;
+        InterlockedExchange(&g_cowScope, t_kdJobScope);
+        InterlockedExchange64(&g_cowT0, t0);
+        InterlockedExchange(&g_cowAgainJob, (LONG)j->seq);
+        InterlockedExchange(&g_cowOk, (LONG)j->seq);
+        InterlockedExchange(&g_cowDecided, (LONG)j->seq);
+        return;
+    }
+    const LONG minUs = !on ? 0 : t_kdJobScope == 2 ? g_cowUnseenUs : t_kdJobScope == 3 && !j->uf ? g_cowNpcUs : 0;
     if (minUs > 0 && j->seq && t_fbDeadline && !t_pd.open && !j->probe && !j->sc && GetCurrentThreadId() == g_pdWkTid) {
         t_cowSeq = (LONG)j->seq;
         t_cowDl = t0 + (LONGLONG)minUs * g_qpf.QuadPart / 1000000;
@@ -810,9 +838,31 @@ static void CowJobEnd(bool capped) {  // worker, before the job's +0x918 release
         InterlockedExchange(&g_cowCapSeq, t_cowSeq);
     }
     InterlockedCompareExchange(&g_cowOk, 0, t_cowSeq);
+    InterlockedCompareExchange(&g_cowAgainJob, 0, t_cowSeq);
+    InterlockedCompareExchange(&g_cowReq, 0, t_cowSeq);  // the next run of the same job has the same seq: this ask is answered
     t_cowSeq = 0;
 }
+// worker, right after the job's IC: true = the ask cut it and it has no path yet, so it goes back to the queue
+static bool CowJobAgain(const AsyncJob* j, bool capped) {
+    return t_cowAgain && t_cowMoved && capped && *(const DWORD*)j->result != 1;  // RoutePlanResult type 1 = succeeded
+}
+static void CowLogCounters() {  // the 60 s counter lines (ts3native.cpp)
+    if (g_cowAgainN) Log("cut on wait again: mode %ld, asks %ld, jobs planned again %ld, worker time of their first tries %ld ms (longest %ld ms)",
+        ts3native_counters.cowAgain, ts3native_counters.cowAsks, g_cowAgainN, g_cowAgainLostUs / 1000, g_cowAgainMaxUs / 1000);
+}
+// worker, the job's +0x918 released and A_IDLE set. After the exchange the slot can be the sim's (DropJob takes a queued job back)
+static void CowRequeue(AsyncJob* j, LONG us) {
+    j->cowRuns++;
+    j->p4 = 0, j->p6T0 = 0;  // its cut of the routing world was used by the first run
+    InterlockedIncrement(&g_cowAgainN);
+    InterlockedExchangeAdd(&g_cowAgainLostUs, us);
+    Max(&g_cowAgainMaxUs, us);
+    InterlockedExchange(&j->state, J_QUEUED);
+    SetEvent(g_asyncDone);
+}
 // sim thread, in a wait loop: true = the running job is not decided yet, look again soon
+// the same with CutOnWaitAgain: this wait has not asked the running job yet, look again in 1 ms
+static bool CowSoon() { return ts3native_counters.cowAgain == 1 && g_async.state == A_RUNNING && g_cowReq != (LONG)g_asyncSeq; }
 static bool CowPoll() { return ts3native_counters.cowMode == 1 && g_async.state == A_RUNNING && g_cowDecided != (LONG)g_asyncSeq; }
 static void CowDone(CowWait* w) {  // sim thread, the wait (or the asked job) is over: one line, 20 a minute
     if (!w->seq) return;
@@ -832,11 +882,15 @@ static void CowDone(CowWait* w) {  // sim thread, the wait (or the asked job) is
 // sim thread, about to wait behind the running job: ask it once (g_cowReq), if the worker said it may be asked
 static void CowAsk(int site, CowWait* w) {
     Ts3nCounters& k = ts3native_counters;
-    if (k.cowMode != 1 || (site != SW_DISC && site != SW_RTWAIT && site != SW_RUNPLAN && (site != SW_LOCK || !g_cowLock))) return;
+    if ((k.cowMode != 1 && k.cowAgain != 1) || (site != SW_DISC && site != SW_RTWAIT && site != SW_RUNPLAN && (site != SW_LOCK || !g_cowLock))) return;
     const LONG s = (LONG)g_asyncSeq;
     if (!s || g_cowOk != s || g_async.state != A_RUNNING || GetCurrentThreadId() != g_async.owner) return;
     // the worker writes g_jobOwn before this job's seq and g_cowOk: a plan waiting at runplan asks foreign jobs only (an own job may be the one it collects next)
-    if (site == SW_RUNPLAN && g_jobOwn) return;
+    if (g_cowAgainJob == s) {  // CutOnWaitAgain: most waits end by themselves within a few ms, the others ask
+        const LONGLONG now = PdNow();
+        if (!w->since) w->since = now;
+        if ((now - w->since) * 1000000 / g_qpf.QuadPart < g_cowAgainUs) return;
+    } else if (site == SW_RUNPLAN && g_jobOwn) return;
     if (InterlockedExchange(&g_cowReq, s) == s) return;  // asked by an earlier wait
     InterlockedIncrement(&k.cowAsks);
     CowDone(w);  // this wait outlasted a job it asked before
@@ -1033,7 +1087,7 @@ static void InstallPlanDeadline() {
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     if (k.pdUs || k.pdOwnUs || g_fbjdIni || g_kdIni || g_ufIni) {
         PdInstallAt(TS3A(0x0061E500), TS3A(0x00671930));
-        if (k.cowMode || g_cwIni) CowFindInstall();  // docs/850 [RouteAsync] CutOnWait=1 (the runtime switch alone asks without this exit), ClosestWpsCut
+        if (k.cowMode || k.cowAgain || g_cwIni) CowFindInstall();  // docs/850 [RouteAsync] CutOnWait=1 (the runtime switch alone asks without this exit), ClosestWpsCut
         if (g_kdIni) KdInstalled();  // docs/197
         if (g_ufIni) UfInstalled();  // docs/202
         if (g_fbjdIni) {  // docs/178 T1: the worker slot of the same stubs; the deadline is FbJobCapMs's (t_fbDeadline)

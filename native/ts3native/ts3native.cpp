@@ -2402,7 +2402,10 @@ struct Ts3nCounters {
     LONG hgStaleAfter;                // +0x4EC8, of those, a recorded routing write landed inside the window (refused by P5cStale)
     LONG hgTrip;                      // +0x4ECC, retakes that found an admitted gate frame still open (switch off for the session)
     LONG hgLongHold;                  // +0x4ED0, retakes that waited RetakeEscalateMs on an admitted gate frame (HoldKeyed off for the session, lending kept; 0.36.63)
-    LONG hgSpare[26];                 // +0x4ED4, reserved with native-v124 (48 int32)
+    LONG hgSpare[5];                  // +0x4ED4, reserved with native-v124 (48 int32); cowAgain took one
+    volatile LONG cowAgain;               // +0x4EE8, 2026-12-22 runtime switch (native_set / --ab cutonwaitagain; start [RouteAsync]
+                                          // CutOnWaitAgain): 1 = a job the sim thread waits for is cut and queued again (plandeadline.cpp)
+    LONG hgSpare2[20];                // +0x4EEC, the rest of that reserve
     // v125 (0.36.59, docs/189 phase 2, stalelot.cpp): [RouteSnap] StaleLot, per-lot staleness in place of "any recorded write
     // since the cut". Arms: [0] shadow (both verdicts, the global one acts), [1] acting (a job stale only by lot-keyed writes
     // to lots its clone run did not read is taken)
@@ -3710,6 +3713,7 @@ static void PfaLogCounters();  // discourage.cpp (docs/670 §16)
 static void ScLogCounters();   // smoothcut.cpp (docs/676 §15)
 static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
+static void CowLogCounters();  // plandeadline.cpp
 
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
@@ -3809,6 +3813,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     CnLogCounters();   // docs/670 §15 (nothing until [ConnRoomsRO] is installed)
     GvhLogCounters();   // docs/670 §11 (nothing until [GoalValidRO] Hits is installed)
     PccLogCounters();  // docs/644 (nothing until a part is on)
+    CowLogCounters();
     if (ts3native_readydrain.mode)
         Log("route ready drain: budget %ld us, frame %ld us, gap %ld us, polls %ld, calls served past the first %ld, done in the same "
             "poll %ld, budget ends %ld, idle stops %ld, frames at the frame budget %ld, max %ld us", ts3native_readydrain.budgetUs,
@@ -3982,10 +3987,13 @@ static void KdCamJobArm();
 static __declspec(thread) LONG t_cowSeq;     // worker: the running job's seq while a wait may end it, else 0
 static __declspec(thread) LONGLONG t_cowDl;  // worker: QPC of the earliest end an ask gives this job
 static volatile LONG g_cowReq;               // sim: the seq of the job it asked to end
+// CutOnWaitAgain: a cut by an ask loses no plan (the job goes back to the queue), so it may come at any time and for any Sim
+static __declspec(thread) bool t_cowAgain;   // worker: this job goes back to the queue when an ask cuts it
+static __declspec(thread) bool t_cowMoved;   // worker: an ask moved this job's deadline
 static __forceinline bool CowAsked() { return t_cowSeq && g_cowReq == t_cowSeq; }
 static __forceinline void PdCowApply(LONGLONG* dl) {  // t_kdCam 2: held in view at its first cut, runs to its ceiling
     if (!CowAsked() || t_kdCam == 2) return;
-    if (t_fbDeadline > t_cowDl) t_fbDeadline = t_cowDl;
+    if (t_fbDeadline > t_cowDl) t_fbDeadline = t_cowDl, t_cowMoved = true;
     if (*dl > t_cowDl) *dl = t_cowDl;
 }
 static const float kWall = 1e9f;  // >= the planner's 1e8 blocked-edge constant at 0x00FEF678
@@ -4229,6 +4237,7 @@ struct AsyncJob {
     LONGLONG p6T0, p6CutQpc;  // P6 phase split (§24.7): QPC at an armed Route.Plan START and at its cut (0 = none)
     LONG pend;        // docs/134 §2.6: READY ticks this J_PEND slot has waited
     LONG rf;          // docs/89 §18: parked by RemovalFirst, not by M1 (FbRetry)
+    LONG cowRuns;     // [RouteAsync] CutOnWaitAgain: how often the worker queued this job again after an ask cut it (worker)
     LONG probe;       // docs/163 §10: 1 = a stuck-check probe (PROBE mark on this route right before its own START)
     LONG sc;          // docs/163 §10.1: stuck-check tag of an own START (ScTagText), 0 = no mark
     u64 kdId;         // docs/197: the route's follower (route +0x40/+0x44) read at START with KindDeadlines on, 0 = unknown
@@ -4446,10 +4455,11 @@ static u8* CallIc(int kind, u8* out, DWORD handle, const float* pt) {
 enum { SW_RUNPLAN, SW_RTWAIT, SW_DISC, SW_COLLECT, SW_DROP, SW_OTHER, SW_N };  // docs/183: sim job wait sites (swN etc.)
 // [RouteAsync] CutOnWait (plandeadline.cpp): one sim-thread wait's ask. SW_LOCK = the +0x918 pump (not a job-wait site: no sw counters)
 enum { SW_LOCK = SW_N };
-struct CowWait { LONG seq, scope; LONGLONG at, jobT0; DWORD handle; int site; };
+struct CowWait { LONG seq, scope; LONGLONG at, jobT0; DWORD handle; int site; LONGLONG since; };
 static void CowAsk(int site, CowWait* w);
 static void CowDone(CowWait* w);
 static bool CowPoll();
+static bool CowSoon();
 static void WaitAsyncDone(int site = SW_OTHER);
 // P5c (p5c.cpp, [RouteSnap] FreeLock=1, docs/94 §22.11): the sim may own the job's +0x918 inside a window; it never waits for
 // the job holding it (P5cHandBegin / P5cHandEnd around a wait, P5cPlanHere in RunPlan, P5cNrEnter at the D2 entries)
@@ -4910,6 +4920,8 @@ static void KdStuckMark(DWORD handle);
 static LONG ScProbeUs();              // the stuck-check probe's deadline: KindDeadlines' probe kind, else PlanDeadlineMs
 static void CowJobBegin(const AsyncJob* j, LONGLONG t0);  // plandeadline.cpp ([RouteAsync] CutOnWait)
 static void CowJobEnd(bool capped);
+static bool CowJobAgain(const AsyncJob* j, bool capped);
+static void CowRequeue(AsyncJob* j, LONG us);
 static void ReadCutOnWait(const wchar_t* ini);
 
 // Worker side: runs every queued job, oldest first. Each job: the whole original route IC of its kind (IC_Route_Plan, or
@@ -5051,7 +5063,9 @@ static void ServeAsync() {
         t_p6wArm = P6wArmNow();                            // [P6Waits]: the arm at the job's start
         UafTagScope uafTag(UT_ROUTE_JOB, (const void*)&ServeAsync);  // [UafCheck] frees during the worker job and its end
         CallIc(j->kind, j->result, j->handle, j->pt);
-        if (j->pf || j->pfDem) PfRetryNote<PfAtomic>(g_pfRetry, j->handle, *(const DWORD*)j->result != 1);  // docs/631 §5: type 1 = succeeded
+        // [RouteAsync] CutOnWaitAgain: cut only because the sim thread waits. Not this job's answer: no failure is noted anywhere
+        const bool again = CowJobAgain(j, t_fbCapHit || t_fbjdCut[1] || t_fbjdCut[2]);
+        if ((j->pf || j->pfDem) && !again) PfRetryNote<PfAtomic>(g_pfRetry, j->handle, *(const DWORD*)j->result != 1);  // docs/631 §5: type 1 = succeeded
         WhIcDone();  // docs/673 §9 HoldProbe: the tail ends here, our own job end begins
         t_hcJob = 0, t_hcScope = 0, t_dsBits = 0;
         LendBackstop();  // CE-4 (docs/154): a lend window an unwind left open is closed before the release below
@@ -5067,8 +5081,8 @@ static void ServeAsync() {
         const bool capped = t_fbCapHit || t_fbjdCut[1] || t_fbjdCut[2];  // docs/178 T1: a cell / water cut counts as capped too
         t_fbCapHit = 0;
         const LONG us = UsSince(t0);
-        if (j->fb) FbjdJobEnd(us, t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000, dl);
-        KdJobEnd(j, capped, us, t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000, dl);  // docs/197
+        if (j->fb && !again) FbjdJobEnd(us, t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000, dl);
+        if (!again) KdJobEnd(j, capped, us, t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000, dl);  // docs/197
         RjpJobEnd(us);  // reads t_fbjdCut for the per-phase long-job line (docs/178 T1)
         WhJobEnd(j->handle, j->kind, us, t_jobPlanUs);  // docs/673 HoldProbe
         JobSplit split = {-1, -1, t_jobPlanUs, t_jobHostUs};
@@ -5099,8 +5113,8 @@ static void ServeAsync() {
         TwArm(false);
         InterlockedExchangeAdd(&k.asyncUs, us);
         Max(&k.asyncMaxUs, us);
-        if (capped && !j->probe && !t_kdKind && !t_ufJob && !t_ucJob) InterlockedIncrement(&k.fbjcCapped);  // docs/163 §10 probe / docs/197 kd cuts: own lines and kdCut
-        if (t_ufJob) {  // docs/202: ufCut before J_DONE (set below), counters; §3.1.1 overrun = end - deadline less host waits, by exit
+        if (capped && !again && !j->probe && !t_kdKind && !t_ufJob && !t_ucJob) InterlockedIncrement(&k.fbjcCapped);  // docs/163 §10 probe / docs/197 kd cuts: own lines and kdCut
+        if (t_ufJob && !again) {  // docs/202: ufCut before J_DONE (set below), counters; §3.1.1 overrun = end - deadline less host waits, by exit
             const LONGLONG lateQ = dl ? t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000 - dl : -1;
             const unsigned mask = (t_fbjdCut[0] ? 1u : 0u) | (t_fbjdCut[1] ? 2u : 0u) | (t_fbjdCut[2] ? 4u : 0u);
             UfJobEnd(j, capped, us, UfLateUs(lateQ), mask);
@@ -5125,10 +5139,14 @@ static void ServeAsync() {
             }
         }
         if (us >= 200000) JobLongNote(j, us, capped, j->fb ? &split : NULL);
-        UcJobEnd(j, capped, us);
+        if (!again) UcJobEnd(j, capped, us);
         if (split.tailUs >= 300000) PostCutTailNote(j, us, split.capAtUs, split.tailUs);  // docs/264 §4.3
         t_ucJob = false;
         t_ucWhy = t_kdWhy = 0;
+        if (again) {  // the sim thread has or gets +0x918 (g_rgOffSimOpen); the next pick is this job, the oldest one
+            CowRequeue(j, us);
+            continue;
+        }
         RfJobNote(j, capped, us, split, rfCapUs, (t_fbjdCut[0] ? 1 : 0) | (t_fbjdCut[1] ? 2 : 0) | (t_fbjdCut[2] ? 4 : 0));
         j->doneTick = GetTickCount();
         InterlockedExchange(&j->state, J_DONE);
@@ -5564,11 +5582,15 @@ static void WaitAsyncDone(int site) {
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     CowWait cow = {};
+    // CutOnWaitAgain: the job this wait cuts goes back to the queue; the worker may not start it before this wait saw the end
+    const bool hold = waits && ts3native_counters.cowAgain == 1 && (site == SW_DISC || site == SW_RTWAIT || site == SW_RUNPLAN) &&
+        GetCurrentThreadId() == g_async.owner;
+    if (hold) InterlockedIncrement(&g_rgOffSimOpen);
     for (DWORD s = 0, next = GetTickCount() + 2000; g_async.state == A_RUNNING;) {
         CowAsk(site, &cow);  // [RouteAsync] CutOnWait
         HANDLE h[2] = {g_asyncDone, g_invReady};
         // CutOnWait: the worker says whether a job may be asked a moment after A_RUNNING; until then look again every 5 ms
-        const DWORD tmo = CowPoll() ? 5 : 2000;
+        const DWORD tmo = hold && CowSoon() ? 1 : CowPoll() ? 5 : 2000;
         const DWORD w = WaitForMultipleObjects(2, h, FALSE, tmo);
         if (w == WAIT_OBJECT_0 + 1) ServeInvoke(HC_ASYNCDONE);
         // the 2 s watchdog line also comes while the 5 ms polls run (a job that stays undecided must not hide a stuck wait)
@@ -5579,6 +5601,7 @@ static void WaitAsyncDone(int site) {
             Log("route async: thread %lu waited %lu s for the job of route %08lX, still waiting", GetCurrentThreadId(), s, g_async.handle);
         }
     }
+    if (hold) RgOffSimDrop();
     P5cHandEnd(hand);
     CowDone(&cow);
     if (waits) SwNote(site, UsSince(t0), yieldable, handle, own);
@@ -5595,6 +5618,7 @@ static void WaitJobDone(AsyncJob* j, int site) {
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     for (DWORD s = 0; j->state == J_QUEUED || j->state == J_RUNNING;) {
+        if (site == SW_DROP && j->state == J_QUEUED) break;  // queued again (CutOnWaitAgain): DropJob takes it back
         HANDLE h[2] = {g_asyncDone, g_invReady};
         const DWORD w = WaitForMultipleObjects(2, h, FALSE, 2000);
         if (w == WAIT_OBJECT_0 + 1) ServeInvoke(HC_JOBDONE);
@@ -5626,8 +5650,10 @@ static void NoteDrop(const AsyncJob* j) {
 // Owner side: a queued job is taken back; a running one is waited for (its managed calls served); the result is thrown away.
 static void DropJob(AsyncJob* j) {
     if (InterlockedCompareExchange(&j->state, J_FREE, J_PEND) == J_PEND) return;  // parked, never queued: nothing to drop
-    if (InterlockedCompareExchange(&j->state, J_FREE, J_QUEUED) == J_QUEUED) { NoteDrop(j); return; }
-    WaitJobDone(j, SW_DROP);
+    do {  // CutOnWaitAgain: a running job can go back to the queue during the wait
+        if (InterlockedCompareExchange(&j->state, J_FREE, J_QUEUED) == J_QUEUED) { NoteDrop(j); return; }
+        WaitJobDone(j, SW_DROP);
+    } while (j->state == J_QUEUED || j->state == J_RUNNING);
     if (j->state == J_DONE) NoteDrop(j);
     InterlockedExchange(&j->state, J_FREE);
 }
@@ -6088,7 +6114,7 @@ static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign) 
     if (j->pfDem) j->pf = 0, InterlockedIncrement(&g_pfRepeats);
     j->dsBits = DsClassTake(handle);  // docs/674: the class is good for this START only
     j->uf = UfTake(handle) ? 1 : 0;  // docs/202: the MARK is used up by the job it marks (a refused START leaves it to the sync IC)
-    j->ufCut = j->ufCutView = 0;
+    j->ufCut = j->ufCutView = j->cowRuns = 0;
     // docs/89 §18: a route not known unseen (household, unknown scope) does not plan past a queued removal; READY queues it
     j->rf = !park && j->kdScope != 2 && !j->uf && DiscRfStart();
     if (j->rf) park = true;
