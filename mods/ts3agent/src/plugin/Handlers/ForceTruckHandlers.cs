@@ -179,7 +179,12 @@ namespace Ts3Agent
 
         static string WtrRead(int part, out bool bug)
         {
-            if (part == 0) sWtrWhat = "driving truck sent to another lot " + sWtrBug + ", still driving " + sWtrTruck.RoutingComponent.IsRouting + ", on the lot it left for " + (sWtrTruck.LotCurrent == sWtrTo);
+            if (part == 0)
+            {
+                // EA's own traffic check may have taken the truck away by now: it has no routing component then
+                bool gone = sWtrTruck.HasBeenDestroyed || sWtrTruck.RoutingComponent == null;
+                sWtrWhat = "driving truck sent to another lot " + sWtrBug + (gone ? ", the truck is gone" : ", still driving " + sWtrTruck.RoutingComponent.IsRouting + ", on the lot it left for " + (sWtrTruck.LotCurrent == sWtrTo));
+            }
             bug = sWtrBug;
             return sWtrWhat;
         }
