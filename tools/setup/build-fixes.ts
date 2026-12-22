@@ -27,6 +27,13 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kTraitglowindex value="True" />
+    <kOppslotpick value="True" />
+    <kOppcancelask value="True" />
+    <kRewardshopopen value="True" />
+    <kSelfinfojob value="True" />
+    <kPickerkeepsel value="True" />
+    <kOccultinfoshare value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

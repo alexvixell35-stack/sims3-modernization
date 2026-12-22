@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-10503",
+      "kind": "doc",
+      "from": 10503,
+      "to": 10503,
+      "by": "uicommon-build-1222",
+      "what": "traitglowindex, oppslotpick, oppcancelask, rewardshopopen, selfinfojob, pickerkeepsel, occultinfoshare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-92090",
+      "kind": "fixes",
+      "from": 92090,
+      "to": 92119,
+      "by": "uicommon-build-1222",
+      "what": "traitglowindex 92090-92092, oppslotpick 92093-92095, oppcancelask 92096-92098, rewardshopopen 92099-92101, selfinfojob 92102-92104, pickerkeepsel 92105-92107, occultinfoshare 92108-92110, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTraitglowindex = true;  // ON by default (EA bug fix); traitglowindex (docs/10503): the trait a Sim is using lights up in the Simology panel, and not the one beside it
+        [Tunable] public static bool kOppslotpick = true;  // ON by default (EA bug fix); oppslotpick (docs/10503): after a change of Sims the opportunity panel shows an opportunity if there is one
+        [Tunable] public static bool kOppcancelask = true;  // ON by default (EA wrote the question and never used it); oppcancelask (docs/10503): a right click on a job or skill opportunity asks before it is cancelled
+        [Tunable] public static bool kRewardshopopen = true;  // ON by default (wanted improvement); rewardshopopen (docs/10503): the lifetime reward shop stays open after a purchase
+        [Tunable] public static bool kSelfinfojob = true;  // ON by default (EA bug fix); selfinfojob (docs/10503): a Sim's own info box shows retired Sims as retired, former service Sims by what they do now, and roles
+        [Tunable] public static bool kPickerkeepsel = true;  // ON by default (EA bug fix); pickerkeepsel (docs/10503): changing the view of a list with several choices keeps all of them
+        [Tunable] public static bool kOccultinfoshare = true;  // ON by default (same result with less work); occultinfoshare (docs/10503): the texts and pictures of the need panel are made once per species and not at every update of every Sim
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro occultinfoshare-force (2026-12-22): occultinfoshare off then on (runtime switch, default on): asks 1000 times for the data and compares it with what EA makes; off = BROKEN (would 92108), on = FIXED (fixed 92109). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-occultinfoshare",
+      "note": "[est 8 min] occultinfoshare off then on (runtime switch, default on): asks 1000 times for the data and compares it with what EA makes; off = BROKEN (would 92108), on = FIXED (fixed 92109).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "occultinfoshare-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOccultinfoshare(, |$)": 1,
+        "^ts3fixes: occultinfoshare result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: occultinfoshare result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: occultinfoshare result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOccultinfoshare(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOccultinfoshare, kZzz",
+            "ts3fixes: settings on: kOccultinfoshare"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOccultinfoshareX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: occultinfoshare result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0"
+          ],
+          "noMatch": [
+            "ts3fixes: occultinfoshare result (switch off): would 92108=0, fixed 92109=0, errors 92110=0",
+            "ts3fixes: occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0",
+            "occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0"
+          ]
+        },
+        "^ts3fixes: occultinfoshare result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0"
+          ],
+          "noMatch": [
+            "ts3fixes: occultinfoshare result (switch on): would 92108=1, fixed 92109=0, errors 92110=0",
+            "ts3fixes: occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0",
+            "occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0"
+          ]
+        },
+        "^ts3fixes: occultinfoshare result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=2"
+          ],
+          "noMatch": [
+            "ts3fixes: occultinfoshare result (switch on): would 92108=1, fixed 92109=1, errors 92110=0",
+            "ts3fixes: occultinfoshare result (switch off): would 92108=1, fixed 92109=0, errors 92110=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

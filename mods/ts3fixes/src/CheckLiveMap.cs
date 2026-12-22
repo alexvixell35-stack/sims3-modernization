@@ -591,12 +591,15 @@ namespace Ts3Fixes
                 case "nullservice": return EpLive(typeof(NullServiceHook), 2);
                 case "nullsituation": return EpLive(typeof(B13NsHook), 2);
                 case "observatorymsg": return EpLive(typeof(ObsHook), 1);
+                case "occultinfoshare": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtOccultHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "occultpopdenom": return EpLive(typeof(SpnOccHook), 6);
                 case "oldsibhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
+                case "oppcancelask": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtAskHook), 0)), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "oppcategoryprotect": return EpLive(typeof(BOaHook), 1, "sOaShared", sOaShared, null, "sOaShared", sOaShared, "static", "sOaValues", sOaValues, null);
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
+                case "oppslotpick": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtSlotHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);
@@ -646,6 +649,7 @@ namespace Ts3Fixes
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
+                case "pickerkeepsel": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "picnicants": return EpLive(typeof(B12PaHook), 3, "sPaFx", sPaFx, null);
                 case "picniccamera": return EpLive(typeof(PcHook), 1);
                 case "picnicexit": return EpLive(typeof(PicnicExitHook), 1);
@@ -736,6 +740,7 @@ namespace Ts3Fixes
                 case "resurrectmarryablehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "retryscope": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rewardgiver": return EpLive(typeof(RewardGiverHook), 1, "sObjComponents", sObjComponents, null);
+                case "rewardshopopen": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
@@ -778,6 +783,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
+                case "selfinfojob": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtInfoHook), 0)), EpLive(typeof(HbtViewHook), 0));
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);
@@ -921,6 +927,7 @@ namespace Ts3Fixes
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);
+                case "traitglowindex": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HbtAcceptHook), 0), EpLive(typeof(HbtDoubleHook), 0)), EpLive(typeof(HbtFilledHook), 0)), EpLive(typeof(HbtGlowHook), 0, "sHbtTraits", sHbtTraits, null, "sHbtCells", sHbtCells, "get")), EpLive(typeof(HbtViewHook), 0));
                 case "traiticondislike": return EpLive(typeof(B12TiHook), 1);
                 case "traitinheritweight": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSelHook), 1)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "traitinheritweighthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSelHook), 1)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
