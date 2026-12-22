@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro chipchallengenotice-force (2026-12-22): chipchallengenotice off then on (runtime switch, default on): learns schematics on a copy of the skill until the challenge is met; off = BROKEN (would 71193), on = FIXED (fixed 71194). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-chipchallengenotice",
+      "note": "[est 8 min] chipchallengenotice off then on (runtime switch, default on): learns schematics on a copy of the skill until the challenge is met; off = BROKEN (would 71193), on = FIXED (fixed 71194).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chipchallengenotice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChipchallengenotice(, |$)": 1,
+        "^ts3fixes: chipchallengenotice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chipchallengenotice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chipchallengenotice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChipchallengenotice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChipchallengenotice, kZzz",
+            "ts3fixes: settings on: kChipchallengenotice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChipchallengenoticeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chipchallengenotice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chipchallengenotice result (switch off): would 71193=0, fixed 71194=0, errors 71195=0",
+            "ts3fixes: chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0",
+            "chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0"
+          ]
+        },
+        "^ts3fixes: chipchallengenotice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chipchallengenotice result (switch on): would 71193=1, fixed 71194=0, errors 71195=0",
+            "ts3fixes: chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0",
+            "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0"
+          ]
+        },
+        "^ts3fixes: chipchallengenotice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=2"
+          ],
+          "noMatch": [
+            "ts3fixes: chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0",
+            "ts3fixes: chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro botbuypay-force (2026-12-22): botbuypay off then on (runtime switch, default on): settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run); off = BROKEN (would 71196), on = FIXED (fixed 71197). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-botbuypay",
+      "note": "[est 8 min] botbuypay off then on (runtime switch, default on): settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run); off = BROKEN (would 71196), on = FIXED (fixed 71197).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botbuypay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBotbuypay(, |$)": 1,
+        "^ts3fixes: botbuypay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: botbuypay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: botbuypay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBotbuypay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBotbuypay, kZzz",
+            "ts3fixes: settings on: kBotbuypay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBotbuypayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: botbuypay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botbuypay result (switch off): would 71196=0, fixed 71197=0, errors 71198=0",
+            "ts3fixes: botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0",
+            "botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0"
+          ]
+        },
+        "^ts3fixes: botbuypay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botbuypay result (switch on): would 71196=1, fixed 71197=0, errors 71198=0",
+            "ts3fixes: botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0",
+            "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0"
+          ]
+        },
+        "^ts3fixes: botbuypay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=2"
+          ],
+          "noMatch": [
+            "ts3fixes: botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0",
+            "ts3fixes: botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro traveldeathvisible-force (2026-12-22): traveldeathvisible off then on (runtime switch, default on): runs the last step of the time paradox on him; off = BROKEN (would 71190), on = FIXED (fixed 71191). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traveldeathvisible",
+      "note": "[est 8 min] traveldeathvisible off then on (runtime switch, default on): runs the last step of the time paradox on him; off = BROKEN (would 71190), on = FIXED (fixed 71191).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traveldeathvisible-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraveldeathvisible(, |$)": 1,
+        "^ts3fixes: traveldeathvisible result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traveldeathvisible result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traveldeathvisible result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraveldeathvisible(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraveldeathvisible, kZzz",
+            "ts3fixes: settings on: kTraveldeathvisible"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraveldeathvisibleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traveldeathvisible result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traveldeathvisible result (switch off): would 71190=0, fixed 71191=0, errors 71192=0",
+            "ts3fixes: traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0",
+            "traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0"
+          ]
+        },
+        "^ts3fixes: traveldeathvisible result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traveldeathvisible result (switch on): would 71190=1, fixed 71191=0, errors 71192=0",
+            "ts3fixes: traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0",
+            "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0"
+          ]
+        },
+        "^ts3fixes: traveldeathvisible result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0",
+            "ts3fixes: traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
