@@ -184,8 +184,11 @@ namespace Ts3Fixes
                     r = FundsOrig(isSource);
                     try { r = FfmShareFix(self, isSource, r, mSourceHousehold, mTargetLot, mSourceSimList, mTargetSimList, mSourceHouseholdFunds, mTargetHouseholdFunds, mSourceHouseholdActive); }
                     catch (Exception) { PatchCounters()[kFfmErrors]++; }
-                    // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
-                    try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
+                    // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited at the lot's
+                    // value. Not EA's GetTargetLotCost: it prices mHouseboatSize first, which only MoveDialog.RunWithPickedLot sets;
+                    // the marriage model's constructors leave it at 0 (Small, not None = -1), so it gave the Small houseboat's
+                    // price (0 without its data: the 12-21b off arm read "vacated home worth 0")
+                    try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + mTargetLot.Cost); }
                     catch (Exception) { PatchCounters()[kMvfErrors]++; }
                 }
                 finally { if (swap) mSourceHouseholdFunds = eaBase; }

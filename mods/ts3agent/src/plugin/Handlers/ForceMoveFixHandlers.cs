@@ -33,7 +33,7 @@ namespace Ts3Agent
         const BindingFlags kMvxInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         static Sim sMvxActor, sMvxNpc;
-        static int sMvxSrcBase, sMvxTgtFunds, sMvxWorth, sMvxNew, sMvxMoved;
+        static int sMvxSrcBase, sMvxTgtFunds, sMvxWorth, sMvxEaCost, sMvxNew, sMvxMoved;
         static int[] sMvxBase, sMvxAfter;
 
         static int[] MvxCounters()
@@ -52,8 +52,11 @@ namespace Ts3Agent
             {
                 Household act = Household.ActiveHousehold;
                 if (act == null || act.LotHome == null) throw new McpException(sw + "_force: no active household with a home lot");
-                if (act.IsTravelHousehold || GameStates.IsOnVacation || GameStates.IsTravelling || GameUtils.IsAnyTravelBasedWorld())
-                    throw new McpException(sw + "_force: travel world (EA's marriage move credits nothing there)");
+                // what the model and the fix read (GameStates.IsOnVacation / IsTravelling are not: #1109's p1221h on arm was refused
+                // by a passing game state 3 s after a good off arm)
+                if (act.IsTravelHousehold || GameUtils.IsAnyTravelBasedWorld())
+                    throw new McpException(sw + "_force: travel world (EA's marriage move credits nothing there): travel household "
+                        + act.IsTravelHousehold + ", travel-based world " + GameUtils.IsAnyTravelBasedWorld());
                 if (act.LotHome.IsApartmentLot) throw new McpException(sw + "_force: the active household lives in an apartment (EA credits that already)");
                 if (act.LotHome.Cost <= 0) throw new McpException(sw + "_force: the active household's home lot has no value");
                 Sim actor = null;
@@ -90,7 +93,13 @@ namespace Ts3Agent
                     foreach (ISimDescription d in keys) { if (!src.ContainsKey(d)) src.Add(d, tgt[d]); tgt.Remove(d); }
                     sMvxMoved = keys.Count;
                     sMvxSrcBase = (int)fSrc.GetValue(m); sMvxTgtFunds = (int)fTgt.GetValue(m);
-                    sMvxWorth = (int)cost.Invoke(m, null);
+                    // the home's worth is the lot's Cost; EA's GetTargetLotCost prices the model's mHouseboatSize first, left at 0
+                    // (Small, not None) by the marriage constructors: 12-21b read 0 there and the off arm said NOBUG
+                    FieldInfo fLot = typeof(GameEntryMovingModel).GetField("mTargetLot", kMvxInst);
+                    Lot home = fLot == null ? null : fLot.GetValue(m) as Lot;
+                    if (home == null) throw new McpException(sw + "_force: the marriage model has no target lot (the player's home)");
+                    sMvxWorth = home.Cost;
+                    sMvxEaCost = (int)cost.Invoke(m, null);
                     sMvxBase = (int[])MvxCounters().Clone();
                     sMvxNew = m.GetHouseholdFunds(true);
                     sMvxAfter = (int[])MvxCounters().Clone();
@@ -100,7 +109,7 @@ namespace Ts3Agent
                     if (m != null) { m.OnDialogCancelled(); m.OnCanceled(); }
                 }
                 Dictionary<string, object> t = Util.Obj();
-                t["new_source_funds"] = sMvxNew; t["home_worth"] = sMvxWorth;
+                t["new_source_funds"] = sMvxNew; t["home_worth"] = sMvxWorth; t["ea_target_lot_cost"] = sMvxEaCost;
                 return t;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read");
@@ -112,7 +121,7 @@ namespace Ts3Agent
             bool? on = ModOn(sw);
             Dictionary<string, object> r2 = Util.Obj();
             r2["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): marriage, the player's household (" + sMvxMoved + " Sims with the spouse) moves into the spouse's home;"
-                + " family funds " + sMvxSrcBase + " + player's funds " + sMvxTgtFunds + " = " + eaSum + ", vacated home worth " + sMvxWorth + "; new funds " + sMvxNew
+                + " family funds " + sMvxSrcBase + " + player's funds " + sMvxTgtFunds + " = " + eaSum + ", vacated home worth " + sMvxWorth + " (EA's GetTargetLotCost " + sMvxEaCost + "); new funds " + sMvxNew
                 + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
             r2["would_" + kMvxWould] = would; r2["fixed_" + (kMvxWould + 1)] = fix; r2["errors_" + kMvxErrors] = err;
             return r2;

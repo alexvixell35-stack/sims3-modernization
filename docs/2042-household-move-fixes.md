@@ -40,7 +40,11 @@ method; the hooks of Apply's callees act only while an Apply runs and only on th
   `+ GetUnfurnishedCost()`), GMM's own target side :1457-1468 (`+ LotHome.Cost`, packed `- CalculateFurnitureWorth`),
   `CalculatePlayerFunds` :1356-1359 (`+ LotHome.Cost` or `GetUnfurnishedCost`).
 - Fix: in that branch, for a move `DoMarriageMove` applies (marriage, not a tourist family, not the NPC service
-  household, not a travel world) and a target lot that is not an apartment, the hook adds EA's `GetTargetLotCost()`.
+  household, not a travel world) and a target lot that is not an apartment, the hook adds the home lot's `Cost`.
+  Not EA's `GetTargetLotCost()`: it returns the price of `mHouseboatSize` when that is not `None`, and only
+  `MoveDialog.RunWithPickedLot` sets it; the marriage model's constructors leave it at 0 (`Small`; `None` is -1), so it
+  gave the Small houseboat's price (0 without houseboat data; the 12-21b forced repro read "vacated home worth 0").
+  EA's own apartment credit in the same branch has the same flaw (lead, not changed here).
   EA's furniture deduction stays, so a packed move gets the home without its furniture.
 - No clamp: EA's `MathUtils.Clamp(..., kMinMoneyTransferred, GetMaxMoneyTransferred(...))` (:1468) limits what an NPC
   family hands the player's household in a marriage (the 5000 / 20000 cap of docs/2030). Here the money is the player's
