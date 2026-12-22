@@ -270690,9 +270690,10 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
+        "cmd": "autonomy",
         "args": {
-          "autonomy": false
+          "enabled": false,
+          "sim": "household"
         },
         "waitS": 5,
         "note": "household still, autonomy off",
@@ -270809,12 +270810,9 @@
         "note": "back to the default"
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "autonomy",
         "args": {
-          "autonomy": true,
-          "teleport": false,
-          "motives": false,
-          "moodlets": false
+          "enabled": true
         },
         "waitS": 1,
         "note": "autonomy back on"
