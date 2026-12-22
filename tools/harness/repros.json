@@ -273863,5 +273863,263 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "consigngoneowner-force",
+    "bug": "A consignment register's daily alarm (OnDailyAlarm in ConsignmentRegister, PotionShopConsignmentRegister, BotShopRegister, FruitVeggieStand) skips every consigner SimDescription.Find cannot find or that is not an instantiated active-household Sim, so the consigned items of a deleted or dead Sim stay consigned, out of the world and in the save, for good (docs/3015)",
+    "fix": "ts3fixes ConsignGoneOwner.cs: consigngoneowner (default on: orphans of deleted Sims destroyed, key dropped) and consigngoneownerhh (default off: a dead Sim's items go to the family inventory of the household its urnstone names), docs/3015",
+    "save": "Baseline-BP-Spring (any home world with Ambitions, Supernatural or Into the Future and a townie household with room)",
+    "note": "Case trace: OnDailyAlarm's first test is `simDescription == null || CreatedSim == null || !CreatedSim.IsInActiveHousehold` -> continue; nothing else in the alarm, the register or the Sim's death or deletion touches sConsignedObjects (only Cancel Consigned Items by the same Sim, a sale, the expiry return inside this loop, and OnPreReturnHome in a travel world). A deleted Sim is not found at all; a dead Sim is found through its urnstone (Household null) with no CreatedSim. The force step builds both states directly: a guitar consigned (ConsignedObject in the static list, interactions disabled, out of the world) under an id no SimDescription or MiniSimDescription has, and one under a new adult townie added to a townie household, given an urnstone by EA's Urnstone.CreateGrave (which records that household as OriginalHousehold), death style set and removed from the household. Then EA's OnDailyAlarm runs once. Off: both keys and both guitars stay (would 31720 and would hh 31723 up). On: both keys go, the orphan guitar is destroyed (fixed 31721) and the other is in the household's family inventory (fixed hh 31724).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31720 and would hh 31723 up; on fixed 31721 and fixed hh 31724 up; errors 31722 = 0.",
+    "switches": [
+      "consigngoneowner",
+      "consigngoneownerhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneowner": false
+        },
+        "mustMatch": "\"consigngoneowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneownerhh": false
+        },
+        "mustMatch": "\"consigngoneownerhh\":false",
+        "waitS": 1,
+        "note": "arm off (hh)"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one guitar consigned under an id no Sim has, one under a dead townie whose urnstone names its household"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OnDailyAlarm of that register, once"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off, hh off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignGoneOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, hh off\\): would \\d+=[1-9].*would hh \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "between the arms: remove what setup made"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneowner": true
+        },
+        "mustMatch": "\"consigngoneowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneownerhh": true
+        },
+        "mustMatch": "\"consigngoneownerhh\":true",
+        "waitS": 1,
+        "note": "arm on (hh)"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the same two consigned guitars"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's OnDailyAlarm of that register, once"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on, hh on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignGoneOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, hh on\\): .*fixed \\d+=[1-9], errors \\d+=0\\b.*fixed hh \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "remove what is left"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneowner": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneownerhh": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default (off)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneowner": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigngoneownerhh": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default (off)"
+      },
+      {
+        "cmd": "consigngoneowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "remove what setup made"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off, hh off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"consigngoneowner force (switch off, hh off): ConsignmentRegister daily alarm; orphan key kept, object alive; dead Sim Ann Lee key kept, object not returned; would 1, fixed 0, would hh 1, fixed hh 0, keys 0, errors 0; verdict: BROKEN\",\"would_31720\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consigngoneowner force (switch on, hh on): ConsignmentRegister daily alarm; orphan key dropped, object destroyed; dead Sim Ann Lee key dropped, object in Roe's family inventory; would 0, fixed 1, would hh 0, fixed hh 1, keys 2, errors 0; verdict: FIXED\",\"would_31720\":0}",
+          "{\"line\":\"consigngoneowner force (switch off, hh off): ConsignmentRegister daily alarm; orphan key kept, object alive; dead Sim Ann Lee key kept, object not returned; would 1, fixed 0, would hh 1, fixed hh 0, keys 0, errors 0; verdict: NOBUG\",\"would_31720\":1}"
+        ]
+      },
+      "\\(switch on, hh on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"consigngoneowner force (switch on, hh on): ConsignmentRegister daily alarm; orphan key dropped, object destroyed; dead Sim Ann Lee key dropped, object in Roe's family inventory; would 0, fixed 1, would hh 0, fixed hh 1, keys 2, errors 0; verdict: FIXED\",\"would_31720\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consigngoneowner force (switch off, hh off): ConsignmentRegister daily alarm; orphan key kept, object alive; dead Sim Ann Lee key kept, object not returned; would 1, fixed 0, would hh 1, fixed hh 0, keys 0, errors 0; verdict: BROKEN\",\"would_31720\":1}",
+          "{\"line\":\"consigngoneowner force (switch on, hh on): ConsignmentRegister daily alarm; orphan key dropped, object destroyed; dead Sim Ann Lee key dropped, object in Roe's family inventory; would 0, fixed 1, would hh 0, fixed hh 1, keys 2, errors 0; verdict: NOBUG\",\"would_31720\":0}"
+        ]
+      },
+      "\"consigngoneowner\":false": {
+        "match": [
+          "{\"consigngoneowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consigngoneowner\":true}"
+        ]
+      },
+      "\"consigngoneowner\":true": {
+        "match": [
+          "{\"consigngoneowner\":true}"
+        ],
+        "noMatch": [
+          "{\"consigngoneowner\":false}"
+        ]
+      },
+      "\"consigngoneownerhh\":false": {
+        "match": [
+          "{\"consigngoneownerhh\":false}"
+        ],
+        "noMatch": [
+          "{\"consigngoneownerhh\":true}"
+        ]
+      },
+      "\"consigngoneownerhh\":true": {
+        "match": [
+          "{\"consigngoneownerhh\":true}"
+        ],
+        "noMatch": [
+          "{\"consigngoneownerhh\":false}"
+        ]
+      },
+      "\\(switch off, hh off\\): would \\d+=[1-9].*would hh \\d+=[1-9]": {
+        "match": [
+          "consigngoneowner result (switch off, hh off): would 31720=1, fixed 31721=0, errors 31722=0, would hh 31723=1, fixed hh 31724=0, keys 31725=0"
+        ],
+        "noMatch": [
+          "consigngoneowner result (switch on, hh on): would 31720=0, fixed 31721=1, errors 31722=0, would hh 31723=0, fixed hh 31724=1, keys 31725=2",
+          "consigngoneowner result (switch off, hh off): would 31720=1, fixed 31721=0, errors 31722=0, would hh 31723=0, fixed hh 31724=0, keys 31725=0"
+        ]
+      },
+      "\\(switch on, hh on\\): .*fixed \\d+=[1-9], errors \\d+=0\\b.*fixed hh \\d+=[1-9]": {
+        "match": [
+          "consigngoneowner result (switch on, hh on): would 31720=0, fixed 31721=1, errors 31722=0, would hh 31723=0, fixed hh 31724=1, keys 31725=2"
+        ],
+        "noMatch": [
+          "consigngoneowner result (switch off, hh off): would 31720=1, fixed 31721=0, errors 31722=0, would hh 31723=1, fixed hh 31724=0, keys 31725=0",
+          "consigngoneowner result (switch on, hh on): would 31720=0, fixed 31721=1, errors 31722=2, would hh 31723=0, fixed hh 31724=1, keys 31725=2",
+          "consigngoneowner result (switch on, hh on): would 31720=0, fixed 31721=1, errors 31722=0, would hh 31723=0, fixed hh 31724=0, keys 31725=2"
+        ]
+      }
+    }
   }
 ]

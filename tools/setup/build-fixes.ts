@@ -1326,6 +1326,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kConsignmentSkillCurve value="True" />
     <kSimbotWorld value="True" />
     <kConsignmentStockLeak value="True" />
+    <kConsignGoneOwner value="True" />
+    <kConsignGoneOwnerHh value="False" />
     <kHerbQualityFloor value="True" />
     <kSnackBowlSlobVfx value="True" />
     <kWorldPondSkateTest value="True" />
