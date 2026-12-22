@@ -4,9 +4,9 @@ Status: built from code, default ON (water/beach rule 2026-12-22: smooth changes
 
 ## 1. EA code [verified, decompiled]
 
-- `EndScubaDive.Run` ("Return to surface"): finds the surface spot, requests the posture's `Idle` state, then `DoTimedLoop(ScubaDiving.kScubaEndScubaDiveIdleTime - time spent in that request)`; the tuning is 10 sim-minutes. Then `InScuba`; a `UserCanceled` exit reason ends the Run there; else `Surface`, the posture becomes `SwimmingInPool`.
+- `EndScubaDive.Run` ("Return to surface"): finds the surface spot, requests the posture's `Idle` state, then `DoTimedLoop(ScubaDiving.kScubaEndScubaDiveIdleTime - time spent in that request)`; the shipped tuning is 8 sim-minutes (10 is only the code default). Then `InScuba`; a `UserCanceled` exit reason ends the Run there; else `Surface`, the posture becomes `SwimmingInPool`.
 - `BuffGaspingForAir`: 60 sim-minutes; `OnTimeout` kills the Sim (`ScubaDrown`). Its idle (every 5-10 sim-minutes) pushes `EndScubaDive` with chance `kChanceToSurface` (0.5), UserDirected, AddNext. `Shark.SharkAttack` adds `GaspingForAir` + `MauledByShark` to a diver who loses.
-- The buff is removed only in `ScubaDiving.Reset`, at the posture change after `Surface`. So a Sim out of air treads water for 10 more sim-minutes before it surfaces, and a Sim whose push came late can run the buff out, and drown, inside that idle.
+- The buff is removed only in `ScubaDiving.Reset`, at the posture change after `Surface`. So a Sim out of air treads water for up to 8 more sim-minutes before it surfaces, and a Sim whose push came late can run the buff out, and drown, inside that idle.
 
 ## 2. Fix
 
@@ -32,7 +32,7 @@ Whole-method wrap of `EndScubaDive.Run` (EA's body runs unchanged; installed at 
 
 ## 4. Forced repro
 
-Repro `gaspsurface-force`, queue `tools/harness/queues/force-gaspsurface-1222.json`: new Isla Paradiso game, the household Sim scuba-dives through EA's own buoy interaction (`scuba_dive`), agent step `gaspsurface_force` (ForceGaspSurfaceHandlers.cs) adds `GaspingForAir`, cancels the dive activity (posture stays ScubaDiving) and pushes `EndScubaDive` with the buff's own push shape, then polls until the Sim surfaced. Off: `verdict: BROKEN`, about 10 sim-minutes from push to surface, would 28689 up. On: `verdict: FIXED`, about 1 sim-minute, fixed 28688 up. Errors 0.
+Repro `gaspsurface-force`, queue `tools/harness/queues/force-gaspsurface-1222.json`: new Isla Paradiso game, the household Sim scuba-dives through EA's own buoy interaction (`scuba_dive`), agent step `gaspsurface_force` (ForceGaspSurfaceHandlers.cs) adds `GaspingForAir`, cancels the dive activity (posture stays ScubaDiving) and pushes `EndScubaDive` with the buff's own push shape, then polls until the Sim surfaced. Off: `verdict: BROKEN`, about 9 sim-minutes from push to surface, would 28689 up. On: `verdict: FIXED`, about 1 sim-minute, fixed 28688 up. Errors 0.
 
 ## 5. Unbounded worlds
 

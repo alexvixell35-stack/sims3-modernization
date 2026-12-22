@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // gaspsurface_force (repro gaspsurface-force, docs/2159): a Sim in EA's ScubaDiving posture that is out of air
-    // (GaspingForAir) gets EA's own "Return to surface" push and idles about 10 sim-minutes in EndScubaDive before it surfaces.
+    // (GaspingForAir) gets EA's own "Return to surface" push and idles about 8 sim-minutes in EndScubaDive before it surfaces.
     //   {op: "setup"}   the active Sim must be in ScubaDiving posture (the repro's scuba_dive steps put it there); adds
     //                   GaspingForAir (Origin.FromScubaDiving, the buff EA's breathing chain adds) when missing; counters taken.
     //   {op: "trigger"} the Sim's queue cancelled (the dive activity; the posture stays ScubaDiving), then EA's own push shape

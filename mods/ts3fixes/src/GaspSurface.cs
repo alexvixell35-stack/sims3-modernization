@@ -11,13 +11,13 @@ namespace Ts3Fixes
     // gaspsurface (tuning kGaspSurface, ON by default; docs/2159). Water/beach improvement (Island Paradise scuba).
     //
     // [verified, decompiled EndScubaDive.Run] "Return to surface" requests the posture's Idle state, then idles in
-    // DoTimedLoop(ScubaDiving.kScubaEndScubaDiveIdleTime - time spent in the Idle request) = about 10 sim-minutes, then plays
+    // DoTimedLoop(ScubaDiving.kScubaEndScubaDiveIdleTime - time spent in the Idle request) = about 8 sim-minutes, then plays
     // InScuba + Surface and swaps the posture to SwimmingInPool. A player cancel is honoured only up to that point
     // (UserCanceled after the loop ends the Run before Surface).
     // [verified, BuffGaspingForAir / Shark.SharkAttack] A Sim out of air has GaspingForAir (60 sim-min; at its timeout
     // OnTimeout kills the Sim, DeathType ScubaDrown); its idle pushes EndScubaDive with chance kChanceToSurface every
     // 5-10 sim-min; a lost shark fight adds GaspingForAir + MauledByShark. The buff goes only in ScubaDiving.Reset, i.e. at
-    // the posture change after Surface. So a gasping Sim treads water for 10 more sim-minutes before it surfaces, and one
+    // the posture change after Surface. So a gasping Sim treads water for 8 more sim-minutes before it surfaces, and one
     // whose surface push came late can run out the buff (and drown) inside that idle.
     //
     // Fix: when EndScubaDive.Run starts for a Sim in ScubaDiving posture that has GaspingForAir or MauledByShark, the

@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-gaspsurface",
-      "note": "[est 35 min] gaspsurface off then on: new Isla Paradiso game, the household Sim dives at a dive lot, gets GaspingForAir and EA's EndScubaDive push; off idles ~10 sim-min, on surfaces at once",
+      "note": "[est 35 min] gaspsurface off then on: new Isla Paradiso game, the household Sim dives at a dive lot, gets GaspingForAir and EA's EndScubaDive push; off idles ~8 sim-min, on surfaces at once",
       "asi": "tested",
       "noiseCheck": false,
       "save": "menu",
