@@ -24,13 +24,14 @@ otherwise.
 
 ## Looked at and left alone
 
-Read to the end while closing the gaps of the services hunt, nothing to build:
+Read while closing the gaps of the services hunt, nothing to build:
 
-- Grim Reaper as a visitor: wait, arrival (also with a fire and in the sea), hanging out, a second death while he hangs out, leaving, and a load or household switch in the middle (the call stays open until he leaves, so he comes again). His unused tuning for the check time makes no visible difference.
+- Grim Reaper as a visitor: wait, arrival (also with a fire and in the sea), hanging out, a second death while he hangs out, and leaving. A load or household switch in the middle was not traced. His unused tuning for the check time makes no visible difference.
 - Hired bartender: arrival with and without a way to the door, shift and longer shift, extra bartenders, being fired, pay.
 - Hired dancer: arrival, a missing stereo, being asked to stop, leaving. The endless wait for the stereo (leads-services, 9) is a known lead.
-- Magician, singer and performance artist: the loop of tricks and the end of the show.
+- Magician, performance artist and DJ: the loop of tricks and the end of the show. The singer's loop and the tricks themselves were not read.
 - Visitors on their day off: arrival, rabbit hole, waiting for a show to end, leaving.
+- Not read yet: the later steps of the social worker who takes children, pet adoption and put-up, travel in the middle of a visit for all of these, and build mode with an object placed on a worker.
 - Adoption of a child: the parent who called dies before the visit. EA tells every open visit about a Sim who is gone, and this one ends.
 
 ## Repros
