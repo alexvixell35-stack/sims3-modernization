@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro treeaoerate-force (2026-12-22): treeaoerate off then on (runtime switch, default on): sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around; off = BROKEN (would 57083), on = FIXED (fixed 57084). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-treeaoerate",
+      "note": "[est 8 min] treeaoerate off then on (runtime switch, default on): sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around; off = BROKEN (would 57083), on = FIXED (fixed 57084).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "treeaoerate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTreeAoeRate(, |$)": 1,
+        "^ts3fixes: treeaoerate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: treeaoerate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: treeaoerate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTreeAoeRate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTreeAoeRate, kZzz",
+            "ts3fixes: settings on: kTreeAoeRate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTreeAoeRateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: treeaoerate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: treeaoerate result (switch off): would 57083=0, fixed 57084=0, errors 57085=0",
+            "ts3fixes: treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0",
+            "treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0"
+          ]
+        },
+        "^ts3fixes: treeaoerate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: treeaoerate result (switch on): would 57083=1, fixed 57084=0, errors 57085=0",
+            "ts3fixes: treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0",
+            "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0"
+          ]
+        },
+        "^ts3fixes: treeaoerate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=2"
+          ],
+          "noMatch": [
+            "ts3fixes: treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0",
+            "ts3fixes: treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

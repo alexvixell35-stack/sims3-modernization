@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTreeAoeLeave = true;  // ON by default (EA bug fix); treeaoeleave (docs/6804): Sims who left the Tree of Prosperity stop getting its motive (EA keeps the last list when nobody is near)
+        [Tunable] public static bool kTreeAoeRate = true;  // ON by default (EA bug fix); treeaoerate (docs/6804): the Tree of Prosperity gives EA's tuned motive amount per hour (EA applies the whole time since its last look around at every quarter-minute pass, about five times as much)
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
