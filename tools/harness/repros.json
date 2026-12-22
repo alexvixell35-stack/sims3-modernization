@@ -273863,5 +273863,154 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "prefvenuerefresh-force",
+    "bug": "Sim.HasReasonToGoToVenue gates diving lots on scuba level for selectable Sims only, but preferred venues are rebuilt only on startup, skill add/remove, traits and careers; a scuba level-up or a household switch leaves a stale list (docs/3407)",
+    "fix": "ts3fixes PrefVenueRefresh.cs: prefvenuerefresh (default on), docs/3407",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: HasReasonToGoToVenue(IMetaObject) for a diving lot: child -> false; !IsNPC (IsNPC = !IsSelectable) -> scuba level >= RequiredDivingLevel; UpdatePreferredVenuesForSim callers: SkillManager add/remove, TraitManager, CareerManager, Sim.OnStartup, SeasonalLotMarker, CharacterImport; none on level-up or selectability change. The step empties the active Sim's preferred venues, runs the swaps' after-step (Fixes.PvrAfter), counts the venues and restores the Sim's own list.",
+    "expect": "off: 'verdict: BROKEN' (would 34070 +1). on: 'verdict: FIXED' (fixed 34071 +1). errors 34072 = 0.",
+    "switches": [
+      "prefvenuerefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuerefresh": false
+        },
+        "mustMatch": "\"prefvenuerefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prefvenue_force",
+        "args": {
+          "op": "after"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: active Sim's preferred venues emptied, after-step run, list restored"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueRefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuerefresh result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuerefresh": true
+        },
+        "mustMatch": "\"prefvenuerefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prefvenue_force",
+        "args": {
+          "op": "after"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: active Sim's preferred venues emptied, after-step run, list restored"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueRefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuerefresh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuerefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuerefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"prefvenuerefresh\":false": {
+        "match": [
+          "{\"prefvenuerefresh\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuerefresh\":true,\"counters\":{}}",
+          "{\"prefvenuerefreshhh\":false}"
+        ]
+      },
+      "\"prefvenuerefresh\":true": {
+        "match": [
+          "{\"prefvenuerefresh\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuerefresh\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"prefvenuerefresh force (switch off): venues before 9, emptied 0, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuerefresh force (switch on): venues before 9, emptied 0, after 9; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"prefvenuerefresh force (switch off): venues before 9, emptied 0, after 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"prefvenuerefresh force (switch on): venues before 9, emptied 0, after 9; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuerefresh force (switch off): venues before 9, emptied 0, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"prefvenuerefresh force (switch on): venues before 9, emptied 0, after 9; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "prefvenuerefresh result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prefvenuerefresh result (switch off): would 34070=1, fixed 34071=0, errors 34072=0"
+        ],
+        "noMatch": [
+          "prefvenuerefresh result (switch on): would 34070=1, fixed 34071=1, errors 34072=0",
+          "prefvenuerefresh result (switch off): would 34070=0, fixed 34071=0, errors 34072=0"
+        ]
+      },
+      "prefvenuerefresh result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "prefvenuerefresh result (switch on): would 34070=1, fixed 34071=1, errors 34072=0"
+        ],
+        "noMatch": [
+          "prefvenuerefresh result (switch off): would 34070=1, fixed 34071=0, errors 34072=0",
+          "prefvenuerefresh result (switch on): would 34070=1, fixed 34071=1, errors 34072=1"
+        ]
+      }
+    }
   }
 ]
