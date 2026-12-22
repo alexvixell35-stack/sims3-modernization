@@ -340,6 +340,10 @@ namespace Ts3Fixes
         public static bool DropExitReason(bool walked, bool planStillFailed, bool hadBefore) { return !walked && planStillFailed && !hadBefore; }
 
         // Scope, once for every task: the household switch acts only with the base switch on.
+        // The snap runs only after EA's own plan failed, and only in scope (kGo: household, selected and unknown-scope Sims
+        // need the twin switch; Rodney 2026-12-19: short jumps that fix a route failure are fine, docs/1024).
+        public static bool SnapRun(bool eaRouteFailed, int scope) { return eaRouteFailed && scope == HhSharedCore.kGo; }
+
         public static int Scope(bool human, bool player, bool on, bool hhOn) { return HhSharedCore.Scope(true, human, player, on, on && hhOn); }
     }
 }
@@ -351,3 +355,5 @@ namespace Ts3Fixes
 // mutant: ["place in a room locked for the Sim","&& !wallBetween && !(otherRoom && goalRoomLocked);","&& !wallBetween;"]
 // mutant: ["hh switch alone acts","HhSharedCore.Scope(true, human, player, on, on && hhOn);","HhSharedCore.Scope(true, human, player, on, hhOn);"]
 // mutant: ["Sim in the way counts as blocked","if (blockerIsSim) return false;",""]
+// mutant: ["snap without a failed EA route","return eaRouteFailed && scope == HhSharedCore.kGo; }","return scope == HhSharedCore.kGo; }"]
+// mutant: ["snap out of scope","return eaRouteFailed && scope == HhSharedCore.kGo; }","return eaRouteFailed; }"]
