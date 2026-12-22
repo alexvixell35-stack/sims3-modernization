@@ -10,6 +10,17 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBoardGems = true;  // ON by default (EA bug fix); boardgems (docs/7500): an advanced board breaker gets every gem rolled for a space rock, not only the last
+        [Tunable] public static bool kSparWinKeep = true;  // ON by default (EA bug fix); sparwinkeep (docs/7500): a sparring match that is won stays won when a Sim cancels during the last animation
+        [Tunable] public static bool kSparWatchEnd = true;  // ON by default (EA bug fix); sparwatchend (docs/7500): spectators of a sparring match that ended without a winner leave
+        [Tunable] public static bool kSparPregnant = true;  // ON by default (EA bug fix); sparpregnant (docs/7500): no tournament challenge while one of the two is visibly pregnant, as for ordinary sparring
+        [Tunable] public static bool kBoardWatch = true;  // ON by default (EA bug fix); boardwatch (docs/7500): watching a board breaker who has just left is dropped instead of throwing
+        [Tunable] public static bool kDummyTrainers = true;  // ON by default (EA bug fix); dummytrainers (docs/7500): one trainer at a training dummy, who stops when the practice is over
+        [Tunable] public static bool kDummyCancel = true;  // ON by default (EA bug fix); dummycancel (docs/7500): the player's cancel while a Sim falls at the training dummy ends the training
+        [Tunable] public static bool kZenFocusKeep = true;  // ON by default (EA bug fix); zenfocuskeep (docs/7500): a Zeniport that cannot land keeps the Meditative Focus moodlet
+        [Tunable] public static bool kGiAge = true;  // ON by default (EA bug fix); giage (docs/7500): a Sim who grows up gets the martial arts uniforms of the new age
+        [Tunable] public static bool kCatacombSafe = true;  // ON by default (EA intent); catacombsafe (docs/7500): martial artists from level 6 on are safe from the bear in the catacombs, which EA's skill data unlocks and no code reads
+        [Tunable] public static bool kToyPlayRate = true;  // ON by default (EA bug fix); toyplayrate (docs/7500): an adult who gives up before playing with a toddler does not lower the toddler's learning rate
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

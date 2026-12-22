@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-7500",
+      "kind": "doc",
+      "from": 7500,
+      "to": 7500,
+      "by": "wa1-build-1222",
+      "what": "boardgems, sparwinkeep, sparwatchend, sparpregnant, boardwatch, dummytrainers, dummycancel, zenfocuskeep, giage, catacombsafe, toyplayrate",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-64000",
+      "kind": "fixes",
+      "from": 64000,
+      "to": 64039,
+      "by": "wa1-build-1222",
+      "what": "boardgems 64000-64002, sparwinkeep 64003-64005, sparwatchend 64006-64008, sparpregnant 64009-64011, boardwatch 64012-64014, dummytrainers 64015-64017, dummycancel 64018-64020, zenfocuskeep 64021-64023, giage 64024-64026, catacombsafe 64027-64029, toyplayrate 64030-64032, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

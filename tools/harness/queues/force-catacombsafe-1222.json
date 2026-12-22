@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro catacombsafe-force (2026-12-22): catacombsafe off then on (runtime switch, default on): lets the bear event happen in the catacombs; off = BROKEN (would 64027), on = FIXED (fixed 64028). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-catacombsafe",
+      "note": "[est 8 min] catacombsafe off then on (runtime switch, default on): lets the bear event happen in the catacombs; off = BROKEN (would 64027), on = FIXED (fixed 64028).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "catacombsafe-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCatacombSafe(, |$)": 1,
+        "^ts3fixes: catacombsafe result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: catacombsafe result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: catacombsafe result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCatacombSafe(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCatacombSafe, kZzz",
+            "ts3fixes: settings on: kCatacombSafe"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCatacombSafeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: catacombsafe result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catacombsafe result (switch off): would 64027=0, fixed 64028=0, errors 64029=0",
+            "ts3fixes: catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0",
+            "catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0"
+          ]
+        },
+        "^ts3fixes: catacombsafe result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catacombsafe result (switch on): would 64027=1, fixed 64028=0, errors 64029=0",
+            "ts3fixes: catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0",
+            "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0"
+          ]
+        },
+        "^ts3fixes: catacombsafe result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=2"
+          ],
+          "noMatch": [
+            "ts3fixes: catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0",
+            "ts3fixes: catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

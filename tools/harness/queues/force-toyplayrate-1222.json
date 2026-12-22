@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro toyplayrate-force (2026-12-22): toyplayrate off then on (runtime switch, default on): cleans up an interaction that ended before the boost was given; off = BROKEN (would 64030), on = FIXED (fixed 64031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-toyplayrate",
+      "note": "[est 8 min] toyplayrate off then on (runtime switch, default on): cleans up an interaction that ended before the boost was given; off = BROKEN (would 64030), on = FIXED (fixed 64031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "toyplayrate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kToyPlayRate(, |$)": 1,
+        "^ts3fixes: toyplayrate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: toyplayrate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: toyplayrate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kToyPlayRate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kToyPlayRate, kZzz",
+            "ts3fixes: settings on: kToyPlayRate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kToyPlayRateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: toyplayrate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toyplayrate result (switch off): would 64030=0, fixed 64031=0, errors 64032=0",
+            "ts3fixes: toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0",
+            "toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0"
+          ]
+        },
+        "^ts3fixes: toyplayrate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toyplayrate result (switch on): would 64030=1, fixed 64031=0, errors 64032=0",
+            "ts3fixes: toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0",
+            "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0"
+          ]
+        },
+        "^ts3fixes: toyplayrate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0",
+            "ts3fixes: toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

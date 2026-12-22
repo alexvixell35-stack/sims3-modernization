@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sparwinkeep-force (2026-12-22): sparwinkeep off then on (runtime switch, default on): runs EA's check for a cancel on a match that is already won; off = BROKEN (would 64003), on = FIXED (fixed 64004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sparwinkeep",
+      "note": "[est 8 min] sparwinkeep off then on (runtime switch, default on): runs EA's check for a cancel on a match that is already won; off = BROKEN (would 64003), on = FIXED (fixed 64004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sparwinkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSparWinKeep(, |$)": 1,
+        "^ts3fixes: sparwinkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sparwinkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sparwinkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSparWinKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSparWinKeep, kZzz",
+            "ts3fixes: settings on: kSparWinKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSparWinKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sparwinkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sparwinkeep result (switch off): would 64003=0, fixed 64004=0, errors 64005=0",
+            "ts3fixes: sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0",
+            "sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0"
+          ]
+        },
+        "^ts3fixes: sparwinkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sparwinkeep result (switch on): would 64003=1, fixed 64004=0, errors 64005=0",
+            "ts3fixes: sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0",
+            "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0"
+          ]
+        },
+        "^ts3fixes: sparwinkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0",
+            "ts3fixes: sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

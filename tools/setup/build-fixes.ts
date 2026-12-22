@@ -27,6 +27,17 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kBoardGems value="True" />
+    <kSparWinKeep value="True" />
+    <kSparWatchEnd value="True" />
+    <kSparPregnant value="True" />
+    <kBoardWatch value="True" />
+    <kDummyTrainers value="True" />
+    <kDummyCancel value="True" />
+    <kZenFocusKeep value="True" />
+    <kGiAge value="True" />
+    <kCatacombSafe value="True" />
+    <kToyPlayRate value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
