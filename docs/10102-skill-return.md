@@ -52,6 +52,15 @@ EA's own way back (`ConsiderReenqueing`) puts the same action back at once. That
 - A click on a need moodlet waits for the current order to end, as today. EA's unused code would put it first; that changes a click players know.
 - A finished painting that blocks the easel (lead B8): not built, by decision; see docs/10101.
 
+## Needs of occults and robots (corrected 2026-12-22)
+
+EA's stress test does not know thirst or hydration, so work could be taken up again by a vampire or a mermaid in the red. All fixes that let a Sim carry on now ask one shared helper, `UrgentNeeds.cs`: hunger, sleep and bladder, and what stands in their place, a vampire's thirst, a mermaid's hydration, an alien's
+brain power, a Plumbot's battery and upkeep, a PlantSim's water, and a SimBot's short circuit. It uses EA's own moodlets and thresholds (shipped motive tuning: Hungry and Thirsty both begin at -36, the
+stress limit for hunger is -62). The file is the same on every branch that has it (#1768, #1779, #1782, #1795), so they merge in any order. No switch and no counter of its own.
+
+Two more kinds of work are taken up again: research at the alchemy station and spell practice. EA tunes research like the skills above (it may be interrupted, and ends for a need). A find, a failure or the end of
+the practice time end it as before.
+
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off

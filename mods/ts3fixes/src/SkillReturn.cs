@@ -24,7 +24,7 @@ namespace Ts3Fixes
     // Work the player ordered goes on after a need (docs/10102). Two switches, both ON by default. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
-    //   skillreturn    [88040-88042] painting, writing, practising, gardening, fishing, studying, workouts and performing for tips that ended for a need or
+    //   skillreturn    [88040-88042] painting, writing, practising, gardening, fishing, studying, workouts, alchemy research, spell practice and performing for tips that ended for a need or
     //                                an interruption are taken up again once the Sim is fine and has nothing else to do
     //   baitremember   [88043-88045] a Sim who runs out of bait remembers it for the next time
     //
@@ -72,7 +72,7 @@ namespace Ts3Fixes
         // Work of which the same order on the same thing is given again (outer class + class, base classes count).
         static readonly string[] kSkrAgain = { "Computer+PracticeWriting", "Computer+PlayChess", "Computer+StudyAtComputer", "Phone+StudyWithPhone", "ChessTable+PracticeChess", "Mirror+PracticeSpeech", "VanityDresser+PracticeSpeech",
             "Podium+PracticeSpeech", "BoardBreaker+Practice", "TrainingDummy+Practice", "MartialArts+Meditate", "ArcheryRange+Practice", "SheetMusic+Learn", "AcademicTextBook+StudyFromBook", "Homework+DoHomework", "AthleticGameObject+WorkOut",
-            "PerformanceCareer+PerformerPerformForTips", "PoolTable+PerformForTips", "SnakeCharmingBasket+CharmForTips" };
+            "PerformanceCareer+PerformerPerformForTips", "PoolTable+PerformForTips", "SnakeCharmingBasket+CharmForTips", "AlchemyStation+ResearchAlchemy", "MagicWand+PracticeSpellCasting" };
         static readonly string[] kSkrPlay = { "Play", "PlayForTips", "Learn" };  // on an instrument
         static readonly string[] kSkrGardenWork = { "WaterPlant", "WeedPlant", "DoFertilize", "DisposeDeadPlant" };
         static readonly Type sSkrWell = typeof(WishingWell).GetNestedType("FishHere", kSkrAll), sSkrChooser = typeof(ReadBook).Assembly.GetType("Sims3.Gameplay.Objects.ReadBookChooser");
@@ -134,7 +134,8 @@ namespace Ts3Fixes
             return 0;
         }
 
-        static bool SkrLow(Sim s) { return s.Motives.StressInteractionTest() || s.MoodManager.StressInteractionTest() || s.MoodManager.IsInStrongNegativeMood; }
+        // EA's own tests, and the needs they do not know (UrgentNeeds.cs)
+        static bool SkrLow(Sim s) { return UrgentStress(s) || s.MoodManager.StressInteractionTest() || s.MoodManager.IsInStrongNegativeMood; }
 
         static WrittenBookData SkrManuscript(Sim s, Type order)
         {
