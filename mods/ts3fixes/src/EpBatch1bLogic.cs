@@ -571,6 +571,35 @@ namespace Ts3Fixes
                 sChDepth++; sChLastType = null; sChLastCount = 0; sChRemoved = 0;
                 try { AllOrig(sim); }
                 finally { sChDepth--; sChLastType = null; }
+                ChAfterAll(sim, before);  // enumerators live in the helper, after the sleeping call has returned (docs/1016 §20)
+            }
+
+            public void AllHook_v035(Sim sim)
+            {
+                List<GameObject> before = null;
+                try { before = ChItems(sim); }
+                catch (Exception) { PatchCounters()[3892]++; before = null; }
+                sChDepth++; sChLastType = null; sChLastCount = 0; sChRemoved = 0;
+                try { AllOrig(sim); }
+                finally { sChDepth--; sChLastType = null; }
+                if (before == null) return;
+                bool on = ShortcutOn("chipcomponentorphan");
+                Dictionary<GameObject, bool> after = new Dictionary<GameObject, bool>();   // set: one pass, not Contains per object
+                try { foreach (GameObject g in ChItems(sim)) after[g] = true; }
+                catch (Exception) { PatchCounters()[3892]++; return; }
+                foreach (GameObject g in before)
+                {
+                    try
+                    {
+                        bool left = !after.ContainsKey(g), inAny = g.InInventory, gone = g.HasBeenDestroyed;
+                        if (ChDestroy(on, left, inAny, gone)) { g.Destroy(); PatchCounters()[3890]++; }
+                        else if (!on && ChDestroy(true, left, inAny, gone)) PatchCounters()[3891]++;
+                    }
+                    catch (Exception) { PatchCounters()[3892]++; }
+                }
+            }
+            static void ChAfterAll(Sim sim, List<GameObject> before)
+            {
                 if (before == null) return;
                 bool on = ShortcutOn("chipcomponentorphan");
                 Dictionary<GameObject, bool> after = new Dictionary<GameObject, bool>();   // set: one pass, not Contains per object
@@ -601,6 +630,26 @@ namespace Ts3Fixes
                 if (ChNoFamilyGuard(ShortcutOn("chipfamilycrystal"), ChFamily(sim) != null))
                 {
                     // EA dereferences the family inventory unguarded once the Sim's own inventory falls short
+                    r = ChRemoveOwn(sim, ask, componentType);
+                }
+                else r = TypeOrig(sim, ask, componentType);
+                sChRemoved = chain ? sChRemoved + r : r;
+                sChLastType = componentType; sChLastCount = count;
+                return r;
+            }
+
+            public uint TypeHook_v035(Sim sim, uint count, Type componentType)
+            {
+                bool chain = sChDepth > 0 && sChLastCount == count && sChRemoved < count
+                    && ((componentType == typeof(ChipBlankMedium) && sChLastType == typeof(ChipBlankSmall)) || (componentType == typeof(ChipBlankLarge) && sChLastType == typeof(ChipBlankMedium)));
+                bool on = ShortcutOn("chipanycount");
+                uint ask = ChAsk(on, count, chain, sChRemoved);
+                if (ask != count) PatchCounters()[3893]++;
+                else if (!on && ChAsk(true, count, chain, sChRemoved) != count) PatchCounters()[3894]++;
+                uint r;
+                if (ChNoFamilyGuard(ShortcutOn("chipfamilycrystal"), ChFamily(sim) != null))
+                {
+                    // EA dereferences the family inventory unguarded once the Sim's own inventory falls short
                     r = 0;
                     foreach (InventoryItem it in sim.Inventory.FindItemListNotInUse(componentType, null, null))
                         if (sim.Inventory.TryToRemove(it.Object) && ++r >= ask) break;
@@ -608,6 +657,13 @@ namespace Ts3Fixes
                 else r = TypeOrig(sim, ask, componentType);
                 sChRemoved = chain ? sChRemoved + r : r;
                 sChLastType = componentType; sChLastCount = count;
+                return r;
+            }
+            static uint ChRemoveOwn(Sim sim, uint ask, Type componentType)
+            {
+                uint r = 0;
+                foreach (InventoryItem it in sim.Inventory.FindItemListNotInUse(componentType, null, null))
+                    if (sim.Inventory.TryToRemove(it.Object) && ++r >= ask) break;
                 return r;
             }
             public uint TypeOrig(Sim sim, uint count, Type componentType) { return 0; } // TraitChipStaticData.RemoveComponent(Sim, uint, Type)
@@ -629,6 +685,50 @@ namespace Ts3Fixes
                     CrystalOrig(sim, count, chargeType);
                     return;
                 }
+                ChCrystalOwn(sim, count, chargeType, on);
+            }
+
+            public void CrystalHook_v035(Sim sim, uint count, CrystalPlant.ChargeTypes chargeType)
+            {
+                sChLastType = null;
+                bool on = ShortcutOn("chipfamilycrystal");
+                if (!on)
+                {
+                    try
+                    {
+                        // a family crystal is needed (the Sim has too few): EA fails to remove it
+                        Inventory fam0 = ChFamily(sim);
+                        if (fam0 != null && sim.Inventory != null && ChCrystals(sim.Inventory, chargeType, count) < count && ChCrystals(fam0, chargeType, 1) > 0)
+                            PatchCounters()[3888]++;
+                    }
+                    catch (Exception) { PatchCounters()[3889]++; }
+                    CrystalOrig(sim, count, chargeType);
+                    return;
+                }
+                try
+                {
+                    uint n = 0;
+                    foreach (InventoryItem it in sim.Inventory.FindItemListNotInUse(typeof(CrystalFlower), null, null))
+                    {
+                        CrystalFlower c = it.Object as CrystalFlower;
+                        if (c != null && c.ChargeType == chargeType && sim.Inventory.TryToRemove(c) && ++n >= count) return;
+                    }
+                    Inventory fam = ChFamily(sim);
+                    if (fam == null) return;  // EA: NullReferenceException
+                    foreach (InventoryItem it in fam.FindItemListNotInUse(typeof(CrystalFlower), null, null))
+                    {
+                        CrystalFlower c = it.Object as CrystalFlower;
+                        if (c != null && c.ChargeType == chargeType && ChFamilyRemoved(on, true) && fam.TryToRemove(c))  // EA: sim.Inventory.TryToRemove
+                        {
+                            PatchCounters()[3887]++;
+                            if (++n >= count) return;
+                        }
+                    }
+                }
+                catch (Exception) { PatchCounters()[3889]++; }
+            }
+            static void ChCrystalOwn(Sim sim, uint count, CrystalPlant.ChargeTypes chargeType, bool on)
+            {
                 try
                 {
                     uint n = 0;
