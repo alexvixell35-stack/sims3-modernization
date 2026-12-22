@@ -81,8 +81,10 @@ function source(file: string, kind: 'native' | 'managed'): Src {
 type Cand = { text: string; lineRe: string; managed: boolean };
 function candidates(srcs: Src[], manifest: Manifest | null): Cand[] {
   if (manifest) return manifest.formats.map(f => {
-    const body = f.regex ?? (f.kind === 'printf' || !f.kind ? printfToRegex(f.format) : isCsFormat(f.format) ? csFormatToRegex(f.format) : escapeRe(f.format));
-    return { text: f.format, lineRe: (f.prefix ? escapeRe(f.prefix) : WILD + '*') + body, managed: !!f.partial || f.kind === 'concat' };
+    const body = f.kind === 'printf' || !f.kind ? printfToRegex(f.format) : isCsFormat(f.format) ? csFormatToRegex(f.format) : escapeRe(f.format);
+    // mutant: ["manifest regex ignored", "lineRe: f.regex ?? (f.prefix", "lineRe: (f.prefix"]
+    // a manifest regex is the whole line, anchored, and starts with the prefix itself: with the prefix in front again it matched no line
+    return { text: f.format, lineRe: f.regex ?? (f.prefix ? escapeRe(f.prefix) : WILD + '*') + body, managed: !!f.partial || f.kind === 'concat' };
   });
   return srcs.flatMap(s => s.strings.map(t => s.kind === 'native' ? { text: t, lineRe: WILD + '*' + printfToRegex(t), managed: false }
     : { text: t, lineRe: isCsFormat(t) ? csFormatToRegex(t) : escapeRe(t), managed: true }));
@@ -230,7 +232,7 @@ export function preflight(queueFile: string, o: Opts = {}): Row[] {
     const add = (level: Level, what: string) => rows.push({ job: j.id, level, what });
     const gone: string[] = [...(top.preflightGone ?? []), ...(j.preflightGone ?? [])];
     // a2. every pinned file reachable from the queue's cwd (or, for game-copy/, from the main checkout: queue.ts relinks the junction at start)
-    for (const k of PIN_PATH_KEYS) { const v = j[k] ?? (k === 'agentPackage' ? top.agentPackage : undefined); if (typeof v === 'string' && v && !(k === 'asi' && v === 'tested') && !existsSync(pathIn(root, v))) add('FAIL', `pin: ${k} ${v} not reachable from ${root}`); }
+    for (const k of PIN_PATH_KEYS) { const v = j[k] ?? (k === 'agentPackage' ? top.agentPackage : undefined); if (typeof v === 'string' && v && !(k === 'asi' && (v === 'tested' || v === 'none')) && !existsSync(pathIn(root, v))) add('FAIL', `pin: ${k} ${v} not reachable from ${root}`); }
     // b. pins
     let atlasSrcs: Src[] = [], manifest: Manifest | null = null, asiStrings: string[] = [], pkgStrings: string[] = [];
     if (j.extraAsi?.asi) {
@@ -341,7 +343,9 @@ function selfCheck() {
     const job = (x: any) => ({ id: 'j', asi: 'tested', extraAsi: { asi: 'b/atlas.asi', sha256: h, ...x } });
     const run = (jobs: any[], top: any = {}) => preflight((writeFileSync(join(d, 'q.json'), JSON.stringify({ ...top, jobs })), join(d, 'q.json')), { cwd: d, atlasRepo: d });
     { const rr = preflight((writeFileSync(join(d, 'q2.json'), JSON.stringify({ agentPackage: 'game-copy/ts3agent.package.zz', jobs: [{ id: 'p', asi: 'tested' }] })), join(d, 'q2.json')), { cwd: d, atlasRepo: d });
-      assert.ok(rr.some(r => r.level === 'FAIL' && /pin: agentPackage game-copy\/ts3agent\.package\.zz not reachable/.test(r.what)), 'unreachable pinned package refuses'); }
+      assert.ok(rr.some(r => r.level === 'FAIL' && /pin: agentPackage game-copy\/ts3agent\.package\.zz not reachable/.test(r.what)), 'unreachable pinned package refuses');
+      assert.ok(!preflight((writeFileSync(join(d, 'q3.json'), JSON.stringify({ jobs: [{ id: 'n', asi: 'none', ourMods: false }] })), join(d, 'q3.json')), { cwd: d, atlasRepo: d }).some(r => /pin: asi/.test(r.what)), 'asi none is no file');
+      assert.ok(preflight((writeFileSync(join(d, 'q4.json'), JSON.stringify({ jobs: [{ id: 'm', asi: 'game-copy/zz.asi' }] })), join(d, 'q4.json')), { cwd: d, atlasRepo: d }).some(r => r.level === 'FAIL' && /pin: asi game-copy\/zz\.asi/.test(r.what)), 'a missing asi still refuses'); }
     const lv = (rows: Row[], what: RegExp) => rows.find(r => what.test(r.what))?.level;
     const r1 = run([job({ logRequire: {
       '^atlas 0\\.3\\.21 p1=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$': 1,   // stale: commit field appended
@@ -371,6 +375,10 @@ function selfCheck() {
     assert.equal(matchRule('Sims in the dropped column \\d+ \\(household scope 0\\), refused \\d+', cands).v, 'none', 'stale managed');
     assert.equal(matchRule('rings script ready \\(rings-7\\)', cands).v, 'strict');
     assert.equal(matchRule('rings script ready \\(rings-6\\)', cands).v, 'none');
+    // manifest entry with prefix and regex (boundless-atlas log-formats.json): the regex alone is the line
+    const whole = candidates([], { formats: [{ kind: 'native', prefix: 'atlas:mw native ', format: 'atlas:mw native %d (Track=%d), %d internal calls registered', regex: '^atlas:mw native -?\\d+ \\(Track=-?\\d+\\), -?\\d+ internal calls registered$' }] });
+    assert.equal(matchRule('^atlas:mw native 6 \\(Track=1\\), 9 internal calls registered$', whole).v, 'strict', 'manifest regex is the whole line');
+    assert.equal(matchRule('^atlas:mw native 6 \\(Track=1\\), 9 hooks$', whole).v, 'none', 'reworded manifest line');
     assert.equal(matchRule('^load \\w+ done in \\d+ ms$', cands).v, 'strict');
     // run-time-built lines: pieces joined in code = WARN, a word no build string holds = FAIL (2026-12-04 false FAILs)
     const pieces = candidates([{ file: 'p', kind: 'managed', strings: ['p1: RESULT ', 'PASS drop ', 'FAIL drop left ', 'Fog tile ', ': stage ', 'general', ' (lots pending '] }], null);

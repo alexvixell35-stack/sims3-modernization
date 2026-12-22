@@ -1,0 +1,230 @@
+{
+  "note": "v0.3.6 rc4b EA 1.69 privacyshoo + shower rerun (2026-12-20): rest2-1220 v036-hh-privacyshoo-ea FAIL = HOLLOW repro (step do_interaction \"no interaction matching use\": Baseline-SV-Spring active household is Keaton, @type:ToiletModerate resolves near the selected Sim, so Jack Bunch got the Keaton toilet; Jack was out visiting the Wainwrights). Repro privacyshoo-household-force now switch_household Bunch + setup_sims (Jack home, Lisa at the moderate toilet before her Use). v036-showerpeeplan-ea was VOID only because stopQueueOnFail stopped the queue; its (selected|household) regex is already fixed (f281182068). stairhold PASSED in rest2, not rerun. Same pins v036rc4b-ea169; harness-only change, no kit change.",
+  "stopQueueOnFail": false,
+  "gateBranch": "bugfix/v036-privacyshoo-ea-1220",
+  "agentPackage": "game-copy/ts3agent.package.v036rc4b-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "v036-hh-privacyshoo-ea",
+      "note": "[est 10 min] privacyshoo + privacyshoohh, household shooer (Bunch house, Baseline-SV-Spring), off then on. Pass: an on-arm privacyshoo: line of a household shooer ended by us; off arm about 7 sim-min with the room clear while waiting (else N/A: not triggered).",
+      "asi": "game-copy/ts3native.asi.v036rc4b-ea169",
+      "iniBase": "game-copy/ts3native.ini.v036rc4b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc4b-ea169",
+      "pinReason": "v0.3.6 release candidate, set v036rc4b-ea169 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4b-ea169 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "privacyshoo-household-force"
+        }
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [5-9]\\.\\d\\d sim-min to \\w+, room clear while waiting (?!0\\.00)[0-9.]+ sim-min, ended by us 0": 1,
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [0-4]\\.\\d\\d sim-min to \\w+, room clear while waiting [0-9.]+ sim-min, ended by us [1-9]": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [5-9]\\.\\d\\d sim-min to \\w+, room clear while waiting (?!0\\.00)[0-9.]+ sim-min, ended by us 0": {
+          "match": [
+            "ts3fixes: privacyshoo: Lisa Bunch (household) GenericPrivacySituation: 1 round(s), 7.00 sim-min to Sleep, room clear while waiting 6.50 sim-min, ended by us 0; list: Jack"
+          ],
+          "noMatch": [
+            "privacyshoo: Lisa Bunch (household) X: 1 round(s), 7.00 sim-min to S, room clear while waiting 0.00 sim-min, ended by us 0",
+            "privacyshoo: Lisa Bunch (household) X: 1 round(s), 1.00 sim-min to S, room clear while waiting 0.5 sim-min, ended by us 1"
+          ]
+        },
+        "privacyshoo: .+ \\(household\\) \\w+: \\d+ round\\(s\\), [0-4]\\.\\d\\d sim-min to \\w+, room clear while waiting [0-9.]+ sim-min, ended by us [1-9]": {
+          "match": [
+            "privacyshoo: Lisa Bunch (household) X: 1 round(s), 0.50 sim-min to S, room clear while waiting 0.4 sim-min, ended by us 1; list: Jack"
+          ],
+          "noMatch": [
+            "privacyshoo: Lisa Bunch (household) X: 1 round(s), 7.00 sim-min to S, room clear while waiting 6.5 sim-min, ended by us 0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "v036-showerpeeplan-ea",
+      "note": "[est 6 min] showerpeeplan + showerpeeplanhh at the release defaults (Bunch house, Baseline-SV-Spring): Judy Bunch (household) Hygiene -50, Bladder -55, Take Shower on the tub. Pass: the settings-on line has kShowerPeePlan and kShowerPeePlanHh, and a \"showerpeeplan: ... fills the bladder too\" line appears; no such line = FAIL (plan never happened).",
+      "asi": "game-copy/ts3native.asi.v036rc4b-ea169",
+      "iniBase": "game-copy/ts3native.ini.v036rc4b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc4b-ea169",
+      "pinReason": "v0.3.6 release candidate, set v036rc4b-ea169 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4b-ea169 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "profile": {
+          "minutes": 5,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "showerpeeplan-fill"
+        }
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "^ts3fixes: showerpeeplan: .+ (selected|household), .*fills the bladder too": 1,
+        "^ts3fixes: settings on: .*kShowerPeePlan(, |$)": 1,
+        "^ts3fixes: settings on: .*kShowerPeePlanHh(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: showerpeeplan: .+ (selected|household), .*fills the bladder too": {
+          "match": [
+            "ts3fixes: showerpeeplan: Justine Keaton selected, bladder -55 (urgent in 22 sim-min), a toilet is free but the shower is here: the shower in ShowerBasic fills the bladder too",
+            "ts3fixes: showerpeeplan: Judy Bunch household, bladder -55 (urgent in 20 sim-min), no toilet free: the shower in BathtubShowerModern fills the bladder too"
+          ],
+          "noMatch": [
+            "showerpeeplan: Judy Bunch household, bladder -55 (urgent in 20 sim-min), no toilet free: the shower in BathtubShowerModern fills the bladder too",
+            "ts3fixes: showerpee: Judy Bunch household, none: no usable toilet, takes a shower in BathtubShowerModern",
+            "ts3fixes: showerpeeplan: Judy Bunch (household), bladder -55, no toilet free: the shower in X fills the bladder too",
+            "ts3fixes: showerpeeplan: Judy Bunch npc, bladder -55, no toilet free: the shower in X fills the bladder too"
+          ]
+        },
+        "^ts3fixes: settings on: .*kShowerPeePlan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+            "ts3fixes: settings on: kShowerPeePlan"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kShowerPeePlanHh, kZ",
+            "ts3fixes: settings off: kShowerPeePlan"
+          ]
+        },
+        "^ts3fixes: settings on: .*kShowerPeePlanHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kShowerPeePlanHh",
+            "ts3fixes: settings on: kShowerPeePlanHh, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+            "ts3fixes: settings off: kShowerPeePlanHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

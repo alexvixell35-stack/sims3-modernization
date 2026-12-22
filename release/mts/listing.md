@@ -44,7 +44,7 @@ The Sims 3 runs its whole simulation on one CPU core, and a lot of that time goe
 [*][b]ts3fixes.package[/b] is a [b]script mod[/b] (needs Script Mods enabled). At game start it replaces a few game methods with fixed versions; it is not a core mod and replaces no game files.
 [*][b]ts3native.asi[/b] + [b]ts3native.ini[/b] is a [b]native plugin[/b] for the game's exe, loaded by an ASI loader. It checks every byte it changes first and switches that patch off if the exe is not the Steam 1.67 one. Settings are in ts3native.ini.
 [/list]
-Each part works on its own; together they give the most. Installing or removing it does not change your saves.
+Each part works on its own; together they give the most. Your saves keep loading without it; Sims who were busy at the last save may start over once after you remove it.
 
 [b]Switched on in this release[/b]
 Script mod:
@@ -98,7 +98,7 @@ All numbers come from one machine and one set of saves. Treat them as "this is w
 Updating from an older version: replace all files, and use the [b]new[/b] ts3native.ini (an old one keeps the new fixes off).
 
 [b]Uninstall[/b]
-Delete ts3fixes.package from Mods\Packages, and ts3native.asi and ts3native.ini from Game\Bin (plus wininet.dll if you added it only for this). Your saves are not changed by installing or removing.
+Delete ts3fixes.package from Mods\Packages, and ts3native.asi and ts3native.ini from Game\Bin (plus wininet.dll if you added it only for this). Back up your saves first. Your saves keep loading; Sims who were busy at the last save may start over once.
 
 [b]Compatibility[/b]
 [list]
@@ -122,7 +122,7 @@ First remove our files and see if the crash goes away. Then please [url=https://
 [b]FAQ[/b]
 [b]Does this fix Error 12?[/b] It helps a little (less memory churn), but the big win for Error 12 is DXVK. The Sims 3 is a 32-bit program: it can use at most 4 GB of memory no matter how much RAM you have.
 [b]Why not a 64-bit version?[/b] That would need EA's source code. We can only make the 32-bit game waste less and do less per frame.
-[b]Does it change my saves?[/b] Installing or removing it does not; your saves keep working without it. The optional save clean-up is off.
+[b]Does it change my saves?[/b] We put no data of our own in them, but some fixes repair leftovers of the game, and the game saves that. Your saves keep loading without it; Sims who were busy at the last save may start over once. The optional save clean-up is off.
 [b]Will Sims behave differently?[/b] Only Sims you can't see skip work; what they end up doing is the same. Your household always walks.
 [b]Origin / EA app?[/b] Not supported; only the Steam exe is mapped.
 

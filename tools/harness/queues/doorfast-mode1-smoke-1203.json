@@ -98,7 +98,7 @@
     },
     "[\\/]Users[\\/][^<]": {
       "match": [
-        "lines in C:/Users/<user>/x.log"
+        "lines in C:/Users/someone/x.log"
       ],
       "noMatch": [
         "lines in <user>/AppData"

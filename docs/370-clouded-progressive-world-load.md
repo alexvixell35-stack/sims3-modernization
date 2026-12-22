@@ -4379,3 +4379,35 @@ holds itself.
   first load (the mark from the mark game stays); check: `sweep <world>: ... clouded at start` count equal after an in-session reload.
 - **Needs**: the rewind harness (`feature/rewind-player-baseline-1205`) and this branch merged to master between game runs; queue
   `clouded-sweep-1205` NOT ARMED.
+
+## 78. World coverage tool: which world holds which feature, and does a sweep queue reach it (2026-12-12, harness only)
+
+Branch `feature/world-coverage-tool-1212`. `node tools/harness/world-coverage.ts` replaces the ad hoc coverage scripts. The scan CSV
+(`docs/data/clouded-world-scan-1205.csv`, 14 worlds / 937 lots) is made by `tools/clouded-world-scan.ts`, which reads the installed
+`.world` files and the script DLL sources offline, no game [verified: header of the scanner]; `--rescan` re-runs it into a temp csv.
+Store worlds come from `clouded-holders-store-1205.csv` (docs/375).
+
+- **Features**: `kind:` (lot kind), `venue:`, `pin:` (class pins, hook pins, holder pin reasons), `reason:` (no objects, future world,
+  tomb room or apartment shell, untagged venue ...), `class:` mechanics, `gap:` (the scan's uncovered object classes, only with
+  `--gap-classes`: thousands of plant and deco classes, one world each). Rule tables (`PIN_CLASSES`, `APT_PINS`, `EPB_PINS`,
+  `ROLE_GIVER_CLASSES`, `OWNABLES`, `KEEP_PINS`, `PURCHASABLE`, `NOT_PURCHASABLE`) are read by name from the scanner source; a rule
+  class no scanned world holds is listed as `rule-only` (information, not a failure).
+- **Mechanics** (runtime-spawned, in no world file): `docs/data/world-coverage-config.json` maps `class:MovieSetPiece`,
+  `class:WeatherStone`, `class:TipJar`, `class:DragonValleyEgg` to a repro id or queue id; an id that does not exist counts as
+  uncovered (TipJar and the Dragon Valley eggs have no repro yet: placeholders `*-todo`).
+- **Swept worlds**: queue files `clouded-sweep*` / `clouded-worlds-sweeps*` without smoke / rerun (or `--queues a,b`); job
+  `run.repro` -> `tools/harness/repros.json` step `clouded_sweep` `args.file`. Smoke repros (3 lots) count for nothing.
+- **Output**: baseline `docs/data/world-coverage.json` (features x worlds, swept worlds, greedy cover, uncovered). A normal run prints
+  only differences (new / removed features, worlds, features that moved worlds, swept worlds and queues, rule-only, uncovered, cover),
+  one line when none. Exit 0 = nothing uncovered, 1 = something uncovered, 2 = input error. `--update` rewrites the baseline, `--full`
+  prints the table, `--quiet` prints nothing without a difference. Cover: greedy by newly covered features, ties by more features, then
+  world name.
+- **Hook**: `queue.ts` (after preflight, also `--dry-run`) runs `world-coverage.ts --quiet` when a job runs a `clouded-sweep-*` repro;
+  prints nothing when clean, never blocks. The sweep coverage branch runs it with `--root <its worktree>` (its queues, repros and CSVs).
+- Not done: per-edition (Steam / EA) check, the edition is not in the scan; the baseline on this line sees only the 1205 queue
+  (2 worlds), so most features read uncovered until the 1208z sweep queues are merged and `--update` is run there.
+- Static review: reads only; writes only with `--update`; the one `queue.ts` line is a spawnSync with a 60 s timeout whose failure
+  is ignored. Pre-mortem: a renamed sweep queue family (regex `SWEEP_QUEUE_RE`) silently drops worlds, which shows as `-N swept
+  worlds`; a CSV column rename drops features, which shows as `-N features`; world names differ between csv and repro
+  (`Riverview` vs `Rivervue`), which shows as a swept world with no features.
+- Self-check `--self-check`: fixtures + inline MUTANTS (`tie-last`, `check-ignores-swept`, `hook-never`), all killed.

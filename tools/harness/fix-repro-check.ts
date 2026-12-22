@@ -25,6 +25,9 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
+  stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
+  stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
   doorgenholdswap: 'docs/899: no Sim behaviour to reproduce (which lots ts3fixes holds out of ts3native\'s door memo); judged by the Isla Paradiso soaks combo1211c-{npc,all}-ip, whose verdicts need door memo hits, DoorShare answers and counter 9250 above 0',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
@@ -72,7 +75,7 @@ export const EXEMPT: Record<string, string> = {
   weatherstonestuck: 'docs/967 §5: weather stone stuck after a summon when a second forced weather request replaces the pending one; needs a Supernatural stone, a summon and a weather machine request before the weather changes; judged by counter 6427; rule WsStuck in tools/selftest/sibhits',
   weatherstonestuckhh: 'household gate of weatherstonestuck (docs/967 §5); rule SibHitsCore.WsAct in tools/selftest/sibhits',
   fertilitybuff: 'docs/967 §6: store massage table high-fertility buff state on the shared Buff object; store content not in the repro saves; judged by counters 6430-6431; rules FbGrant / FbRemove in tools/selftest/sibhits',
-  fertilitybuffhh: 'household gate of fertilitybuff (docs/967 §6); rule SibHitsCore.Gate in tools/selftest/sibhits',
+  fertilitybuffhh: 'former household gate of fertilitybuff, not read since 2026-12-20 (docs/967 §6.1: household, selected and unknown-scope Sims keep EA\'s body, IsPlayerSim); checked in tools/selftest/sibhits (sibhitssrc)',
   lineswitchaio: 'docs/967 §4: lineswitch for Into the Future all-in-one bathroom / sonic shower lines; needs two of them on one lot and a line; judged by counters 6426 and 4615 (lineswitch switched) in a spool job; rules SwitchFor / TrackFuture in tools/selftest/sibhits',
   fglcensus: DIAG + ' (docs/931: FindGoodLocationNearby / PlaceAtGoodLocation caller census, read in a storm)',
   fglnmemo: 'docs/931: perf, a repeated FindGoodLocationNearby from the same start tile is answered from a verified spot or a 10 sim-minute failure memo; judged by a storm off/on with fglcensus, no forced repro',
@@ -120,6 +123,7 @@ export const EXEMPT: Record<string, string> = {
   servicechurnlog: DIAG,
   servicewarm: 'load-time top-up of the service NPC pools (docs/910 §7): measured by new-game load A/B (counters 5900-5908), not a forced live-mode repro',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
+  basementgreethh: 'household gate of basementgreet (docs/748): same BgAfter path, only the switch name differs (IsPlayerSim); repro basement-greet drives basementgreet with an NPC, rule BasementSweepCore.DecideGreet in tools/selftest/basementsweep',
   celebwaitreacthh: 'household scope of celebwaitreact (docs/701): the same rule (CelebrityFansCore.WaitStale, tools/selftest/celebrityfans) behind HhSharedCore.Scope; repro celebrity-wait-stale covers the NPC arm',
   celebimpresshh: 'household scope of celebimpress (docs/701 2.3): the same rule (CelebrityFansCore.ImpressScope, tools/selftest/celebrityfans), needs celebimpress on; repro celebrity-impress-seated covers the NPC arm',
   autographfanhh: 'household scope of autographfan (docs/701): the same rule (CelebrityFansCore.AskTest / FollowEnds, tools/selftest/celebrityfans) behind HhSharedCore.Scope; repro autograph-fan-test covers the NPC arm',
@@ -135,10 +139,10 @@ export const EXEMPT: Record<string, string> = {
   spiralkeephh: 'household gate of spiralkeep (docs/992), same rule and selftest',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',
+  petidletrace: DIAG + ' (one log line per pet idle pick, docs/891 §7; swap installed only with kPetIdleTrace True at load; read in play with tools/pet-idle-clips.ts; the fix it found has repro pet-idle-version)',
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
   unseenfbgohere: 'docs/328 §7.5 (2026-11-23): natural-play switch, no forced GoHere visit repro; judged by compat-switchon-1122g-1123 bp-gohere-ab (--ab unseenfbgohere, eligibility log line)',
   standwaitsocial: 'storm proof (docs/686 §30): the Bridgeport computer-chair receiver of storms s543a / s545a / s549a (seed 152), judged by storm replays with standwaitlog; no forced repro yet',
-  servicefadewalk: 'no forced repro yet (docs/783 §3): needs a hired worker whose DriveAwayInServiceCar fails on the lot; judged by the servicefadewalk counters (8714-8718) and vhomefadewalk lines in a soak with a maid / repairman; vhomefadewalk-force covers the shared walk',
   standwaitsocialhh: 'storm proof (docs/686 §30), as standwaitsocial: the household receivers of the same storms',
   standwaitnodest: 'built 2026-12-04 from code + logs, not yet run in game (docs/955 §2): judged by standwaitlog lines (no destination: N failed people-free passes) in natural runs; rule in tools/selftest/standwaitnodest',
   standwaitnodesthh: 'household gate of standwaitnodest (docs/955 §2), same hook and rule',
@@ -151,6 +155,8 @@ export const EXEMPT: Record<string, string> = {
   partnerpull: 'built 2026-11-24, default off: forced repro pending (docs/686 §21)',
   partnerpullhh: 'contributor: default off, household variant of partnerpull (same code path, the household gate lifted; docs/686 §21): forced repro pending',
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
+  npcstallendlog: 'log only (docs/719 §9): npcstallend cancel step log, no gameplay change; NpcLoopExitCore rules in tools/selftest/npcloopexit; soak pair nle1211off/on reads it',
+  posturecastguardhh: 'household scope of posturecastguard (docs/719), same hook and rule (NpcLoopExitCore.Scope, tools/selftest/npcloopexit); posturecastguard-force covers the NPC scope',
   slotretry: 'storm A/B only (docs/686 §24.4, s534/s535): a failed slot-list or part route has no forced trigger yet; judged by counters 4602-4609',
   slotretrylog: 'log only for slotretry (docs/686 §24): one line per case',
   unseenoutfitdefer: 'speed change with no bug to trigger (issue #451, docs/586): counters 2570-2588 per game, natural-play compositor and frame times on 4 worlds; the next test is the in-load --ab unseenoutfitdefer on BP',
@@ -160,9 +166,6 @@ export const EXEMPT: Record<string, string> = {
   equalsfast: 'exact speedup, no hitch to repro (docs/258 option C): judged by the native selftest and the monohost exactness corpus (MONOHOST_EQFAST=1, 0 mismatches) and the BP/IP --ab equalsfast timing pair (queues/equalsfast-1112.json)',
   bathroomwait: 'storm proof (#741, 2026-11-24 A/B on the other PC: 79 waits); with facilityplan on it is the planner\'s "go when one frees" step (docs/686 §36.7); no forced repro yet',
   privacyroom: 'EA bug fix (#741): judged by the 11-24 A/B runs\' privacyroom: lines; no forced repro yet',
-  privacyshoo: 'EA bug fix (docs/686 §51): judged by party A/B runs\' privacyshoo: lines (privacyshoolog on in both arms); no forced repro yet',
-  privacyshoohh: 'as privacyshoo (docs/686 §51), household and selected shooers',
-  privacyshoolog: DIAG,
   fridgeline: 'his harness repro fridge-line-full (#738, his local tree): off 16 balloons in 3 jobs, on 1 (a HigherPriorityNext one left to EA)',
   fridgelinehh: 'as fridgeline (#738), household and selected Sims',
   fridgelinefill: 'stage 2 of fridgeline (#738), judged in the same runs',
@@ -253,6 +256,8 @@ export const EXEMPT: Record<string, string> = {
   etderefdiag: 'log only, changes nothing (docs/552 §11): names who holds each destroyed object NRaas ErrorTrap cleans up at load; its etderef: lines are the result of any Bridgeport new-game load',
   alarmkilllog: 'log only, changes nothing (docs/546 §7): names a repeating alarm EA removed after its callback threw; nothing to repro but a throwing alarm, and its line is the result',
   petstartleskip: 'no repro yet (docs/656 §4.4, §8.1): needs an NPC pet startled next to a door locked for NPC pets; the case is natural (Bridgeport / Isla Paradiso / Twinbrook sweeps) but no agent step builds it; its petstartleskip: lines and slots 4620-4621 are the measure',
+  windowreachmemohh: 'household gate of windowreachmemo (docs/714): same WrmHook path, only the switch read differs (IsPlayerSim); rule in tools/selftest/reachmemo',
+  windowreachmemohh: 'household gate of windowreachmemo (docs/714): same WrmHook path, only the switch read differs (IsPlayerSim); rule in tools/selftest/reachmemo',
   portalask: 'no repro yet (docs/987 §2): needs a lot with spiral stairs and an NPC toddler upstairs, or a secret bookcase and a visitor; EA bug fix from the decompiled code, judged by slots 6660-6665',
   portalaskhh: 'no repro yet (docs/987 §2): household variant of portalask (a household toddler upstairs with spiral stairs only); judged by slots 6660-6665',
   portalasklog: DIAG,
@@ -373,10 +378,13 @@ export const EXEMPT: Record<string, string> = {
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
+  levelpin: 'built from code (player log 1210c, docs/699): the route follower pins a Sim\'s engine level to its path\'s level (TS3W 0xC8A0E0, flag 0x80) and nothing unpins it at the route end; no script call sets a wrong path level, so no forced repro; rule LevelPinCore in tools/selftest/levelpin, judged by levelpin lines and counters 8870-8876 on a Platform / foundation-basement lot',
+  levelpinhh: 'household scope of levelpin (same reason; rule in tools/selftest/levelpin)',
   beeperend: 'docs/978: needs a Medical / LawEnforcement Sim of beeper level with a pager call-out that ends while the Sim is outside the work interaction (no agent step forces the beeper alarm yet); EA path read in the decompile; rule BeeperEndCore.End offline in tools/selftest/career2, handles and swaps by BeeperEndCheck',
   beeperendhh: 'household gate of beeperend (docs/978), same rule and check',
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
+  moveapplyguard: 'docs/2022: acts only when EA\'s GameplayMovingModel.Apply throws; the throwing statement is not known and no harness step can inject an exception into EA\'s method. move_active_household reports state threw when the guard caught one; format self-test and swap check by MoveApplyGuardCheck; repro move-apartment-bp runs with it on (no change for a move that works)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
@@ -417,6 +425,8 @@ export function check(switches: string[], repros: any[], fr: any, queues: unknow
   for (const m of [coveredByFeatures(fr), q.cov]) for (const [k, v] of m) cov.set(k, [...(cov.get(k) ?? []), ...v]);
   const errs: string[] = [];
   for (const n of switches) {
+    // mutant: ["covered but exempt passes", "if (cov.has(n) && exempt[n])", "if (false)"]
+    // mutant: ["uncovered switch passes", "if (!cov.has(n) && !exempt[n])", "if (false)"]
     if (!cov.has(n) && !exempt[n]) errs.push(`${n}: no repro turns it on and no exemption`);
     if (cov.has(n) && exempt[n]) errs.push(`${n}: exempt but covered by ${cov.get(n)!.join(', ')}: drop the exemption`);
   }
@@ -475,3 +485,9 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   }
   repoCheck();
 }
+// mutant: ["uncovered switch passes","if (!cov.has(n) && !exempt[n]) errs.push","if (false) errs.push"]
+// mutant: ["covered and exempt passes","if (cov.has(n) && exempt[n]) errs.push","if (false) errs.push"]
+// mutant: ["stale exemption passes","if (!switches.includes(n)) errs.push","if (false) errs.push"]
+// mutant: ["off value covers a switch",".filter(([, v]) => onValue(v))",""]
+// mutant: ["unqueued placeholder fails","if (queued.has(r.id) && placeholders(r).length)","if (placeholders(r).length)"]
+// mutant: ["fixesOn without a repro covers","if (rs.length) for","for"]
