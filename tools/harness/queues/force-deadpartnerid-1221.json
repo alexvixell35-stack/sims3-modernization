@@ -1,14 +1,12 @@
 {
-  "note": "Forced repro of deadpartnerid + deadpartneridhh (PR #1300, docs/2545), built 2026-12-21 from code, not yet run in game. Off arm: EA leaves the steady pair in Partner after the death step (verdict BROKEN, would >= 1); on arm NPC and household survivors move off Partner (verdict FIXED, fixed / fixed hh >= 1); errors 0.",
+  "note": "Forced repro of deadpartnerid + deadpartneridhh (PR #1300, docs/2545), rebuilt 2026-12-22 from code, not yet run in game. EA's core needed (with simler90's core the step is repaired there). Off arm: the widow is the fiance(e) of the dead spouse (verdict BROKEN, would >= 1); on arm Ex Spouse, household survivor Ex (verdict FIXED, fixed / fixed hh >= 1); errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-deadpartnerid",
-      "note": "[est 8 min] deadpartnerid-force: three arms (switch off NPC pair, on NPC pair, deadpartneridhh on household survivor), each a fresh steady pair made with EA's methods and EA's FinalizeSimDeathRelationships called on the NPC partner.",
+      "note": "[est 8 min] deadpartnerid-force: three arms (switch off NPC couple, on NPC couple, household survivor), each a fresh couple with the bits of its whole history and EA's FinalizeSimDeathRelationships called on the NPC partner. Save made without the core mod.",
       "asi": "tested",
-      "fixesPackage": "build/ts3fixes-on-kDeadPartnerId.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDeadPartnerId (hook installs only when on at load)",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"
@@ -42,36 +40,36 @@
         },
         "^ts3fixes: deadpartnerid result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ],
           "noMatch": [
-            "ts3fixes: deadpartnerid result (switch off): would 14190=0, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off",
-            "ts3fixes: deadpartnerid result (switch on): would 14190=0, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch off): would 14190=0, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+            "ts3fixes: deadpartnerid result (switch on): would 14190=0, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ]
         },
         "^ts3fixes: deadpartnerid result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ],
           "noMatch": [
-            "ts3fixes: deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ]
         },
         "^ts3fixes: deadpartnerid result \\(switch on\\): .*, fixed hh \\d+=[1-9]": {
           "match": [
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch on"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch on"
           ],
           "noMatch": [
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ]
         },
         "^ts3fixes: deadpartnerid result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=2, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=2, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
           ],
           "noMatch": [
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off",
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch on"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch on"
           ]
         },
         "^FAIL\\b": {
@@ -80,7 +78,57 @@
           ],
           "noMatch": [
             "PASS step 4",
-            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-deadpartneridload",
+      "note": "[est 5 min] deadpartneridload-force: a couple EA's death step left, load step off then on. Save made without the core mod.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "deadpartneridload-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDeadPartnerIdLoad(, |$)": 1
+      },
+      "logForbid": {
+        "^ts3fixes: deadpartnerid result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: deadpartnerid result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=2, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
+          ],
+          "noMatch": [
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch on"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 4 deadpartnerid_force"
+          ],
+          "noMatch": [
+            "PASS step 4",
+            "ts3fixes: deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kDeadPartnerIdLoad(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDeadPartnerIdLoad, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDeadPartnerId"
           ]
         }
       }

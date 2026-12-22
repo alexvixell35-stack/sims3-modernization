@@ -255756,10 +255756,10 @@
   },
   {
     "id": "deadpartnerid-force",
-    "bug": "docs/2545: when a steady partner or fiance(e) dies, EA swaps the bit to BreakUp and clears the partner but never runs the spouse break-up cleanup or recomputes the LTR: the survivor stays 'Going Steady' with the dead Sim (AreRomantic true), keeps engagement buffs and a stale mini partner id",
-    "fix": "ts3fixes deadpartnerid (NPC survivors) + deadpartneridhh (household survivors), both default off (DeadPartnerId.cs): EA's BreakUpCleanUp on both Sims and LongTermRelationship.UpdateLTR for the pair after EA's body",
+    "bug": "docs/2545: at a death EA takes only the highest couple bit away, and a wedding removes neither Propose nor MakeCommitment: the widow is Fiancee of the dead spouse, an engaged survivor who was steady before is Partner; the romance counts as active, so the next one is cheating. Engaged and steady couples also miss EA's couple clean-up",
+    "fix": "ts3fixes deadpartnerid (NPC survivors) + deadpartneridhh (household survivors), both default on (DeadPartnerId.cs): the earlier bits go before EA's body, EA's BreakUpCleanUp after it",
     "save": "Baseline-SV-Spring (any world with two unpartnered NPCs and an unpartnered teen or adult in the active household)",
-    "note": "Case trace (decompiled Urnstone.FinalizeSimDeathRelationships): EA runs the spouse cleanup (BreakUpDescriptionsShared) only on the Marry branch; for MakeCommitment it removes the bit, adds BreakUp and calls ClearPartner, and nothing after that recomputes the state (UpdateLTR runs only on a liking change, which a dead Sim never gets), so the pair's CurrentLTR stays Partner. The force step makes the pair with EA's SetPartner + ForceChangeState(Partner) and calls EA's FinalizeSimDeathRelationships directly on a live NPC (the death's relationship step; nobody dies). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled): Urnstone.FinalizeSimDeathRelationships removes Marry, adds Divorce; RemoveInteractionBit and AddInteractionBit both call UpdateLTR; CalculateLTRState asks Fiancee (Propose) before Ex Spouse (Divorce). The first version of this repro used a pair with one bit only, which EA ends correctly (run of 12-21: Ex in the off arm); now the pair has the bits of its whole history. With simler90's core installed the death step is repaired there and ours is not patched: both arms then read Ex Spouse / Ex, verdict FIXED with would 0 and fixed 0, and this repro does not apply (its result line says core mod 1). EA's core is needed for off BROKEN / on FIXED. Rebuilt 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Off arm deadpartnerid_would (14190) >= 1; on arm deadpartnerid_fixed (13443) >= 1; household arm deadpartnerid_fixed_hh (13444) >= 1; deadpartnerid_errors (13448) 0",
     "switches": [
       "deadpartnerid",
@@ -255789,10 +255789,11 @@
         "cmd": "deadpartnerid_force",
         "args": {
           "op": "setup",
-          "scope": "npc"
+          "scope": "npc",
+          "kind": "married"
         },
         "waitS": 1,
-        "note": "two unpartnered NPCs of other households made a steady pair with EA's SetPartner + ForceChangeState(Partner); the step fails the job if no pair can be made"
+        "note": "two unpartnered NPCs of other households, steady, then engaged, then married (all three bits, as after EA's wedding)"
       },
       {
         "cmd": "deadpartnerid_force",
@@ -255833,10 +255834,11 @@
         "cmd": "deadpartnerid_force",
         "args": {
           "op": "setup",
-          "scope": "npc"
+          "scope": "npc",
+          "kind": "married"
         },
         "waitS": 1,
-        "note": "a fresh NPC pair (the off arm's dead Sim is skipped)"
+        "note": "two unpartnered NPCs of other households, steady, then engaged, then married (all three bits, as after EA's wedding)"
       },
       {
         "cmd": "deadpartnerid_force",
@@ -255876,10 +255878,11 @@
         "cmd": "deadpartnerid_force",
         "args": {
           "op": "setup",
-          "scope": "hh"
+          "scope": "hh",
+          "kind": "engaged"
         },
         "waitS": 1,
-        "note": "household arm: an unpartnered active-household Sim (teen or adult) and an NPC of the same age band; the step fails the job if the household has none"
+        "note": "household arm: an unpartnered active-household Sim and an NPC, engaged after going steady"
       },
       {
         "cmd": "deadpartnerid_force",
@@ -255910,20 +255913,20 @@
       {
         "cmd": "patches",
         "args": {
-          "deadpartnerid": false,
-          "deadpartneridhh": false
+          "deadpartnerid": true,
+          "deadpartneridhh": true
         },
         "waitS": 1,
-        "mustMatch": "\"deadpartnerid\":false",
-        "note": "back to the defaults (both off)"
+        "mustMatch": "\"deadpartnerid\":true",
+        "note": "back to the defaults (both on)"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "deadpartnerid": false,
-          "deadpartneridhh": false
+          "deadpartnerid": true,
+          "deadpartneridhh": true
         }
       }
     ],
@@ -255938,20 +255941,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"would\": 1, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, partners cleared True, ltr Partner, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}"
+          "{\"would\": 1, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, married, partners cleared True, ltr Fiancee, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}",
-          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, partners cleared True, ltr Partner, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: NOBUG\"}"
+          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, married, partners cleared True, ltr ExSpouse, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}",
+          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, married, partners cleared True, ltr Fiancee, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+          "deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
         ],
         "noMatch": [
-          "deadpartnerid result (switch off): would 14190=0, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off",
-          "deadpartnerid result (switch on): would 14190=0, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+          "deadpartnerid result (switch off): would 14190=0, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+          "deadpartnerid result (switch on): would 14190=0, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
         ]
       },
       "\"deadpartnerid\":true": {
@@ -255964,20 +255967,20 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
+          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, married, partners cleared True, ltr ExSpouse, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"would\": 1, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, partners cleared True, ltr Partner, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}",
-          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
+          "{\"would\": 1, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, married, partners cleared True, ltr Fiancee, romantic True; counters would 14190+1, fixed 13443+0, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}",
+          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch off): survivor NPC, married, partners cleared True, ltr ExSpouse, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
         ]
       },
       "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
         "match": [
-          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
         ],
         "noMatch": [
-          "deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off",
-          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=2, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off"
+          "deadpartnerid result (switch off): would 14190=1, fixed 13443=0, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=2, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off"
         ]
       },
       "\"deadpartneridhh\":true": {
@@ -255990,20 +255993,144 @@
       },
       "\\(switch on\\): survivor household.*verdict: FIXED": {
         "match": [
-          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 1, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor household, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+0, fixed_hh 13444+1, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
+          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 1, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor household, engaged, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+0, fixed_hh 13444+1, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}",
-          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor household, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+0, fixed_hh 13444+1, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}"
+          "{\"would\": 0, \"fixed\": 1, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor NPC, married, partners cleared True, ltr ExSpouse, romantic False; counters would 14190+0, fixed 13443+1, fixed_hh 13444+0, hh_left 13447+0, errors 13448+0; verdict: FIXED\"}",
+          "{\"would\": 0, \"fixed\": 0, \"fixed_hh\": 0, \"hh_left\": 0, \"errors\": 0, \"line\": \"deadpartnerid force (switch on): survivor household, engaged, partners cleared True, ltr Ex, romantic False; counters would 14190+0, fixed 13443+0, fixed_hh 13444+1, hh_left 13447+0, errors 13448+0; verdict: BROKEN\"}"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0, fixed hh \\d+=[1-9]": {
         "match": [
-          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch on"
+          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch on"
         ],
         "noMatch": [
-          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch off",
-          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=1, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, hh switch on"
+          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=0, fixed hh 13444=0, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch off",
+          "deadpartnerid result (switch on): would 14190=1, fixed 13443=1, errors 13448=1, fixed hh 13444=1, hh left 13447=0, census would 14191=0, census zeroed 13445=0, census zeroed hh 13446=0, pairs would 14192=0, pairs repaired 14193=0, core mod 0, hh switch on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deadpartneridload-force",
+    "bug": "docs/2545: a save keeps the widows EA's unfinished death step left as fiance(e)s of the dead",
+    "fix": "ts3fixes deadpartneridload (default on, DeadPartnerId.cs): once per load the bits of a couple go from pairs only a death can have left",
+    "save": "Baseline-SV-Spring (any world with two unpartnered NPCs and an unpartnered teen or adult in the active household)",
+    "note": "Case trace: with deadpartnerid off EA's own death step makes the state (Divorce with Propose and MakeCommitment still set, partners cleared). The load step looks at the Sims of the graves; here it is called for the one Sim, who counts as dead for that call. Needs EA's core: with simler90's core the death step leaves nothing and the verdict is NOBUG in both arms. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (still Fiancee). on: 'verdict: FIXED' (ExSpouse, 14193 up). errors 13448 = 0.",
+    "switches": [
+      "deadpartneridload"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deadpartnerid": false,
+          "deadpartneridhh": false,
+          "deadpartneridload": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"deadpartneridload\":false",
+        "note": "EA's death step as it is, load step off"
+      },
+      {
+        "cmd": "deadpartnerid_force",
+        "args": {
+          "op": "setup",
+          "scope": "npc",
+          "kind": "married"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "deadpartnerid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "deadpartnerid_force",
+        "args": {
+          "op": "load"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the couple is found and left"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadpartneridload": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"deadpartneridload\":true",
+        "note": "load step on"
+      },
+      {
+        "cmd": "deadpartnerid_force",
+        "args": {
+          "op": "load"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the same couple"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadpartnerid": true,
+          "deadpartneridhh": true,
+          "deadpartneridload": true
+        },
+        "waitS": 1,
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deadpartnerid": true,
+          "deadpartneridhh": true,
+          "deadpartneridload": true
+        },
+        "waitS": 1
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"deadpartneridload force (switch off): couples left by the death 1, now Fiancee, romantic True; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deadpartneridload force (switch on): couples left by the death 1, now ExSpouse, romantic False; verdict: FIXED\"}",
+          "{\"line\": \"deadpartneridload force (switch off): couples left by the death 1, now ExSpouse, romantic False; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"deadpartneridload force (switch on): couples left by the death 1, now ExSpouse, romantic False; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deadpartneridload force (switch off): couples left by the death 1, now Fiancee, romantic True; verdict: BROKEN\"}",
+          "{\"line\": \"deadpartneridload force (switch on): couples left by the death 1, now Fiancee, romantic True; verdict: BROKEN\"}"
+        ]
+      },
+      "\"deadpartneridload\":false": {
+        "match": [
+          "{\"deadpartneridload\":false}"
+        ],
+        "noMatch": [
+          "{\"deadpartneridload\":true}"
+        ]
+      },
+      "\"deadpartneridload\":true": {
+        "match": [
+          "{\"deadpartneridload\":true}"
+        ],
+        "noMatch": [
+          "{\"deadpartneridload\":false}"
         ]
       }
     }
