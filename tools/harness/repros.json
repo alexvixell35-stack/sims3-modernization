@@ -274124,16 +274124,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildadismiss_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "off arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim"
+        "note": "off arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "bonehildadismiss_force",
@@ -274176,16 +274202,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildadismiss_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 12,
-        "note": "on arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim"
+        "note": "on arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "bonehildadismiss_force",
@@ -274350,8 +274402,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildaorphan_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildaorphan_force",
@@ -274402,8 +274467,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildaorphan_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildaorphan_force",
@@ -274565,8 +274643,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildasituation_force",
@@ -274617,8 +274708,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 45,
-        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken"
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
       },
       {
         "cmd": "bonehildasituation_force",

@@ -83,3 +83,7 @@ Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed
 repairs at load are not forced.
 
 Repro built, not yet run in game.
+
+Run r22-q2 (2026-12-22): `bonehildastayin-force` BROKEN off, FIXED on. The other three stopped: EA refused the Awaken order of the active Sim. The reason is not
+known; `AddNext` does not tell it, and EA's tuning allows every lot and every age from child up. The step now asks EA's test for the active Sim, then for his
+household and the idle people of the town, takes the first who may, and prints each refusal with its reason. It waits until she is out. Not run since.

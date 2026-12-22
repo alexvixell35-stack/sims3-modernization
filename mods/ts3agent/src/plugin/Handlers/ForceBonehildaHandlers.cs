@@ -13,8 +13,10 @@ namespace Ts3Agent
 {
     // Forced repros for docs/6801 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // setup takes a coffin that the repro's buy_object step placed. All but the first repro let the active Sim wake Bonehilda with
-    // EA's own Awaken interaction.
+    // setup takes a coffin that the repro's buy_object step placed. All but the first repro let a Sim wake Bonehilda with
+    // EA's own Awaken interaction: the active Sim, or the first of his household and then of the town whom EA's test allows it (run r22-q2:
+    // the active Sim was refused, and AddNext does not say why; the answer names each reason now). op ready: she is out; op over: the
+    // Dismiss order has ended.
     //   bonehildastayin_force:    the active coffin with nobody out looks for work; trigger makes it inactive, as Dismiss does.
     //                             BROKEN = the look-for-work alarm is still there.
     //   bonehildadismiss_force:   she is out and the coffin is inactive (her walk back was lost); trigger queues EA's Dismiss.
@@ -59,16 +61,43 @@ namespace Ts3Agent
             return f;
         }
 
-        // EA's own private interaction on the coffin, by the active Sim
+        static Sim sBnfActor;
+        static InteractionInstance sBnfPushed;
+
+        // who may give the order: the active Sim, his household, then idle NPCs
+        static List<Sim> BnfPeople()
+        {
+            List<Sim> l = new List<Sim>();
+            if (Sim.ActiveActor != null) l.Add(Sim.ActiveActor);
+            if (Household.ActiveHousehold != null) foreach (Sim s in Household.ActiveHousehold.Sims) if (!l.Contains(s) && s.InWorld && s.SimDescription.TeenOrAbove) l.Add(s);
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (!l.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.TeenOrAbove && !s.IsSleeping && !s.SimInRabbitHolePosture && s.Service == null && s.Parent == null
+                    && !s.SimDescription.IsBonehilda) l.Add(s);
+            return l;
+        }
+
+        // EA's own private interaction on the coffin, by the first Sim whom EA's test allows it
         static void BnfPush(string nested)
         {
-            Sim me = Sim.ActiveActor;
             Type t = typeof(BonehildaCoffin).GetNestedType(nested, kBnfAll);
             FieldInfo f = t == null ? null : t.GetField("Singleton", kBnfAll);
-            if (me == null || f == null) throw new McpException("force: no active Sim, or BonehildaCoffin." + nested + " not found");
-            me.InteractionQueue.CancelAllInteractions();
-            InteractionInstance i = ((InteractionDefinition)f.GetValue(null)).CreateInstance(sBnfCoffin, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!me.InteractionQueue.AddNext(i)) throw new McpException("force: " + nested + " was not queued");
+            if (f == null) throw new McpException("force: BonehildaCoffin." + nested + " not found");
+            InteractionDefinition d = (InteractionDefinition)f.GetValue(null);
+            string no = "";
+            int asked = 0;
+            foreach (Sim s in BnfPeople())
+            {
+                InteractionInstance i = d.CreateInstance(sBnfCoffin, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionInstanceParameters p = i.GetInteractionParameters();
+                GreyedOutTooltipCallback tip = null;
+                InteractionTestResult why = d.Test(ref p, ref tip);
+                if (!InteractionDefinitionUtilities.IsPass(why)) { if (asked++ < 6) no += (no.Length > 0 ? ", " : "") + s.FullName + " (" + s.SimDescription.Age + ", posture " + s.Posture + "): " + why; continue; }
+                s.InteractionQueue.CancelAllInteractions();
+                if (!s.InteractionQueue.AddNext(i)) { no += (no.Length > 0 ? ", " : "") + s.FullName + ": the queue said no"; continue; }
+                sBnfActor = s; sBnfPushed = i;
+                return;
+            }
+            throw new McpException("force: EA refuses " + nested + " to everybody: " + no);
         }
 
         static int BnfSituations()
@@ -76,6 +105,19 @@ namespace Ts3Agent
             int n = 0;
             foreach (Situation s in Situation.sAllSituations) if (s is BonehildaSituation && ((BonehildaSituation)s).Bonehilda == sBnfBone) n++;
             return n;
+        }
+
+        static bool BnfBusy() { return sBnfActor != null && !sBnfActor.HasBeenDestroyed && (sBnfActor.InteractionQueue.HasInteraction(sBnfPushed) || sBnfActor.InteractionQueue.IsRunning(sBnfPushed, true)); }
+
+        // she is out, with her situation; the order is given again when it was dropped
+        static bool BnfOut()
+        {
+            if (BnfBusy()) return false;
+            sBnfBone = sBnfCoffin.BonehildaSim;
+            if (sBnfBone != null && sBnfBone.InWorld && BnfSituations() > 0) return true;
+            sBnfBone = null;
+            if (!sBnfCoffin.BonehildaActive) BnfPush("AwakenBonehilda");
+            return false;
         }
 
         static bool BnfHasAlarm() { return (AlarmHandle)BnfField("mSleepingAlarm").GetValue(sBnfCoffin) != AlarmHandle.kInvalidHandle; }
@@ -160,6 +202,7 @@ namespace Ts3Agent
                 return r;
             }
             if (sBnfCoffin == null && sBnfBone == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "ready") { r["ready"] = part == 0 || BnfOut(); r["by"] = sBnfActor == null ? null : sBnfActor.FullName; return r; }
             if (op == "trigger")
             {
                 sBnfBase = (int[])BnfCounters().Clone();
@@ -167,7 +210,8 @@ namespace Ts3Agent
                 r["triggered"] = true;
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "over") { r["over"] = part != 1 || !BnfBusy(); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|over|read|undo");
             if (sBnfBase == null) throw new McpException(sw + "_force: run op trigger first");
             BnfRead(part);
             int[] cs = BnfCounters();
@@ -196,6 +240,7 @@ namespace Ts3Agent
                 foreach (Situation s in new List<Situation>(Situation.sAllSituations))
                     if (s is BonehildaSituation && ((BonehildaSituation)s).Bonehilda == sBnfBone) { try { s.Exit(); } catch (Exception) { } s.Dispose(); }
             if (sBnfDesc != null && sBnfDesc.IsValidDescription) sBnfDesc.Dispose();  // destroys the Sim and leaves the service household
+            sBnfActor = null; sBnfPushed = null;
             sBnfCoffin = null; sBnfBone = null; sBnfDesc = null; sBnfBroken = false; sBnfOk = false; sBnfDetail = null; sBnfBase = null;
         }
     }
