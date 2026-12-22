@@ -1,6 +1,6 @@
 # 2198. "Have N enemies" progress text throws for a Sim known in another world (enemiescount, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `enemiescount` (tuning `kEnemiesCount`), default ON: a crash guard
+Status: built from code. Two force runs (2026-12-22) reached the off arm only, with one of the two hooks missing (section Fix); no verdict yet. Switch `enemiescount` (tuning `kEnemiesCount`), default ON: a crash guard
 that restores EA's intended count with EA's own rule. Source `mods/ts3fixes/src/EnemiesCount.cs`, check
 `Fixes.EnemiesCountCheck run|result` (`EnemiesCountChecks.cs`). Counters 29624-29627 (29628-29631 spare).
 
@@ -28,7 +28,9 @@ Two method-body swaps (each count function, with an original stub). They always 
 when the switch is off at load. `Apply` is early enough; `ApplyTuned`, where they went in at first, is not: EA binds every
 wish and challenge function to a delegate when it parses the tables at start-up, and `Patch` refuses a bound method.
 [verified, applied log of a 2026-12-22 load] two wish functions of the same class were refused from `ApplyTuned`, `already
-compiled`, and others installed from `Apply` were `ok` (docs/2902). So this fix probably never ran before [inferred].
+compiled`, and others installed from `Apply` were `ok` (docs/2902). This fix shows the same: in the two force runs of 2026-12-22
+both calls threw with the switch off, but would 29624 rose by 1, not 2, so only one of the two hooks was in [inferred; the applied
+log of those loads was not kept]. That is why the step read `NOBUG`.
 When the owner is at home and the list holds an entry that is not a `Relationship` (exactly the case EA's cast cannot
 take), the hook counts `Enemy` and `OldEnemies` over `IMiniRelationship`, the check function's rule, and returns EA's
 own progress text (same string key, same arguments). Every other call (no such entry, not at home, no owner) runs EA's
