@@ -179,6 +179,26 @@ namespace Ts3Fixes
             catch (Exception e) { LswError(e); }
         }
 
+        // The sleeping frame of LdsQueueHook.WaitHook keeps a SaveHold token, never the LswWait (docs/1016 §20). 0 = no wait recorded.
+        static long LswBeginHeld(SimQueue q, InteractionInstance ia, IGameObject target)
+        {
+            return SaveHold.Put(LswBegin(q, ia, target));
+        }
+
+        // After EA's wait (also on a reset). The record gone (a load between): drop the Sim's entry quietly, a Sim has one wait at a time.
+        static void LswEndHeld(Sim s, long h)
+        {
+            try
+            {
+                LswWait w = SaveHold.Get<LswWait>(h);
+                if (w != null) LswEnd(s, w);
+                else if (s != null) sLswWaits.Remove(s);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { LswError(e); }
+            finally { SaveHold.Drop(h); }
+        }
+
         static bool LswHuman(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && !s.IsInBeingRiddenPosture;
