@@ -26,6 +26,9 @@ namespace Ts3Fixes
                 case "angleentryhh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
+                case "arenabroomowner": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AboHook), 0, "sWbAskSim", sWbAskSim, null), EpLive(typeof(BslFindHook), 0)), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
+                case "arenaswitchwatch": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AswHook), 0, "sWbRideType", sWbRideType, null, "sWbRideTips", sWbRideTips, typeof(bool), "sWbPerformer", sWbPerformer, null, "sWbRider", sWbRider, null), EpLive(typeof(BslFindHook), 0)), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
+                case "arenatipowner": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AtoStopHook), 0, "sWbPerformer", sWbPerformer, null, "sWbRideCast", sWbRideCast, null), EpLive(typeof(BslFindHook), 0)), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
@@ -95,6 +98,8 @@ namespace Ts3Fixes
                 case "brainfreezechance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccFreezeHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
+                case "broomlotcount": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BlcSkillHook), 0), EpLive(typeof(BslFindHook), 0)), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
+                case "broomstandlink": return EpJoin(EpJoin(EpLive(typeof(BslFindHook), 0), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
                 case "bsltwguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsltwguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsrefund": return EpLive(typeof(BoardingRefundHook), 2);
@@ -1075,6 +1080,7 @@ namespace Ts3Fixes
                 case "wishschoolgatehh": return EpLive(typeof(WcSchoolGateHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
+                case "witchcureclean": return EpJoin(EpJoin(EpLive(typeof(BslFindHook), 0), EpLive(typeof(BslParkHook), 0)), EpLive(typeof(WccHook), 0));
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "wwagonexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "xplossbuffs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));

@@ -273863,5 +273863,1273 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "broomstandlink-force",
+    "bug": "BroomStand has no PostWorldLoadFixup, so a stand whose script object was rebuilt by a lot placement no longer knows its broom: nobody travels on it, and Park puts a second broom in the taken slot (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: broomstandlink (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BroomStand exports nothing; Sim.GetMostExpensiveUsableParkedVehicle and MagicBroom.Park read only ReservedBroom, while cars and bikes are read from the slots. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51000 up). on: 'verdict: FIXED' (fixed 51001 up). errors 51002 = 0.",
+    "switches": [
+      "broomstandlink"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BroomStand",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a BroomStand on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomstandlink": false
+        },
+        "mustMatch": "\"broomstandlink\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broom in the stand's slot with the stand's own field empty, and a second broom"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: parks the second broom on that lot (EA's MagicBroom.Park)"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomStandLinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomstandlink": true
+        },
+        "mustMatch": "\"broomstandlink\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broom in the stand's slot with the stand's own field empty, and a second broom"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: parks the second broom on that lot (EA's MagicBroom.Park)"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomStandLinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomstandlink": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "broomstandlink": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "broomstandlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"broomstandlink force (switch off): stand linked to the second broom, second broom in the taken stand; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomstandlink force (switch on): stand linked to the second broom, second broom in the taken stand; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"broomstandlink force (switch off): stand linked to the second broom, second broom in the taken stand; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"broomstandlink force (switch on): stand linked to the second broom, second broom in the taken stand; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomstandlink force (switch off): stand linked to the second broom, second broom in the taken stand; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"broomstandlink force (switch on): stand linked to the second broom, second broom in the taken stand; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"broomstandlink\":false": {
+        "match": [
+          "{\"broomstandlink\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"broomstandlink\":true}"
+        ]
+      },
+      "\"broomstandlink\":true": {
+        "match": [
+          "{\"broomstandlink\":true}"
+        ],
+        "noMatch": [
+          "{\"broomstandlink\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "broomstandlink result (switch off): would 51000=1, fixed 51001=0, errors 51002=0"
+        ],
+        "noMatch": [
+          "broomstandlink result (switch on): would 51000=1, fixed 51001=1, errors 51002=0",
+          "broomstandlink result (switch off): would 51000=0, fixed 51001=0, errors 51002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "broomstandlink result (switch on): would 51000=1, fixed 51001=1, errors 51002=0"
+        ],
+        "noMatch": [
+          "broomstandlink result (switch off): would 51000=1, fixed 51001=0, errors 51002=0",
+          "broomstandlink result (switch on): would 51000=1, fixed 51001=1, errors 51002=2",
+          "broomstandlink result (switch on): would 51000=1, fixed 51001=0, errors 51002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arenabroomowner-force",
+    "bug": "MagicBroomArena.CanUseBroom tests InUse, PendingUse and age only, so a visitor rides the broom its owner parked and reserved, and the owner leaves another way (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: arenabroomowner (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the inventory branch of GetMagicBroomToUse has the reserved test; the lot branch goes through CanUseBroom, which has none; the picked NPC has no broom, so nothing else can be returned. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51003 up). on: 'verdict: FIXED' (fixed 51004 up). errors 51005 = 0.",
+    "switches": [
+      "arenabroomowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MagicBroomArena",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a MagicBroomArena on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenabroomowner": false
+        },
+        "mustMatch": "\"arenabroomowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broom on the arena's lot reserved by one NPC"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's GetMagicBroomToUse for another NPC without a broom"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaBroomOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenabroomowner": true
+        },
+        "mustMatch": "\"arenabroomowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broom on the arena's lot reserved by one NPC"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's GetMagicBroomToUse for another NPC without a broom"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaBroomOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenabroomowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arenabroomowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arenabroomowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arenabroomowner force (switch off): Ann Lee gets the broom Bob Ray reserved; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenabroomowner force (switch on): Ann Lee gets the broom Bob Ray reserved; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arenabroomowner force (switch off): Ann Lee gets the broom Bob Ray reserved; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arenabroomowner force (switch on): Ann Lee gets the broom Bob Ray reserved; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenabroomowner force (switch off): Ann Lee gets the broom Bob Ray reserved; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arenabroomowner force (switch on): Ann Lee gets the broom Bob Ray reserved; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arenabroomowner\":false": {
+        "match": [
+          "{\"arenabroomowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arenabroomowner\":true}"
+        ]
+      },
+      "\"arenabroomowner\":true": {
+        "match": [
+          "{\"arenabroomowner\":true}"
+        ],
+        "noMatch": [
+          "{\"arenabroomowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0"
+        ],
+        "noMatch": [
+          "arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0",
+          "arenabroomowner result (switch off): would 51003=0, fixed 51004=0, errors 51005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0"
+        ],
+        "noMatch": [
+          "arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0",
+          "arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=2",
+          "arenabroomowner result (switch on): would 51003=1, fixed 51004=0, errors 51005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arenatipowner-force",
+    "bug": "RideBroomArena.Cleanup calls StopTipping whether or not this ride started the tipping, and StopTipping destroys Target.mTipJar whoever owns it (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: arenatipowner (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: InteractionQueue runs Cleanup for an instance that was removed from the queue or failed its test, so a second queued ride ends the show; only mCurrentPerformer has an owner test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51006 up). on: 'verdict: FIXED' (fixed 51007 up). errors 51008 = 0.",
+    "switches": [
+      "arenatipowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MagicBroomArena",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a MagicBroomArena on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenatipowner": false
+        },
+        "mustMatch": "\"arenatipowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: an NPC with broom skill 3 starts a stunt ride for tips"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the Cleanup of another NPC's ride that never started, as the queue does when it is cancelled"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaTipOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenatipowner": true
+        },
+        "mustMatch": "\"arenatipowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: an NPC with broom skill 3 starts a stunt ride for tips"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the Cleanup of another NPC's ride that never started, as the queue does when it is cancelled"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaTipOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenatipowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arenatipowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arenatipowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arenatipowner force (switch off): Ann Lee performs, tip jar destroyed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenatipowner force (switch on): Ann Lee performs, tip jar destroyed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arenatipowner force (switch off): Ann Lee performs, tip jar destroyed; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arenatipowner force (switch on): Ann Lee performs, tip jar destroyed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenatipowner force (switch off): Ann Lee performs, tip jar destroyed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arenatipowner force (switch on): Ann Lee performs, tip jar destroyed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arenatipowner\":false": {
+        "match": [
+          "{\"arenatipowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arenatipowner\":true}"
+        ]
+      },
+      "\"arenatipowner\":true": {
+        "match": [
+          "{\"arenatipowner\":true}"
+        ],
+        "noMatch": [
+          "{\"arenatipowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arenatipowner result (switch off): would 51006=1, fixed 51007=0, errors 51008=0"
+        ],
+        "noMatch": [
+          "arenatipowner result (switch on): would 51006=1, fixed 51007=1, errors 51008=0",
+          "arenatipowner result (switch off): would 51006=0, fixed 51007=0, errors 51008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arenatipowner result (switch on): would 51006=1, fixed 51007=1, errors 51008=0"
+        ],
+        "noMatch": [
+          "arenatipowner result (switch off): would 51006=1, fixed 51007=0, errors 51008=0",
+          "arenatipowner result (switch on): would 51006=1, fixed 51007=1, errors 51008=2",
+          "arenatipowner result (switch on): would 51006=1, fixed 51007=0, errors 51008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arenaswitchwatch-force",
+    "bug": "RideBroomArena.SetRideType never sets mCurrentPerformer (Run does), and WatchStuntRide's Test needs it (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: arenaswitchwatch (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SetRideType(StuntRide, false) only calls StopTipping, which can only clear the performer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51009 up). on: 'verdict: FIXED' (fixed 51010 up). errors 51011 = 0.",
+    "switches": [
+      "arenaswitchwatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MagicBroomArena",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a MagicBroomArena on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenaswitchwatch": false
+        },
+        "mustMatch": "\"arenaswitchwatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: an NPC with broom skill 3 starts a Joy Ride"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's ChangeRideType to Stunt Ride for the rider"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaSwitchWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenaswitchwatch": true
+        },
+        "mustMatch": "\"arenaswitchwatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: an NPC with broom skill 3 starts a Joy Ride"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's ChangeRideType to Stunt Ride for the rider"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArenaSwitchWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arenaswitchwatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arenaswitchwatch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arenaswitchwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arenaswitchwatch force (switch off): Ann Lee on a stunt ride, performer none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenaswitchwatch force (switch on): Ann Lee on a stunt ride, performer none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arenaswitchwatch force (switch off): Ann Lee on a stunt ride, performer none; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arenaswitchwatch force (switch on): Ann Lee on a stunt ride, performer none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arenaswitchwatch force (switch off): Ann Lee on a stunt ride, performer none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arenaswitchwatch force (switch on): Ann Lee on a stunt ride, performer none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arenaswitchwatch\":false": {
+        "match": [
+          "{\"arenaswitchwatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arenaswitchwatch\":true}"
+        ]
+      },
+      "\"arenaswitchwatch\":true": {
+        "match": [
+          "{\"arenaswitchwatch\":true}"
+        ],
+        "noMatch": [
+          "{\"arenaswitchwatch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arenaswitchwatch result (switch off): would 51009=1, fixed 51010=0, errors 51011=0"
+        ],
+        "noMatch": [
+          "arenaswitchwatch result (switch on): would 51009=1, fixed 51010=1, errors 51011=0",
+          "arenaswitchwatch result (switch off): would 51009=0, fixed 51010=0, errors 51011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arenaswitchwatch result (switch on): would 51009=1, fixed 51010=1, errors 51011=0"
+        ],
+        "noMatch": [
+          "arenaswitchwatch result (switch off): would 51009=1, fixed 51010=0, errors 51011=0",
+          "arenaswitchwatch result (switch on): would 51009=1, fixed 51010=1, errors 51011=2",
+          "arenaswitchwatch result (switch on): would 51009=1, fixed 51010=0, errors 51011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "broomlotcount-force",
+    "bug": "MagicBroom.OnRouteFinished calls AddLotVisited without a look at routeSuccess, and GetDestinationLot can be null, which ExportContent then dereferences (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: broomlotcount (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddLotVisited has no test of its own beyond 'already in the list'; the flight has no route, so GetDestinationLot is null, the case that breaks the export. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51012 up). on: 'verdict: FIXED' (fixed 51013 up). errors 51014 = 0.",
+    "switches": [
+      "broomlotcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomlotcount": false
+        },
+        "mustMatch": "\"broomlotcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the broom skill and a broom made for the test"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: ends a broom flight with routeSuccess false (EA's OnRouteFinished)"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomLotCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomlotcount": true
+        },
+        "mustMatch": "\"broomlotcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the broom skill and a broom made for the test"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: ends a broom flight with routeSuccess false (EA's OnRouteFinished)"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomLotCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomlotcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "broomlotcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "broomlotcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"broomlotcount force (switch off): Ann Lee, lots visited 0 -> 1 after a failed flight; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomlotcount force (switch on): Ann Lee, lots visited 0 -> 1 after a failed flight; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"broomlotcount force (switch off): Ann Lee, lots visited 0 -> 1 after a failed flight; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"broomlotcount force (switch on): Ann Lee, lots visited 0 -> 1 after a failed flight; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomlotcount force (switch off): Ann Lee, lots visited 0 -> 1 after a failed flight; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"broomlotcount force (switch on): Ann Lee, lots visited 0 -> 1 after a failed flight; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"broomlotcount\":false": {
+        "match": [
+          "{\"broomlotcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"broomlotcount\":true}"
+        ]
+      },
+      "\"broomlotcount\":true": {
+        "match": [
+          "{\"broomlotcount\":true}"
+        ],
+        "noMatch": [
+          "{\"broomlotcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "broomlotcount result (switch off): would 51012=1, fixed 51013=0, errors 51014=0"
+        ],
+        "noMatch": [
+          "broomlotcount result (switch on): would 51012=1, fixed 51013=1, errors 51014=0",
+          "broomlotcount result (switch off): would 51012=0, fixed 51013=0, errors 51014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "broomlotcount result (switch on): would 51012=1, fixed 51013=1, errors 51014=0"
+        ],
+        "noMatch": [
+          "broomlotcount result (switch off): would 51012=1, fixed 51013=0, errors 51014=0",
+          "broomlotcount result (switch on): would 51012=1, fixed 51013=1, errors 51014=2",
+          "broomlotcount result (switch on): would 51012=1, fixed 51013=0, errors 51014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "witchcureclean-force",
+    "bug": "OccultWitch.OnRemoval removes three magic moodlets but not AnimalFamiliar, which has no timeout and is removed by SimUpdate only for a witch; the hidden broom is taken out of the inventory and never destroyed (docs/6200)",
+    "fix": "ts3fixes WitchBrooms.cs: witchcureclean (default on, EA bug fix), docs/6200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SimUpdate's add and remove are both inside if (IsWitch); Inventory.TryToRemove does not destroy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51015 up). on: 'verdict: FIXED' (fixed 51016 up). errors 51017 = 0.",
+    "switches": [
+      "witchcureclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchcureclean": false
+        },
+        "mustMatch": "\"witchcureclean\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a witch for the test, with the Animal Familiar moodlet"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cures it (EA's RemoveOccultType)"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitchCureCleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchcureclean": true
+        },
+        "mustMatch": "\"witchcureclean\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a witch for the test, with the Animal Familiar moodlet"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cures it (EA's RemoveOccultType)"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitchCureCleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witchcureclean": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "witchcureclean": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "witchcureclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"witchcureclean force (switch off): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"witchcureclean force (switch on): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"witchcureclean force (switch off): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"witchcureclean force (switch on): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"witchcureclean force (switch off): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"witchcureclean force (switch on): Ann Lee cured, Animal Familiar kept, hidden broom object left over; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"witchcureclean\":false": {
+        "match": [
+          "{\"witchcureclean\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"witchcureclean\":true}"
+        ]
+      },
+      "\"witchcureclean\":true": {
+        "match": [
+          "{\"witchcureclean\":true}"
+        ],
+        "noMatch": [
+          "{\"witchcureclean\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "witchcureclean result (switch off): would 51015=1, fixed 51016=0, errors 51017=0"
+        ],
+        "noMatch": [
+          "witchcureclean result (switch on): would 51015=1, fixed 51016=1, errors 51017=0",
+          "witchcureclean result (switch off): would 51015=0, fixed 51016=0, errors 51017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "witchcureclean result (switch on): would 51015=1, fixed 51016=1, errors 51017=0"
+        ],
+        "noMatch": [
+          "witchcureclean result (switch off): would 51015=1, fixed 51016=0, errors 51017=0",
+          "witchcureclean result (switch on): would 51015=1, fixed 51016=1, errors 51017=2",
+          "witchcureclean result (switch on): would 51015=1, fixed 51016=0, errors 51017=0"
+        ]
+      }
+    }
   }
 ]

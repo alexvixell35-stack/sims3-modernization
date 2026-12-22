@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBroomStandLink = true;  // ON by default (EA bug fix); broomstandlink (docs/6200): a broom stand takes its broom from its slot when its own link was lost (lot placed or moved, shipped world) or names a destroyed broom
+        [Tunable] public static bool kArenaBroomOwner = true;  // ON by default (EA bug fix); arenabroomowner (docs/6200): the broom arena does not hand out a broom on the lot that another Sim reserved, as EA already does for brooms in an inventory
+        [Tunable] public static bool kArenaTipOwner = true;  // ON by default (EA bug fix); arenatipowner (docs/6200): a broom arena ride that never started no longer ends another Sim's show for tips
+        [Tunable] public static bool kArenaSwitchWatch = true;  // ON by default (EA bug fix); arenaswitchwatch (docs/6200): a ride switched to Stunt Ride in flight names its performer, so Sims can watch it
+        [Tunable] public static bool kBroomLotCount = true;  // ON by default (EA bug fix); broomlotcount (docs/6200): a broom flight counts as a visited lot only when the broom arrived on a lot
+        [Tunable] public static bool kWitchCureClean = true;  // ON by default (EA bug fix); witchcureclean (docs/6200): a cured witch loses the Animal Familiar moodlet, and her hidden broom is destroyed instead of left over
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

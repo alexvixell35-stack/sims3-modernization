@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro arenabroomowner-force (2026-12-22): arenabroomowner off then on (runtime switch, default on): asks EA's GetMagicBroomToUse for another NPC without a broom; off = BROKEN (would 51003), on = FIXED (fixed 51004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-arenabroomowner",
+      "note": "[est 8 min] arenabroomowner off then on (runtime switch, default on): asks EA's GetMagicBroomToUse for another NPC without a broom; off = BROKEN (would 51003), on = FIXED (fixed 51004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "arenabroomowner-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kArenaBroomOwner(, |$)": 1,
+        "^ts3fixes: arenabroomowner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: arenabroomowner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: arenabroomowner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kArenaBroomOwner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kArenaBroomOwner, kZzz",
+            "ts3fixes: settings on: kArenaBroomOwner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kArenaBroomOwnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: arenabroomowner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arenabroomowner result (switch off): would 51003=0, fixed 51004=0, errors 51005=0",
+            "ts3fixes: arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0",
+            "arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0"
+          ]
+        },
+        "^ts3fixes: arenabroomowner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arenabroomowner result (switch on): would 51003=1, fixed 51004=0, errors 51005=0",
+            "ts3fixes: arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0",
+            "arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0"
+          ]
+        },
+        "^ts3fixes: arenabroomowner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: arenabroomowner result (switch on): would 51003=1, fixed 51004=1, errors 51005=0",
+            "ts3fixes: arenabroomowner result (switch off): would 51003=1, fixed 51004=0, errors 51005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
