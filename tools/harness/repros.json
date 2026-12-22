@@ -273863,5 +273863,190 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "carryboost-force",
+    "bug": "The carry 'socialize with the Sim you carry' bonus (CarriedChildAutonomyBoost / CarriedPetAutonomyBoost, 100 each) stays on the carrier after a crib put-down, a pet put-down or a reset, and grows by 200 per child carry because ChildUtils.StartCarry adds it twice (docs/4100)",
+    "fix": "ts3fixes CarryBoost.cs: carryboostexit (EA's RemoveSocialBoost when a carrying posture is exited with the bonus still there, child and pet) and carryboostonce (StartCarry's second add skipped), both default on, docs/4100",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: AddShortTermDesireToSocializeWith adds to the stored value; RemoveSocialBoost runs only in EA's floor put-down, ExitPostureViaCurrentInteraction and the walker/playpen/swing/high-chair put-ins; Crib+PutCarriedChildInCrib and Sim+PutDownPet end the carry with Actor.Posture = Actor.Standing, whose setter calls OnExitPosture and nothing else, and CarryingPetPosture.RemoveSocialBoost has no reachable caller, so no fallback removes the bonus. The force step runs EA's own calls in EA's order on a real NPC carrier: new CarryingChildPosture, AddSocialBoost twice (StartCarry), OnExitPosture (the crib put-down's posture change); new CarryingPetPosture, AddSocialBoost (PickUpPet), OnExitPosture (PutDownPet), reading the carrier's short-term desire, then removes the entries. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (carry 200, 200 left after the exit, pet 100 left). on: 'verdict: FIXED' (carry 100, 0 left, pet 0). errors 0. Counters: off would 38203 / 38204 up; on fixed 38200, 38201, 38202 up; errors 38205 = 0.",
+    "switches": [
+      "carryboostexit",
+      "carryboostonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryboostexit": false,
+          "carryboostonce": false
+        },
+        "mustMatch": "\"carryboostexit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(exit off, once off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryBoostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(exit off, once off\\): would exit \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryboostexit": true,
+          "carryboostonce": true
+        },
+        "mustMatch": "\"carryboostexit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "carryboost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(exit on, once on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryBoostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(exit on, once on\\): .*fixed child \\d+=[1-9], fixed pet \\d+=[1-9], fixed once \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryboostexit": true,
+          "carryboostonce": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carryboostexit": true,
+          "carryboostonce": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(exit off, once off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"carryboost force (exit off, once off): Ann Lee carrying Bo Lee 200 -> after exit 200; pet Rex 100 -> after exit 100; would exit 2, would once 1, fixed child 0, fixed pet 0, fixed once 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carryboost force (exit on, once on): Ann Lee carrying Bo Lee 100 -> after exit 0; pet Rex 100 -> after exit 0; would exit 0, would once 0, fixed child 1, fixed pet 1, fixed once 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"carryboost force (exit off, once off): Ann Lee carrying Bo Lee 100 -> after exit 0; pet Rex 100 -> after exit 0; would exit 0, would once 0, fixed child 0, fixed pet 0, fixed once 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(exit on, once on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"carryboost force (exit on, once on): Ann Lee carrying Bo Lee 100 -> after exit 0; pet Rex 100 -> after exit 0; would exit 0, would once 0, fixed child 1, fixed pet 1, fixed once 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carryboost force (exit off, once off): Ann Lee carrying Bo Lee 200 -> after exit 200; pet Rex 100 -> after exit 100; would exit 2, would once 1, fixed child 0, fixed pet 0, fixed once 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"carryboost force (exit on, once on): Ann Lee carrying Bo Lee 200 -> after exit 0; pet Rex 100 -> after exit 0; would exit 0, would once 0, fixed child 1, fixed pet 1, fixed once 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"carryboostexit\":false": {
+        "match": [
+          "{\"carryboostexit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carryboostexit\":true}"
+        ]
+      },
+      "\"carryboostexit\":true": {
+        "match": [
+          "{\"carryboostexit\":true}"
+        ],
+        "noMatch": [
+          "{\"carryboostexit\":false}"
+        ]
+      },
+      "\\(exit off, once off\\): would exit \\d+=[1-9]": {
+        "match": [
+          "carryboost result (exit off, once off): would exit 38203=2, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0"
+        ],
+        "noMatch": [
+          "carryboost result (exit off, once off): would exit 38203=0, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0",
+          "carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0"
+        ]
+      },
+      "\\(exit on, once on\\): .*fixed child \\d+=[1-9], fixed pet \\d+=[1-9], fixed once \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0"
+        ],
+        "noMatch": [
+          "carryboost result (exit off, once off): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0",
+          "carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0"
+        ]
+      }
+    }
   }
 ]
