@@ -56,6 +56,7 @@ namespace Ts3Fixes
             Patch(typeof(TraitManager), "UpdateEffectiveness", new Type[] { typeof(SocialComponent) }, typeof(RseBuildHook), "BuildHook", "BuildOrig");
             World.OnWorldLoadFinishedEventHandler -= RseWorldLoaded;
             World.OnWorldLoadFinishedEventHandler += RseWorldLoaded;
+            if (Sims3.Gameplay.Queries.GetObjects<Sim>().Length > 0) RseWorldLoaded(null, EventArgs.Empty);   // installed at the first world load (ApplyTuned fallback): that event has passed
         }
 
         // Pure: which of EA's two reputation lists SetReputation gives this reputation (1 romancer, 2 experienced, 0 none).
