@@ -620,13 +620,13 @@ namespace Ts3Fixes
                 bool wd = (a1 || spot) && ForeignEligible();
                 // routableasync (docs/584 §3, default ON; for an A/B with [RouteAsync] Kinds=2): a PlanFromPoint START only from
                 // EA's Sim.IsPointInLotSafelyRoutable (RoutableCacheHook, sInRoutableCheck; our SpotVerdict's calls go through it
-                // too) for an unseen NPC (UfWhy 0: never household, selected or unknown scope); every other PlanFromPoint stays
+                // too) for an unseen Sim (UfWhyCut 0, household Sims too since docs/1024); every other PlanFromPoint stays
                 // sync, as with Kinds=0. [2736] STARTs let through, [2737] refused here, [2738] let through but not started.
                 bool rtGate = kind == 2 && !wd && ShortcutOn("routableasync");
                 if (rtGate)
                 {
                     Sims3.Gameplay.Actors.Sim rs = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
-                    if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhy(rs) != 0)
+                    if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhyCut(rs) != 0)  // docs/1024: a worker answer, household Sims too
                     { PatchCounters()[2737]++; return false; }
                     PatchCounters()[2736]++;
                 }
@@ -804,7 +804,7 @@ namespace Ts3Fixes
                 start = Vector3.Invalid; goal = Vector3.Invalid;
                 IScriptProxy f = Follower;
                 Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
-                if (sim == null || !IaFailMemo.Eligible(sim.IsSelectable, sim.Household != null, sim.Household == Household.ActiveHousehold)) return null;
+                if (sim == null) return null;  // docs/1024 §4: household Sims too
                 start = kind >= 2 ? from : sim.Position;
                 goal = GetApproximateOriginalDestination();
                 return sim;
@@ -887,7 +887,7 @@ namespace Ts3Fixes
             }
 
             // ---- unseenrelax (contributor, ON since import 2026-11-20, townies only) ----
-            // For an unseen townie (UfWhy 0; never a selectable, active-household or no-household Sim; not a stuck-check, own-check,
+            // For an unseen Sim (UfWhyCut 0, household Sims too since docs/1024; never a no-household Sim; not a stuck-check, own-check,
             // routability probe or unseen-fallback leg plan) the plan runs without three route options, put back right after it
             // (finally): ReplanToFindObstacleWhenPathPlanFails 0x100 (a failing plan runs again only to name the blocker for the
             // route-fail reaction nobody sees), BlockedByPeople 0x4 and BlockedByDynamicFootprints 0x1000. Counters [4078] relaxed
@@ -900,8 +900,8 @@ namespace Ts3Fixes
                 {
                     IScriptProxy f = Follower;
                     Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
-                    if (sim == null || sim.IsSelectable || sim.Household == null || sim.Household == Household.ActiveHousehold) return 0;
-                    if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || UfWhy(sim) != 0) return 0;
+                    if (sim == null || sim.Household == null) return 0;  // docs/1024: relaxed route options apply to household Sims too
+                    if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || UfWhyCut(sim) != 0) return 0;
                     bool a = GetOption(Sims3.SimIFace.Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails), p = GetOption(Sims3.SimIFace.Route.RouteOption.BlockedByPeople),
                         d = GetOption(Sims3.SimIFace.Route.RouteOption.BlockedByDynamicFootprints);
                     byte bits = (byte)((a ? 1 : 0) | (p ? 2 : 0) | (d ? 4 : 0));
