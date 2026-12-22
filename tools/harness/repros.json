@@ -273869,7 +273869,7 @@
     "bug": "docs/5801: (A3) three resurrect callers dereference the ghost GhostSpawn did not make (NPC-ghost cap or no spot): NullReferenceException, resurrection lost; (A5) AgeUp of a ghost toddler without its urn throws at FindGhostsGrave(...).GhostSetup and skips StandardExit; (B1) ResurrectSim sends kResurrectedSim while the Sim is still a ghost",
     "fix": "ts3fixes GhostLife.cs: ghostspawnresurrect, ghostageupgrave, resurrectevent (each default on), docs/5801",
     "save": "Baseline-BP-Spring (any world; urnstones made by kill_sim)",
-    "note": "Case trace (decompiled): GhostSpawn's only gate is DeadSimsDescription != null && (burial || angry || GhostsInWorld(true) < kGhostMaxGhostsInWorld); the test aid makes GhostsInWorld read the cap inside the resurrect caller's task only, so EA refuses (no fallback: DeathResurrectSim.Run uses CreatedSim at once). On, the hook reports cap-1 inside that task and EA spawns. AgeUp: the only FindGhostsGrave call in Run has no null test; the urn is destroyed before the push, so it must throw off. ResurrectSim: EventCallbackGhostToSim does FindGhostsGrave(Target)?.GhostToSim, no other path, so the Sim stays a ghost and EA still sends the event off (would 48428); on it is held (48427). Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace (decompiled): GhostSpawn's only gate is DeadSimsDescription != null && (burial || angry || GhostsInWorld(true) < kGhostMaxGhostsInWorld); the test aid makes GhostsInWorld read the cap inside the resurrect caller's task only, so EA refuses (no fallback: DeathResurrectSim.Run uses CreatedSim at once). On, the hook reports cap-1 inside that task and EA spawns. AgeUp (queued with EA's AgeUp.Execute, which sets NewAge; the wait ends when the toddler is a child): the only FindGhostsGrave call in Run has no null test; the urn is destroyed before the push, so it must throw off. ResurrectSim: EventCallbackGhostToSim does FindGhostsGrave(Target)?.GhostToSim, no other path, so the Sim stays a ghost and EA still sends the event off (would 48428); on it is held (48427). Built 2026-12-22 from code, not yet run in game.",
     "expect": "OFF: reaper spawned=false (EA throws, reported), AgeUp throws (reported), event sent for a ghost; would 48421/48425/48428 up. ON: spawned=true ghost=false, AgeUp guarded, event held; fixed 48420/48424/48427 up; errors 0.",
     "switches": [
       "ghostspawnresurrect",
@@ -273959,8 +273959,21 @@
           "op": "ageup"
         },
         "note": "a playable ghost toddler without its urn gets EA's AgeUp",
-        "waitS": 60,
-        "mustMatch": "ghost=true grave=false queued=true"
+        "mustMatch": "ghost=true grave=false queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "ageup_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "child=true"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
       },
       {
         "cmd": "ghostlife_force",
@@ -274046,8 +274059,21 @@
           "op": "ageup"
         },
         "note": "a playable ghost toddler without its urn gets EA's AgeUp",
-        "waitS": 60,
-        "mustMatch": "ghost=true grave=false queued=true"
+        "mustMatch": "ghost=true grave=false queued=true",
+        "until": {
+          "cmd": "ghostlife_force",
+          "args": {
+            "op": "ageup_read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "child=true"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
       },
       {
         "cmd": "ghostlife_force",

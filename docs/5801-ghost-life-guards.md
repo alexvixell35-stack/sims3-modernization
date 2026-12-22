@@ -82,14 +82,18 @@ The patches dump names them `<switch>_fixed / _would / _errors`. `GhostLifeCheck
 - Overlap: `ghostreturnalarm` (docs/2095, #1187) and `bindghost*` (docs/5800) touch other Urnstone methods. All of them work
   in either merge order.
 
-## 6. Forced repro (`ghostlife-force`, not run yet)
+## 6. Forced repro (`ghostlife-force`)
+
+First load (2026-12-22): the reaper off arm showed `spawned=false`; the run then stopped at `ageup` with `queued=false`. The step was
+wrong, not the fix: `AgeUp.Test()` answers `Age < NewAge`, and only `AgeUp.Execute` sets `NewAge`. No arm has a verdict yet.
+
 
 - Setup: `kill_sim` x2 leaves fresh urns.
 - Each arm (off, then on):
   - `ghostlife_force reaper`: EA's `DeathResurrectSim` is pushed on an NPC at a fresh urn. The test aid makes EA's count read
     full inside that task only.
   - `ghostlife_force ageup`: a toddler from EA's `MakeRandomSim` becomes a playable ghost (EA's `SimToPlayableGhost`), its
-    urn is destroyed, and EA's AgeUp is pushed.
+    urn is destroyed, and EA's `AgeUp.Execute` queues the age-up. The step waits until the Sim is a child (at most 240 s).
   - `ghostlife_force resurrect`: an NPC playable ghost without an urn gets EA's `ResurrectSim`.
 - Off arm: `spawned=false` plus a reported throw, the AgeUp throw, and the event sent for a ghost (would 48421 / 48425 /
   48428).

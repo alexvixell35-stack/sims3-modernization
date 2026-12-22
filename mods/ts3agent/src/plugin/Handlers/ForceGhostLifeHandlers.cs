@@ -20,7 +20,8 @@ namespace Ts3Agent
     //   {op: "reaper_read"} line "ghostlife reaper: <name> spawned=<b> ghost=<b>" (spawned = the dead Sim has a Sim again).
     //   {op: "ageup"}    a new toddler (EA's Sim.MakeRandomSim at the active Sim) becomes a playable ghost (EA's
     //                    Urnstone.SimToPlayableGhost: urn in its inventory), the urn is taken out and destroyed (a sold urn), and
-    //                    EA's AgeUp is pushed on it.
+    //                    EA's AgeUp.Execute queues its age-up (a bare AgeUp instance is refused: its own Test needs NewAge, which
+    //                    only Execute sets; 12-22 load, queued=false).
     //   {op: "ageup_read"} line "ghostlife ageup: <name> child=<b> ghost=<b> grave=<b>".
     //   {op: "resurrect"} an NPC adult becomes a playable ghost the same way, loses its urn, and gets EA's Urnstone.ResurrectSim.
     //   {op: "resurrect_read"} line "ghostlife resurrect: <name> ghost=<b>" (EA's GhostToSim needs the urn: still a ghost).
@@ -103,15 +104,20 @@ namespace Ts3Agent
                 bool ghost = s.SimDescription.IsGhost;
                 GlfDropUrn(s);
                 bool grave = Urnstone.FindGhostsGrave(s) != null;
-                InteractionInstance ii;
-                if (op == "ageup") { ii = Sims3.Gameplay.ActorSystems.AgeUp.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, false); sGlfAge = s; }
+                bool queued;
+                if (op == "ageup")
+                {
+                    sGlfAge = s;
+                    Sims3.Gameplay.ActorSystems.AgeUp.Execute(s.SimDescription, false, true, null);
+                    queued = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.ActorSystems.AgeUp.Singleton);
+                }
                 else
                 {
                     Urnstone.ResurrectSim rs = Urnstone.ResurrectSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, false) as Urnstone.ResurrectSim;
                     if (rs != null) { rs.ResetAge = true; rs.MustRun = true; }
-                    ii = rs; sGlfRes = s;
+                    sGlfRes = s;
+                    queued = rs != null && s.InteractionQueue.AddNext(rs);
                 }
-                bool queued = ii != null && s.InteractionQueue.AddNext(ii);
                 r["line"] = "ghostlife " + op + ": " + s.FullName + " ghost=" + GlfB(ghost) + " grave=" + GlfB(grave) + " queued=" + GlfB(queued);
                 return r;
             }
