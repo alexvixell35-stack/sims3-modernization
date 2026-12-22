@@ -14171,6 +14171,26 @@
       "what": "angles-D sweep 1221: 12640-12644 fountainclean / fountaincleanhh, 12645-12699 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-4102",
+      "kind": "doc",
+      "from": 4102,
+      "to": 4102,
+      "by": "babytoddler-1222",
+      "what": "playpenpickup: stale playpen being-picked-up slot",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-38220",
+      "kind": "fixes",
+      "from": 38220,
+      "to": 38229,
+      "by": "babytoddler-1222",
+      "what": "playpenpickup 38220-38224, 38225-38229 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

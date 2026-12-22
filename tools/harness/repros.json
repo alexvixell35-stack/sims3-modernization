@@ -255954,5 +255954,200 @@
         "max": 300
       }
     ]
+  },
+  {
+    "id": "playpenpickup-force",
+    "bug": "PlaypenClassic+TakeOut.Run sets the saved mToddlerBeingPickedUp1/2 after StandardEntry and clears it only at its normal end (no Cleanup); a reset of the adult keeps it, and the toddler's non-cancellable BeingPickedUp loops on IsBeingPickedUp forever (docs/4102)",
+    "fix": "ts3fixes PlaypenPickup.cs: playpenpickup / playpenpickuphh (default on, staleflagclear's SfcDecide): when the TakeOut Run that set the slot ends by any path with the slot still holding the toddler's id, EA's release runs (slot = 0), docs/4102",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: TakeOut.Run -> StandardEntry -> mToddlerBeingPickedUpN = toddler id -> (adult reset: Standing, no container, so the playpen is not reset) -> the toddler's BeingPickedUp.Run 'while (Target.IsBeingPickedUp(Actor)) Sleep(1)'. State replay (a live TakeOut needs a toddler in the pen and a reset at the right instant): the force step writes slot 1 exactly as TakeOut does, runs the hook's end-of-Run path (Fixes.PlaypenPickupAfter, what its finally runs on the reset) and reads EA's private IsBeingPickedUp. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (stuck True, would 38223 up). on: 'verdict: FIXED' (stuck False, cleared 38220 up). errors 38224 = 0.",
+    "switches": [
+      "playpenpickup",
+      "playpenpickuphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "free": true
+        },
+        "waitS": 5,
+        "setup": true,
+        "note": "a store playpen next to the active Sim (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": false,
+          "playpenpickuphh": false
+        },
+        "mustMatch": "\"playpenpickup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(npc off, hh off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(npc off, hh off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "mustMatch": "\"playpenpickup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(npc on, hh on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(npc off, hh off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(npc on, hh on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: True; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"playpenpickup\":false": {
+        "match": [
+          "{\"playpenpickup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"playpenpickup\":true}"
+        ]
+      },
+      "\"playpenpickup\":true": {
+        "match": [
+          "{\"playpenpickup\":true}"
+        ],
+        "noMatch": [
+          "{\"playpenpickup\":false}"
+        ]
+      },
+      "\\(npc off, hh off\\): would \\d+=[1-9]": {
+        "match": [
+          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ],
+        "noMatch": [
+          "playpenpickup result (npc off, hh off): would 38223=0, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ]
+      },
+      "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b": {
+        "match": [
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ],
+        "noMatch": [
+          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ]
+      }
+    }
   }
 ]
