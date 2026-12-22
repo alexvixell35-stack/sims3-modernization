@@ -61,9 +61,9 @@ otherwise.
 ## Looked at and left alone
 
 - Imbue Crystal Flower without room leaves without `StandardExit`: `InteractionInstance.Cleanup` makes up for it whenever the flower is still in use by the Sim. No effect in the game.
-- Stove and grill, now read in full: the two "find a free one" loops end, both alarms are taken off when the dish leaves, upgrades and the gas leak keep their progress. Nothing to fix.
+- Stove and grill, now read (their animations not): the two "find a free one" loops end, both alarms are taken off when the dish leaves, upgrades and the gas leak keep their progress. Nothing to fix.
 - Bistro oven, menu, chef and payment read: a dish with an ingredient no shop sells would cost int.MinValue and pay the guest, but the only such dishes of the game (Ambrosia, Angel Food Cake) are not on its menu. Only a Store or mod recipe could do it. Its chef animations were not read.
-- Gardening opportunities: the 24 rows of the game's table and their rewards were checked against the code. Requirements and items exist; the random quality of the Omni Plant reward is `omniseedquality` (#1238).
+- Gardening opportunities: the rows of the game's table and the code of their rewards were read, no fault seen; the random quality of the Omni Plant reward is `omniseedquality` (#1238). The delivery tests were not traced one by one.
 
 ## Repros
 
