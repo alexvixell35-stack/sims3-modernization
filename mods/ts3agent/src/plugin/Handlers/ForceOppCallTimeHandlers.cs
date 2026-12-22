@@ -20,6 +20,7 @@ namespace Ts3Agent
     //   {op: "undo"}    EA's public ScheduleOpportunityCall() draws a new call for the Sim (what EA does after every call).
     public static partial class Handlers
     {
+        delegate void OctScheduleFn(int numDays, int currentHour, float hourToCallInMinutes);
         static void RegisterForceOppCallTime() { Dispatcher.Register("oppcalltime_force", ForceOppCallTime); }
 
         const int kOctW = 34640, kOctF = 34641, kOctE = 34642;
@@ -60,7 +61,7 @@ namespace Ts3Agent
                 if (m == null) throw new McpException("oppcalltime_force: Sim.ScheduleOpportunityCall(int, int, float) not found");
                 float drawn = PhoneService.HourItsTooLateToCall * 60f - 1f;
                 sOctWant = drawn - SimClock.HoursPassedOfDay * 60f + 1440f;
-                m.Invoke(sOctSim, new object[] { 1, SimClock.Hours24, drawn });
+                ((OctScheduleFn)Delegate.CreateDelegate(typeof(OctScheduleFn), sOctSim, m))(1, SimClock.Hours24, drawn);  // bind-ok: EA's concrete private overload (hooked: Invoke threw TargetException, 12-22 load)
                 sOctLeft = AlarmManager.Global.GetTimeLeft(sOctSim.OpportunitiesAlarmHandle, TimeUnit.Minutes);
                 sOctTrig = true;
                 Dictionary<string, object> t = Util.Obj();
