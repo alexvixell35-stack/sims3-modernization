@@ -273863,5 +273863,1055 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "paintlevel10-force",
+    "bug": "PickPainting uses the number 10 for two things, the painter's level and the list of brilliant paintings; a normal roll by a level-10 Sim comes back as 10 and is turned into brilliant (docs/8202)",
+    "fix": "ts3fixes HobbyPaint.cs: paintlevel10 (default on, restores EA's own odds, wanted by the user), docs/8202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From level 10 on no painting is normal again: each is worth 1.5 times as much and brings the \"brilliant\" notice, and Proficient Painter does itself. The tuned 20 percent (40 with Proficient Painter) is not used. Drafts of level-10 stylists and interior designers go through the same method, and sketches of level-10 painters are all brilliant, although the game has no brilliant sketch at any other level. Portraits, still lifes and paintings from memory use another path and were always right. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69050 up). on: 'verdict: FIXED' (fixed 69051 up). errors 69052 = 0.",
+    "switches": [
+      "paintlevel10"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintlevel10": false
+        },
+        "mustMatch": "\"paintlevel10\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who does not paint yet"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the NPC level 10 and picks 200 paintings with EA's own method"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Paintlevel10Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintlevel10": true
+        },
+        "mustMatch": "\"paintlevel10\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who does not paint yet"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the NPC level 10 and picks 200 paintings with EA's own method"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Paintlevel10Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintlevel10": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paintlevel10": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paintlevel10_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paintlevel10 force (switch off): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintlevel10 force (switch on): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"paintlevel10 force (switch off): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paintlevel10 force (switch on): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintlevel10 force (switch off): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"paintlevel10 force (switch on): 200 paintings of a level 10 painter: normal 0, brilliant 180, masterpiece 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"paintlevel10\":false": {
+        "match": [
+          "{\"paintlevel10\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paintlevel10\":true}"
+        ]
+      },
+      "\"paintlevel10\":true": {
+        "match": [
+          "{\"paintlevel10\":true}"
+        ],
+        "noMatch": [
+          "{\"paintlevel10\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paintlevel10 result (switch off): would 69050=1, fixed 69051=0, errors 69052=0"
+        ],
+        "noMatch": [
+          "paintlevel10 result (switch on): would 69050=1, fixed 69051=1, errors 69052=0",
+          "paintlevel10 result (switch off): would 69050=0, fixed 69051=0, errors 69052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "paintlevel10 result (switch on): would 69050=1, fixed 69051=1, errors 69052=0"
+        ],
+        "noMatch": [
+          "paintlevel10 result (switch off): would 69050=1, fixed 69051=0, errors 69052=0",
+          "paintlevel10 result (switch on): would 69050=1, fixed 69051=1, errors 69052=2",
+          "paintlevel10 result (switch on): would 69050=1, fixed 69051=0, errors 69052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paintingartist-force",
+    "bug": "ImageObject.CanName and AppreciateDepreciateDailyUpdate read the field, not the Artist property that looks the painter up (docs/8202)",
+    "fix": "ts3fixes HobbyPaint.cs: paintingartist (default on, EA bug fix), docs/8202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A painting imported before its painter is known keeps an empty field until something else asks for the artist. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69053 up). on: 'verdict: FIXED' (fixed 69054 up). errors 69055 = 0.",
+    "switches": [
+      "paintingartist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingartist": false
+        },
+        "mustMatch": "\"paintingartist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: clears the resolved painter of a painting, as an early import leaves it, and asks EA's CanName"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaintingartistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingartist": true
+        },
+        "mustMatch": "\"paintingartist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: clears the resolved painter of a painting, as an early import leaves it, and asks EA's CanName"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaintingartistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingartist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paintingartist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paintingartist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paintingartist force (switch off): painter may name the imported painting False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintingartist force (switch on): painter may name the imported painting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"paintingartist force (switch off): painter may name the imported painting False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paintingartist force (switch on): painter may name the imported painting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paintingartist force (switch off): painter may name the imported painting False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"paintingartist force (switch on): painter may name the imported painting False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"paintingartist\":false": {
+        "match": [
+          "{\"paintingartist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paintingartist\":true}"
+        ]
+      },
+      "\"paintingartist\":true": {
+        "match": [
+          "{\"paintingartist\":true}"
+        ],
+        "noMatch": [
+          "{\"paintingartist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paintingartist result (switch off): would 69053=1, fixed 69054=0, errors 69055=0"
+        ],
+        "noMatch": [
+          "paintingartist result (switch on): would 69053=1, fixed 69054=1, errors 69055=0",
+          "paintingartist result (switch off): would 69053=0, fixed 69054=0, errors 69055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "paintingartist result (switch on): would 69053=1, fixed 69054=1, errors 69055=0"
+        ],
+        "noMatch": [
+          "paintingartist result (switch off): would 69053=1, fixed 69054=0, errors 69055=0",
+          "paintingartist result (switch on): would 69053=1, fixed 69054=1, errors 69055=2",
+          "paintingartist result (switch on): would 69053=1, fixed 69054=0, errors 69055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "galleryswap-force",
+    "bug": "the swap never marks the new painting as hung, which View needs; it also takes any canvas of the lot, one on an easel too, and any picture whatever its size (docs/8202)",
+    "fix": "ts3fixes HobbyPaint.cs: galleryswap (default on, EA bug fix), docs/8202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Half of all paintings sold by hand go this way in a town with an art gallery. If the picked canvas stands on an easel, the easel keeps a destroyed canvas; a Sim painting it loses it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69056 up). on: 'verdict: FIXED' (fixed 69057 up). errors 69058 = 0.",
+    "switches": [
+      "galleryswap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "galleryswap": false
+        },
+        "mustMatch": "\"galleryswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an art gallery with a painting, and an adult NPC"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the end of EA's Sell Painting until a painting is hung"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GalleryswapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "galleryswap": true
+        },
+        "mustMatch": "\"galleryswap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an art gallery with a painting, and an adult NPC"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the end of EA's Sell Painting until a painting is hung"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GalleryswapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "galleryswap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "galleryswap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "galleryswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"galleryswap force (switch off): sold painting hung in the gallery, can be looked at False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"galleryswap force (switch on): sold painting hung in the gallery, can be looked at False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"galleryswap force (switch off): sold painting hung in the gallery, can be looked at False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"galleryswap force (switch on): sold painting hung in the gallery, can be looked at False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"galleryswap force (switch off): sold painting hung in the gallery, can be looked at False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"galleryswap force (switch on): sold painting hung in the gallery, can be looked at False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"galleryswap\":false": {
+        "match": [
+          "{\"galleryswap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"galleryswap\":true}"
+        ]
+      },
+      "\"galleryswap\":true": {
+        "match": [
+          "{\"galleryswap\":true}"
+        ],
+        "noMatch": [
+          "{\"galleryswap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "galleryswap result (switch off): would 69056=1, fixed 69057=0, errors 69058=0"
+        ],
+        "noMatch": [
+          "galleryswap result (switch on): would 69056=1, fixed 69057=1, errors 69058=0",
+          "galleryswap result (switch off): would 69056=0, fixed 69057=0, errors 69058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "galleryswap result (switch on): would 69056=1, fixed 69057=1, errors 69058=0"
+        ],
+        "noMatch": [
+          "galleryswap result (switch off): would 69056=1, fixed 69057=0, errors 69058=0",
+          "galleryswap result (switch on): would 69056=1, fixed 69057=1, errors 69058=2",
+          "galleryswap result (switch on): would 69056=1, fixed 69057=0, errors 69058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stilllifelater-force",
+    "bug": "only the first run of Paint Still Life sends kPaintedStillLife; Continue is the plain Paint interaction (docs/8202)",
+    "fix": "ts3fixes HobbyPaint.cs: stilllifelater (default on, EA bug fix), docs/8202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel a still life once and the wish for it is not fulfilled by finishing it. Portraits are safe, because the canvas remembers its subject. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69059 up). on: 'verdict: FIXED' (fixed 69060 up). errors 69061 = 0.",
+    "switches": [
+      "stilllifelater"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Easel",
+          "name": "easel",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "an easel on the home lot, in case none can be made out of the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stilllifelater": false
+        },
+        "mustMatch": "\"stilllifelater\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and an easel"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks a canvas as a begun still life, finishes it and ends the run with EA's StopPainting"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StilllifelaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stilllifelater": true
+        },
+        "mustMatch": "\"stilllifelater\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and an easel"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks a canvas as a begun still life, finishes it and ends the run with EA's StopPainting"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StilllifelaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stilllifelater": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stilllifelater": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stilllifelater_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stilllifelater force (switch off): still life finished with Continue, event sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stilllifelater force (switch on): still life finished with Continue, event sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stilllifelater force (switch off): still life finished with Continue, event sent False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stilllifelater force (switch on): still life finished with Continue, event sent False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stilllifelater force (switch off): still life finished with Continue, event sent False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stilllifelater force (switch on): still life finished with Continue, event sent False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stilllifelater\":false": {
+        "match": [
+          "{\"stilllifelater\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stilllifelater\":true}"
+        ]
+      },
+      "\"stilllifelater\":true": {
+        "match": [
+          "{\"stilllifelater\":true}"
+        ],
+        "noMatch": [
+          "{\"stilllifelater\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stilllifelater result (switch off): would 69059=1, fixed 69060=0, errors 69061=0"
+        ],
+        "noMatch": [
+          "stilllifelater result (switch on): would 69059=1, fixed 69060=1, errors 69061=0",
+          "stilllifelater result (switch off): would 69059=0, fixed 69060=0, errors 69061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stilllifelater result (switch on): would 69059=1, fixed 69060=1, errors 69061=0"
+        ],
+        "noMatch": [
+          "stilllifelater result (switch off): would 69059=1, fixed 69060=0, errors 69061=0",
+          "stilllifelater result (switch on): would 69059=1, fixed 69060=1, errors 69061=2",
+          "stilllifelater result (switch on): would 69059=1, fixed 69060=0, errors 69061=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "takepaintingkeep-force",
+    "bug": "Take Painting and Take Draft destroy the picture when the inventory does not accept it (docs/8202)",
+    "fix": "ts3fixes HobbyPaint.cs: takepaintingkeep (default on, EA bug fix), docs/8202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: It needs an inventory with a limit that is full, so it is rare; the loss is final. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69062 up). on: 'verdict: FIXED' (fixed 69063 up). errors 69064 = 0.",
+    "switches": [
+      "takepaintingkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Easel",
+          "name": "easel",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "an easel on the home lot, in case none can be made out of the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takepaintingkeep": false
+        },
+        "mustMatch": "\"takepaintingkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and an easel"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes a painting with a full inventory through EA's own callback"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TakepaintingkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takepaintingkeep": true
+        },
+        "mustMatch": "\"takepaintingkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and an easel"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes a painting with a full inventory through EA's own callback"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TakepaintingkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takepaintingkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "takepaintingkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "takepaintingkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"takepaintingkeep force (switch off): painting taken with a full inventory is destroyed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"takepaintingkeep force (switch on): painting taken with a full inventory is destroyed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"takepaintingkeep force (switch off): painting taken with a full inventory is destroyed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"takepaintingkeep force (switch on): painting taken with a full inventory is destroyed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"takepaintingkeep force (switch off): painting taken with a full inventory is destroyed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"takepaintingkeep force (switch on): painting taken with a full inventory is destroyed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"takepaintingkeep\":false": {
+        "match": [
+          "{\"takepaintingkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"takepaintingkeep\":true}"
+        ]
+      },
+      "\"takepaintingkeep\":true": {
+        "match": [
+          "{\"takepaintingkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"takepaintingkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0"
+        ],
+        "noMatch": [
+          "takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0",
+          "takepaintingkeep result (switch off): would 69062=0, fixed 69063=0, errors 69064=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0"
+        ],
+        "noMatch": [
+          "takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0",
+          "takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=2",
+          "takepaintingkeep result (switch on): would 69062=1, fixed 69063=0, errors 69064=0"
+        ]
+      }
+    }
   }
 ]

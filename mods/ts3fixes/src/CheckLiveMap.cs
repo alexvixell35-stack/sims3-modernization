@@ -349,6 +349,7 @@ namespace Ts3Fixes
                 case "fulfilledaxishh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
+                case "galleryswap": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HpaArtistHook), 0), EpLive(typeof(HpaGalleryHook), 0, "sHpaSold", sHpaSold, null)), EpLive(typeof(HpaStillHook), 0)), EpLive(typeof(HpaStopHook), 0)), EpLive(typeof(HpaTakeHook), 0)), EpLive(typeof(HpaTenHook), 0));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -608,6 +609,8 @@ namespace Ts3Fixes
                 case "overmaxgoalhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
+                case "paintingartist": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HpaArtistHook), 0), EpLive(typeof(HpaStillHook), 0)), EpLive(typeof(HpaStopHook), 0)), EpLive(typeof(HpaTakeHook), 0)), EpLive(typeof(HpaTenHook), 0));
+                case "paintlevel10": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HpaArtistHook), 0), EpLive(typeof(HpaStillHook), 0)), EpLive(typeof(HpaStopHook), 0)), EpLive(typeof(HpaTakeHook), 0)), EpLive(typeof(HpaTenHook), 0));
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "paparazzizeroweight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
@@ -888,6 +891,7 @@ namespace Ts3Fixes
                 case "stcsocialscheck": return EpLive(typeof(SocialStcHook), 1);
                 case "steadygigmiss": return EpLive(typeof(SteadyGigHook), 1, "sFtcSpec", sFtcSpec, null);
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
+                case "stilllifelater": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HpaArtistHook), 0), EpLive(typeof(HpaStillHook), 0)), EpLive(typeof(HpaStopHook), 0)), EpLive(typeof(HpaTakeHook), 0)), EpLive(typeof(HpaTenHook), 0));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);
                 case "streetparkinglisten": return EpLive(typeof(SplDelHook), 1);
@@ -905,6 +909,7 @@ namespace Ts3Fixes
                 case "synctime": return EpLive(typeof(SfHook), 1);
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
+                case "takepaintingkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HpaArtistHook), 0), EpLive(typeof(HpaStillHook), 0)), EpLive(typeof(HpaStopHook), 0)), EpLive(typeof(HpaTakeHook), 0)), EpLive(typeof(HpaTenHook), 0));
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);

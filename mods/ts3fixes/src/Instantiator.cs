@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPaintlevel10 = true;  // ON by default (restores EA's own odds, wanted by the user); paintlevel10 (docs/8202): EA's own odds for brilliant and masterpiece hold at level 10 too; the rest are normal paintings
+        [Tunable] public static bool kPaintingartist = true;  // ON by default (EA bug fix); paintingartist (docs/8202): the painter of an imported painting may name it, and it gets its bonus when he dies
+        [Tunable] public static bool kGalleryswap = true;  // ON by default (EA bug fix); galleryswap (docs/8202): a sold painting that goes to the art gallery can be looked at there, and replaces only a picture that hangs there
+        [Tunable] public static bool kStilllifelater = true;  // ON by default (EA bug fix); stilllifelater (docs/8202): a still life that was interrupted counts when it is finished with Continue
+        [Tunable] public static bool kTakepaintingkeep = true;  // ON by default (EA bug fix); takepaintingkeep (docs/8202): a finished painting or draft stays where it is when the inventory refuses it
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

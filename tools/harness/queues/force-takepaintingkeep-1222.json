@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro takepaintingkeep-force (2026-12-22): takepaintingkeep off then on (runtime switch, default on): takes a painting with a full inventory through EA's own callback; off = BROKEN (would 69062), on = FIXED (fixed 69063). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-takepaintingkeep",
+      "note": "[est 8 min] takepaintingkeep off then on (runtime switch, default on): takes a painting with a full inventory through EA's own callback; off = BROKEN (would 69062), on = FIXED (fixed 69063).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "takepaintingkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTakepaintingkeep(, |$)": 1,
+        "^ts3fixes: takepaintingkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: takepaintingkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: takepaintingkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTakepaintingkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTakepaintingkeep, kZzz",
+            "ts3fixes: settings on: kTakepaintingkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTakepaintingkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: takepaintingkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0"
+          ],
+          "noMatch": [
+            "ts3fixes: takepaintingkeep result (switch off): would 69062=0, fixed 69063=0, errors 69064=0",
+            "ts3fixes: takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0",
+            "takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0"
+          ]
+        },
+        "^ts3fixes: takepaintingkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0"
+          ],
+          "noMatch": [
+            "ts3fixes: takepaintingkeep result (switch on): would 69062=1, fixed 69063=0, errors 69064=0",
+            "ts3fixes: takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0",
+            "takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0"
+          ]
+        },
+        "^ts3fixes: takepaintingkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=2"
+          ],
+          "noMatch": [
+            "ts3fixes: takepaintingkeep result (switch on): would 69062=1, fixed 69063=1, errors 69064=0",
+            "ts3fixes: takepaintingkeep result (switch off): would 69062=1, fixed 69063=0, errors 69064=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
