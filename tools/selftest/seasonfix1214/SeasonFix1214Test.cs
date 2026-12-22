@@ -99,6 +99,10 @@ static class SeasonFix1214Test
         Check(!SeasonFix1214Core.SkippedSchoolEvent(true, true, true), "fix: with the day off the end alarm sends nothing (as on a holiday)");
         Check(!SeasonFix1214Core.SnowDayOff(false, true, false), "EA returned early (no Sim, no school day): a stale flag takes no day off");
         Check(!SeasonFix1214Core.SnowDayOff(true, false, false), "no snow day: nothing");
+        Check(SeasonFix1214Core.SnowFlagHours(15f, 15f, 2f) > 2f && SeasonFix1214Core.SnowFlagHours(15f, 15f, 2f) < 2.1f, "at the end of school the flag stays for the two hours of EA's text");
+        Check(SeasonFix1214Core.SnowFlagHours(17f, 15f, 2f) == 0f && SeasonFix1214Core.SnowFlagHours(18f, 15f, 2f) == 0f, "text over: the flag goes at once");
+        Check(SeasonFix1214Core.SnowFlagToday(true, 7f, 9f, 15f, 2f) && SeasonFix1214Core.SnowFlagToday(true, 16.9f, 9f, 15f, 2f), "load on the snow day: the flag stays");
+        Check(!SeasonFix1214Core.SnowFlagToday(false, 10f, 9f, 15f, 2f) && !SeasonFix1214Core.SnowFlagToday(true, 6.9f, 9f, 15f, 2f) && !SeasonFix1214Core.SnowFlagToday(true, 17f, 9f, 15f, 2f), "load on the weekend, before the decision or in the evening: an old flag goes");
         Check(!SeasonFix1214Core.SnowDayOff(true, true, true), "a day off already pending: no second one");
 
         // 5. snowballhitchance (shipped: base 50, -5 per negative trait, -5 per negative buff)

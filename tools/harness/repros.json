@@ -234096,7 +234096,7 @@
     "bug": "School's snow day sets IsSnowDay only: it is no day off (skipped-school event) and the flag is never cleared, so it stays set until the next school morning (docs/2045)",
     "fix": "ts3fixes SeasonFix1214.cs: snowdayoff (+ snowdayoffhh), default on, docs/2045",
     "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
-    "note": "Case trace: only RegularWorkDayTwoHourBeforeStartAlarmHandler writes IsSnowDay (false, then true on heavy snow); RegularWorkDayEndAlarmHandler (skipped-work event, warnings, SetHoursUntilWork, ClearEventManagerAtEndOfDay) never clears it, so the flag outlives the day. The force step covers that half: an NPC child's School.IsSnowDay is set and EA's end-of-day handler is called; the flag is read after it (and put back). The day-off half needs heavy-snow weather two hours before school and stays covered by the counters (snowdayoff_would / snowdayoff_fixed in normal winter play). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: only RegularWorkDayTwoHourBeforeStartAlarmHandler writes IsSnowDay (false, then true on heavy snow); RegularWorkDayEndAlarmHandler (skipped-work event, warnings, SetHoursUntilWork, ClearEventManagerAtEndOfDay) never clears it, so the flag outlives the day. The force step covers that half: an NPC child's School.IsSnowDay is set and EA's end-of-day handler is called; the flag is read after it (and put back). The clock stands at 18:00: since 2026-12-22 the flag goes two hours after school, with EA's own snow day text. The day-off half needs heavy-snow weather two hours before school and stays covered by the counters (snowdayoff_would / snowdayoff_fixed in normal winter play). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23172 up; on fixed 23175 (flag cleared) up; errors 23174 = 0.",
     "switches": [
       "snowdayoff",
@@ -234106,11 +234106,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 18
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "after EA's snow day text (school until 15:00 + 2 h), Sims instantiated"
       },
       {
         "cmd": "patches",

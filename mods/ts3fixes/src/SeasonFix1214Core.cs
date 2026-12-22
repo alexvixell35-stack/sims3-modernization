@@ -63,6 +63,17 @@ namespace Ts3Fixes
         // takes EA's holiday day off, unless a day off is already pending.
         public static bool SnowDayOff(bool reach, bool snowDay, bool hasLeave) { return reach && snowDay && !hasLeave; }
 
+        // Hours until EA's "snow day" text ends (GetHoursUntilWorkString: until `after` hours past the end of school); 0 or less:
+        // it has ended. A minute is added, so that the text is gone when the flag goes.
+        public static float SnowFlagHours(float now, float finish, float after)
+        {
+            float left = finish + after - now;
+            return left <= 0f ? 0f : left + 1f / 60f;
+        }
+
+        // Is a set flag one of today? Only from EA's decision (two hours before school) to the end of the text, on a school day.
+        public static bool SnowFlagToday(bool schoolDay, float now, float start, float finish, float after) { return schoolDay && now >= start - 2f && now < finish + after; }
+
         // EA's end-of-day test for the "skipped school" event (ShouldHaveWorkedToday is a work hour without leave).
         public static bool SkippedSchoolEvent(bool workDay, bool hasLeave, bool skipped) { return workDay && !hasLeave && skipped; }
 

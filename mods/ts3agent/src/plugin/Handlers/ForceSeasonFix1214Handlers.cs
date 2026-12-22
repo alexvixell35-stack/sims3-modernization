@@ -323,6 +323,7 @@ namespace Ts3Agent
         static void SffSnow()
         {
             School sc = sSffA.CareerManager.School;
+            if (SimClock.HoursPassedOfDay < sc.FinishTime + AfterschoolActivity.kAfterschoolActivityLength) throw new McpException("snowdayoff_force: EA's snow day text still runs (until " + (sc.FinishTime + AfterschoolActivity.kAfterschoolActivityLength) + "); set the clock to 18");
             MethodInfo end = SffMethod(typeof(School), "RegularWorkDayEndAlarmHandler", kSffInst, Type.EmptyTypes);
             bool old = sc.IsSnowDay, after;
             sc.IsSnowDay = true;
@@ -334,7 +335,7 @@ namespace Ts3Agent
             finally { sc.IsSnowDay = old; }
             sSffAfter = (int[])SffCounters().Clone();
             sSffBug = after; sSffFix = !after;
-            sSffFacts = "School.RegularWorkDayEndAlarmHandler for " + sSffA.FullName + " on a snow day: IsSnowDay after = " + after;
+            sSffFacts = "School.RegularWorkDayEndAlarmHandler for " + sSffA.FullName + " in the evening of a snow day (EA's text has ended): IsSnowDay after = " + after;
         }
 
         static void SffBall()

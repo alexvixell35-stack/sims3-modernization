@@ -48,7 +48,9 @@ namespace Ts3Fixes
     // 4. snowdayoff (on): School's snow day sets IsSnowDay only: the day is not a day off, so the end alarm sends "skipped
     //    school", and the flag stays set until the next school morning (the "Snow day" HUD text and the get-out-of-bed
     //    cheer on the next school morning and the weekend). After EA's two-hour handler decides a snow day, EA's holiday
-    //    day off is taken; after EA's end-of-day handler the flag is cleared.
+    //    day off is taken; the flag is cleared once EA's
+    //    own text about it has ended (kAfterschoolActivityLength after school: until then the text is what keeps a child with a
+    //    club from being shown as missing it).
     // 5. snowballhitchance (on): SnowWaterFightThrow.DetermineHitChance reads the negative traits and Exhausted on the
     //    target, so a Clumsy target is harder to hit. EA's result is moved as if they were read on the thrower.
     // 6. insideoutsidespam (on): SimUpdate sends kChangedInsideOutsideStatus every update while a Sim is protected from
@@ -111,6 +113,7 @@ namespace Ts3Fixes
             Patch(typeof(GiftPile), "OpenNextGift", Type.EmptyTypes, typeof(SfxGiftOpenHook), "OpenHook", "OpenOrig");
             Patch(typeof(School), "RegularWorkDayTwoHourBeforeStartAlarmHandler", Type.EmptyTypes, typeof(SfxSnowHook), "BeforeHook", "BeforeOrig");
             Patch(typeof(School), "RegularWorkDayEndAlarmHandler", Type.EmptyTypes, typeof(SfxSnowHook), "EndHook", "EndOrig");
+            if (!sSfxSnowLoad) { sSfxSnowLoad = true; World.OnWorldLoadFinishedEventHandler += delegate { SfxSnowLoad(); }; }
             Patch(typeof(SnowWaterFight.SnowWaterFightThrow), "DetermineHitChance", new Type[] { typeof(Sim) }, typeof(SfxBallHook), "HitHook", "HitOrig");
             Patch(typeof(HealthManager), "OnSimInsideOutside", new Type[] { typeof(Sims3.Gameplay.EventSystem.Event) }, typeof(SfxIoHook), "IoHook", "IoOrig");
             Patch(typeof(VaccinationSessionSituation), "BringRandomSimsToSession", new Type[] { typeof(int) }, typeof(SfxVacHook), "BringHook", "BringOrig");
@@ -235,6 +238,8 @@ namespace Ts3Fixes
         }
 
         // ---- 4. snowdayoff -------------------------------------------------------------------------------------------------
+        static bool sSfxSnowLoad;
+
         // EA's own early returns of the two-hour handler, asked before it runs (TakePaidTimeOff changes IsWorkHour).
         static bool SfxSnowReach(School s)
         {
@@ -251,6 +256,36 @@ namespace Ts3Fixes
             if (!SeasonFix1214Core.Applies(true, ShortcutOn("snowdayoffhh"), IsPlayerDesc(s.OwnerDescription))) return;
             s.TakePaidTimeOff(1);  // EA's holiday branch: the start alarm takes the day off, the end alarm sees no work hour
             PatchCounters()[kSfxSnowOff]++;
+        }
+
+        // At the end of the school day: the flag goes when EA's snow day text has ended, not before (GetHoursUntilWorkString falls
+        // through to "missing the after-school activity" without it). The alarm is not saved; SfxSnowLoad takes it up again.
+        static void SfxSnowEnd(School s)
+        {
+            if (!s.IsSnowDay) return;
+            float left = SeasonFix1214Core.SnowFlagHours(SimClock.HoursPassedOfDay, s.FinishTime, AfterschoolActivity.kAfterschoolActivityLength);
+            if (left <= 0f) { SfxSnowClear(s); return; }
+            AlarmManager.Global.AddAlarm(left, TimeUnit.Hours, delegate
+            {
+                try { SfxSnowClear(s); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
+            }, "Ts3Fixes snowdayoff flag", AlarmType.NeverPersisted, null);
+        }
+
+        // After a load: a flag of an earlier day goes now, one of today when its text has ended.
+        static void SfxSnowLoad()
+        {
+            foreach (Sim sim in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                try
+                {
+                    School s = sim == null || sim.CareerManager == null ? null : sim.CareerManager.School;
+                    if (s == null || !s.IsSnowDay) continue;
+                    if (SeasonFix1214Core.SnowFlagToday(s.IsWorkDay, SimClock.HoursPassedOfDay, s.StartTime, s.FinishTime, AfterschoolActivity.kAfterschoolActivityLength))
+                    {
+                        if (SimClock.HoursPassedOfDay >= s.FinishTime) SfxSnowEnd(s);  // before that EA's end of day comes
+                    }
+                    else SfxSnowClear(s);
+                }
+                catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
         }
 
         static void SfxSnowClear(School s)
@@ -278,7 +313,7 @@ namespace Ts3Fixes
             public void EndHook()
             {
                 EndOrig();
-                try { SfxSnowClear((School)(object)this); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
+                try { SfxSnowEnd((School)(object)this); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
             }
             public void EndOrig() { } // receives School.RegularWorkDayEndAlarmHandler's original header
         }
