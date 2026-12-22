@@ -147,7 +147,7 @@ namespace Ts3Fixes
                     global = object.ReferenceEquals(this, AlarmManager.Global);
                     c[global ? 1828 : 1829]++;
                     before = SraCount(sim);
-                    bool npc = !IsPlayerSim(sim);  // unknown scope counts as household
+                    bool npc = true;  // docs/1024: every Sim
                     foreach (object[] ht in SraTimers(sim))
                     {
                         int type = (int)(AlarmType)sSraType.GetValue(ht[1], null);
