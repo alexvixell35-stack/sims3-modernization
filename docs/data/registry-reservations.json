@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1061",
+      "id": "doc-2753",
       "kind": "doc",
-      "from": 1061,
-      "to": 1061,
+      "from": 2753,
+      "to": 2753,
       "by": "save-transit-1222",
       "what": "foreignvisitdup (fix/foreignvisitdup)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28840,
       "to": 28847,
       "by": "save-transit-1222",
-      "what": "foreignvisitdup (fix/foreignvisitdup, docs/1061): 28840 would (switch off: an invited foreign guest is already in the world, EA unpacks a second copy), 28841 fixed (the description in the world used instead), 28842 errors; 28843-28847 spare; written by hand under the registry lock",
+      "what": "foreignvisitdup (fix/foreignvisitdup, docs/2753): 28840 would (switch off: an invited foreign guest is already in the world, EA unpacks a second copy), 28841 fixed (the description in the world used instead), 28842 errors; 28843-28847 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

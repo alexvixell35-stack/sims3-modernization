@@ -1,4 +1,4 @@
-# 1061. Invited foreign friend unpacked a second time (foreignvisitdup, 2026-12-22)
+# 2753. Invited foreign friend unpacked a second time (foreignvisitdup, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `foreignvisitdup` (tuning `kForeignVisitDup`), default ON: an EA bug guard that uses EA's own test from a sibling. Source: `mods/ts3fixes/src/ForeignVisitDup.cs`. Counters 28840-28847.
 
@@ -41,7 +41,7 @@ All `UnpackSim` / `UnpackSimAndUpdateRel` call sites [verified]:
 
 - Guarded by EA: `Annex` graduation guests (`SimDescription.Find`), `RoleManagerTask` (`Instantiated`), `MiniSimDescription.PostVacationWorldFixUp` (`SimDescription.Find`), the hologram picker (`Instantiated: false`, unpacked at once).
 - Temporary or by design: `Pregnancy`, `PetPregnancy`, `GameplayMovingModel`, `GameStates` arrival, `Terrain` debug spawn, the `CauseEffectService` statue build.
-- Other fixes: `CauseEffectService.RequestTimeTravelerSimDesc` (docs/1062), `PerformanceCareer.GetSteadyGigProprietors` (docs/1065), `FutureDescendantService` (docs/587).
+- Other fixes: `CauseEffectService.RequestTimeTravelerSimDesc` (docs/2754), `PerformanceCareer.GetSteadyGigProprietors` (docs/2757), `FutureDescendantService` (docs/587).
 
 No further unguarded visitor unpack was found.
 

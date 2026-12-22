@@ -7,7 +7,7 @@ using Sims3.Gameplay.Situations;
 
 namespace Ts3Fixes
 {
-    // foreignvisitdup (tuning kForeignVisitDup, ON by default, EA bug guard; docs/1061).
+    // foreignvisitdup (tuning kForeignVisitDup, ON by default, EA bug guard; docs/2753).
     //
     // [verified, decompiled ForeignVisitorsSituation, Annex, MiniSimDescription] An invited foreign friend is unpacked from
     // the MiniSim by ForeignVisitorsSituation.UnpackForeignVisitors: for every guest MiniSim it calls UnpackSimAndUpdateRel
@@ -88,7 +88,7 @@ namespace Ts3Fixes
             public bool UnpackOrig() { return false; } // receives ForeignVisitorsSituation.UnpackForeignVisitors
         }
 
-        // ForeignVisitDupCheck (harness, docs/1061).
+        // ForeignVisitDupCheck (harness, docs/2753).
         //   force   forced repro: a throw-away MiniSim (never registered) with the id of an NPC who is in the world, in a
         //           throw-away guest MiniSim list; the guard step runs on it (EA's unpack itself is not run: off it would make
         //           the duplicate). One line "foreignvisitdup force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".

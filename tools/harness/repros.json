@@ -273866,8 +273866,8 @@
   },
   {
     "id": "foreignvisitdup-force",
-    "bug": "ForeignVisitorsSituation.UnpackForeignVisitors unpacks an invited foreign friend with no test whether a description with that id is already in the world: a duplicate Sim with the same id (docs/1061)",
-    "fix": "ts3fixes ForeignVisitDup.cs: foreignvisitdup (default on), docs/1061",
+    "bug": "ForeignVisitorsSituation.UnpackForeignVisitors unpacks an invited foreign friend with no test whether a description with that id is already in the world: a duplicate Sim with the same id (docs/2753)",
+    "fix": "ts3fixes ForeignVisitDup.cs: foreignvisitdup (default on), docs/2753",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: UnpackForeignVisitors loops GuestMiniDescriptions and calls UnpackSimAndUpdateRel on each (UnpackSim always builds a new SimDescription with the MiniSim's id); no branch tests SimDescription.Find or Instantiated, so there is no fallback that avoids the second copy. The force step does not wait for a real invite to collide: it builds a MiniSimDescription (EA's private constructor, never registered in the MiniSim table) with the id of an NPC who is in the world, puts it in a throw-away guest MiniSim list and runs the hook's guard step on it. EA's unpack itself is not run (off it would make the duplicate): off must leave the MiniSim in the list EA unpacks, on must take it out and put the NPC's own description in the guest list. Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28840 up; on fixed 28841 up; errors 28842 = 0.",
