@@ -273863,5 +273863,203 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "coworkerfill-force",
+    "bug": "Occupation.ChooseCoworkerFromSet (and PrivateEye.AddNCoworkersToLocation) remove a drawn candidate only when ShouldConsiderAsCoworker is true, so a set of candidates the career rejects (LawEnforcement: officers with a valid partner, from Career.AddCoworker's other-locations stage) spins forever: a main-thread hang (docs/4803)",
+    "fix": "ts3fixes CoworkerFill.cs (switch coworkerfill, tuning kCoworkerFill, default on): every drawn candidate leaves the list (built once), EA's own test, parameters, AcquireOccupation and AddCoworker decide and hire; counters 42430 would, 42431 fixed, 42432 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ChooseCoworkerFromSet's only removal is inside `if (ShouldConsiderAsCoworker(x))` after a failed AcquireOccupation, its only exits are an empty set or a hire; LawEnforcement.ShouldConsiderAsCoworker returns !HasValidPartner() for an officer, true when both officers name each other at the same CareerLoc. The step coworkerfill_force makes two NPC adults officers at the nearest police station and each other's partner. On arm: EA's ChooseCoworkerFromSet on A's career with the set {B} (the fix's hook) returns. Off arm: EA's loop would hang the game on that set, so the step runs the fix's off-path test (Fixes.CwfProbe: would counter) instead. Then the partners are cleared and both quit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm coworkerfill_would (42430) +1; on arm coworkerfill_fixed (42431) +1.",
+    "switches": [
+      "coworkerfill"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coworkerfill": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hooks stay installed)",
+        "mustMatch": "\"coworkerfill\":false"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC officers who are each other's partner"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the coworker pick on {partnered officer}, then both quit"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA behaviour seen",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoworkerFillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coworkerfill": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"coworkerfill\":true"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC officers who are each other's partner"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the coworker pick on {partnered officer}, then both quit"
+      },
+      {
+        "cmd": "coworkerfill_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: fixed",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoworkerFillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coworkerfill": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coworkerfill": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"coworkerfill\":false": {
+        "match": [
+          "{\"coworkerfill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coworkerfill\":true,\"x\":false}"
+        ]
+      },
+      "\"coworkerfill\":true": {
+        "match": [
+          "{\"coworkerfill\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"coworkerfill\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"coworkerfill force (switch off): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coworkerfill force (switch on): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"coworkerfill force (switch off): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"coworkerfill force (switch on): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coworkerfill force (switch off): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"coworkerfill force (switch on): set of one partnered officer, EA loop endless True, pick returned False, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0",
+          "\"coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0\""
+        ],
+        "noMatch": [
+          "coworkerfill result (switch off): would 42430=0, fixed 42431=0, errors 42432=0, hired 42433=0",
+          "coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0",
+          "\"coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0\""
+        ],
+        "noMatch": [
+          "coworkerfill result (switch on): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0",
+          "coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=1, hired 42433=0",
+          "coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0"
+        ]
+      }
+    }
   }
 ]

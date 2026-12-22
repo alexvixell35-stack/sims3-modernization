@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of coworkerfill (kCoworkerFill, default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-coworkerfill",
+      "note": "[est 6 min] coworkerfill-force: forced coworkerfill case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "coworkerfill-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCoworkerFill(, |$)": 1,
+        "^ts3fixes: coworkerfill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: coworkerfill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: coworkerfill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCoworkerFill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCoworkerFill, kZ",
+            "ts3fixes: settings on: kCoworkerFill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kCoworkerFillX, kZ",
+            "ts3fixes: settings off: kCoworkerFill"
+          ]
+        },
+        "^ts3fixes: coworkerfill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coworkerfill result (switch off): would 42430=0, fixed 42431=0, errors 42432=0, hired 42433=0",
+            "ts3fixes: coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0"
+          ]
+        },
+        "^ts3fixes: coworkerfill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coworkerfill result (switch on): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0",
+            "ts3fixes: coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0"
+          ]
+        },
+        "^ts3fixes: coworkerfill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=1, hired 42433=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coworkerfill result (switch on): would 42430=1, fixed 42431=2, errors 42432=0, hired 42433=0",
+            "ts3fixes: coworkerfill result (switch off): would 42430=1, fixed 42431=0, errors 42432=0, hired 42433=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
