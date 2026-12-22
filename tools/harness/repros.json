@@ -270679,6 +270679,206 @@
     ]
   },
   {
+    "id": "alienufoonce-force",
+    "bug": "AgingState.AgeTransitionCompleted calls SeedNPCInventory(bIsAgeUp: true) for every NPC age-up, and its last call Sim.GrantUFOsToAliens makes a carUfo for an alien with no age-up test and no already-has-one test; a Vehicle is never purged from an NPC inventory, so an alien NPC holds one more UFO after each birthday from teen on (docs/2661)",
+    "fix": "ts3fixes AlienUfoOnce.cs (switch alienufoonce, tuning kAlienUfoOnce, default on): GrantUFOsToAliens is skipped when the inventory already holds a CarUFO; counters 29541 would, 29540 fixed (grant skipped), 29544 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler raises SimDescription.mAlienDNAPercentage of an NPC so IsAlien is true, calls EA's GrantUFOsToAliens once (TryAddObjectToInventory puts the first UFO in the inventory; CarOwnable.CanAddToInventory needs teen or above) and then again, the call SeedNPCInventory makes at an age-up. The UFOs made are destroyed and the DNA value is put back at read. Needs Seasons.",
+    "expect": "off: 'verdict: BROKEN', 2 UFOs, would (29541) +1. on: 'verdict: FIXED', 1 UFO, fixed (29540) +1. errors 0.",
+    "switches": [
+      "alienufoonce"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienufoonce": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"alienufoonce\":false"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienUfoOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienufoonce": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"alienufoonce\":true"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "alienufo_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienUfoOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienufoonce": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alienufoonce": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"alienufoonce\":false": {
+        "match": [
+          "{\"alienufoonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alienufoonce\":true,\"x\":false}"
+        ]
+      },
+      "\"alienufoonce\":true": {
+        "match": [
+          "{\"alienufoonce\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"alienufoonce\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alienufoonce force (switch off): an alien NPC holding one UFO after EA's grant ran again: 2 UFOs, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alienufoonce force (switch on): an alien NPC holding one UFO after EA's grant ran again: 1 UFOs, would +0, fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"alienufoonce force (switch off): an alien NPC holding one UFO after EA's grant ran again: 2 UFOs, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alienufoonce force (switch on): an alien NPC holding one UFO after EA's grant ran again: 1 UFOs, would +0, fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alienufoonce force (switch off): an alien NPC holding one UFO after EA's grant ran again: 2 UFOs, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"alienufoonce force (switch on): an alien NPC holding one UFO after EA's grant ran again: 1 UFOs, would +0, fixed +1, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alienufoonce result (switch off): would 29541=1, fixed 29540=0, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0",
+          "\"alienufoonce result (switch off): would 29541=1, fixed 29540=0, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0\""
+        ],
+        "noMatch": [
+          "alienufoonce result (switch off): would 29541=0, fixed 29540=0, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0",
+          "alienufoonce result (switch on): would 29541=1, fixed 29540=1, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alienufoonce result (switch on): would 29541=1, fixed 29540=1, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0",
+          "\"alienufoonce result (switch on): would 29541=1, fixed 29540=1, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0\""
+        ],
+        "noMatch": [
+          "alienufoonce result (switch on): would 29541=1, fixed 29540=0, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0",
+          "alienufoonce result (switch on): would 29541=1, fixed 29540=1, errors 29544=1, broom 29542=0, broom would 29543=0, swept 29545=0",
+          "alienufoonce result (switch off): would 29541=1, fixed 29540=0, errors 29544=0, broom 29542=0, broom would 29543=0, swept 29545=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
