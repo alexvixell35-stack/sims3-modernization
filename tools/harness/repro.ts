@@ -21,11 +21,12 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
-import { armWait, condMet, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
 import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
+import { runTiers, TIER_HOLLOW } from './tiers.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'), 'utf8')) as any[];
@@ -65,6 +66,7 @@ if (cmd === 'run-many') {
     expect: 'every repro passes' };
 } else r = LIB.find(x => x.id === id);
 if ((cmd !== 'run' && cmd !== 'run-many') || !r) { console.error('usage: repro.ts list | run <id> | run-many <id,id,...> [--no-load] [--set ...]'); process.exit(2); }
+// check for the mutants (no self-check of its own; the wiring checks live there): --check "node tools/harness/repro-loop.ts && node tools/selftest/reprostep/run.ts"
 // mutant: ["an ignored step key runs", "if (ignored.length)", "if (false)"]
 const ignored = ignoredKeys(r, 'repro'); // a key this runner passes over makes a hollow PASS
 if (ignored.length) { console.error(`FAIL: repro ${r.id}: keys repro.ts ignores: ${ignored.join('; ')}`); process.exit(2); }
@@ -104,7 +106,7 @@ function sweepDeps(a: any): Partial<SweepDeps> {
         for (;;) {
           const x = await ag(u.cmd, u.args ?? {}, u.timeoutS);
           if (x?.ok && u.all.every((c: any) => condMet(c, get(x.result, c.path)))) break;
-          if (Date.now() - t0 > (u.maxS ?? 300) * 1000) return `${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until not met in ${u.maxS ?? 300} s`;
+          if (Date.now() - t0 > (u.maxS ?? 300) * 1000) return `${hollowTag(u)}${s.cmd} until not met in ${u.maxS ?? 300} s`;
           await sleep((u.everyS ?? 5) * 1000);
         }
       }
@@ -215,6 +217,7 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     ? await walkTarget(args, { ag, log: l => console.log(`${stamp()} ${l}`), now: Date.now })
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
+    : s.tiers ? await runTiers(s.cmd, s.tiers, a => ag(s.cmd, a as object, s.timeoutS), l => console.log(`${stamp()} ${l}`)) // tiers.ts: run-time pick, then the hard-coded target, else hollow
     : await ag(s.cmd, args, s.timeoutS);
   // set_speed while a dialog locks the speed (recloud-rc1i 2026-12-05: Smart Phone tutorial right after Play): retry as profile-world.ts
   const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args, s.timeoutS), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
@@ -228,9 +231,9 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   // "expectError": "<text>": the step must fail with that text (negative check: the arm without the mod proves the action can fail)
   if (s.expectError) { if (res.ok || !String(res.error).includes(s.expectError)) await bad(s, stepNo, `FAIL: step should fail with '${s.expectError}'`); continue; }
   // walk_target's own "hollow: ..." (no routable target, not the made lot): the FAIL says hollow, as an until's hollow does
-  // mutant: ["walk_target's hollow reads as a plain step failure", "const walkHollow = s.cmd === 'walk_target' && /^hollow: /.test(String(res.error));", "const walkHollow = false;"]
-  const walkHollow = s.cmd === 'walk_target' && /^hollow: /.test(String(res.error));
-  if (!res.ok && !s.optional && !s.until) { if (walkHollow) await bad(s, stepNo, `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
+  // mutant: ["walk_target's hollow reads as a plain step failure","const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) ||","const walkHollow = (false) ||"]
+  const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
+  if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
   const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
   if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
@@ -261,9 +264,10 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
       // mutant: ["sameMaxS ignored", "if (same && await bad(", "if (false && await bad("]
       // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
       if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's
-      // "sameMaxS": the polled value (all[0].path) unchanged that long fails the wait, not after maxS
+      // "sameMaxS": the polled value (all[0].path) unchanged that long fails the wait, not after maxS; a hollow until says so here too (hollowTag)
       const same = u.sameMaxS && last?.ok ? sameStuck(seenSame, get(last.result, u.all[0]?.path ?? ''), Date.now(), u.sameMaxS) : '';
-      if (same && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} until ${JSON.stringify(u.all)}: ${same}`)) { met = false; break; }
+      // mutant: ["sameMaxS stop drops the hollow text", "if (same && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}", "if (same && await bad(s, stepNo, `${stamp()} FAIL: "]
+      if (same && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)}: ${same}`)) { met = false; break; }
       // "retryOn": {"path","matches","maxS"}: a failOn answer whose text at path matches is a transient refusal (P1 page-out of a lot a Sim is routing near): re-send the step every everyS until maxS, then FAIL as before
       const ro = u.retryOn, rt = ro && u.failOn && get(last?.result, u.failOn) ? String(get(last.result, ro.path) ?? '') : '';
       if (ro && rt && new RegExp(ro.matches).test(rt) && Date.now() - t0 <= (ro.maxS ?? 60) * 1000) {
@@ -274,7 +278,8 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
         continue;
       }
       if (u.failOn && get(last?.result, u.failOn) && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} ${u.failOn}: ${JSON.stringify(last.result).slice(0, 400)}`)) { met = false; break; }
-      if (Date.now() - t0 > (u.maxS ?? 300) * 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s${mv ? ` (moves: ${mv.line || 'no move seen'})` : ''}: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 2000)}`)) { met = false; break; } // 2000: a timed-out poll keeps the whole state (travel_state travel_phase / inworld_post_init were cut at 200)
+      // mutant: ["maxS stop drops the hollow text", "* 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}", "* 1000 && await bad(s, stepNo, `${stamp()} FAIL: "]
+      if (Date.now() - t0 > (u.maxS ?? 300) * 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s${mv ? ` (moves: ${mv.line || 'no move seen'})` : ''}: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 2000)}`)) { met = false; break; } // 2000: a timed-out poll keeps the whole state (travel_state travel_phase / inworld_post_init were cut at 200)
       await sleep((u.everyS ?? 5) * 1000);
     }
     if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
