@@ -47,6 +47,7 @@ namespace Ts3Agent
             return sel;
         }
 
+        delegate void FklVoidFn();
         static object ForceKegLeftover(Args a)
         {
             RequireLive();
@@ -77,7 +78,7 @@ namespace Ts3Agent
             {
                 MethodInfo m = typeof(NpcParty).GetMethod("OnStartedPartyFinishes", kFklAll);
                 if (m == null) throw new McpException("kegleftover_force: NpcParty.OnStartedPartyFinishes not found");
-                m.Invoke(sFklParty, null);  // what AllGuestsHaveLeft.Init / AllHostsHaveLeft.Init call before Exit
+                ((FklVoidFn)Delegate.CreateDelegate(typeof(FklVoidFn), sFklParty, m))();  // bind-ok (hooked EA method; MethodInfo.Invoke throws TargetException). What AllGuestsHaveLeft.Init / AllHostsHaveLeft.Init call before Exit
                 sFklTriggered = true;
                 r["line"] = "kegleftover force trigger: OnStartedPartyFinishes ran (the early end states' call)";
                 return r;
