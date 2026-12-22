@@ -39,6 +39,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sFbfTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
         static readonly Type sFbfTimerType = typeof(AlarmManager).GetNestedType("Timer", BindingFlags.NonPublic);
         static readonly FieldInfo sFbfCallBack = sFbfTimerType == null ? null : sFbfTimerType.GetField("CallBack", kInstAll);
+        delegate bool FbfTestFn(Sim a, FishBowlBase target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static readonly Type[] kFbfTestArgs = new Type[] { typeof(Sim), typeof(FishBowlBase), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() };
         static bool sFbfHooked;
         static int[] sFbfC0;
@@ -191,7 +192,9 @@ namespace Ts3Fixes
                     if (bowls != null && bowls.Length > 0 && EpSwapCount(typeof(FbfTestHook)) == 1)
                     {
                         object def = sFbfType.GetField("AutonomousSingleton", kStaticAll).GetValue(null);
-                        sFbfDef.GetMethod("Test", kInstAll, null, kFbfTestArgs, null).Invoke(def, new object[] { sFbfActor, bowls[0], true, null });
+                        GreyedOutTooltipCallback cb = null;
+                        FbfTestFn fn = (FbfTestFn)Delegate.CreateDelegate(typeof(FbfTestFn), def, sFbfDef.GetMethod("Test", kInstAll, null, kFbfTestArgs, null));  // bind-ok: the hooked EA Test; MethodInfo.Invoke on a swapped body throws TargetException
+                        fn(sFbfActor, bowls[0], true, ref cb);
                         how = "EA's autonomous Test on a fish bowl";
                     }
                     else { how = "the Test's first step (no fish bowl in the world): " + FbfBeforeTest(sFbfActor, null); }
