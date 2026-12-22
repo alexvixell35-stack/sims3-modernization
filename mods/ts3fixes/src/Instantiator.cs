@@ -1167,6 +1167,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhotoSubjectStars = true;    // photosubjectstars (docs/582 B5 §7): photography journal subject stars use float division (UI)
         [Tunable] public static bool kResidentSpawnSlot = true;    // residentspawnslot (docs/582 B5 §8): apartment resident spawn slot judged with the resident's door permissions, not the selected Sim's
         [Tunable] public static bool kTalkOccupationChance = true;    // talkoccupationchance (docs/582 B5 §9): talk-about-occupation Unemployment chance 1/(count+1) as a float, not integer division
+        [Tunable] public static bool kDiscSkillThrow = true;    // ON, EA intent (2026-12-22); discskillthrow (docs/2746): the flying disc's skilled throw is rolled with the thrower's Athletic level as a float share of the top level (EA divides two ints: 0 below level 10, 1 at it)
         [Tunable] public static bool kShellDoorSummon = true;    // shelldoorsummon (docs/582 B5 §10): summoned proprietor's exit queued only after its teleport
         [Tunable] public static bool kDisposeBase = true;    // disposebase (docs/582 B6 §1): JunkPile, ShoppingRegister, PetBedReward, BubbleColumn and FogMarker Dispose run GameObject.Dispose
         [Tunable] public static bool kBoardingSchoolMoney = true;    // boardingschoolmoney (docs/582 B6 §2): boarding-school phone-call money ranges each read into their own pair (world load)
