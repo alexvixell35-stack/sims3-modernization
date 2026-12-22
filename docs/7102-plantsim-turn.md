@@ -58,7 +58,7 @@ and children get the new one. Fix: on a restore the colours go back to what they
 
 ## plantoutfitwait
 
-Turning and the cure wait for the new outfit in a loop of up to 50,000 sleeps, more than five hours. The loop ends when the engine calls back.
+Turning and the cure wait for the new outfit in a loop of up to 50,000 sleeps of 10 ticks, about nine Sim days by EA's clock (2,250 ticks an hour). The loop ends when the engine calls back.
 `CASUtils.RegisterCallback` keeps only the first callback of a Sim. So when another outfit change of the Sim is still open, this one is never
 called. During the turn the game cannot be saved either. Fix: a check each minute sees that the callback is missing, drops the open change with
 EA's `AbortOutfitDelayedSwap` (EA's own clothes helper does the same when it starts), and ends the wait. EA then puts the outfit on itself.
