@@ -26,7 +26,7 @@ namespace Ts3Agent
     //   elixirwhy_force:       EA's Drink or Throw test for the Young Again elixir with a toad. BROKEN = EA's general text.
     //   spikecredit_force:     an NPC drinks a spiked witch elixir made by another NPC. BROKEN = the maker gets no event.
     //   alchsharexp_force:     a household Sim gets a test alchemist job; one sale of 10 Simoleons as EA's daily alarm does it. BROKEN = 20 earned.
-    //   cloneopposite_force:   a copied trait list whose first trait's opposites clash with the second. BROKEN = a trait is gone.
+    //   cloneopposite_force:   a copied trait list whose first trait's opposites clash with the second, up to 40 times. BROKEN = a trait is gone.
     //   masteralchbook_force:  a household Sim knows all recipes but one and learns it as from a book. BROKEN = the challenge is not announced.
     //   alchspawnerfail_force: an alchemy station without a lot makes a spawner. BROKEN = the spawner stays outside the world.
     //   alchcandlekeep_force:  a Sim uses a lit station, another one's research is cleaned up unstarted. BROKEN = the candles are out.
@@ -60,6 +60,7 @@ namespace Ts3Agent
         static Occupation sFsaJob;
         static SkillBasedCareer sFsaTestJob;
         static TraitManager sFsaTraits;
+        static TraitNames[] sFsaPair;
         static AlchemyRecipe sFsaLast;
         static EventListener sFsaListener;
         static int[] sFsaBase;
@@ -94,13 +95,14 @@ namespace Ts3Agent
             foreach (Trait a in new List<Trait>(TraitManager.GetDictionaryTraits))
             {
                 if (!a.IsVisible || a.IsReward || !GameUtils.IsInstalled(a.ProductVersion) || !a.TraitValidForSimOccultType(d)) continue;
-                List<Trait> others = m.GetDictionaryConflictingTraits(a.Guid);
+                List<Trait> others = new List<Trait>();
+                foreach (Trait t in m.GetDictionaryConflictingTraits(a.Guid)) if (t.Guid != a.Guid) others.Add(t);
                 if (others.Count != 1) continue;
                 foreach (Trait b in m.GetDictionaryConflictingTraits(others[0].Guid))
                 {
                     if (b.Guid == a.Guid || !b.IsVisible || b.IsReward || !GameUtils.IsInstalled(b.ProductVersion)) continue;
                     m.RemoveAllElements();
-                    if (m.AddElement(a.Guid) && m.AddElement(b.Guid) && m.Count == 2) return true;
+                    if (m.AddElement(a.Guid) && m.AddElement(b.Guid) && m.Count == 2) { sFsaPair = new TraitNames[] { a.Guid, b.Guid }; return true; }
                 }
             }
             return false;
@@ -241,7 +243,16 @@ namespace Ts3Agent
                     ((FsaShareFn)Delegate.CreateDelegate(typeof(FsaShareFn), typeof(PotionShopConsignmentRegister).GetMethod("RewardAlchemistForConsignmentSell", kFsaAll)))(10f);  // static
                     sFsaPotion.SoldFor(10);
                     break;
-                case 4: ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sFsaTraits, typeof(TraitManager).GetMethod("MakeOpposite", kFsaAll)))(); break;  // bind-ok: EA's concrete internal method
+                case 4:
+                    Sims3.Gameplay.Function opp = (Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sFsaTraits, typeof(TraitManager).GetMethod("MakeOpposite", kFsaAll));  // bind-ok: EA's concrete internal method
+                    for (int i = 0; i < 40; i++)  // EA's pick can be the trait itself, which hides the fault for one run
+                    {
+                        sFsaTraits.RemoveAllElements();
+                        foreach (TraitNames n in sFsaPair) sFsaTraits.AddElement(n);
+                        opp();
+                        if (sFsaTraits.Count < 2) break;
+                    }
+                    break;
                 case 5: (sFsaA.SkillManager.GetElement(SkillNames.Spellcraft) as SpellcraftSkill).LearnARecipe(sFsaLast); break;
                 case 6:
                     MethodInfo mk = typeof(AlchemyStation).GetMethod("CreateAndPlaceSpawner", kFsaAll);

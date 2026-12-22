@@ -42,14 +42,14 @@ Fix: the maker gets them too. The drinker keeps what EA gives.
 
 `OnDailyAlarm` shares each sold elixir's value between the household's self-employed alchemists, then `NotifySellBase` leads to
 `AlchemyPotion.SoldFor`, which pays the maker the full value again. Both go to the same career XP and earnings; no other self-employed
-career gets a share. Fix: the maker's second payment is reduced by the share, so one sale counts once. The other household members keep
+career gets a share. Fix: the maker's second payment (`Skill.UpdateXpForEarningMoney`) is reduced by the share, so one sale counts once. The other household members keep
 EA's share. This lowers a self-employed alchemist's career XP to what the sale is worth.
 
 ## cloneopposite
 
 `MakeOpposite` removes a trait and adds a random conflicting one, ignoring that `AddElement` can refuse it (it clashes with another trait,
 is hidden or does not fit). The clone then has fewer traits. `MakeOppositeDuringGameplay` puts the old trait back. Fix: another opposite
-is tried, then the old trait returns. EA's age and occult tests from `RandomizeTraitsDuringGameplay` are asked too.
+is tried, then the old trait returns. The trait itself is never picked as its own opposite. EA's age and occult tests from `RandomizeTraitsDuringGameplay` are asked too.
 
 ## masteralchbook, alchspawnerfail, alchcandlekeep
 
@@ -70,7 +70,10 @@ is tried, then the old trait returns. EA's age and occult tests from `RandomizeT
 
 ## Works with
 
-`alchemyreserve` (docs/3700) swaps the finder and the dialog, not these methods. `lockeyremap` supplies five of the texts.
+- `alchemyreserve` (docs/3700) swaps the finder and the dialog, not these methods. `lockeyremap` supplies five of the texts.
+- `salecredit` (docs/5900) replaces `AlchemyPotion.SoldFor`. `alchsharexp` does not touch that method and works with it.
+- `traitoppositeself` (docs/2021) also replaces `MakeOpposite`. Install `cloneopposite` after it: its body has that rule too, and the hook
+  that goes in last is the one that runs.
 
 ## Proof status
 

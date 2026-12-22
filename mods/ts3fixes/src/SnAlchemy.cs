@@ -84,7 +84,7 @@ namespace Ts3Fixes
                 Patch(typeof(AlchemyPotion), "DoDrinkBehavior", new Type[] { typeof(Sim), typeof(Sim), typeof(InteractionInstance) }, typeof(ApsSpikeHook), "DrinkHook", "DrinkOrig");
             if (ShortcutOn("alchsharexp")
                 && Patch(typeof(PotionShopConsignmentRegister), "RewardAlchemistForConsignmentSell", new Type[] { typeof(float) }, typeof(ApsShareHook), "ShareHook", "ShareOrig"))
-                Patch(typeof(AlchemyPotion), "SoldFor", new Type[] { typeof(int) }, typeof(ApsSoldHook), "SoldHook", "SoldOrig");
+                Patch(typeof(Skill), "UpdateXpForEarningMoney", new Type[] { typeof(int) }, typeof(ApsSoldHook), "XpHook", "XpOrig");
             if (ShortcutOn("cloneopposite") && ApsHave("cloneopposite", sApsDesc, "TraitManager.mSimDescription"))
                 Patch(typeof(TraitManager), "MakeOpposite", Type.EmptyTypes, typeof(ApsCloneHook), "OppositeHook", "OppositeOrig");
             if (ShortcutOn("masteralchbook") && ApsHave("masteralchbook", sApsShown, "Skill.mLifetimeOppsShown"))
@@ -364,31 +364,21 @@ namespace Ts3Fixes
 
         public class ApsSoldHook
         {
-            // EA pays the share first and calls SoldFor for the same sale at once (OnDailyAlarm)
-            public void SoldHook(int value)
+            // EA pays the share first; NotifySellBase then leads to SoldFor and to this call for the same sale at once (OnDailyAlarm)
+            public void XpHook(int simoleons)
             {
                 List<SimDescription> paid = sApsPaid;
-                sApsPaid = null;
-                if (paid != null && sApsPaidTicks == SimClock.CurrentTime().Ticks)
+                if (paid != null && (object)this is SpellcraftSkill)
                     try
                     {
-                        AlchemyPotion p = (AlchemyPotion)(object)this;
-                        SimDescription maker = p.CreatorSim;
-                        SpellcraftSkill s = maker != null && paid.Contains(maker) && p.SculptureComponent == null ? maker.SkillManager.GetElement(SkillNames.Spellcraft) as SpellcraftSkill : null;
-                        if (s != null && ApsOn("alchsharexp", kApsShare))
-                        {
-                            s.OnPotionSold(value);
-                            SkillBasedCareer c = maker.OccupationAsSkillBasedCareer;
-                            if (c != null) c.UpdateXpForEarningMoneyFromSkill(SkillNames.Spellcraft, ApsRest(value, sApsPaidShare));
-                            if (Sim.ActiveActor != null) EventTracker.SendEvent(new GotPaidEvent(Sim.ActiveActor, value, GotPaidEvent.PayType.kSoldAlchemyItem));
-                            return;
-                        }
+                        sApsPaid = null;
+                        if (sApsPaidTicks == SimClock.CurrentTime().Ticks && paid.Contains(((Skill)(object)this).SkillOwner) && ApsOn("alchsharexp", kApsShare)) simoleons = (int)ApsRest(simoleons, sApsPaidShare);
                     }
                     catch (ResetException) { throw; }
-                    catch (Exception) { PatchCounters()[kApsShare + 2]++; return; }
-                SoldOrig(value);
+                    catch (Exception) { PatchCounters()[kApsShare + 2]++; }
+                XpOrig(simoleons);
             }
-            public void SoldOrig(int value) { }
+            public void XpOrig(int simoleons) { }
         }
 
         // ---- cloneopposite ----------------------------------------------------------------------------------------------
@@ -412,7 +402,8 @@ namespace Ts3Fixes
                     bool mended = false;
                     foreach (Trait old in new List<Trait>(m.List))
                     {
-                        List<Trait> others = new List<Trait>(m.GetDictionaryConflictingTraits(old.Guid));
+                        List<Trait> others = new List<Trait>();
+                        foreach (Trait t in m.GetDictionaryConflictingTraits(old.Guid)) if (t.Guid != old.Guid) others.Add(t);  // EA's list can hold the trait itself
                         if (others.Count == 0) continue;
                         m.RemoveElement(old.Guid);
                         bool put = false;
