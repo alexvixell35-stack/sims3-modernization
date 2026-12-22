@@ -18,14 +18,22 @@ namespace Ts3Fixes
     //     a second time. The pet adoption situation's same branch has the return.
     //   ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init: with no organizer Sim it exits, then calls
     //     sim.ShowTNSIfSelectable on the null Sim (NullReferenceException, script error).
+    //     The same step returns without any exit when no police Sim is free: the protest then stays for good.
     // Fix: when the branch's condition holds, EA's branch runs as EA wrote it, then the step returns. Every other case is EA's.
+    //   Protest: the step ends as EA ends it when the police do not arrive (OnCopFailedToArrive: FinishedProtestCleanup,
+    //   OutcomeFinished, Exit), so no jig, sign or pulse alarm stays on the lot; the same when no police Sim is free.
+    //   A widely used gameplay core mod (simler90's) handles both cases in its own body: the protest half acts on EA's body only
+    //   (BodyOwner.cs, docs/11900).
     // Every Sim (EA bug fix: the step EA already ended is not run).
     // Counters [9981] adoption fire visits stopped, [9982] would stop (switch off), [9983] protest police steps stopped, [9984] errors.
     public static partial class Fixes
     {
+        static BodyOf sAxProtestBody = BodyOf.Other;
+
         static void ApplyAdoptExit()
         {
             Patch(typeof(SocialWorkerAdoptionSituation.RouteToLot), "OnRoute", new Type[] { typeof(Sim), typeof(float) }, typeof(AxAdoptHook), "OnRouteHook", "OnRouteOrig");
+            sAxProtestBody = BodyOwner(typeof(ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice), "Init", new Type[] { typeof(ImprovedProtestSituation) });
             Patch(typeof(ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice), "Init", new Type[] { typeof(ImprovedProtestSituation) }, typeof(AxProtestHook), "InitHook", "InitOrig");
         }
 
@@ -52,15 +60,17 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[9984]++; return false; }
         }
 
-        // EA's no-organizer branch of ProtestOutcomeBrokenUpByPolice.Init, then return. true: handled here.
-        static bool AxProtestNoOrganizer(ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice step, ImprovedProtestSituation parent)
+        // Ends the police step when `dead` (it can go no further), as EA's OnCopFailedToArrive ends it. true: ended here.
+        static bool AxProtestEnd(ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice step, ImprovedProtestSituation parent, bool dead)
         {
             try
             {
-                int v = AdoptExitCore.Decide(ShortcutOn("adoptexit"), step != null && parent != null && parent.OrganizerAsSim() == null);
+                int v = AdoptExitCore.Decide(ShortcutOn("adoptexit"), step != null && parent != null && dead);
                 if (v == AdoptExitCore.kWould) { PatchCounters()[9982]++; return false; }
                 if (v != AdoptExitCore.kStop) return false;
-                step.Exit();
+                parent.FinishedProtestCleanup();  // first: the two calls below exit and dispose the protest
+                step.OutcomeFinished();
+                if (!step.SituationExited) step.Exit();
                 PatchCounters()[9983]++;
                 return true;
             }
@@ -73,7 +83,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "adoptexit " + what + ": hooks=" + (EpSwapCount(typeof(AxAdoptHook)) + EpSwapCount(typeof(AxProtestHook))) + "/2 switch=" + (ShortcutOn("adoptexit") ? 1 : 0)
-                + " adoptstopped=" + c[9981] + " would=" + c[9982] + " proteststopped=" + c[9983] + " errors=" + c[9984];
+                + " adoptstopped=" + c[9981] + " would=" + c[9982] + " proteststopped=" + c[9983] + " errors=" + c[9984] + " body=" + BodyWord(sAxProtestBody).Replace(" ", "");
         }
 
         // Swapped onto SocialWorkerAdoptionSituation+RouteToLot.OnRoute: `this` is EA's step.
@@ -86,7 +96,14 @@ namespace Ts3Fixes
         // Swapped onto ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init: `this` is EA's step.
         public class AxProtestHook
         {
-            public void InitHook(ImprovedProtestSituation parent) { if (AxProtestNoOrganizer((ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice)(object)this, parent)) return; InitOrig(parent); }
+            public void InitHook(ImprovedProtestSituation parent)
+            {
+                if (sAxProtestBody != BodyOf.Ea) { InitOrig(parent); return; }
+                ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice step = (ImprovedProtestSituation.ProtestOutcomeBrokenUpByPolice)(object)this;
+                if (AxProtestEnd(step, parent, parent != null && parent.OrganizerAsSim() == null)) return;
+                InitOrig(parent);
+                AxProtestEnd(step, parent, step.Cops != null && step.Cops.Count == 0);  // no police Sim was free
+            }
             public void InitOrig(ImprovedProtestSituation parent) { } // receives ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init
         }
     }

@@ -37,7 +37,9 @@ A scan of every decompiled `Exit();` followed by more code in the same method fo
 
 - When the condition of EA's exit branch holds, EA's branch runs as EA wrote it, then the step returns:
   - adoption: the notice, EA's drive-away with EA's own `OnRouteAway` callback, `Exit()`;
-  - protest: `Exit()`.
+  - protest: `FinishedProtestCleanup()`, `OutcomeFinished()`, `Exit()`, the calls of EA's own ending in `OnCopFailedToArrive` (changed
+    2026-12-22: a bare `Exit()` left the jig, the signs and the pulse alarm on the lot). The same ending when no police Sim is
+    free, where EA's step returns and the protest stays for good.
 - Every other case runs EA's code unchanged.
 - Every Sim (EA bug fix: a step EA already ended does not run on).
 - Rule and self-check: `AdoptExitCore`, `tools/selftest/adoptexit`.
@@ -54,3 +56,10 @@ A scan of every decompiled `Exit();` followed by more code in the same method fo
    4. Must, switch on: she drives away and comes back later (`adoptstopped` +1).
 3. Protest case: a University protest broken up by police after the organizer's Sim was deleted. Must: the script
    error happens only with the switch off.
+
+## 4. Beside a gameplay core mod
+
+A widely used gameplay core mod (simler90's Gameplay Core Mod) replaces `ProtestOutcomeBrokenUpByPolice.Init` and ends both
+cases itself. The protest half acts on EA's body only (`BodyOwner.cs`, docs/11900); on any other body the installed method runs
+untouched. That also explains the load of 2026-12-21: the off arm saw no exception because the mod's body ran, not because an
+organizer was there. The repro needs a load without the mod. `RouteToLot.OnRoute` (the adoption half) is not changed by the mod.

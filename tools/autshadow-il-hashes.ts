@@ -13,6 +13,8 @@
 //     hashes over EA, but its MVID goes into KnownMvids (guard-fault rule).
 //     ILH_TRACE=<key prefix> with --one <dir>: token names on stderr (compare with the game's "G-M6 trace" lines).
 //   node tools/autshadow-il-hashes.ts --hash-file <x.dll|exe> <key>...   hashes of methods of one file (selftest e2e)
+//   node tools/autshadow-il-hashes.ts --names <dir> <key>...   JSON {key: hash} over a directory of assemblies with names only (Fixes.BodyHash,
+//     docs/11900: no raw token numbers, compiler-made names as one word), so a recompile of the same source hashes the same
 //   node tools/autshadow-il-hashes.ts --self-check
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -68,7 +70,7 @@ export function ilHash(key: string, il: Buffer | null, eh: number[], ehCatch: (s
 }
 
 // ---------- names from metadata (AutShadowCore.MemberName / ResolveName) ----------
-async function hashMethods(dir: string, keys: string[]): Promise<{ hashes: Record<string, string>; missing: string[]; stubs: string[]; mvids: string[] }> {
+async function hashMethods(dir: string, keys: string[], namesOnly = false): Promise<{ hashes: Record<string, string>; missing: string[]; stubs: string[]; mvids: string[] }> {
   const cg = await import('./managed-callgraph.ts');
   const skipped: string[] = [];
   const { asms, baseOf } = cg.typeModel(dir, skipped);
@@ -123,7 +125,7 @@ async function hashMethods(dir: string, keys: string[]): Promise<{ hashes: Recor
   }
   const VA = (a: Asm, r: number) => { for (const s of a.sections) if (r >= s.va && r < s.va + s.size) return r - s.va + s.raw; throw new Error(`${a.name}: rva 0x${r.toString(16)}`); };
   // ILH_TRACE=<key prefix>: token names on stderr, to compare with the game's "AutShadow: G-M6 trace" lines
-  const trace = (key: string, t: number, n: string | null) => { if (process.env.ILH_TRACE != null && key.startsWith(process.env.ILH_TRACE)) console.error(`iltrace ${key} ${t.toString(16).padStart(8, '0')} ${n ?? '-'}`); return n; };
+  const trace = (key: string, t: number, n: string | null) => { if (process.env.ILH_TRACE != null && key.startsWith(process.env.ILH_TRACE)) console.error(`iltrace ${key} ${t.toString(16).padStart(8, '0')} ${n ?? '-'}`); return namesOnly ? (n == null || n.includes('<') ? '?' : n) : n; };
   function hashOne(key: string, m: Method): bigint {
     const a = m.asm, b = a.buf;
     if (!m.rva || m.impl & 0x1003 || m.flags & 0x2400) return ilHash(key, null, [], [], () => null);
@@ -179,6 +181,8 @@ function runBuild(label: string, overlay: string[]): { label: string; hashes: Re
 
 if (argv[0] === '--one') {
   console.log(JSON.stringify(await hashMethods(argv[1], listKeys())));
+} else if (argv[0] === '--names') {
+  console.log(JSON.stringify((await hashMethods(argv[1], argv.slice(2), true)).hashes));
 } else if (argv[0] === '--hash-file') {
   const dir = mkdtempSync(join(tmpdir(), 'ilh-'));
   try {

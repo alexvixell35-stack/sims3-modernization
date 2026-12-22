@@ -1,10 +1,10 @@
 {
-  "note": "repro-1221: forced repro of adoptexit (PR #1185): OFF arm counts would-fix, ON arm fixed, errors 0",
+  "note": "PR #1185, needs EA's own script core (load WITHOUT the gameplay core mod, whose body handles the case itself): adoptexit off = EA throws, on = the police step ends; errors 0",
   "rewind": "auto",
   "jobs": [
     {
       "id": "repro-adoptexit-1221",
-      "asi": "game-copy/ts3native.asi.rmc1217-retail167",
+      "asi": "tested",
       "releaseDefaults": true,
       "noiseCheck": false,
       "gameArgs": [
