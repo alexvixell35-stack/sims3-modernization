@@ -90,7 +90,12 @@ The repros hold the camera on the Sim and write PICTURE lines (docs/10300).
 
 The first run (r22-c1, 2026-12-22, Bridgeport test save) gave: `glassrows` off: stands with both glasses, would 2, errors 0: BROKEN; the on arm did
 not start, because a talk took the Sim off her seat. `drinkstools`: no verdict, a fault of `drinksit` (corrected in docs/10300) and a glass that ran dry
-during the test. The steps now run at normal speed with full needs, no work and a quiet family. Not run again yet.
+during the test. The steps now run at normal speed with full needs, no work and a quiet family.
+
+Second run (r22-d1): `drinkstools` off: she stands, and a Sim on a stool keeps it with a new glass (seen in the pictures too), but `drinksit` had
+not asked for a seat (would 0), so no verdict. The step now makes sure that the whole set lies on the community lot, and prints why `drinksit` kept
+her standing. `glassrows` off: stands with both glasses; then the step waited for a glass that was already empty. Corrected. Both on arms have not
+run yet.
 
 Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Not in a repro: a whole order with a bartender, the movie screen, a professional
 bar with counters.

@@ -273869,7 +273869,7 @@
     "bug": "the tuning of WatchTV has a row for a Sim who carries something (CarryingObject, value 0). Posture.GetTransition only asks whether one of the rows fits the Sim as he is, and that one always does: no seat is looked for, and he watches from where he is (docs/10300)",
     "fix": "ts3fixes DrinkSeats.cs: carryseat (default on, restores EA's intent; the values come from the game's tuning), docs/10300",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with a juice watches TV, by order or by himself: he stays on his feet where he is, two metres from an empty sofa. With empty hands StandingPosture compares the rows (sitting 1, standing 0.5) and he sits. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim with a juice watches TV, by order or by himself: he stays on his feet where he is, two metres from an empty sofa. With empty hands StandingPosture compares the rows (sitting 1, standing 0.5) and he sits. Run r22-d1: off BROKEN; on: she sat on the sofa and watched (pictures), but the step looked during a sip and read 'watches False'. The step is corrected, not run again yet.",
     "expect": "off: 'verdict: BROKEN' (would 90000 up). on: 'verdict: FIXED' (fixed 90001 up). errors 90002 = 0.",
     "switches": [
       "carryseat"
@@ -274128,7 +274128,7 @@
     "bug": "the rows of the drinks from Late Night on (Glass.DrinkAndReact, Glass.Drink) are all worth 0, so no seat is ever looked for. The juice of the base game's bar, coffee and food have sitting 1, standing 0.3 (docs/10300)",
     "fix": "ts3fixes DrinkSeats.cs: drinksit (default on, EA's own rows for a juice), docs/10300",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: With Late Night a Sim takes a juice from his own bar and stands with it until it is empty, next to a free sofa. Without that pack he sits down with the same juice. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: With Late Night a Sim takes a juice from his own bar and stands with it until it is empty, next to a free sofa. Without that pack he sits down with the same juice. Run r22-d1: off BROKEN (would 3), on FIXED (fixed 2), errors 0.",
     "expect": "off: 'verdict: BROKEN' (would 90003 up). on: 'verdict: FIXED' (fixed 90004 up). errors 90005 = 0.",
     "switches": [
       "drinksit"
@@ -274435,7 +274435,7 @@
     "bug": "drinksit looked for the best seat for each Sim alone, so a group sat apart, and drinkers filled the two stools of a professional bar, the only seats from which guests order (docs/10300)",
     "fix": "ts3fixes DrinkSeats.cs: drinksit (default on, EA's own rows for a juice), docs/10300",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: BarAdvanced.BarInteraction.Run routes guests with useExtendedBar false: only the bar's own two stools and its standing places. The bar stands right beside the Sim, the loveseat with the other member of his group 7 m away. Off arm = drinksit off: nobody sits. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: BarAdvanced.BarInteraction.Run routes guests with useExtendedBar false: only the bar's own two stools and its standing places. The bar stands right beside the Sim, the loveseat with the other member of his group 7 m away. Off arm = drinksit off: nobody sits. Run r22-d1: off BROKEN (would 3), on FIXED (fixed 3), errors 0.",
     "expect": "off: 'verdict: BROKEN' (would 90003 up). on: 'verdict: FIXED' (fixed 90004 up). errors 90005 = 0.",
     "switches": [
       "drinksit"
@@ -275013,7 +275013,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
+        "waitS": 18,
         "note": "off arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
       },
       {
@@ -275037,7 +275037,7 @@
         "args": {
           "op": "next"
         },
-        "waitS": 12,
+        "waitS": 3,
         "note": "a glass from the keg, standing"
       },
       {
@@ -275097,7 +275097,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
+        "waitS": 18,
         "note": "on arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
       },
       {
@@ -275121,7 +275121,7 @@
         "args": {
           "op": "next"
         },
-        "waitS": 12,
+        "waitS": 3,
         "note": "a glass from the keg, standing"
       },
       {

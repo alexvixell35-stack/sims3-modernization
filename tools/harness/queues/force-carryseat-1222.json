@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro carryseat-force (2026-12-22): carryseat off then on (runtime switch, default on): orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat; off = BROKEN (would 90000), on = FIXED (fixed 90001). Built from code, not yet run in game.",
+  "note": "Forced repro carryseat-force (2026-12-22): carryseat off then on (runtime switch, default on): orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat; off = BROKEN (would 90000), on = FIXED (fixed 90001). Run r22-d1: off BROKEN; on: she sat on the sofa and watched (pictures), but the step looked during a sip and read 'watches False'. The step is corrected, not run again yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

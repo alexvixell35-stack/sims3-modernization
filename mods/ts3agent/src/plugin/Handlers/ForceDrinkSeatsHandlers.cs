@@ -61,7 +61,7 @@ namespace Ts3Agent
         static bool sFdsBug;
         static string sFdsWhat, sFdsWhatWas;
         static bool sFdsBugWas;
-        static int sFdsReads;
+        static int sFdsReads, sFdsLogGen;
         static InteractionInstance sFdsWatch;
 
         // Runs a piece of code as an order of this Sim, in his own task.
@@ -123,7 +123,7 @@ namespace Ts3Agent
             for (int i = 0; i < (sFdsLot != sFdsSim.LotHome ? 60 : 400); i++)
             {
                 Vector3 at = lot.GetRandomPosition(false, true, TerrainType.LotTerrain);
-                if (at == Vector3.Invalid || World.GetRoomId(at) != 0) continue;
+                if (at == Vector3.Invalid || World.GetRoomId(at) != 0 || LotManager.GetLotAtPoint(at) != lot || LotManager.GetLotAtPoint(at + new Vector3(8f, 0f, 5f)) != lot || LotManager.GetLotAtPoint(at + new Vector3(-4f, 0f, 5f)) != lot) continue;
                 at.y = World.GetTerrainHeight(at.x, at.z);
                 bool ok = FdsPut(sFdsTv, at, 0f, 0f, 1f, true) && FdsPut(sFdsTv, at, 0f, 2f, 1f, true) && FdsPut(sFdsTv, at, 4f, 2f, 1f, true) && FdsPut(sFdsTv, at, 4f, 5f, 1f, true);
                 for (int k = 0; ok && k < 3; k++) ok = FdsPut(sFdsSeats[k], at, x[k], 4f, -1f, true);
@@ -291,7 +291,40 @@ namespace Ts3Agent
             return p == null ? null : p.Container != null ? p.Container.GetType().Name : "a seat";
         }
 
-        static bool FdsWatches() { return sFdsSim.InteractionQueue.RunningInteraction is TV.WatchTV; }
+        // The watch that is going on: the head of the queue, begun and not over. RunningInteraction is the sip while he drinks inside the watch (r22-d1).
+        static InteractionInstance FdsWatchNow()
+        {
+            InteractionInstance h = sFdsSim.InteractionQueue.GetHeadInteraction();
+            return h is TV.WatchTV && h.StandardEntryCalled && !h.StandardExitCalled && !h.Cancelled ? h : null;
+        }
+        static bool FdsWatches() { return FdsWatchNow() != null; }
+
+        static string FdsName(InteractionInstance i) { return i == null ? "none" : i.GetType().DeclaringType != null ? i.GetType().DeclaringType.Name + "." + i.GetType().Name : i.GetType().Name; }
+
+        // One line a second to ts3native.log while a case runs (a line that did not change only every fifth second).
+        static void FdsWatchLog(int part)
+        {
+            Sim s = sFdsSim;
+            string arm = kFdsName[part] + " " + (ModOn(kFdsSwitch[part]) == true ? "on" : "off");
+            int gen = ++sFdsLogGen;
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                string last = null;
+                for (int n = 0; n < 240 && gen == sFdsLogGen && s != null && !s.HasBeenDestroyed; n++)
+                {
+                    InteractionInstance h = s.InteractionQueue.GetHeadInteraction();
+                    SittingPosture p = s.Posture as SittingPosture;
+                    Glass g = s.GetObjectInRightHand() as Glass;
+                    string now = "head " + FdsName(h) + (h != null ? (h.StandardEntryCalled ? " begun" : " waiting") + (h.StandardExitCalled ? " over" : "") + (h.Cancelled ? " cancelled" : "") : "") + ", running " + FdsName(s.InteractionQueue.RunningInteraction)
+                        + ", next " + FdsName(s.InteractionQueue.GetNextInteraction()) + ", " + (p != null && p.Container != null ? "sits on " + p.Container.GetType().Name : s.Posture != null ? s.Posture.GetType().Name : "no posture") + ", exit " + s.ExitReason
+                        + ", TV " + (sFdsTv != null && sFdsTv.TurnedOn ? "on" : "off") + ", sips " + (g != null ? typeof(Glass).GetField("mAvailableSipsLeft", kFdsAll).GetValue(g).ToString() : "-");
+                    if (now != last || n % 5 == 0) DiagLine("STATE " + arm + " " + DateTime.UtcNow.ToString("HH:mm:ss") + "Z: " + now);
+                    last = now;
+                    int t0 = System.Environment.TickCount;
+                    while (System.Environment.TickCount - t0 < 1000) Simulator.Sleep(0);
+                }
+            }));
+        }
 
         // How the last case ended: ok is false when it is the bug (or an order was not kept).
         static void FdsNote(string what, bool ok) { sFdsWhat += (sFdsWhat.Length > 0 ? ", " : "") + what + " " + ok; if (!ok) sFdsBug = true; }
@@ -352,12 +385,13 @@ namespace Ts3Agent
             Glass g = FdsHeld();
             int left = g != null ? (int)typeof(Glass).GetField("mAvailableSipsLeft", kFdsAll).GetValue(g) : -1;
             FdsNote("drinks in the seat (" + (FdsSeat() ?? "stands") + ", sips " + sFdsSips + " > " + left + ")", FdsSeat() != null && left >= 0 && left < sFdsSips);
-            FdsNote("the same watch goes on", sFdsSim.InteractionQueue.RunningInteraction == sFdsWatch);
+            FdsNote("the same watch goes on", FdsWatchNow() == sFdsWatch && sFdsWatch != null);
         }
 
         static string FdsNow() { return DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff") + "Z " + EpochMs(); }
 
-        // The camera stands 2.2 m before the Sim, a little to the side, at the height of his head; it moves when he does.
+        // The camera stands before the Sim, a little to the side, at the height of his head; it moves when he does. The second half of the time it
+        // stands behind him and to the side when a TV is part of the case, so that he and the screen are in one picture.
         static object FdsLook(int part, Args a)
         {
             bool on = ModOn(kFdsSwitch[part]) == true;
@@ -371,17 +405,19 @@ namespace Ts3Agent
             {
                 int t0 = System.Environment.TickCount;
                 Vector3 at = Vector3.Invalid, way = Vector3.Invalid;
+                bool tv = part <= 2, behind = false;
                 DiagLine("PICTURE " + arm + " start " + FdsNow());
                 while (sPanGen == gen && s != null && !s.HasBeenDestroyed && System.Environment.TickCount - t0 < ms)
                 {
                     Vector3 p = s.Position, f = s.ForwardVector;
+                    if (tv && !behind && System.Environment.TickCount - t0 > ms / 2) { behind = true; at = Vector3.Invalid; DiagLine("PICTURE " + arm + " from behind " + FdsNow()); }
                     if (at == Vector3.Invalid || (p - at).LengthSqr() > 0.04f || (f - way).LengthSqr() > 0.1f)
                     {
                         at = p; way = f;
                         Vector3 side = new Vector3(f.z, 0f, -f.x);
                         bool sits = s.Posture is SittingPosture;
-                        Vector3 eye = p + f * 1.9f + side * 1.1f, see = new Vector3(p.x, p.y + (sits ? 0.7f : 1.0f), p.z);
-                        CameraController.SetPositionAndTarget(new Vector3(eye.x, p.y + 1.5f, eye.z), see);
+                        Vector3 eye = behind ? p - f * 2.4f + side * 1.9f : p + f * (sits ? 1.9f : 2.5f) + side * 1.1f, see = behind ? p + f * 1.8f : p;
+                        CameraController.SetPositionAndTarget(new Vector3(eye.x, p.y + (behind ? 2.3f : sits ? 1.5f : 1.8f), eye.z), new Vector3(see.x, p.y + (behind ? 0.6f : sits ? 0.7f : 1.1f), see.z));
                     }
                     Simulator.Sleep(0);
                 }
@@ -442,7 +478,6 @@ namespace Ts3Agent
             if (c == null || c.Length <= 90022) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "look")
             {
-                if (FdsHeld() == null && FdsSeat() == null) throw new McpException(sw + "_force: the Sim is still on the way");
                 return FdsLook(part, a);
             }
             if (op == "trigger")
@@ -452,13 +487,15 @@ namespace Ts3Agent
                 if ((g == null && part != 4) || (part == 4 && FdsSeat() == null) || (part == 3 && !(sFdsMate.Posture is SittingPosture)) || (part == 2 && (FdsSeat() == null || !FdsWatches()))) throw new McpException(sw + "_force: the Sim is still on the way");
                 if (part == 3 && GroupingSituation.StartGroupingSituation(sFdsMate, sFdsSim, false) == null) throw new McpException("drinkgroup_force: the group was refused");
                 sFdsBase = (int[])c.Clone();
+                AppDomain.CurrentDomain.SetData("ts3fixes.drinksit.why", null);
+                FdsWatchLog(part);
                 if (part == 0) FdsWatchTv();
                 else if (part == 1 || part == 3) FdsTaste();
                 else if (part == 5) FdsTaste();
                 else if (part == 4) FdsOtherGlass(false);
                 else
                 {
-                    sFdsWatch = sFdsSim.InteractionQueue.RunningInteraction;
+                    sFdsWatch = FdsWatchNow();
                     sFdsSips = (int)typeof(Glass).GetField("mAvailableSipsLeft", kFdsAll).GetValue(g);
                     ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), g, typeof(Glass).GetMethod("OnDrink", kFdsAll)))();  // bind-ok: the alarm of the glass
                 }
@@ -470,11 +507,13 @@ namespace Ts3Agent
             if (sFdsReads++ > 0) { sFdsWhat = sFdsWhatWas; sFdsBug = sFdsBugWas; sFdsCase--; }  // read again: the last case is looked at anew
             sFdsWhatWas = sFdsWhat; sFdsBugWas = sFdsBug;
             FdsNext(part);
+            object why = AppDomain.CurrentDomain.GetData("ts3fixes.drinksit.why");
+            string where = (kFdsSwitch[part] == "drinksit" ? "; last drink: " + (why ?? "free to sit") : "") + (sFdsSim.LotCurrent == sFdsLot ? "" : "; he is not on the lot of the test");
             int ws = kFdsWould[part];
             int would = c[ws] - sFdsBase[ws], fixd = c[ws + 1] - sFdsBase[ws + 1], err = c[ws + 2] - sFdsBase[ws + 2];
             bool? on = ModOn(kFdsSwitch[part]);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFdsBug ? "BROKEN" : fixd > 0 && would == 0 && !sFdsBug ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFdsWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFdsWhat + where + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
@@ -487,7 +526,7 @@ namespace Ts3Agent
             if (sFdsTv != null) all.Add(sFdsTv);
             if (sFdsBar != null) all.Add(sFdsBar);
             if (s != null) FdsFamily(true);
-            sFdsSeats.Clear(); sFdsTv = null; sFdsBar = null; sFdsStool = null; sFdsLove = null; sFdsLot = null; ++sPanGen;
+            sFdsSeats.Clear(); sFdsTv = null; sFdsBar = null; sFdsStool = null; sFdsLove = null; sFdsLot = null; ++sPanGen; ++sFdsLogGen;
             FdsMateGone(); sFdsSim = null; sFdsBase = null; sFdsWatch = null;
             if (s != null && !s.HasBeenDestroyed)
             {

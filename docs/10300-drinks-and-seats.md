@@ -1,6 +1,6 @@
 # 10300. Drinks and seats (2026-12-22)
 
-Status: `tvsip` proven in game (run r22-c1, below); `carryseat` and `drinksit` built from code, NOT RUN in game in this version. Source `mods/ts3fixes/src/DrinkSeats.cs`, checks in `DrinkSeatsChecks.cs`. A swap is installed, with an
+Status: `drinksit` and `tvsip` proven in game (below); `carryseat` seen working in the pictures of r22-d1, its verdict is to be run again. Source `mods/ts3fixes/src/DrinkSeats.cs`, checks in `DrinkSeatsChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -50,7 +50,7 @@ Other drinks and things in the hand:
 ## Inferred, to be looked at in the first run
 
 - `tvsip`: the watching pose after a sip. The request with `kNoRedundancyProtection` is EA's way to ask for a state again (standing idle, eating contest); that the TV machine takes it for its loop state is [inferred].
-- `carryseat`: the TV pose on a sofa with a glass in the hand. EA's rules allow it and a player can already bring it about (Sit, then Watch TV); it was not seen here.
+- `carryseat`: the TV pose on a sofa with a glass in the hand: seen in r22-d1, looks right.
 - `drinksit`: the stools of a community bar are tested on the second branch (docs/10301, `drinkstools-force`).
 
 Cost: one search per order to watch TV with a glass in the hand, and mostly one per drink taken standing: a step no free seat in the room fits is not searched. EA does one per plate of food and one per watch with empty hands. Nothing per tick but a count of zero in the watch loop.
@@ -74,13 +74,20 @@ Cost: one search per order to watch TV with a glass in the hand, and mostly one 
 
 ## Proof
 
-Run r22-c1 (2026-12-22, Bridgeport test save):
+Runs r22-c1 and r22-d1 (2026-12-22, Bridgeport test save), errors 0 in all arms:
 
-| Repro | Off | On | Errors |
-|---|---|---|---|
-| `tvsip-force` | sips 50 > 50 in 20 s, the watch goes on; would 5: BROKEN | sips 43 > 37 on the sofa, the same watch goes on; fixed 6: FIXED | 0 |
+| Repro | Off | On |
+|---|---|---|
+| `drinksit-force` (r22-d1) | stands with the drink in every case; would 3: BROKEN | sits down (dining chair), goes and stands where the player sends him, sits before the running TV (armchair), goes again, stands when there is no seat; fixed 2: FIXED |
+| `drinkgroup-force` (r22-d1) | stands in every case; would 3: BROKEN | sits on the loveseat with the group, alone leaves the two order stools free, takes one when nothing else is left; fixed 3: FIXED |
+| `tvsip-force` (r22-c1) | sips 50 > 50 in 20 s: BROKEN | sips 43 > 37 on the sofa, the same watch goes on; fixed 6: FIXED |
+| `carryseat-force` (r22-d1) | stands and watches: BROKEN | sits on the sofa with the glass, Watch TV stays in the queue until the test cancels it (pictures); then keeps a Go Here; without seats stands before the TV and watches. The step read "watches False" and said NOBUG, see below |
 
-`carryseat-force` read NOBUG in the off arm and showed a fault of the first version: it asked for a standing posture below the glass, which is never there, so `carryseat` and `drinksit` never acted. Corrected; both, and `drinkgroup-force`, have not run again yet. The test steps were made calm as well: normal speed, needs full and no work during the test, the family without a will of its own, a glass that does not run dry.
+The pose on the sofa with the glass, and the sips there, look right in the pictures.
+
+In r22-d1 `carryseat` and `tvsip` said "the watch goes on: False" in the on arm. The watch had not ended: the step asked for the action that runs at that moment, and that is the sip while the Sim drinks inside the watch (the picture of the same second shows the raised glass and Watch TV in the queue). Both switches work together. The step now looks at the head of the queue, writes one STATE line a second (action, posture, exit reason, TV, sips) and is to run again.
+
+r22-c1 showed a fault of the first version: it asked for a standing posture below the glass, which is never there, so `carryseat` and `drinksit` never acted. Corrected before r22-d1.
 
 ## Repros
 
@@ -91,5 +98,5 @@ and a dining chair are set up on free ground of the home lot. Expected: off `ver
 free stools stands right beside the other. After his taste he must sit with her. Alone he must take another seat than those stools; with no
 other seat left, a stool.
 
-Pictures: the op `look` sets normal speed and holds the camera on the Sim from the front, 20 s with the switch on, 8 s off. It writes
+Pictures: the op `look` sets normal speed and holds the camera on the Sim, 20 s with the switch on, 8 s off: from the front, and in the cases with a TV the second half from behind, with the screen in view. It writes
 `PICTURE <case> <on|off> start|end <UTC time> <epoch ms>` to ts3native.log; the end line also says where he sits and what he holds.
