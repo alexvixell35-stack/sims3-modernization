@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOptionsWeatherKeep = true;  // ON by default (EA bug fix); optionsweatherkeep (docs/6701): OK in Options re-rolls the weather forecast only when a season or weather setting changed
+        [Tunable] public static bool kMoonLockApply = true;  // ON by default (EA bug fix); moonlockapply (docs/6701): a fixed moon phase equal to tonight's phase is really fixed
+        [Tunable] public static bool kMoonTooltip = true;  // ON by default (EA bug fix); moontooltip (docs/6701): the moon icon's tooltip counts the days to the full moon right on the second day of a phase
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
