@@ -25,6 +25,7 @@ namespace Ts3Agent
     //                 would +b, errors +e; verdict: ..". BROKEN = would +1 (EA's O(n^2) pick ran); FIXED = drawn +1.
     public static partial class Handlers
     {
+        delegate bool KsfTestFn(Sim actor, Lot target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);
         static void RegisterForceKleptoSteal() { Dispatcher.Register("kleptosteal_force", ForceKleptoSteal); }
 
         const BindingFlags kKsfAll = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -66,8 +67,9 @@ namespace Ts3Agent
                     MethodInfo test = def == null ? null : def.GetType().GetMethod("Test", kKsfAll, null, new Type[] { typeof(Sim), typeof(Lot), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                     if (test == null) throw new McpException("kleptosteal_force: SwipeSomethingAutonomous.Definition.Test not found");
                     Lot lot = pick.LotCurrent ?? LotManager.GetWorldLot();
-                    try { res = test.Invoke(def, new object[] { pick, lot, true, null }).ToString(); }
-                    catch (TargetInvocationException e) { res = "threw " + (e.InnerException ?? e).GetType().Name; }
+                    GreyedOutTooltipCallback tip = null;
+                    try { res = ((KsfTestFn)Delegate.CreateDelegate(typeof(KsfTestFn), def, test))(pick, lot, true, ref tip).ToString(); }  // bind-ok: EA's concrete Definition.Test; Invoke on the hooked method threw TargetException (12-22 load)
+                    catch (Exception e) { if (e is ResetException) throw; res = "threw " + e.GetType().Name; }
                 }
                 finally { if (added) pick.TraitManager.RemoveElement(TraitNames.Kleptomaniac); }
                 int[] c1 = KsfCounters();
