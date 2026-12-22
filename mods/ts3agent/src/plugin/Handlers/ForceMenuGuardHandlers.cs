@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/8000 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // One bad item or entry is put into a real fridge menu, three ways; the fridge and the inventory are put back at once.
+    public static partial class Handlers
+    {
+        static void RegisterForceMenuGuard()
+        {
+            Dispatcher.Register("menuguard_force", delegate (Args a) { return WmgRun(a, 0); });
+        }
+
+        static readonly string[] kWmgSwitch = { "menuguard" };
+        static readonly int[] kWmgWould = { 68000 };
+        const BindingFlags kWmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sWmgBase;
+        static bool sWmgSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim WmgPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T WmgObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sWmgMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sWmgMade = new List<GameObject>();
+        delegate void WmgVoidFn();
+        static object WmgGet(object o, Type t, string f) { return t.GetField(f, kWmgAll).GetValue(o); }
+        static void WmgSet(object o, Type t, string f, object v) { t.GetField(f, kWmgAll).SetValue(o, v); }
+        static Delegate WmgFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kWmgAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance WmgMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kWmgAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        static Sim sWmgSim;
+        static Sims3.Gameplay.Objects.Appliances.Fridge sWmgFridge;
+        static bool sWmgBug;
+        static string sWmgWhat;
+        delegate void WmgPieFn(IGameObject o, Sims3.UI.UIMouseEventArgs e, GameObjectHit hit, List<InteractionObjectPair> l, InteractionMenuTypes t, string key, bool stack, GreyedOutTooltipCallback f);
+        static bool WmgThrows(WmgVoidFn f)
+        {
+            try { f(); return false; }
+            catch (ResetException) { throw; }
+            catch (Exception) { return true; }
+        }
+
+        static object WmgRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kWmgSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { WmgUndo(); sWmgSet = true; WmgSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sWmgSet; WmgUndo(); return r; }
+            if (!sWmgSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 68002) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sWmgBase = (int[])c.Clone(); WmgTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sWmgBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kWmgWould[part];
+            int would = c[ws] - sWmgBase[ws], fixd = c[ws + 1] - sWmgBase[ws + 1], err = c[ws + 2] - sWmgBase[ws + 2];
+            bool bug;
+            string detail = WmgRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void WmgSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kWmgSwitch[part];
+            switch (sw)
+            {
+                case "menuguard":
+                {
+                    sWmgSim = Sim.ActiveActor;
+                    if (sWmgSim == null || sWmgSim.Inventory == null) throw new McpException("menuguard_force: no active Sim");
+                    foreach (Sims3.Gameplay.Objects.Appliances.Fridge f in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Appliances.Fridge>())
+                        if (f.InWorld && f.LotCurrent != null && (sWmgFridge == null || f.LotCurrent == sWmgSim.LotHome)) sWmgFridge = f;
+                    if (sWmgFridge == null) throw new McpException("menuguard_force: no fridge in the world");
+                    break;
+                }
+            }
+        }
+
+        static void WmgTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kWmgSwitch[part];
+            switch (sw)
+            {
+                case "menuguard":
+                {
+                    Sims3.Gameplay.Objects.Appliances.Fridge fridge = sWmgFridge;
+                    int want = fridge.GetAllInteractionsForActor(sWmgSim).Count;
+                    // 1. an empty stack in the inventory: EA's ingredient scan reads its first item
+                    InventoryStack st = new InventoryStack();
+                    st.List = new Sims3.Gameplay.Utilities.ListSorted<InventoryItem>();
+                    sWmgSim.Inventory.InventoryItems[0xFFFFFFF0u] = st;
+                    int got = 0;
+                    bool scan = WmgThrows(delegate { got = fridge.GetAllInteractionsForActor(sWmgSim).Count; });
+                    sWmgSim.Inventory.InventoryItems.Remove(0xFFFFFFF0u);
+                    // 2. an entry without a definition in the fridge's own list
+                    InteractionObjectPair bad = new InteractionObjectPair(fridge.Interactions[0].InteractionDefinition, fridge);
+                    WmgSet(bad, typeof(InteractionObjectPair), "mInteraction", null);
+                    fridge.Interactions.Insert(0, bad);
+                    int got2 = 0;
+                    bool build = WmgThrows(delegate { got2 = fridge.GetAllInteractionsForActor(sWmgSim).Count; });
+                    // 3. the same entry when the menu tests its entries; the menu is closed again
+                    List<InteractionObjectPair> list = new List<InteractionObjectPair>();
+                    list.Add(bad);
+                    list.Add(fridge.Interactions[1]);
+                    fridge.Interactions.Remove(bad);
+                    Type pie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
+                    WmgPieFn show = (WmgPieFn)Delegate.CreateDelegate(typeof(WmgPieFn), pie.GetMethod("TestAndBringUpPieMenu", kWmgAll, null, new Type[] { typeof(IGameObject), typeof(Sims3.UI.UIMouseEventArgs),
+                        typeof(GameObjectHit), typeof(List<InteractionObjectPair>), typeof(InteractionMenuTypes), typeof(string), typeof(bool), typeof(GreyedOutTooltipCallback) }, null));  // bind-ok: EA's static method
+                    bool test = WmgThrows(delegate { show(fridge, (Sims3.UI.UIMouseEventArgs)Sims3.UI.UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object), list, InteractionMenuTypes.Normal, "", false, null); });
+                    pie.GetMethod("ClearInteractions", kWmgAll).Invoke(null, null);  // static
+                    sWmgBug = scan || build || test || got != want || got2 != want;
+                    sWmgWhat = "fridge menu " + want + " entries, with an empty stack " + (scan ? "no menu" : got.ToString()) + ", with a broken entry " + (build ? "no menu" : got2.ToString()) + ", menu test " + (test ? "no menu" : "ok");
+                    break;
+                }
+            }
+        }
+
+        static string WmgRead(int part, out bool bug)
+        {
+            bug = sWmgBug;
+            return sWmgWhat;
+        }
+
+        static void WmgUndo()
+        {
+            sWmgSim = null; sWmgFridge = null; sWmgWhat = null;
+            sWmgSet = false; sWmgBase = null;
+        }
+    }
+}

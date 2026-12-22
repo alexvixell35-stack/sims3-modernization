@@ -273863,5 +273863,375 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "menuguard-force",
+    "bug": "no step of the menu build has a try: one entry, or one bad item in the ingredient scan, that throws ends the click, and no menu opens (docs/8000)",
+    "fix": "ts3fixes MenuGuard.cs: menuguard (default on, crash guard), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A click runs GetAllInteractionsForActor, BuildInteractions, ValidateInteractionList and PieMenu.TestAndBringUpPieMenu. The meals of a fridge read every stack of the inventory first, and a stack without items throws there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68000 up). on: 'verdict: FIXED' (fixed 68001 up). errors 68002 = 0.",
+    "switches": [
+      "menuguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false
+        },
+        "mustMatch": "\"menuguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and a fridge"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MenuguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true
+        },
+        "mustMatch": "\"menuguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and a fridge"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MenuguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "menuguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"menuguard force (switch off): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"menuguard force (switch on): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"menuguard force (switch off): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"menuguard force (switch on): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"menuguard force (switch off): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"menuguard force (switch on): fridge menu 98 entries, with an empty stack no menu, with a broken entry no menu, menu test no menu; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"menuguard\":false": {
+        "match": [
+          "{\"menuguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"menuguard\":true}"
+        ]
+      },
+      "\"menuguard\":true": {
+        "match": [
+          "{\"menuguard\":true}"
+        ],
+        "noMatch": [
+          "{\"menuguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0"
+        ],
+        "noMatch": [
+          "menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0",
+          "menuguard result (switch off): would 68000=0, fixed 68001=0, errors 68002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=0"
+        ],
+        "noMatch": [
+          "menuguard result (switch off): would 68000=1, fixed 68001=0, errors 68002=0",
+          "menuguard result (switch on): would 68000=1, fixed 68001=1, errors 68002=2",
+          "menuguard result (switch on): would 68000=1, fixed 68001=0, errors 68002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedfridgeprobe",
+    "bug": "Player report: \"There's an issue with some special seeds kept in sim's inventory, which makes that sim unable to click on the fridge.\" Not reproduced yet; the reading of the code found no cause (docs/8000)",
+    "fix": "none: a probe. ts3fixes MenuGuard.cs: menuguard is the guard, docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Puts every seed and plantable kind of the installed packs, one and in stacks, known and unknown, in a Sim's inventory and builds the menus of the kitchen objects. Built 2026-12-22 from code, not yet run in game. The answer is the list 'findings' and the 'seedfridge probe found' lines in ts3native.log: kind, object, exception and first stack lines. No finding with verdict ANSWERED means that no kind the game can make breaks these menus.",
+    "expect": "verdict ANSWERED: every variant was tried and the hand-made empty stack did stop the fridge menu (so the probe can see the bug). 'menus threw 0' = no seed kind does it.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Grill",
+          "free": true
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "a grill for the menus, if the world has none on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FoodProcessor",
+          "free": true
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "a food processor for the menus, if the world has none on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Microwave",
+          "free": true
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "a microwave for the menus, if the world has none on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HoloPlantPlanter",
+          "free": true
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "a planter (Into the Future) for the menus, if the world has none on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ScienceResearchStation",
+          "free": true
+        },
+        "optional": true,
+        "waitS": 2,
+        "note": "a science station (University Life) for the menus, if the world has none on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false
+        },
+        "mustMatch": "\"menuguard\":false",
+        "waitS": 1,
+        "note": "the guard off: the probe must see the exceptions"
+      },
+      {
+        "cmd": "seedfridge_probe",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "note": "baseline menus with an empty inventory"
+      },
+      {
+        "cmd": "seedfridge_probe",
+        "args": {
+          "op": "run",
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedfridge_probe",
+          "args": {
+            "op": "run",
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500
+        },
+        "timeoutS": 120,
+        "note": "all variants, 1.5 s per call"
+      },
+      {
+        "cmd": "seedfridge_probe",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: ANSWERED",
+        "note": "the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedfridge_probe",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the Sim gets its inventory back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedfridge_probe",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the Sim gets its inventory back"
+      }
+    ],
+    "regexCases": {
+      "\"menuguard\":false": {
+        "match": [
+          "{\"menuguard\":false}"
+        ],
+        "noMatch": [
+          "{\"menuguard\":true}"
+        ]
+      },
+      "verdict: ANSWERED": {
+        "match": [
+          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, absent: none, control throws True; verdict: ANSWERED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, absent: none, control throws False; verdict: HOLLOW\"}"
+        ]
+      }
+    }
   }
 ]

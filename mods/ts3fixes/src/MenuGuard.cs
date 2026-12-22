@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.Gardening;
+using Sims3.SimIFace;
+using Sims3.UI;
+using Sims3.UI.Hud;
+
+namespace Ts3Fixes
+{
+    // menuguard (docs/8000, ON by default, crash guard): one entry or one item that throws does not take down a whole object menu.
+    // [verified, decompiled] a click runs GetAllInteractionsForActor -> BuildInteractions -> ValidateInteractionList ->
+    // PieMenu.TestAndBringUpPieMenu; none of them has a try, so one exception ends the click and no menu opens. All meals of a
+    // fridge are one definition, and it reads the whole inventory first.
+    // Every hook runs EA's method first and hands its answer on unchanged. Only when that threw is the same work done once more,
+    // entry by entry (item by item in the ingredient scan), without the ones that throw. An item is never changed or removed.
+    // ResetException and ThreadAbortException always go on. Each kind of failure is written to ts3native.log once.
+    // Counters: [68000] would (switch turned off at runtime: a failure went on as in EA), [68001] fixed (entries or items left
+    // out), [68002] errors (the second try failed too).
+    public static partial class Fixes
+    {
+        const int kMgd = 68000, kMgdLogKinds = 40;
+        const BindingFlags kMgdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate void MgdInitFn(MenuTree tree, ref InteractionInstanceParameters parameters, ref GreyedOutTooltipCallback tip, bool enabled);
+        static readonly Type sMgdPie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
+        static readonly FieldInfo sMgdList = typeof(GameObject).GetField("mInteractions", kMgdAll);
+        static readonly Dictionary<string, bool> sMgdSeen = new Dictionary<string, bool>();
+        static MgdInitFn sMgdInit;
+
+        static void ApplyMenuGuard()
+        {
+            if (!ShortcutOn("menuguard")) return;
+            Type pairs = typeof(List<InteractionObjectPair>);
+            Patch(typeof(GameObject), "GetAllInteractionsForActor", new Type[] { typeof(IActor) }, typeof(MgdAllHook), "AllHook", "AllOrig");
+            Patch(typeof(GameObject), "BuildInteractions", new Type[] { typeof(IActor), pairs }, typeof(MgdBuildHook), "BuildHook", "BuildOrig");
+            Patch(typeof(GameObject), "BuildInteractions", new Type[] { typeof(IActor), pairs, typeof(InteractionDefinition[]) }, typeof(MgdDefsHook), "DefsHook", "DefsOrig");
+            Patch(typeof(GameObject), "ValidateInteractionList", new Type[] { typeof(Sim), pairs }, typeof(MgdValidHook), "ValidHook", "ValidOrig");
+            MethodInfo init = sMgdPie == null ? null : sMgdPie.GetMethod("InitInteractionMenuItems", kMgdAll);
+            if (init == null) AppliedLog().Add("menuguard: PieMenu.InitInteractionMenuItems not found, menu tests not guarded");
+            else
+            {
+                sMgdInit = (MgdInitFn)Delegate.CreateDelegate(typeof(MgdInitFn), init);
+                Patch(sMgdPie, "TestAndBringUpPieMenu", new Type[] { typeof(IGameObject), typeof(UIMouseEventArgs), typeof(GameObjectHit), pairs, typeof(InteractionMenuTypes), typeof(string),
+                    typeof(bool), typeof(GreyedOutTooltipCallback) }, typeof(MgdPieHook), "PieHook", "PieOrig");
+            }
+            Patch(typeof(Inventory), "GetCookableIngredients", Type.EmptyTypes, typeof(MgdScanHook), "ScanHook", "ScanOrig");
+            Patch(typeof(Recipe), "CalculateCost", new Type[] { typeof(List<Ingredient>), typeof(List<Ingredient>), typeof(List<Ingredient>).MakeByRefType(), typeof(List<Ingredient>).MakeByRefType(),
+                typeof(List<IngredientData>).MakeByRefType() }, typeof(MgdCostHook), "CostHook", "CostOrig");
+        }
+
+        // pure (rows in MenuGuardChecks.cs): must this exception go on? (the game's mscorlib has no ThreadAbortException type)
+        internal static bool MgdMustThrow(Exception e) { return e is ResetException || e.GetType().Name == "ThreadAbortException" || e is StackOverflowException || e is OutOfMemoryException; }
+
+        // after EA's method threw: may the guard do the work again?
+        static bool MgdOn(Exception e)
+        {
+            if (MgdMustThrow(e)) return false;
+            if (ShortcutOn("menuguard")) return true;
+            PatchCounters()[kMgd]++;
+            return false;
+        }
+
+        // one entry or item left out
+        static void MgdDrop(string where, object owner, object part, Exception e)
+        {
+            PatchCounters()[kMgd + 1]++;
+            try
+            {
+                string own = owner == null ? "?" : owner.GetType().FullName, it = MgdKind(part), key = where + "|" + own + "|" + it + "|" + e.GetType().Name;
+                if (sMgdSeen.ContainsKey(key) || sMgdSeen.Count >= kMgdLogKinds) return;
+                sMgdSeen[key] = true;
+                DiagLine("menuguard: " + where + " of " + own + " without " + it + ": " + e.GetType().Name + ": " + e.Message);
+                string[] st = (e.StackTrace ?? "").Split('\n');
+                for (int i = 0; i < st.Length && i < 6; i++) if (st[i].Trim().Length > 0) DiagLine("menuguard:   " + st[i].Trim());
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMgd + 2]++; }
+        }
+
+        // what the log says about an entry or an item
+        static string MgdKind(object o)
+        {
+            if (o == null) return "nothing";
+            string s = o as string;
+            if (s != null) return s;
+            InteractionObjectPair p = o as InteractionObjectPair;
+            if (p != null) o = p.InteractionDefinition;
+            InventoryItem ii = o as InventoryItem;
+            if (ii != null) o = ii.Object;
+            if (o == null) return "an entry with no object";
+            string k = o.GetType().FullName;
+            Ingredient g = o as Ingredient;
+            PlantableNonIngredient n = o as PlantableNonIngredient;
+            GameObject obj = o as GameObject;
+            if (g != null) k += " '" + g.IngredientKey + "'" + (g.Data == null ? " no data" : "");
+            if (n != null) k += " '" + n.Key + "'";
+            if (obj == null) return k;
+            if (obj.HasBeenDestroyed) return k + " destroyed";
+            if (obj.Plantable == null) return k + (g != null || n != null ? " no plant part" : "");
+            return k + (obj.Plantable.IsSeed ? " seed" : " produce") + (obj.Plantable.PlantDef == null ? " no plant data" : " " + obj.Plantable.PlantDef.PlantName + " " + obj.Plantable.PlantDef.Rarity)
+                + " " + obj.Plantable.PlayerKnowledgeOfPlantableType;
+        }
+
+        // EA's BuildInteractions, each entry on its own; what an entry added before it threw stays
+        static void MgdEach(object owner, IActor s, IEnumerable<InteractionObjectPair> pairs, List<InteractionObjectPair> into)
+        {
+            foreach (InteractionObjectPair p in pairs)
+            {
+                try { if (s != null || p.InteractionDefinition is IActorlessDefinition) p.AddInteractions(s, into); }
+                catch (Exception e)
+                {
+                    if (MgdMustThrow(e)) throw;
+                    MgdDrop("menu", owner, p, e);
+                }
+            }
+        }
+
+        public class MgdAllHook
+        {
+            public List<InteractionObjectPair> AllHook(IActor s)
+            {
+                try { return AllOrig(s); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    GameObject o = (GameObject)(object)this;
+                    List<InteractionObjectPair> list = new List<InteractionObjectPair>(), own = (List<InteractionObjectPair>)sMgdList.GetValue(o);
+                    if (own != null) MgdEach(o, s, own, list);
+                    if (s == null) return list;
+                    try { s.AddSelfObjectInteractions(o, list); }
+                    catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("menu", o, "the Sim's own entries", e2); }
+                    try { Sim sim = s as Sim; if (sim != null && sim.OpportunityManager != null) sim.OpportunityManager.GetAllInteractionsForTargetAndActor(sim, o, list); }
+                    catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("menu", o, "the opportunity entries", e2); }
+                    return list;
+                }
+            }
+            public List<InteractionObjectPair> AllOrig(IActor s) { return null; }
+        }
+
+        public class MgdBuildHook
+        {
+            public List<InteractionObjectPair> BuildHook(IActor s, List<InteractionObjectPair> interactions)
+            {
+                try { return BuildOrig(s, interactions); }
+                catch (Exception e)
+                {
+                    if (interactions == null || !MgdOn(e)) throw;
+                    List<InteractionObjectPair> list = new List<InteractionObjectPair>();
+                    MgdEach(this, s, interactions, list);
+                    return list;
+                }
+            }
+            public List<InteractionObjectPair> BuildOrig(IActor s, List<InteractionObjectPair> interactions) { return null; }
+        }
+
+        public class MgdDefsHook
+        {
+            public List<InteractionObjectPair> DefsHook(IActor s, List<InteractionObjectPair> interactions, params InteractionDefinition[] definitions)
+            {
+                int had = interactions == null ? 0 : interactions.Count;
+                try { return DefsOrig(s, interactions, definitions); }
+                catch (Exception e)
+                {
+                    if (interactions == null || definitions == null || !MgdOn(e)) throw;
+                    if (interactions.Count > had) interactions.RemoveRange(had, interactions.Count - had);
+                    List<InteractionObjectPair> pairs = new List<InteractionObjectPair>();
+                    foreach (InteractionDefinition d in definitions)
+                    {
+                        try { pairs.Add(new InteractionObjectPair(d, (GameObject)(object)this)); }
+                        catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("menu", this, d == null ? null : d.GetType().FullName, e2); }
+                    }
+                    MgdEach(this, s, pairs, interactions);
+                    return interactions;
+                }
+            }
+            public List<InteractionObjectPair> DefsOrig(IActor s, List<InteractionObjectPair> interactions, params InteractionDefinition[] definitions) { return null; }
+        }
+
+        public class MgdValidHook
+        {
+            public static void ValidHook(Sim s, List<InteractionObjectPair> interactions)
+            {
+                try { ValidOrig(s, interactions); }
+                catch (Exception e)
+                {
+                    if (interactions == null || !MgdOn(e)) throw;
+                    for (int i = interactions.Count - 1; i >= 0; i--)
+                    {
+                        InteractionObjectPair p = interactions[i];
+                        try { if (p.CheckIfInteractionValid()) continue; }
+                        catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("version test", p == null ? null : p.Target, p, e2); }
+                        interactions.RemoveAt(i);
+                    }
+                }
+            }
+            public static void ValidOrig(Sim s, List<InteractionObjectPair> interactions) { }
+        }
+
+        // the test and the menu lines of one entry, on a tree of its own; null = it went well
+        static Exception MgdProbe(InteractionObjectPair p, GameObjectHit hit, bool stack)
+        {
+            try
+            {
+                InteractionInstanceParameters ip = new InteractionInstanceParameters(p, Sim.ActiveActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None,
+                    InteractionFlags.UserDirected, hit, null, stack);
+                GreyedOutTooltipCallback tip = null;
+                bool ok = IUtil.IsPass(p.InteractionDefinition.Test(ref ip, ref tip));
+                if (ok || tip != null) sMgdInit(new MenuTree(), ref ip, ref tip, ok);
+                return null;
+            }
+            catch (Exception e) { if (MgdMustThrow(e)) throw; return e; }
+        }
+
+        public class MgdPieHook
+        {
+            public static void PieHook(IGameObject o, UIMouseEventArgs args, GameObjectHit hit, List<InteractionObjectPair> interactions, InteractionMenuTypes type, string noKey, bool stack, GreyedOutTooltipCallback forced)
+            {
+                try { PieOrig(o, args, hit, interactions, type, noKey, stack, forced); }
+                catch (Exception e)
+                {
+                    if (interactions == null || !MgdOn(e)) throw;
+                    List<InteractionObjectPair> good = new List<InteractionObjectPair>();
+                    foreach (InteractionObjectPair p in interactions)
+                    {
+                        Exception bad = MgdProbe(p, hit, stack);
+                        if (bad == null) good.Add(p); else MgdDrop("menu test", o, p, bad);
+                    }
+                    // no entry is at fault (the window itself failed): nothing to leave out
+                    if (good.Count == interactions.Count) { PatchCounters()[kMgd + 2]++; throw; }
+                    PieOrig(o, args, hit, good, type, noKey, stack, forced);
+                }
+            }
+            public static void PieOrig(IGameObject o, UIMouseEventArgs args, GameObjectHit hit, List<InteractionObjectPair> interactions, InteractionMenuTypes type, string noKey, bool stack, GreyedOutTooltipCallback forced) { }
+        }
+
+        public class MgdScanHook
+        {
+            public List<Ingredient> ScanHook()
+            {
+                try { return ScanOrig(); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    Inventory inv = (Inventory)(object)this;
+                    List<Ingredient> list = new List<Ingredient>();
+                    foreach (InventoryStack st in inv.InventoryItems.Values)
+                    {
+                        // EA's scan of one stack: by its first item, at most three that are free
+                        object at = st == null || st.List == null || st.List.Count == 0 ? (object)"an empty stack" : null;
+                        try
+                        {
+                            at = at ?? st.List[0];
+                            Ingredient top = st.List[0].Object as Ingredient;
+                            if (top == null || PlantHelper.IsSeed(top)) continue;
+                            for (int i = 0, n = 0; n < 3 && i < st.List.Count; i++)
+                            {
+                                at = st.List[i];
+                                if (st.List[i].InUse) continue;
+                                list.Add(st.List[i].Object as Ingredient);
+                                n++;
+                            }
+                        }
+                        catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("ingredient scan", inv.Owner, at, e2); }
+                    }
+                    return list;
+                }
+            }
+            public List<Ingredient> ScanOrig() { return null; }
+        }
+
+        static List<Ingredient> MgdUsable(List<Ingredient> all, List<IngredientData> wanted)
+        {
+            List<Ingredient> good = new List<Ingredient>();
+            foreach (Ingredient g in all)
+            {
+                try { foreach (IngredientData d in wanted) if (d != null) d.IsIngredientMeOrAChildOfMe(g, null); good.Add(g); }
+                catch (Exception e) { if (MgdMustThrow(e)) throw; MgdDrop("recipe price", g, g, e); }
+            }
+            return good;
+        }
+
+        static void MgdTrim(List<Ingredient> l, int n) { if (l != null && l.Count > n) l.RemoveRange(n, l.Count - n); }
+
+        public class MgdCostHook
+        {
+            public int CostHook(List<Ingredient> sim, List<Ingredient> lot, ref List<Ingredient> fromSim, ref List<Ingredient> fromLot, out List<IngredientData> rest)
+            {
+                int a = fromSim == null ? 0 : fromSim.Count, b = fromLot == null ? 0 : fromLot.Count;
+                try { return CostOrig(sim, lot, ref fromSim, ref fromLot, out rest); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    Recipe r = (Recipe)(object)this;
+                    MgdTrim(fromSim, a); MgdTrim(fromLot, b);
+                    try
+                    {
+                        List<Ingredient> sim2 = MgdUsable(sim, r.IngredientsAll), lot2 = MgdUsable(lot, r.IngredientsAll);
+                        if (sim2.Count + lot2.Count < sim.Count + lot.Count) return CostOrig(sim2, lot2, ref fromSim, ref fromLot, out rest);
+                    }
+                    catch (Exception e2) { if (MgdMustThrow(e2)) throw; e = e2; }
+                    // the recipe itself is broken: EA's own answer for a dish that cannot be made
+                    MgdTrim(fromSim, a); MgdTrim(fromLot, b);
+                    MgdDrop("recipe price", r, "recipe '" + r.Key + "'", e);
+                    rest = new List<IngredientData>();
+                    return int.MinValue;
+                }
+            }
+            public int CostOrig(List<Ingredient> sim, List<Ingredient> lot, ref List<Ingredient> fromSim, ref List<Ingredient> fromLot, out List<IngredientData> rest) { rest = null; return 0; }
+        }
+    }
+}
