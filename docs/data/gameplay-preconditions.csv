@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+leftoversoonest_force,ForceLeftoverSoonestHandlers,Live,"none: four finished group meals made with Recipe.CreateFinishedFood put in the home fridge with set spoilage alarms, then EA's autonomous Eat Leftovers instance created (never queued) and its pick read (test set-up, docs/2186); undo removes the meals",cheat,,handler,live
