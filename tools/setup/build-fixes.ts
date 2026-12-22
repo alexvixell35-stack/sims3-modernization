@@ -1648,6 +1648,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTimerAlarmLeak value="True" />
     <kWishFeedbackKeep value="True" />
     <kWishSubjectGone value="True" />
+    <kWishPromisedRetest value="True" />
+    <kWishKillRemove value="True" />
+    <kWishCompleteFirst value="True" />
     <kWishUpdateLost value="True" />
     <kSocialWorkerPromise value="True" />
     <kWishLikingEmpty value="True" />

@@ -1059,6 +1059,7 @@ namespace Ts3Fixes
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "windowreachmemo": return EpLive(typeof(WrmHook), 0);
                 case "wishcaninelittle": return EpLive(typeof(WcCanineHook), 1);
+                case "wishcompletefirst": return EpLive(typeof(WnlNodeHook), 0);
                 case "wishdateroothh": return EpLive(typeof(WcDateRootHook), 1);
                 case "wishfashionadvice": return EpLive(typeof(WcFashionHook), 1);
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
@@ -1066,12 +1067,14 @@ namespace Ts3Fixes
                 case "wishfortunebranch": return EpLive(typeof(WcFortuneHook), 2);
                 case "wishfullmoonhh": return EpLive(typeof(WcMoonHook), 1);
                 case "wishgolfrange": return EpLive(typeof(WcGolfHook), 1);
+                case "wishkillremove": return EpLive(typeof(WnlNodeHook), 0);
                 case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);
                 case "wishpetgatehh": return EpLive(typeof(WcPetGateHook), 4);
                 case "wishphotosalehh": return EpLive(typeof(WcPhotoSaleHook), 1);
                 case "wishpromisedecayhh": return EpLive(typeof(WcPromiseDecayHook), 1);
+                case "wishpromisedretest": return EpLive(typeof(WnlMgrHook), 0);
                 case "wishschoolgatehh": return EpLive(typeof(WcSchoolGateHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);

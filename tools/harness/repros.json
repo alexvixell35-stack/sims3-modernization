@@ -270679,6 +270679,498 @@
     ]
   },
   {
+    "id": "wishpromisedretest-force",
+    "bug": "DreamsAndPromisesManager.RetestNode drops a promised wish (timeout list, slot emptied) when RunCheckFunction answers kThrowAway because its Sim subject is not IsContactable, a flag EA clears only for passing states (elevator ride, frozen solid, time machine trip, ServoBot pedestal) (docs/2903 §2)",
+    "fix": "ts3fixes WishNodeLife.cs: wishpromisedretest (default on, restores EA intent), docs/2903",
+    "save": "Baseline-BP-Spring (any save with a selected Sim of child age or older and one other human Sim instantiated)",
+    "note": "Case trace: RetestVisibleNodes (every 2 h, home world) calls RetestNode for promise slots 1-4; RetestNode puts kThrowAway / kNotSupported on the timeout list and Update removes it (RemoveActiveNode -> BreakPromise). RunCheckFunction returns kThrowAway at `!simDescription.IsContactable` before any check delegate. The force builds a promised wish of the selected Sim about an NPC (a Sim-subject node instance that EA's Test keeps while the NPC is contactable), puts it in slot 1 of a test manager (EA's private ctor: no listeners, not the active manager), clears the NPC's Contactable flag for the one call (restored after) and calls EA's RetestNode.",
+    "expect": "off: 'verdict: BROKEN' (on EA's timeout list, would 30461 up). on: 'verdict: FIXED' (not retested, kept 30460 up). errors 30462/30467 = 0. Pure rows=True.",
+    "switches": [
+      "wishpromisedretest"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpromisedretest": false
+        },
+        "mustMatch": "\"wishpromisedretest\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hook is installed at load, default on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "retest"
+          ]
+        },
+        "mustMatch": "force retest \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: bad state built, EA's own method called once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*retest off[,)].*kept\\swould\\s30461=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpromisedretest": true
+        },
+        "mustMatch": "\"wishpromisedretest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "retest"
+          ]
+        },
+        "mustMatch": "force retest \\(switch on\\).*verdict: FIXED",
+        "note": "on arm: same state, EA's method with the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*retest on[,)].*kept\\s30460=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpromisedretest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpromisedretest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "force retest \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"wishnodelife force retest (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force retest (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\"",
+          "\"wishnodelife force retest (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "force retest \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"wishnodelife force retest (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force retest (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\"",
+          "\"wishnodelife force retest (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "\"wishpromisedretest\":false": {
+        "match": [
+          "{\"wishpromisedretest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishpromisedretest\":true}"
+        ]
+      },
+      "\"wishpromisedretest\":true": {
+        "match": [
+          "{\"wishpromisedretest\":true}"
+        ],
+        "noMatch": [
+          "{\"wishpromisedretest\":false}"
+        ]
+      },
+      "result \\(.*retest off[,)].*kept\\swould\\s30461=[1-9]": {
+        "match": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+          "wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ]
+      },
+      "result \\(.*retest on[,)].*kept\\s30460=[1-9]": {
+        "match": [
+          "wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest on, kill on, first on): kept 30460=0, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+          "wishnodelife result (retest off, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishnodelife check: rows=True (away True, update True); hooks: RetestNode True, mTimeActive True; kept 30460=1"
+        ],
+        "noMatch": [
+          "wishnodelife check: rows=False (away True, update False); hooks: RetestNode True"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishkillremove-force",
+    "bug": "ActiveDreamNode.KillNode sets mTimeActive = SatisfyTime so Update times the node out, but Update times out only when SatisfyTime != 0: a killed node with SatisfyTime 0 (most wish nodes) stays active with its listener (child/teen LTW trees after the LTW is set, child taken by the social worker) (docs/2903 §3)",
+    "fix": "ts3fixes WishNodeLife.cs: wishkillremove (default on, restores EA intent), docs/2903",
+    "save": "Baseline-BP-Spring (any save with a selected Sim of child age or older and one other human Sim instantiated)",
+    "note": "Case trace: the only KillNode callers (ChildTakenBySocialWorkerCallback, the LTW branch of TryAddLifetimeWish) call KillNode + CancelDream and leave the node in mActiveNodes; Update(simMinutes) returns TimedOut only for mTimeActive > SatisfyTime && SatisfyTime != 0 && !root && !promised. The force takes a non-root node instance with SatisfyTime 0, makes a listener-less node (CreateNodeForPotentialStartTesting), calls EA's KillNode and EA's Update(1 min); control: the same node not killed.",
+    "expect": "off: 'verdict: BROKEN' (NoNews, would 30464 up). on: 'verdict: FIXED' (TimedOut, removed 30463 up). Control NoNews. errors 0. Pure rows=True.",
+    "switches": [
+      "wishkillremove"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishkillremove": false
+        },
+        "mustMatch": "\"wishkillremove\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hook is installed at load, default on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "kill"
+          ]
+        },
+        "mustMatch": "force kill \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: bad state built, EA's own method called once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*kill off[,)].*kill\\swould\\s30464=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishkillremove": true
+        },
+        "mustMatch": "\"wishkillremove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "kill"
+          ]
+        },
+        "mustMatch": "force kill \\(switch on\\).*verdict: FIXED",
+        "note": "on arm: same state, EA's method with the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*kill on[,)].*killed\\sremoved\\s30463=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishkillremove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishkillremove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "force kill \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"wishnodelife force kill (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force kill (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\"",
+          "\"wishnodelife force kill (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "force kill \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"wishnodelife force kill (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force kill (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\"",
+          "\"wishnodelife force kill (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "\"wishkillremove\":false": {
+        "match": [
+          "{\"wishkillremove\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishkillremove\":true}"
+        ]
+      },
+      "\"wishkillremove\":true": {
+        "match": [
+          "{\"wishkillremove\":true}"
+        ],
+        "noMatch": [
+          "{\"wishkillremove\":false}"
+        ]
+      },
+      "result \\(.*kill off[,)].*kill\\swould\\s30464=[1-9]": {
+        "match": [
+          "wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ]
+      },
+      "result \\(.*kill on[,)].*killed\\sremoved\\s30463=[1-9]": {
+        "match": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0",
+          "wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishnodelife check: rows=True (away True, update True); hooks: RetestNode True, mTimeActive True; kept 30460=1"
+        ],
+        "noMatch": [
+          "wishnodelife check: rows=False (away True, update False); hooks: RetestNode True"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishcompletefirst-force",
+    "bug": "ActiveDreamNode.Update tests the timeout before IsComplete: a node completed by its event before a full Update in which its time runs out is TimedOut (removed) instead of Completed (children scored, repeat reset); it stays in mCompletedNodes and a later PartialUpdate replays it on a removed node (docs/2903 §4)",
+    "fix": "ts3fixes WishNodeLife.cs: wishcompletefirst (default on, restores EA intent), docs/2903",
+    "save": "Baseline-BP-Spring (any save with a selected Sim of child age or older and one other human Sim instantiated)",
+    "note": "Case trace: RunFeedbackFunction marks the node complete and calls SetToUpdate(false); when a full update is already pending (mFullUpdate) the next Update is the full one, which only asks node.Update. The force takes a non-root node instance with SatisfyTime > 0, sets mTimeActive past it, marks the node complete with EA's SetDebugComplete(kGeneral) and calls EA's Update(0); control: the same node not complete (TimedOut either way).",
+    "expect": "off: 'verdict: BROKEN' (TimedOut, would 30466 up). on: 'verdict: FIXED' (Completed, completed first 30465 up). Control TimedOut. errors 0. Pure rows=True.",
+    "switches": [
+      "wishcompletefirst"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishcompletefirst": false
+        },
+        "mustMatch": "\"wishcompletefirst\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hook is installed at load, default on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "complete"
+          ]
+        },
+        "mustMatch": "force complete \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: bad state built, EA's own method called once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*first off[,)].*first\\swould\\s30466=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishcompletefirst": true
+        },
+        "mustMatch": "\"wishcompletefirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "complete"
+          ]
+        },
+        "mustMatch": "force complete \\(switch on\\).*verdict: FIXED",
+        "note": "on arm: same state, EA's method with the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "result \\(.*first on[,)].*completed\\sfirst\\s30465=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNodeLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishcompletefirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishcompletefirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "force complete \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"wishnodelife force complete (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force complete (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\"",
+          "\"wishnodelife force complete (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "force complete \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"wishnodelife force complete (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"wishnodelife force complete (switch off): wish 123 ...; would 1, fixed 0, errors 0; verdict: BROKEN\"",
+          "\"wishnodelife force complete (switch on): wish 123 ...; would 0, fixed 1, errors 0; verdict: NOBUG\""
+        ]
+      },
+      "\"wishcompletefirst\":false": {
+        "match": [
+          "{\"wishcompletefirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishcompletefirst\":true}"
+        ]
+      },
+      "\"wishcompletefirst\":true": {
+        "match": [
+          "{\"wishcompletefirst\":true}"
+        ],
+        "noMatch": [
+          "{\"wishcompletefirst\":false}"
+        ]
+      },
+      "result \\(.*first off[,)].*first\\swould\\s30466=[1-9]": {
+        "match": [
+          "wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=1, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+        ]
+      },
+      "result \\(.*first on[,)].*completed\\sfirst\\s30465=[1-9]": {
+        "match": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+        ],
+        "noMatch": [
+          "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=1, update errors 30467=0",
+          "wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishnodelife check: rows=True (away True, update True); hooks: RetestNode True, mTimeActive True; kept 30460=1"
+        ],
+        "noMatch": [
+          "wishnodelife check: rows=False (away True, update False); hooks: RetestNode True"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
