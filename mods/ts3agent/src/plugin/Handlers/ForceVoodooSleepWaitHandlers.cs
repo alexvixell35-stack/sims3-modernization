@@ -45,6 +45,7 @@ namespace Ts3Agent
             return f;
         }
 
+        delegate bool VswRunFn();
         static object ForceVoodooSleepWait(Args a)
         {
             RequireLive();
@@ -88,7 +89,7 @@ namespace Ts3Agent
                 sVswCaster.ClearExitReasons();
                 sVswCaster.AddExitReason(ExitReason.HigherPriorityNext);
                 sVswBase = (int[])VswCounters().Clone();
-                try { sVswResult = (bool)run.Invoke(ia, null); sVswRan = true; }
+                try { sVswResult = ((VswRunFn)Delegate.CreateDelegate(typeof(VswRunFn), ia, run))();  /* bind-ok: the hooked EA method */ sVswRan = true; }
                 finally
                 {
                     sVswAfter = (int[])VswCounters().Clone();
