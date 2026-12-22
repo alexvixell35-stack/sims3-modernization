@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hhcapadd-force",
+    "bug": "Bind Ghost (PhilosopherStone), plant-Sim babies, male alien births and daycare adoptions test only NumActorMembersCountingPregnancy (humans), so a household of 7 humans + 3 pets (10 in all, EA's cap) still takes an 11th member (docs/3802)",
+    "fix": "ts3fixes HhCapAdd.cs: hhcapadd (default on), docs/3802",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: PhilosopherStone.BindGhost.Definition.Test returns `actor.Household.NumActorMembersCountingPregnancy < 8`; EA's cap is Household.CanAddSpeciesToHousehold (total+1 <= 10, humans+1 <= 8). The force step makes a household with EA's Household.Create of 6 humans and 3 cats (never instantiated) plus one NPC moved in (7 humans + 3 pets) and calls EA's Test for that NPC. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'allowed True ... verdict: BROKEN' (would 36420 up). on: 'allowed False ... verdict: FIXED' (fixed 36421 up). errors 0.",
+    "switches": [
+      "hhcapadd"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcapadd": false
+        },
+        "mustMatch": "\"hhcapadd\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a made household of 6 humans + 3 cats (EA Household.Create, never instantiated) with one NPC moved in: 7 humans + 3 pets"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Bind Ghost Definition.Test for that NPC"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCapAddResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcapadd": true
+        },
+        "mustMatch": "\"hhcapadd\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a made household of 6 humans + 3 cats (EA Household.Create, never instantiated) with one NPC moved in: 7 humans + 3 pets"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Bind Ghost Definition.Test for that NPC"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCapAddResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcapadd": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcapadd": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhcapadd_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhcapadd force (switch off): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed True; over the cap let through 1, refused 0, errors 0; verdict: BROKEN\",\"would_36420\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhcapadd force (switch on): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed False; over the cap let through 0, refused 1, errors 0; verdict: FIXED\",\"would_36420\":0}",
+          "{\"line\":\"hhcapadd force (switch off): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed True; over the cap let through 1, refused 0, errors 0; verdict: NOBUG\",\"would_36420\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhcapadd force (switch on): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed False; over the cap let through 0, refused 1, errors 0; verdict: FIXED\",\"would_36420\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhcapadd force (switch off): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed True; over the cap let through 1, refused 0, errors 0; verdict: BROKEN\",\"would_36420\":1}",
+          "{\"line\":\"hhcapadd force (switch on): Bind Ghost test for Ann Lee in a household of 7 humans + 3 pets: allowed False; over the cap let through 0, refused 1, errors 0; verdict: NOBUG\",\"would_36420\":0}"
+        ]
+      },
+      "\"hhcapadd\":false": {
+        "match": [
+          "{\"hhcapadd\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhcapadd\":true}"
+        ]
+      },
+      "\"hhcapadd\":true": {
+        "match": [
+          "{\"hhcapadd\":true}"
+        ],
+        "noMatch": [
+          "{\"hhcapadd\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0"
+        ],
+        "noMatch": [
+          "hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0",
+          "hhcapadd result (switch off): would 36420=0, fixed 36421=0, errors 36422=0, allowed 36423=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0"
+        ],
+        "noMatch": [
+          "hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0",
+          "hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=1, allowed 36423=0",
+          "hhcapadd result (switch on): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0"
+        ]
+      }
+    }
   }
 ]

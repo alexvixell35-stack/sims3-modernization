@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3802",
+      "kind": "doc",
+      "from": 3802,
+      "to": 3802,
+      "by": "household-1222",
+      "what": "hhcapadd: household cap tested in full on ghost, plant-baby, alien-birth and daycare add paths",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-36420",
+      "kind": "fixes",
+      "from": 36420,
+      "to": 36429,
+      "by": "household-1222",
+      "what": "hhcapadd 36420 would (EA's partial test disagrees with its full cap, switch off), 36421 refused over the cap, 36422 errors, 36423 allowed (alien birth that makes exactly 8 humans); 36424-36429 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

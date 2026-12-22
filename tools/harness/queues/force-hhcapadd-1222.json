@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hhcapadd-force (2026-12-22): hhcapadd off then on (runtime switch, default on): EA's Bind Ghost test for a Sim in a household of 7 humans + 3 pets; off = allowed (would 36420), on = refused (fixed 36421), errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hhcapadd",
+      "note": "[est 6 min] hhcapadd off then on (runtime switch, default on): EA's Bind Ghost test for a Sim in a household of 7 humans + 3 pets; off = allowed (would 36420), on = refused (fixed 36421), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hhcapadd-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHhCapAdd(, |$)": 1,
+        "^ts3fixes: hhcapadd result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hhcapadd result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hhcapadd result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHhCapAdd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHhCapAdd, kZzz",
+            "ts3fixes: settings on: kHhCapAdd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHhCapAddX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hhcapadd result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhcapadd result (switch off): would 36420=0, fixed 36421=0, errors 36422=0, allowed 36423=0",
+            "ts3fixes: hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0",
+            "hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0"
+          ]
+        },
+        "^ts3fixes: hhcapadd result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhcapadd result (switch on): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0",
+            "ts3fixes: hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0",
+            "hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0"
+          ]
+        },
+        "^ts3fixes: hhcapadd result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=1, allowed 36423=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhcapadd result (switch on): would 36420=1, fixed 36421=1, errors 36422=0, allowed 36423=0",
+            "ts3fixes: hhcapadd result (switch off): would 36420=1, fixed 36421=0, errors 36422=0, allowed 36423=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
