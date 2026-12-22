@@ -273863,5 +273863,227 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "traitskilldouble-force",
+    "bug": "A trait's skill gain share is added by EA's trait path (TraitManager.AddTraitSkillGainModifiers, for linked skills learned or not) and again by the skill's OnSkillAddition when the Sim learns the skill: an Artistic Sim who got the trait in game and then learns Painting gains Painting at +50% instead of +25%, and losing the trait takes back only one share (docs/2911)",
+    "fix": "ts3fixes TraitSkillDouble.cs: traitskilldouble (default on, restores EA intent), docs/2911",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: SimDescription.AddTrait -> TraitManager.AddTraitEffects -> AddTraitSkillGainModifiers adds Artistic's Painting share (0.25 with the shipped XML) to the saved modifier table; SkillManager.AddElement(Painting) -> PaintingSkill.OnSkillAddition adds it again. The setup runs EA's trait path itself (TraitManager.AddElement + AddTraitSkillGainModifiers, what AddTrait does for the skill part) on an NPC, the trigger is EA's own AddElement.",
+    "expect": "off: verdict BROKEN (Painting +0.5 after the add, would 30681 up). on: verdict FIXED (+0.25, fixed 30680 up). errors 30684 = 0. Pure check rows=True.",
+    "switches": [
+      "traitskilldouble"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitskilldouble": false
+        },
+        "mustMatch": "\"traitskilldouble\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without Painting gets Artistic the way AddTrait gives it (EA trait path)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SkillManager.AddElement(Painting)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "traitskilldouble force \\(off\\):.*after \\+0\\.5;.*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitSkillDoubleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "traitskilldouble result \\(off\\): .*would 30681=[1-9]",
+        "note": "off arm counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: Painting and Artistic off, modifiers back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitskilldouble": true
+        },
+        "mustMatch": "\"traitskilldouble\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without Painting gets Artistic the way AddTrait gives it (EA trait path)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SkillManager.AddElement(Painting)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "traitskilldouble force \\(on\\):.*after \\+0\\.25;.*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitSkillDoubleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "traitskilldouble result \\(on\\): fixed 30680=[1-9].*errors 30684=0\\b",
+        "note": "on arm counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: Painting and Artistic off, modifiers back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitSkillDoubleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows (exact decomposition of the modifier before the add)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitskilldouble": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitskilldouble": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitskilldouble_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "Painting and Artistic off, modifiers back"
+      }
+    ],
+    "regexCases": {
+      "traitskilldouble force \\(off\\):.*after \\+0\\.5;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"traitskilldouble force (off): Ann Lee; share +0.25; before +0.25; after +0.5; fixed 0, would 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitskilldouble force (on): Ann Lee; share +0.25; before +0.25; after +0.25; fixed 1, would 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"traitskilldouble force (off): Ann Lee; share +0.25; before +0.25; after +0.5; fixed 0, would 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "traitskilldouble force \\(on\\):.*after \\+0\\.25;.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"traitskilldouble force (on): Ann Lee; share +0.25; before +0.25; after +0.25; fixed 1, would 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitskilldouble force (off): Ann Lee; share +0.25; before +0.25; after +0.5; fixed 0, would 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"traitskilldouble force (on): Ann Lee; share +0.25; before +0.25; after +0.25; fixed 1, would 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"traitskilldouble\":false": {
+        "match": [
+          "{\"traitskilldouble\":false}"
+        ],
+        "noMatch": [
+          "{\"traitskilldouble\":true}"
+        ]
+      },
+      "\"traitskilldouble\":true": {
+        "match": [
+          "{\"traitskilldouble\":true}"
+        ],
+        "noMatch": [
+          "{\"traitskilldouble\":false}"
+        ]
+      },
+      "traitskilldouble result \\(off\\): .*would 30681=[1-9]": {
+        "match": [
+          "traitskilldouble result (off): fixed 30680=0, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=0"
+        ],
+        "noMatch": [
+          "traitskilldouble result (off): fixed 30680=0, would 30681=0, single 30682=0, ambiguous 30683=0, errors 30684=0",
+          "traitskilldouble result (on): fixed 30680=1, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=0"
+        ]
+      },
+      "traitskilldouble result \\(on\\): fixed 30680=[1-9].*errors 30684=0\\b": {
+        "match": [
+          "traitskilldouble result (on): fixed 30680=1, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=0"
+        ],
+        "noMatch": [
+          "traitskilldouble result (off): fixed 30680=0, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=0",
+          "traitskilldouble result (on): fixed 30680=1, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=3"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "traitskilldouble check (on): rows=True; fixed 30680=1, would 30681=1, single 30682=0, ambiguous 30683=0, errors 30684=0"
+        ],
+        "noMatch": [
+          "traitskilldouble check (on): rows=False; x"
+        ]
+      }
+    }
   }
 ]

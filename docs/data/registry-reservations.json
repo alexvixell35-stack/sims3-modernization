@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2911",
+      "kind": "doc",
+      "from": 2911,
+      "to": 2911,
+      "by": "wishtrait-1222",
+      "what": "traitskilldouble: a trait skill gain share added by both the trait path and the skill path",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-traitskilldouble"
+    },
+    {
+      "id": "fixes-30680",
+      "kind": "fixes",
+      "from": 30680,
+      "to": 30689,
+      "by": "wishtrait-1222",
+      "what": "traitskilldouble (fix/traitskilldouble, docs/2911): fixed / would / single / ambiguous / errors (30680-30684), 30685-30689 spare; written by hand (wave range 30400-30799 assigned by the coordinator)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-traitskilldouble"
     }
   ]
 }
