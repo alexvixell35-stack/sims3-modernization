@@ -273863,5 +273863,185 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "caregivermonitor-force",
+    "bug": "CaregiverRoutingMonitor.StartMonitoring (called on routes and pushes of household Sims while a baby or toddler is on the lot) allocates a monitor and a repeating alarm and, when enough caregivers remain, removes both again in the same call (docs/4104)",
+    "fix": "ts3fixes CaregiverMonitorLazy.cs: caregivermonitorlazy (default on): with no monitor for the lot, EA's own EnoughCaregiversRemain runs first and nothing is created when it says enough + stop, docs/4104",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: StartMonitoring -> Household.GetCaregiverRoutingMonitor(lot, true) creates the monitor -> StartMonitoring() adds the AlwaysPersisted alarm and runs AlarmCallback -> AlarmCallbackInternal -> EnoughCaregiversRemain(..., true, out stop) -> StopMonitoring removes the alarm and the monitor. The force step calls EA's static StartMonitoring(active household, home lot) with no monitor present and reads the monitor dictionary afterwards (absent either way: same result). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 38241 up, monitor absent after). on: 'verdict: FIXED' (skipped 38240 up, monitor absent). errors 38242 = 0. NOBUG if the household needs a monitor (not enough caregivers).",
+    "switches": [
+      "caregivermonitorlazy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caregivermonitorlazy": false
+        },
+        "mustMatch": "\"caregivermonitorlazy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(lazy off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaregiverMonitorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(lazy off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caregivermonitorlazy": true
+        },
+        "mustMatch": "\"caregivermonitorlazy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "caregivermonitor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(lazy on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaregiverMonitorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caregivermonitorlazy": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caregivermonitorlazy": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(lazy off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"caregivermonitor force (lazy off): Lee; monitor after: absent; would 1, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"caregivermonitor force (lazy on): Lee; monitor after: absent; would 0, skipped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"caregivermonitor force (lazy off): Lee; monitor after: present; would 0, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(lazy on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"caregivermonitor force (lazy on): Lee; monitor after: absent; would 0, skipped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"caregivermonitor force (lazy off): Lee; monitor after: absent; would 1, skipped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"caregivermonitor force (lazy on): Lee; monitor after: present; would 0, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"caregivermonitorlazy\":false": {
+        "match": [
+          "{\"caregivermonitorlazy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"caregivermonitorlazy\":true}"
+        ]
+      },
+      "\"caregivermonitorlazy\":true": {
+        "match": [
+          "{\"caregivermonitorlazy\":true}"
+        ],
+        "noMatch": [
+          "{\"caregivermonitorlazy\":false}"
+        ]
+      },
+      "\\(lazy off\\): would \\d+=[1-9]": {
+        "match": [
+          "caregivermonitor result (lazy off): would 38241=1, skipped 38240=0, errors 38242=0"
+        ],
+        "noMatch": [
+          "caregivermonitor result (lazy off): would 38241=0, skipped 38240=0, errors 38242=0",
+          "caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
+        ]
+      },
+      "\\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
+        ],
+        "noMatch": [
+          "caregivermonitor result (lazy off): would 38241=1, skipped 38240=1, errors 38242=0",
+          "caregivermonitor result (lazy on): would 38241=1, skipped 38240=0, errors 38242=0"
+        ]
+      }
+    }
   }
 ]

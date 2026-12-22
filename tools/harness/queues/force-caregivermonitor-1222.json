@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro caregivermonitor-force (2026-12-22): caregivermonitorlazy off then on (runtime switch, default on): EA's CaregiverRoutingMonitor.StartMonitoring on the active household's home lot; off = monitor + alarm built and dropped (would 38241), on = nothing built (skipped 38240); monitor absent after both. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-caregivermonitor",
+      "note": "[est 8 min] caregivermonitorlazy off then on (runtime switch, default on): EA's CaregiverRoutingMonitor.StartMonitoring on the active household's home lot; off = monitor + alarm built and dropped (would 38241), on = nothing built (skipped 38240); monitor absent after both.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "caregivermonitor-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCaregiverMonitorLazy(, |$)": 1,
+        "^ts3fixes: caregivermonitor result \\(lazy off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: caregivermonitor result \\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: caregivermonitor result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCaregiverMonitorLazy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCaregiverMonitorLazy, kZzz",
+            "ts3fixes: settings on: kCaregiverMonitorLazy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCaregiverMonitorLazyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: caregivermonitor result \\(lazy off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caregivermonitor result (lazy off): would 38241=1, skipped 38240=0, errors 38242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caregivermonitor result (lazy off): would 38241=0, skipped 38240=0, errors 38242=0",
+            "ts3fixes: caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0",
+            "caregivermonitor result (lazy off): would 38241=1, skipped 38240=0, errors 38242=0"
+          ]
+        },
+        "^ts3fixes: caregivermonitor result \\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: caregivermonitor result (lazy off): would 38241=1, skipped 38240=1, errors 38242=0",
+            "ts3fixes: caregivermonitor result (lazy on): would 38241=1, skipped 38240=0, errors 38242=0",
+            "caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
+          ]
+        },
+        "^ts3fixes: caregivermonitor result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=3"
+          ],
+          "noMatch": [
+            "ts3fixes: caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
