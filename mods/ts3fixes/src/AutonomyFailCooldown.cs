@@ -182,6 +182,13 @@ namespace Ts3Fixes
                 if ((sAfcUntilMax != 0 || sAfcAnySticky) && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
                 return ScoreOrig(autonomy, autonomySearchType, flags);
             }
+
+            // ScoreHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public float ScoreHook_v036(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags)
+            {
+                if (sAfcUntilMax != 0 && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
+                return ScoreOrig(autonomy, autonomySearchType, flags);
+            }
             public float ScoreOrig(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags) { return 0f; } // InteractionObjectPair.TestAndCalculateScore
         }
 
