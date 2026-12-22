@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro dreammap-force (2026-12-22): dreammap off then on (runtime switch, default on): two Sims given the Future skill with EA's AddElement, one dream key had by A then B; off = shared map, B's count stays (would 40621), on = own maps, B's count +1 (fixed 40620). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-dreammap",
+      "note": "[est 8 min] dreammap off then on (runtime switch, default on): two Sims given the Future skill with EA's AddElement, one dream key had by A then B; off = shared map, B's count stays (would 40621), on = own maps, B's count +1 (fixed 40620).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dreammap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDreamMap(, |$)": 1,
+        "^ts3fixes: dreammap result \\(switch off\\): would clone \\d+=[1-9]": 1,
+        "^ts3fixes: dreammap result \\(switch on\\): .*fixed clone \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dreammap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDreamMap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDreamMap, kZzz",
+            "ts3fixes: settings on: kDreamMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDreamMapX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dreammap result \\(switch off\\): would clone \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammap result (switch off): would clone 40621=0, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+            "ts3fixes: dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+            "dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+          ]
+        },
+        "^ts3fixes: dreammap result \\(switch on\\): .*fixed clone \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+            "ts3fixes: dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+            "dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+          ]
+        },
+        "^ts3fixes: dreammap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=1"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+            "ts3fixes: dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

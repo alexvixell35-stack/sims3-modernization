@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterForceDreamMap(); // ForceDreamMapHandlers.cs, repro dreammap-force (docs/4502)
             RegisterReflect();
             RegisterSims();
             RegisterControl();

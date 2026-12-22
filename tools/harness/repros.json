@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "dreammap-force",
+    "bug": "EA's FutureSkill.DreamsHadMap (bool[148] field initializer) is shared by every Sim's Future skill through MemberwiseClone: a dream/outcome pair one Sim had never counts for another, so later Sims may never finish Digital Dreamer (docs/4502)",
+    "fix": "ts3fixes DreamMap.cs: dreammap (default on, restores EA intent), docs/4502",
+    "save": "Baseline-BP-Spring (two teen-or-older human Sims without the Future skill; needs Into the Future)",
+    "note": "Case trace: FutureSkill.Clone is base.Clone only (MemberwiseClone), so the clone's DreamsHadMap is the prototype's array; UpdateUniqueDreamsHad counts only when the key is unmarked, with no per-Sim fallback. The step gives two Sims the Future skill with EA's AddElement (EA's Clone), marks one unhad key on Sim A with EA's UpdateUniqueDreamsHad, then the same key on Sim B. Off: shared map, B's count stays. On: own maps, B's count +1. undo removes both skills.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 40621 up; on fixed 40620 up; errors 40626 = 0.",
+    "switches": [
+      "dreammap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreammap": false
+        },
+        "mustMatch": "\"dreammap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two human Sims given the Future skill with EA's AddElement"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateUniqueDreamsHad(key) on Sim A then Sim B"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamMapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would clone \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: remove the Future skills setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreammap": true
+        },
+        "mustMatch": "\"dreammap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two human Sims given the Future skill with EA's AddElement"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateUniqueDreamsHad(key) on Sim A then Sim B"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamMapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed clone \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: remove the Future skills setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreammap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dreammap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dreammap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the Future skills setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"dreammap force (switch off): Ann Lee and Bo Lee given the Future skill, maps shared True, dream key 0 had by A then B, B's unique dreams 0 -> 0; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dreammap force (switch on): Ann Lee and Bo Lee given the Future skill, maps shared False, dream key 0 had by A then B, B's unique dreams 0 -> 1; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"dreammap force (switch off): Ann Lee and Bo Lee given the Future skill, maps shared True, dream key 0 had by A then B, B's unique dreams 0 -> 0; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would clone \\d+=[1-9]": {
+        "match": [
+          "dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+        ],
+        "noMatch": [
+          "dreammap result (switch off): would clone 40621=0, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+          "dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"dreammap force (switch on): Ann Lee and Bo Lee given the Future skill, maps shared False, dream key 0 had by A then B, B's unique dreams 0 -> 1; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dreammap force (switch off): Ann Lee and Bo Lee given the Future skill, maps shared True, dream key 0 had by A then B, B's unique dreams 0 -> 0; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"dreammap force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed clone \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+        ],
+        "noMatch": [
+          "dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=1",
+          "dreammap result (switch on): would clone 40621=2, would load 40624=0, fixed clone 40620=0, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0",
+          "dreammap result (switch off): would clone 40621=2, would load 40624=0, fixed clone 40620=2, load copied 40622=0, load reset 40623=0, travel 40625=0, errors 40626=0"
+        ]
+      },
+      "\"dreammap\":false": {
+        "match": [
+          "{\"dreammap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dreammap\":true}"
+        ]
+      },
+      "\"dreammap\":true": {
+        "match": [
+          "{\"dreammap\":true}"
+        ],
+        "noMatch": [
+          "{\"dreammap\":false}"
+        ]
+      }
+    }
   }
 ]
