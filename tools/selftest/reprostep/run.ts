@@ -31,6 +31,6 @@ assert.match(code2('repro.ts'), /if \(!last\?\.ok\) seenSame\.since = undefined;
 assert.match(code2('repro.ts'), /s\.cmd === 'walk_target'[^?]*\?\s*await walkTarget\(args, /);
 assert.match(code2('repro.ts'), /try \{ s = fillStep\(s0, vars\); \}/);
 assert.match(code2('repro.ts'), /if \(s\.keep\) try \{[^\n]*keepVars\(s\.keep, /);
-assert.match(code2('repro.ts'), /const walkHollow = s\.cmd === 'walk_target' && \/\^hollow: \/\.test\(String\(res\.error\)\);\s*if \(!res\.ok && !s\.optional && !s\.until\) \{ if \(walkHollow\) await bad\(s, stepNo, `FAIL: hollow repro: /);
+assert.match(code2('repro.ts'), /const walkHollow = \(s\.cmd === 'walk_target' && \/\^hollow: \/\.test\(String\(res\.error\)\)\) \|\| \(!!s\.tiers && TIER_HOLLOW\.test\(String\(res\.error\)\)\);\s*if \(!res\.ok && \(!s\.optional \|\| s\.tiers\) && !s\.until\) \{ if \(walkHollow\) await bad\(s, stepNo, s\.tiers \? `FAIL: \$\{String\(res\.error\)\}` : `FAIL: hollow repro: /);
 assert.match(code2('repro.ts'), /const moved = mv \? movesSeen\(mv, u\.moves, res, Date\.now\(\)\) : true; return moved && res\?\.ok/);
 console.log('reprostep selftest: ok');
