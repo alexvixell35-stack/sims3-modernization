@@ -22,6 +22,8 @@ namespace Ts3Agent
     {
         static void RegisterForceHiddenRoomAmbience() { Dispatcher.Register("hiddenroomambience_force", ForceHiddenRoomAmbience); }
 
+        delegate void HraDayFn();
+
         const BindingFlags kHraAny = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static HiddenRoomMarker sHraM;
         static bool sHraActivated;
@@ -88,7 +90,8 @@ namespace Ts3Agent
                 MethodInfo day = typeof(HiddenRoomMarker).GetMethod("StartDaySound", kHraAny, null, Type.EmptyTypes, null);
                 if (day == null) throw new McpException("hiddenroomambience_force: StartDaySound not found");
                 sHraBase = (int[])HraCounters().Clone();
-                day.Invoke(sHraM, null);
+                // bind-ok: EA's concrete HiddenRoomMarker.StartDaySound (hooked: Invoke threw TargetException in the 12-22 load)
+                ((HraDayFn)Delegate.CreateDelegate(typeof(HraDayFn), sHraM, day))();
                 sHraAfter = (int[])HraCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["armed"] = HraArmed(sHraM);
