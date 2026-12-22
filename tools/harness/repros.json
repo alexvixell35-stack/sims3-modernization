@@ -274065,5 +274065,154 @@
         ]
       }
     }
+  },
+  {
+    "id": "prefvenuedefer-force",
+    "bug": "One Sim set-up calls UpdatePreferredVenuesForSim once per trait and skill added, each a full walk of every public venue overwriting the last (docs/3408)",
+    "fix": "ts3fixes PrefVenueMemo.cs: prefvenuedefer (default on), docs/3408",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: TraitManager add/remove, SkillManager InternalAddElement/RemoveElement, CareerManager and Sim.OnStartup each call UpdatePreferredVenuesForSim; a startup or aging adds several traits and skills in one frame. The step calls the method five times in a row for the active Sim.",
+    "expect": "off: 'verdict: BROKEN' (would 34080 +1). on: 'verdict: FIXED' (fixed 34081 +1). errors 34082 = 0.",
+    "switches": [
+      "prefvenuedefer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": false
+        },
+        "mustMatch": "\"prefvenuedefer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prefvenuedefer_force",
+        "args": {
+          "op": "calls"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "mustMatch": "\"prefvenuedefer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prefvenuedefer_force",
+        "args": {
+          "op": "calls"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"prefvenuedefer\":false": {
+        "match": [
+          "{\"prefvenuedefer\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuedefer\":true,\"counters\":{}}",
+          "{\"prefvenuedeferhh\":false}"
+        ]
+      },
+      "\"prefvenuedefer\":true": {
+        "match": [
+          "{\"prefvenuedefer\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuedefer\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0"
+        ],
+        "noMatch": [
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0",
+          "prefvenuedefer result (switch off): would 34080=0, fixed 34081=0, errors 34082=0"
+        ]
+      },
+      "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0"
+        ],
+        "noMatch": [
+          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0",
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=1"
+        ]
+      }
+    }
   }
 ]
