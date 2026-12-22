@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro oppreject5d-force (2026-12-22): oppreject5d off then on (runtime switch, default on): off = a refusal 3.6 sim-hours old is dropped (would 34600), on = it is kept and one 5.2 sim-days old is dropped (kept 34601, dropped 34602). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppreject5d",
+      "note": "[est 8 min] oppreject5d off then on (runtime switch, default on): off = a refusal 3.6 sim-hours old is dropped (would 34600), on = it is kept and one 5.2 sim-days old is dropped (kept 34601, dropped 34602).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppreject5d-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppReject5d(, |$)": 1,
+        "^ts3fixes: oppreject5d result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppreject5d result \\(switch on\\): .*kept \\d+=[1-9].*dropped \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppreject5d result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppReject5d(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppReject5d, kZzz",
+            "ts3fixes: settings on: kOppReject5d"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppReject5dX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppreject5d result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppreject5d result (switch off): would 34600=1, kept 34601=0, dropped 34602=0, errors 34603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppreject5d result (switch off): would 34600=0, kept 34601=0, dropped 34602=0, errors 34603=0",
+            "ts3fixes: oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0",
+            "oppreject5d result (switch off): would 34600=1, kept 34601=0, dropped 34602=0, errors 34603=0"
+          ]
+        },
+        "^ts3fixes: oppreject5d result \\(switch on\\): .*kept \\d+=[1-9].*dropped \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppreject5d result (switch on): would 34600=1, kept 34601=0, dropped 34602=1, errors 34603=0",
+            "ts3fixes: oppreject5d result (switch off): would 34600=1, kept 34601=0, dropped 34602=0, errors 34603=0",
+            "oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+          ]
+        },
+        "^ts3fixes: oppreject5d result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

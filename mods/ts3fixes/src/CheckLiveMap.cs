@@ -597,6 +597,7 @@ namespace Ts3Fixes
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
+                case "oppreject5d": return EpLive(typeof(OrjHook), 1, "sOrjField", sOrjField, null);
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);

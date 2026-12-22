@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "oppreject5d-force",
+    "bug": "OpportunityHistory.UpdateRejectedOpportunities compares (CurrentTicks - stamp) with kSimDaysToRememberUserRejection * 1440: ticks against minutes, so a refused opportunity is forgotten after about 192 sim-minutes instead of 5 sim-days and its x0.25 phone weight almost never applies (docs/3500)",
+    "fix": "ts3fixes OppReject5d.cs: oppreject5d (default on), docs/3500",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: AddRejectedOpportunity stamps SimClock.CurrentTicks; the prune runs from every UpdateOpportunities of a selectable Sim, so the Sim's own update may prune between setup and trigger; the step reads counter deltas from setup on. The young refusal (8,000 ticks, about 3.6 sim-hours) is past EA's 7,200 limit and inside 5 days (270,000 ticks); the old one (280,000 ticks) is past both. The guids are ids no opportunity has, so nothing else reads them; the step removes them again.",
+    "expect": "off: 'verdict: BROKEN' (young refusal dropped, would 34600 up). on: 'verdict: FIXED' (young kept, old dropped; kept 34601 and dropped 34602 up). errors 34603 = 0.",
+    "switches": [
+      "oppreject5d"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppreject5d": false
+        },
+        "mustMatch": "\"oppreject5d\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two refusals with unused guids in the active Sim's history: one 8,000 ticks old, one 280,000 ticks old"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: OpportunityHistory.UpdateRejectedOpportunities called"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppReject5dCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: both refusals taken out again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppreject5d": true
+        },
+        "mustMatch": "\"oppreject5d\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two refusals with unused guids in the active Sim's history: one 8,000 ticks old, one 280,000 ticks old"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: OpportunityHistory.UpdateRejectedOpportunities called"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppReject5dCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*kept \\d+=[1-9].*dropped \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: both refusals taken out again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppReject5dCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: EA limit 7,200, intended 270,000 ticks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppreject5d": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppreject5d": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppreject5d_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "both refusals taken out again"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oppreject5d force (switch off): young dropped, old dropped; would 1, kept 0, dropped 0, errors 0; verdict: BROKEN\",\"would_34600\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppreject5d force (switch on): young kept, old dropped; would 0, kept 1, dropped 1, errors 0; verdict: FIXED\",\"would_34600\":0}",
+          "{\"line\":\"oppreject5d force (switch off): young dropped, old dropped; would 1, kept 0, dropped 0, errors 0; verdict: NOBUG\",\"would_34600\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oppreject5d force (switch on): young kept, old dropped; would 0, kept 1, dropped 1, errors 0; verdict: FIXED\",\"would_34600\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppreject5d force (switch off): young dropped, old dropped; would 1, kept 0, dropped 0, errors 0; verdict: BROKEN\",\"would_34600\":1}",
+          "{\"line\":\"oppreject5d force (switch on): young kept, old dropped; would 0, kept 1, dropped 1, errors 0; verdict: NOBUG\",\"would_34600\":0}"
+        ]
+      },
+      "\"oppreject5d\":false": {
+        "match": [
+          "{\"oppreject5d\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppreject5d\":true,\"counters\":{}}",
+          "{\"oppreject5dhh\":false}"
+        ]
+      },
+      "\"oppreject5d\":true": {
+        "match": [
+          "{\"oppreject5d\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppreject5d\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppreject5d result (switch off): would 34600=1, kept 34601=0, dropped 34602=0, errors 34603=0"
+        ],
+        "noMatch": [
+          "oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0",
+          "oppreject5d result (switch off): would 34600=0, kept 34601=0, dropped 34602=0, errors 34603=0"
+        ]
+      },
+      "\\(switch on\\): .*kept \\d+=[1-9].*dropped \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+        ],
+        "noMatch": [
+          "oppreject5d result (switch off): would 34600=1, kept 34601=0, dropped 34602=0, errors 34603=0",
+          "oppreject5d result (switch on): would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=2",
+          "oppreject5d result (switch on): would 34600=1, kept 34601=0, dropped 34602=1, errors 34603=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "oppreject5d check (switch on): rows=True; would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+        ],
+        "noMatch": [
+          "oppreject5d check (switch on): rows=False; would 34600=1, kept 34601=1, dropped 34602=1, errors 34603=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
