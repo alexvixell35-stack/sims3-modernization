@@ -45,7 +45,8 @@ namespace Ts3Fixes
         const BindingFlags kFwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static FieldInfo sFwOvenSlot, sFwPpIsX, sFwPpSimX, sFwPpCanExit, sFwPpPersonB, sFwTattoo, sFwDjFlag, sFwDjAlarm;
         static Type sFwPingPong, sFwGiveTattoo;
-        static bool sFwReady, sFwRunning;
+        static bool sFwReady;
+        static readonly FlagWaitCore.Watcher sFwWatcher = new FlagWaitCore.Watcher();
         static readonly List<FwEntry> sFwList = new List<FwEntry>();
 
         sealed class FwEntry { public int Site; public InteractionInstance Inst; public Sim Waiter; public long Missing = -1, Held = -1; public int NotCurrent; public bool Done; }
@@ -104,17 +105,21 @@ namespace Ts3Fixes
             e.Site = site; e.Inst = ii; e.Waiter = w;
             sFwList.Add(e);
             PatchCounters()[6865]++;
-            if (!sFwRunning) { sFwRunning = true; Simulator.AddObject(new LoopTask(FwWatch)); }
+            int gen; if (sFwWatcher.Start(out gen)) Simulator.AddObject(new LoopTask(delegate { FwWatch(gen); }));
             return e;
         }
         static void FwRemove(FwEntry e) { if (e != null) { e.Done = true; sFwList.Remove(e); } }
+        // save-safe pair for the sleeping wrappers (SaveHold, docs/1016 §20): the frame keeps only the token. A token lost to a load
+        // leaves the entry to FwWatch's own drop once the interaction is no longer current.
+        static long FwBegin(int site, object hookThis) { return SaveHold.Put(FwAdd(site, hookThis as InteractionInstance)); }
+        static void FwEnd(long t) { FwRemove(SaveHold.Get<FwEntry>(t)); SaveHold.Drop(t); }
 
         // one task for every watched interaction; ends when none is left
-        static void FwWatch()
+        static void FwWatch(int gen)
         {
             try
             {
-                while (sFwList.Count > 0)
+                while (sFwWatcher.Live(gen) && sFwList.Count > 0)
                 {
                     PatchCounters()[6866]++;
                     long now = SimClock.CurrentTicks, grace = FwGrace();
@@ -133,7 +138,7 @@ namespace Ts3Fixes
                     Simulator.Sleep(30u);
                 }
             }
-            finally { sFwRunning = false; }
+            finally { sFwWatcher.End(gen); }
         }
 
         static void FwPass(FwEntry e, long now, long grace)
@@ -285,6 +290,13 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
+                long t = FwBegin(4, this);
+                if (t == 0) return Orig();
+                try { return Orig(); } finally { FwEnd(t); }
+            }
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
+            {
                 FwEntry e = FwAdd(4, (object)this as InteractionInstance);
                 if (e == null) return Orig();
                 try { return Orig(); } finally { FwRemove(e); }
@@ -304,6 +316,13 @@ namespace Ts3Fixes
         public class FwDjHook
         {
             public bool Hook()
+            {
+                long t = FwBegin(6, this);
+                if (t == 0) return Orig();
+                try { return Orig(); } finally { FwEnd(t); }
+            }
+            // Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v035()
             {
                 FwEntry e = FwAdd(6, (object)this as InteractionInstance);
                 if (e == null) return Orig();

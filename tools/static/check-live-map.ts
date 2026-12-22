@@ -13,6 +13,8 @@
 //        node tools/static/check-live-map.ts --check    exit 1 when CheckLiveMap.cs is stale or a batch Check has the gap
 //        node tools/static/check-live-map.ts --self-check
 // EP and store checks (Ep*, Store*) build their EpLive calls by hand and are left out.
+// mutant: ["a counted refusal has no hook class","(p[1] ?? p[2])","(p[1] ?? '')"]
+// mutant: ["a counted refusal is conditional","const top = depth === 0 &&","const top = t.startsWith('Patch(') && depth === 0 &&"]
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -93,9 +95,10 @@ export function scan(files: Map<string, string>) {
       let depth = 0, prev = '';
       for (const line of lines) {
         const t = line.trim();
-        for (const p of t.matchAll(/\bPatch\(([^;]*)\);/g)) {
-          const types = [...p[1].matchAll(/typeof\((\w+)\)/g)].map((x) => x[1]).filter((x) => ours.has(x));
-          const top = depth === 0 && t.startsWith('Patch(') && !/\)\s*$/.test(prev) && !/^else\b/.test(prev);
+        // "if (!Patch(...)) Refused++;" swaps as well: the condition is the Patch itself
+        for (const p of t.matchAll(/\bPatch\(([^;]*)\);|^if \(!Patch\(([^;]*)\)\) [\w.]+\+\+;/g)) {
+          const types = [...(p[1] ?? p[2]).matchAll(/typeof\((\w+)\)/g)].map((x) => x[1]).filter((x) => ours.has(x));
+          const top = depth === 0 && /^(?:if \(!)?Patch\(/.test(t) && !/\)\s*$/.test(prev) && !/^else\b/.test(prev);
           for (const cls of types) {
             const h = hooks.get(cls) ?? { cls, swaps: 0, switches: new Set<string>(), handles: [] };
             if (top) h.swaps++;
@@ -216,7 +219,10 @@ function selfCheck() {
           new Type[] { typeof(int).MakeByRefType(), typeof(bool) },
           typeof(BHook), "H", "O");
       if (ShortcutOn("cc")) Patch(typeof(T), "G", typeof(CHook), "H", "O");
-      Patch(typeof(T), "M2", typeof(BHook), "H2", "O2"); }
+      Patch(typeof(T), "M2", typeof(BHook), "H2", "O2");
+      if (!Patch(typeof(T), "M3", typeof(DHook), "H", "O")) Core.Refused++;
+      if (y) if (!Patch(typeof(T), "M4", typeof(DHook), "H4", "O4")) Core.Refused++; }
+    public class DHook { public void H() { if (!ShortcutOn("ee")) return; } }
     public class BHook { public void H() { if (!ShortcutOn("bb")) return; } }
     public class CHook { public void H() { Other.Step(1); } }
     public class Other { internal static void Step(int a) { if (!ShortcutOn("dd")) return; } internal static void Unrelated() { ShortcutOn("zz"); } }
@@ -233,6 +239,8 @@ function selfCheck() {
   assert.deepEqual([...hb.switches], ['bb']);
   // switch on the Patch's guard line (cc) and one in another class's method the hook calls (dd), not that class's other method (zz)
   assert.deepEqual([...scan(f).get('CHook')!.switches].sort(), ['cc', 'dd']);
+  const hd = scan(f).get('DHook')!;  // "if (!Patch(...)) Refused++;" is one unconditional swap
+  assert.deepEqual([hd.swaps, [...hd.switches]], [1, ['ee']]);
   // non-match: T is not a class of ours, so no hook for it
   assert.equal(scan(f).has('T'), false);
   assert.deepEqual([...h.switches], ['aa']);
