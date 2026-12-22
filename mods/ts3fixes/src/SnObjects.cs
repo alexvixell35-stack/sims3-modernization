@@ -68,6 +68,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As SobOn, for a change that can fail: counts only "would". SobDone counts fixed, or errors when the changed state read back is not there.
+        static bool SobTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void SobDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         static bool SobHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -131,13 +141,14 @@ namespace Ts3Fixes
                     WhackASupernatural w = (WhackASupernatural)(object)this;
                     AlarmHandle flash = (AlarmHandle)sSobWhackFlash.GetValue(w);
                     bool playing = w.mWatchBroadcaster != null;  // from the start of a game to its end
-                    if (playing && SobOn("whackreset", kSobWhack))
+                    if (playing && SobTry("whackreset", kSobWhack))
                     {
                         Audio.StopObjectSound(w.ObjectId, (uint)sSobWhackSound.GetValue(w));
                         w.mWatchBroadcaster.Dispose();
                         w.mWatchBroadcaster = null;
                         // DoReset sets the unsigned flash count to 0, so one more callback would count on from 4 billion
                         if (flash != AlarmHandle.kInvalidHandle) { AlarmManager.Global.RemoveAlarm(flash); sSobWhackFlash.SetValue(w, AlarmHandle.kInvalidHandle); }
+                        SobDone(w.mWatchBroadcaster == null && (AlarmHandle)sSobWhackFlash.GetValue(w) == AlarmHandle.kInvalidHandle, kSobWhack);  // the sound cannot be read
                     }
                 }
                 catch (ResetException) { throw; }
@@ -155,9 +166,10 @@ namespace Ts3Fixes
             try
             {
                 uint h = (uint)handle.GetValue(holder);
-                if (h == 0u || on == null || !SobOn("loopsoundreset", kSobLoop)) return;
+                if (h == 0u || on == null || !SobTry("loopsoundreset", kSobLoop)) return;
                 Audio.StopObjectSound(on.ObjectId, h);
                 handle.SetValue(holder, 0u);
+                SobDone(true, kSobLoop);  // tried: whether a sound still plays cannot be read
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSobLoop + 2]++; }
@@ -209,8 +221,9 @@ namespace Ts3Fixes
                     Sim t = ((Interaction<Sim, Sim>)(object)this).Target;
                     if (t == null || t.HasBeenDestroyed || t.SkillManager == null) return;
                     Skill s = t.SkillManager.GetElement(SkillNames.PottyTrain);
-                    if (s == null || s.SkillGainRate <= 0f || !SobOn("pottygainstop", kSobPotty)) return;  // 0 after a finished lesson
+                    if (s == null || s.SkillGainRate <= 0f || !SobTry("pottygainstop", kSobPotty)) return;  // 0 after a finished lesson
                     s.StopSkillGain();
+                    SobDone(s.SkillGainRate <= 0f, kSobPotty);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSobPotty + 2]++; }
@@ -283,10 +296,10 @@ namespace Ts3Fixes
                 AddOrig(fortuneType, fortune);  // EA's only caller is Write Fortune
                 try
                 {
-                    if (sSobImporting || !SobOn("fortuneadded", kSobAdded)) return;
+                    if (sSobImporting || !SobTry("fortuneadded", kSobAdded)) return;
                     // the notice EA builds and drops
                     string text = Localization.LocalizeString("Gameplay/Objects/Appliances/FortuneCookieMaker/WriteFortune:WriteFortuneTNS");
-                    if (!string.IsNullOrEmpty(text)) StyledNotification.Show(new StyledNotification.Format(text, StyledNotification.NotificationStyle.kGameMessagePositive));
+                    SobDone(!string.IsNullOrEmpty(text) && StyledNotification.Show(new StyledNotification.Format(text, StyledNotification.NotificationStyle.kGameMessagePositive)) != null, kSobAdded);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSobAdded + 2]++; }
@@ -304,9 +317,11 @@ namespace Ts3Fixes
                 try
                 {
                     Dictionary<FortuneCookieMaker.FortuneType, List<string>> all = (Dictionary<FortuneCookieMaker.FortuneType, List<string>>)sSobFortunes.GetValue(this);
-                    if (all == null || all.Count == 0 || !SobOn("fortuneexport", kSobExport)) return r;
+                    if (all == null || all.Count == 0 || !SobTry("fortuneexport", kSobExport)) return r;
+                    bool ok = true;
                     foreach (KeyValuePair<FortuneCookieMaker.FortuneType, List<string>> k in all)
-                        if (k.Value != null && k.Value.Count > 0) writer.WriteString(SobKey(k.Key), k.Value.ToArray());  // EA's reader skips keys it does not know
+                        if (k.Value != null && k.Value.Count > 0 && !writer.WriteString(SobKey(k.Key), k.Value.ToArray())) ok = false;  // EA's reader skips keys it does not know
+                    SobDone(ok, kSobExport);  // the stream took them; the import reads them back
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSobExport + 2]++; }
@@ -350,11 +365,12 @@ namespace Ts3Fixes
                     ulong id = (ulong)sSobLampSim.GetValue(l);
                     if (id == 0uL) return;  // turned off, by EA
                     SimDescription owner = SimDescription.Find(id);
-                    if (!SobLeftOn(l.IsLightOn(), sSobLampFairy.GetValue(l) != null, true, owner != null && owner.CreatedSim != null) || !SobOn("moodlampownerless", kSobLamp)) return;
+                    if (!SobLeftOn(l.IsLightOn(), sSobLampFairy.GetValue(l) != null, true, owner != null && owner.CreatedSim != null) || !SobTry("moodlampownerless", kSobLamp)) return;
                     // the three lines of EA's Turn Off
                     l.SwitchLight(false, true);
                     ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), l, sSobLampCasts))();
                     sSobLampSim.SetValue(l, 0uL);
+                    SobDone(!l.IsLightOn(), kSobLamp);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSobLamp + 2]++; }
@@ -396,18 +412,20 @@ namespace Ts3Fixes
                 if (had == null) return name;
                 try
                 {
-                    if (name == null || name.Length > 0) return name;  // refused by a full inventory, or named by EA
+                    if (name == null || name.Length > 0 || sim.IsNPC) return name;  // refused by a full inventory, or named by EA; an NPC gets no notice, and its inventory destroys the gift
                     IGameObject gift = null;
                     foreach (IGameObject o in sim.Inventory.FindAll<IGameObject>(false)) if (!had.ContainsKey(o)) { gift = o; break; }
                     int what = SobGift(false, false, gift != null);
-                    if (what == 0 || !SobOn("caravangift", kSobGift)) return name;
+                    if (what == 0 || !SobTry("caravangift", kSobGift)) return name;
                     if (what == 2)
                     {
                         gift = SobInsect() as IGameObject;
-                        if (gift == null) return name;
+                        if (gift == null) { SobDone(false, kSobGift); return name; }
                         if (!sim.Inventory.TryToAdd(gift)) { gift.Destroy(); return null; }  // as EA
                     }
-                    return gift.GetLocalizedName();  // EA's caller shows the notice for a name
+                    name = gift.GetLocalizedName();  // EA's caller shows the notice for a name
+                    SobDone(sim.Inventory.Contains(gift) && !string.IsNullOrEmpty(name), kSobGift);
+                    return name;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSobGift + 2]++; return name; }

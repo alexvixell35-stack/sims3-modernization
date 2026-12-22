@@ -69,6 +69,14 @@ EA picks its seeds a few lines above: the rarity first, each equally likely, the
 - `moodlampwait` (#1640) and `bcastdispose` (#1275) work on other mood lamp methods.
 - A8's flavour-line alarm in the caravan belongs to another branch.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the broadcaster and flash alarm are
+gone, the skill gain is 0, the notice exists, the lamp is off, the gift is in the inventory and has a name. **Only tried:** `loopsoundreset`,
+and the sound of `whackreset`: the game does not say whether a sound still plays. `fortuneexport` counts when the stream has taken every
+text; the force step reads them back by importing. `mirrorgossip` changes an answer only. `caravangift` leaves NPCs out: they get no notice,
+and an NPC's inventory destroys the gift.
+
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force` (`ForceSnObjectsHandlers.cs`). Off
