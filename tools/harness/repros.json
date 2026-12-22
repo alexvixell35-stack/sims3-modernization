@@ -273863,5 +273863,258 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bbexitprivacy-force",
+    "bug": "EA's build/buy exit never requests a door privacy update (Door.RecalculatePortalCost is skipped while build/buy is on, OnBuildBuyExit re-applies the stored cost), so a door added to a privacy room keeps the normal cost and a door moved out of one keeps kPrivacyPortalCost until that privacy situation ends (docs/4903)",
+    "fix": "ts3fixes BbExitPrivacy.cs: bbexitprivacy (default on), docs/4903",
+    "save": "Baseline-BP-Spring (the active household's home lot)",
+    "note": "Case trace: Lot.mbNeedPrivacyUpdate is set only by the portal-path-plan handler add/remove, lot load and Door.RecalculatePortalCost (gated on !sIsBuildBuyModeOn); ExitBuildBuyMode calls Door.OnBuildBuyExit (SetPortalCost(mCost), the stored cost) and PrivacySituation.OnExitBuildBuyMode (room callback only); nothing else recomputes door costs. The force step gives one home-lot door EA's EnablePrivacy() while no privacy situation covers its room (what a door moved out of a privacy room keeps), then EA's real build/buy enter and exit run (buy_open, buy_close). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 43030 up; on fixed 43031 up; errors 43032 = 0.",
+    "switches": [
+      "bbexitprivacy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 1,
+        "setup": true,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bbexitprivacy": false
+        },
+        "mustMatch": "\"bbexitprivacy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 1,
+        "note": "off arm: one door left with the privacy cost, no privacy room"
+      },
+      {
+        "cmd": "buy_open",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "buy_catalog"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "off arm: buy mode on the home lot"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 5,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "off arm: EA's ExitBuildBuyMode"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BbExitPrivacyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bbexitprivacy": true
+        },
+        "mustMatch": "\"bbexitprivacy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 1,
+        "note": "on arm: one door left with the privacy cost, no privacy room"
+      },
+      {
+        "cmd": "buy_open",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "buy_catalog"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "on arm: buy mode on the home lot"
+      },
+      {
+        "cmd": "buy_close",
+        "waitS": 5,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "on arm: EA's ExitBuildBuyMode"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BbExitPrivacyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "door back to the normal cost"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bbexitprivacy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bbexitprivacy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bbexitprivacy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "door back to the normal cost"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bbexitprivacy force (switch off): x; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bbexitprivacy force (switch on): x; verdict: FIXED\"}",
+          "{\"line\":\"bbexitprivacy force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bbexitprivacy force (switch on): x; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bbexitprivacy force (switch off): x; verdict: BROKEN\"}",
+          "{\"line\":\"bbexitprivacy force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\"bbexitprivacy\":false": {
+        "match": [
+          "{\"bbexitprivacy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bbexitprivacy\":true}"
+        ]
+      },
+      "\"bbexitprivacy\":true": {
+        "match": [
+          "{\"bbexitprivacy\":true}"
+        ],
+        "noMatch": [
+          "{\"bbexitprivacy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0"
+        ],
+        "noMatch": [
+          "bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0",
+          "bbexitprivacy result (switch off): would 43030=0, fixed 43031=0, doors 43033=0, errors 43032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0"
+        ],
+        "noMatch": [
+          "bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0",
+          "bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=2",
+          "bbexitprivacy result (switch on): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bbexitprivacy-force (2026-12-22): bbexitprivacy off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bbexitprivacy",
+      "note": "[est 8 min] bbexitprivacy off then on (runtime switch, default on): a door left with the privacy route cost and a real build/buy exit; off = cost kept, no request (would 43030), on = EA's RequestPrivacyUpdate (fixed 43031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bbexitprivacy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBbExitPrivacy(, |$)": 1,
+        "^ts3fixes: bbexitprivacy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bbexitprivacy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bbexitprivacy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBbExitPrivacy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBbExitPrivacy, kZzz",
+            "ts3fixes: settings on: kBbExitPrivacy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBbExitPrivacyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bbexitprivacy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bbexitprivacy result (switch off): would 43030=0, fixed 43031=0, doors 43033=0, errors 43032=0",
+            "ts3fixes: bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0",
+            "bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0"
+          ]
+        },
+        "^ts3fixes: bbexitprivacy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bbexitprivacy result (switch on): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0",
+            "ts3fixes: bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0",
+            "bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0"
+          ]
+        },
+        "^ts3fixes: bbexitprivacy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bbexitprivacy result (switch on): would 43030=1, fixed 43031=1, doors 43033=0, errors 43032=0",
+            "ts3fixes: bbexitprivacy result (switch off): would 43030=1, fixed 43031=0, doors 43033=0, errors 43032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
