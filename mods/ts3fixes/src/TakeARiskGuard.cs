@@ -99,6 +99,28 @@ namespace Ts3Fixes
                 if (c.Coworkers == null) return; // EA's foreach would throw here; nothing left to do
                 foreach (SimDescription w in new List<SimDescription>(c.Coworkers)) RiskLiking(c, w, brown ? brownCow : hurtCow);
             }
+
+            // Hook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void Hook_v036(Career c)
+            {
+                if (c == null || c.OwnerDescription == null || !ShortcutOn("takeariskguard")) { Orig(c); return; }
+                float o1, o2, o3, improve, brownBoss, brownCow, hurtBoss, hurtCow;
+                try
+                {
+                    o1 = RiskTunable("kChanceRiskOutcome1"); o2 = RiskTunable("kChanceRiskOutcome2"); o3 = RiskTunable("kChanceRiskOutcome3");
+                    improve = RiskTunable("kRiskImproveBoss"); brownBoss = RiskTunable("kRiskImproveBossByBrownnose");
+                    brownCow = RiskTunable("kRiskHurtCowrkersByBrownnose"); hurtBoss = RiskTunable("kRiskHurtBoss"); hurtCow = RiskTunable("kRiskHurtCoworkers");
+                }
+                catch (Exception) { Orig(c); return; }
+                float n = RandomUtil.GetFloat(1f, 100f);
+                if (n < o1) { RiskTns(c, "Research"); c.ShouldPromote = true; return; }
+                if (n < o1 + o2) { RiskTns(c, "Proposal"); RiskLiking(c, c.Boss, improve); return; }
+                bool brown = n < o1 + o2 + o3;
+                RiskTns(c, brown ? "BrownNose" : "ProposalFail");
+                RiskLiking(c, c.Boss, brown ? brownBoss : hurtBoss);
+                if (c.Coworkers == null) return; // EA's foreach would throw here; nothing left to do
+                foreach (SimDescription w in new List<SimDescription>(c.Coworkers)) RiskLiking(c, w, brown ? brownCow : hurtCow);
+            }
             public static void Orig(Career c) { } // receives Political.PoliticalTakeARisk's original header
         }
 
