@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPlantedseed = true;  // ON by default (EA bug fix); plantedseed (docs/8980): a planted seed leaves the inventory also while its stack is being dragged, and is not dropped back into one
+        [Tunable] public static bool kPedestalcancel = true;  // ON by default (EA bug fix); pedestalcancel (docs/8980): a cancelled "Purchase Custom Outfit" does not count as an outfit bought
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

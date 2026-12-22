@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro plantedseed-force (2026-12-22): plantedseed off then on (runtime switch, default on): lets him put it into the ground while the player holds the stack with the mouse; off = BROKEN (would 76100), on = FIXED (fixed 76101). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-plantedseed",
+      "note": "[est 8 min] plantedseed off then on (runtime switch, default on): lets him put it into the ground while the player holds the stack with the mouse; off = BROKEN (would 76100), on = FIXED (fixed 76101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plantedseed-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlantedseed(, |$)": 1,
+        "^ts3fixes: plantedseed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: plantedseed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plantedseed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlantedseed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlantedseed, kZzz",
+            "ts3fixes: settings on: kPlantedseed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPlantedseedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: plantedseed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantedseed result (switch off): would 76100=1, fixed 76101=0, errors 76102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plantedseed result (switch off): would 76100=0, fixed 76101=0, errors 76102=0",
+            "ts3fixes: plantedseed result (switch on): would 76100=1, fixed 76101=1, errors 76102=0",
+            "plantedseed result (switch off): would 76100=1, fixed 76101=0, errors 76102=0"
+          ]
+        },
+        "^ts3fixes: plantedseed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantedseed result (switch on): would 76100=1, fixed 76101=1, errors 76102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plantedseed result (switch on): would 76100=1, fixed 76101=0, errors 76102=0",
+            "ts3fixes: plantedseed result (switch off): would 76100=1, fixed 76101=0, errors 76102=0",
+            "plantedseed result (switch on): would 76100=1, fixed 76101=1, errors 76102=0"
+          ]
+        },
+        "^ts3fixes: plantedseed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantedseed result (switch on): would 76100=1, fixed 76101=1, errors 76102=2"
+          ],
+          "noMatch": [
+            "ts3fixes: plantedseed result (switch on): would 76100=1, fixed 76101=1, errors 76102=0",
+            "ts3fixes: plantedseed result (switch off): would 76100=1, fixed 76101=0, errors 76102=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
