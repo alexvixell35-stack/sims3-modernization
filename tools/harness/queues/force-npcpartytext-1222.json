@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro npcpartytext-force (2026-12-22): npcpartytext off then on (runtime switch, default on): an NPC party invitation text pushed through EA's Phone.PushReceiveTextInteraction with a test callback, cancelled before it is read, then 15+ sim-minutes (EA's kTimeoutForMissedNpcPartyPhoneCall); off = callback never runs (would 35250), on = runs once at the deadline (fixed 35251). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcpartytext",
+      "note": "[est 9 min] npcpartytext off then on (runtime switch, default on): a cancelled NPC party invitation text and EA's 15-minute missed-call deadline; off = would 35250, on = fixed 35251.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcpartytext-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcPartyText(, |$)": 1,
+        "^ts3fixes: npcpartytext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npcpartytext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcpartytext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcPartyText(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcPartyText, kZzz",
+            "ts3fixes: settings on: kNpcPartyText"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNpcPartyTextX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: npcpartytext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcpartytext result (switch off): would 35250=0, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+            "ts3fixes: npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+            "npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+          ]
+        },
+        "^ts3fixes: npcpartytext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcpartytext result (switch on): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+            "ts3fixes: npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+            "npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+          ]
+        },
+        "^ts3fixes: npcpartytext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+            "ts3fixes: npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

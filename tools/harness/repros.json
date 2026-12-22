@@ -273863,5 +273863,180 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "npcpartytext-force",
+    "bug": "The EP9 NPC party invitation text runs the party's DoPartyStartingSoon only from ViewText.OnCallFinished, so a text that is cancelled, fails to start or waits for hours drops or delays the invitation and the host's party outfit; the call version runs it when missed after kTimeoutForMissedNpcPartyPhoneCall (docs/3605)",
+    "fix": "ts3fixes NpcPartyText.cs: npcpartytext (default on, EA bug fix), docs/3605",
+    "save": "Baseline-BP-Spring (any world whose active Sim has a phone; no party is needed)",
+    "note": "Case trace: NpcParty.PartyStartingSoon.DoNpcInvitationPhoneCall -> (EP9 coin flip) PhoneService.ReceiveText(host, guest, ..., DoPartyStartingSoon) -> Phone.PushReceiveTextInteraction -> ViewText queued (UserDirected, cancellable) -> callback only in ViewText.OnCallFinished; CallInvitationToNpcParty.OnMissed -> OnAnswered -> callback. The force step pushes the text on the active Sim's own phone with a test callback (no party touched) and removes it before it starts, as a player cancel does. The ViewText TNS null guard (35252/35253) is not forced here: its off arm resets the reading Sim. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (callback never runs). on: 'verdict: FIXED' (callback runs once at the deadline). errors 0. Counters: off would 35250 up; on fixed 35251 up; errors 35255 = 0.",
+    "switches": [
+      "npcpartytext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartytext": false
+        },
+        "mustMatch": "\"npcpartytext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcpartytext_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 45,
+        "note": "off arm: invitation text pushed with a test callback and cancelled before it is read; wait past EA's 15 sim-minute deadline"
+      },
+      {
+        "cmd": "npcpartytext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyTextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartytext": true
+        },
+        "mustMatch": "\"npcpartytext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcpartytext_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 45,
+        "note": "on arm: invitation text pushed with a test callback and cancelled before it is read; wait past EA's 15 sim-minute deadline"
+      },
+      {
+        "cmd": "npcpartytext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyTextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartytext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartytext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"npcpartytext force (switch off): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"npcpartytext force (switch on): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"npcpartytext force (switch off): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"npcpartytext force (switch on): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"npcpartytext force (switch off): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"npcpartytext force (switch on): invitation text cancelled before it was read; callback runs 0; would 1, run at deadline 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"npcpartytext\":false": {
+        "match": [
+          "{\"npcpartytext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartytext\":true}"
+        ]
+      },
+      "\"npcpartytext\":true": {
+        "match": [
+          "{\"npcpartytext\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartytext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+        ],
+        "noMatch": [
+          "npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+          "npcpartytext result (switch off): would 35250=0, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+        ],
+        "noMatch": [
+          "npcpartytext result (switch off): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0",
+          "npcpartytext result (switch on): would 35250=1, fixed 35251=1, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=2",
+          "npcpartytext result (switch on): would 35250=1, fixed 35251=0, tns would 35252=0, tns shown 35253=0, watched 35254=1, errors 35255=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"sim\":\"Ann Lee\",\"removed\":true,\"case\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Lee\",\"removed\":false,\"case\":false}"
+        ]
+      }
+    }
   }
 ]
