@@ -24,6 +24,7 @@ namespace Ts3Fixes
     // 37036-37039 spare.
     public static partial class Fixes
     {
+        delegate void PsdSetupFn();
         const int kPsdWould = 37032, kPsdFixed = 37033, kPsdErrors = 37034, kPsdRemoved = 37035;
         static readonly int kSwPsd = SwSlot("pedestalsaledaily");
         static FieldInfo sPsdHandle;
@@ -103,7 +104,7 @@ namespace Ts3Fixes
             int daily = 0, minute = 0;
             foreach (ShoppingPedestal p in ps)
             {
-                setup.Invoke(p, null);
+                ((PsdSetupFn)Bind(typeof(PsdSetupFn), p, setup))();  // our own hook sits on it: MethodInfo.Invoke throws TargetException
                 AlarmHandle h = (AlarmHandle)hf.GetValue(p);
                 if (h == AlarmHandle.kInvalidHandle) continue;
                 float left = p.GetTimeLeft(h, TimeUnit.Minutes);
