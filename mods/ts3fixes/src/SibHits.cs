@@ -64,10 +64,16 @@ namespace Ts3Fixes
     //   per Sim (grant the trait only when the Sim lacks it, record that Sim) and one listener on kNewOffspring removes it
     //   from a recorded Sim at its own new offspring. Not saved (EA keeps mPregoSim only in memory too). Scope by the buffed
     //   Sim. Counters [6430] trait granted, [6431] removed at own offspring, [6432] Sim already had it, [6433] errors,
-    //   [6434] records dropped (description gone).
+    //   [6434] records dropped (description gone), [6435] household, selected or unknown-scope Sim left to EA's own code.
+    //   Household rule (docs/967 §6.1, 2026-12-20): the trait is save data, so household, selected and unknown-scope Sims
+    //   (IsPlayerSim: HouseholdExempt without its HouseholdToo lift, which never lifts a save change) keep EA's own
+    //   OnAddition (AddOrig) and are never recorded; a recorded Sim that is in that scope at its offspring keeps the trait
+    //   (EA's own listener decides, as for any Sim EA's body saw). fertilitybuffhh is no longer read. Only with buffstate
+    //   off: buffstate on hands every Sim to BsFertHook (AddOrig) as before.
     public static partial class Fixes
     {
         const int kShWsFreed = 6427, kShWsHhSkip = 6428, kShWsErr = 6429, kShFbGrant = 6430, kShFbRemoved = 6431, kShFbHad = 6432, kShFbErr = 6433, kShFbPruned = 6434;
+        const int kShFbPlayerEa = 6435;  // fertilitybuff: household, selected or unknown-scope Sim left to EA's own code (docs/967 §6.1)
         const int kShTvDropped = 6420, kShTvHhSkip = 6421, kShTvErr = 6422, kShFryerSkip = 6423, kShFryerHhSkip = 6424, kShFryerErr = 6425;
         internal const int kShAioWaits = 6426;
 
@@ -227,7 +233,9 @@ namespace Ts3Fixes
                 if (d != null && sFbRec.ContainsKey(d.SimDescriptionId))
                 {
                     sFbRec.Remove(d.SimDescriptionId);
-                    if (SibHitsCore.FbRemove(true, p.TraitManager != null && p.TraitManager.HasElement(TraitNames.FertilityTreatment)))
+                    // recorded as an NPC, household, selected or of unknown scope now: the trait is save data, EA's own code decides
+                    if (IsPlayerSim(p)) PatchCounters()[kShFbPlayerEa]++;
+                    else if (SibHitsCore.FbRemove(true, p.TraitManager != null && p.TraitManager.HasElement(TraitNames.FertilityTreatment)))
                     {
                         p.TraitManager.RemoveElement(TraitNames.FertilityTreatment);
                         PatchCounters()[kShFbRemoved]++;
@@ -255,18 +263,24 @@ namespace Ts3Fixes
                 {
                     Sim a = bm == null ? null : bm.Actor;
                     if (a != null && a.TraitManager != null && a.SimDescription != null
-                        && SibHitsCore.Free(ShortcutOn("buffstate")) && SibHitsCore.Gate(ShortcutOn("fertilitybuff"), ShortcutOn("fertilitybuffhh"), false))
+                        && SibHitsCore.Free(ShortcutOn("buffstate")) && ShortcutOn("fertilitybuff"))
                     {
-                        ours = true;
-                        ShFbListen();
-                        if (SibHitsCore.FbGrant(a.TraitManager.HasElement(TraitNames.FertilityTreatment)))
+                        // docs/967 §6.1: the trait is save data; household, selected and unknown-scope Sims run EA's own body
+                        // (IsPlayerSim, not HouseholdExempt: HouseholdToo never lifts a save change)
+                        if (IsPlayerSim(a)) PatchCounters()[kShFbPlayerEa]++;
+                        else
                         {
-                            a.TraitManager.AddElement(TraitNames.FertilityTreatment);
-                            sFbRec[a.SimDescription.SimDescriptionId] = true;
-                            PatchCounters()[kShFbGrant]++;
+                            ours = true;
+                            ShFbListen();
+                            if (SibHitsCore.FbGrant(a.TraitManager.HasElement(TraitNames.FertilityTreatment)))
+                            {
+                                a.TraitManager.AddElement(TraitNames.FertilityTreatment);
+                                sFbRec[a.SimDescription.SimDescriptionId] = true;
+                                PatchCounters()[kShFbGrant]++;
+                            }
+                            else PatchCounters()[kShFbHad]++;
+                            return;
                         }
-                        else PatchCounters()[kShFbHad]++;
-                        return;
                     }
                 }
                 catch (ResetException) { throw; }
@@ -277,3 +291,21 @@ namespace Ts3Fixes
         }
     }
 }
+
+// Mutants of fertilitybuff (docs/967 §6.1): node tools/selftest/sibhits/run.ts runs ShFbHook, ShFbListen and ShFbOffspring from this
+// text with PlayerSims.cs's scope tests and game stand-ins (EA's OnAddition is a stand-in).
+//   TS3_SELFTEST_FULL=1 node tools/harness/gate-check.ts --run-mutants mods/ts3fixes/src/SibHits.cs --check "node tools/selftest/sibhits/run.ts"
+// mutant: ["household Sim takes our path", "if (IsPlayerSim(a)) PatchCounters()[kShFbPlayerEa]++;\n                        else", "if (false) PatchCounters()[kShFbPlayerEa]++;\n                        else"]
+// mutant: ["HouseholdToo lifts the save change", "if (IsPlayerSim(a)) PatchCounters()", "if (HouseholdExempt(a)) PatchCounters()"]
+// mutant: ["fertilitybuffhh lifts the save change", "if (IsPlayerSim(a)) PatchCounters()", "if (IsPlayerSim(a) && !ShortcutOn(\"fertilitybuffhh\")) PatchCounters()"]
+// mutant: ["Sim left to EA not counted", "if (IsPlayerSim(a)) PatchCounters()[kShFbPlayerEa]++;", "if (IsPlayerSim(a)) { }"]
+// mutant: ["buffstate on not left to its owner", "&& SibHitsCore.Free(ShortcutOn(\"buffstate\")) && ShortcutOn(\"fertilitybuff\"))", "&& ShortcutOn(\"fertilitybuff\"))"]
+// mutant: ["fertilitybuff off still acts", "SibHitsCore.Free(ShortcutOn(\"buffstate\")) && ShortcutOn(\"fertilitybuff\"))", "SibHitsCore.Free(ShortcutOn(\"buffstate\")))"]
+// mutant: ["grant not recorded", "sFbRec[a.SimDescription.SimDescriptionId] = true;", ""]
+// mutant: ["had-trait Sim granted again", "if (SibHitsCore.FbGrant(a.TraitManager.HasElement(TraitNames.FertilityTreatment)))", "if (true)"]
+// mutant: ["household Sim loses the trait at its baby", "if (IsPlayerSim(p)) PatchCounters()[kShFbPlayerEa]++;\n                    else if", "if (false) PatchCounters()[kShFbPlayerEa]++;\n                    else if"]
+// mutant: ["household at its baby not counted", "if (IsPlayerSim(p)) PatchCounters()[kShFbPlayerEa]++;", "if (IsPlayerSim(p)) { }"]
+// mutant: ["record kept past the baby", "sFbRec.Remove(d.SimDescriptionId);\n                    // recorded", "// recorded"]
+// mutant: ["old world's records kept", "sFbRec.Clear();\n            sFbTracker = tr;", "sFbTracker = tr;"]
+// mutant: ["one listener for every world", "if (sFbListener != null && object.ReferenceEquals(tr, sFbTracker)) return;", "if (sFbListener != null) return;"]
+// mutant: ["prune bound off", "if (sFbRec.Count > 64)", "if (sFbRec.Count > 640)"]
