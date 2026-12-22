@@ -29,7 +29,7 @@ namespace Ts3Fixes
     // passengers get it too. Diagnostics: a service or role NPC (Service, CreatedByService, AssignedRole) or a run from an
     // AlarmOneShot task is logged once per Sim per sim-hour, capped or not.
     // Counters [1392] runs capped (no roam), [1393] returns pushed, [1394] returns failed (precheck, push, run, never ran),
-    // [1395] unused since docs/1024, [1396] errors, [1397] returns that reached the shore, [1398] service / role / alarm-task boating
+    // [1395] player-ordered runs left alone, [1396] errors, [1397] returns that reached the shore, [1398] service / role / alarm-task boating
     // logged, [1399] caps by the night window or a low motive (of 1392).
     public static partial class Fixes
     {
@@ -121,6 +121,9 @@ namespace Ts3Fixes
             Boat boat = ba != null ? ba.Target : null;
             if (sim == null || boat == null || sim.SimDescription == null) return false;
             int[] c = PatchCounters();
+            bool ordered;
+            NseOrdered(ba, out ordered);  // the player's own boat run: never cut (docs/1024 §3)
+            if (!BoatRoamCapCore.Cuttable(ordered)) { c[1395]++; return false; }
             long now = SimClock.CurrentTicks;
             BrcServiceNote(sim, boat, now);
             ulong id = sim.ObjectId.Value;

@@ -1,0 +1,85 @@
+{
+  "note": "moodlet panel forced test (docs/1040): smoke, then the old rule must lose the update and the new rule keep it, both read in the same call as the change",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.buffgridforced2-1219",
+  "jobs": [
+    {
+      "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+      "fixesPackage": "game-copy/buffgrid-forced-1219-on/ts3fixes.package",
+      "pinReason": "ts3fixes unchanged from bugfix/buffgrid-forced-1219 (buffgridon-1219e ON); only the test agent is new: ts3agent.package.buffgridforced2-1219",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bgf-smoke",
+      "save": "Baseline-BP-Spring",
+      "note": "[est 4 min] smoke: bgt_forced found, two Sims, grid exists",
+      "scriptErrorsMax": 10,
+      "timeoutMin": 20,
+      "reuseSession": {
+        "onFail": "restart"
+      },
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "ui-buffgridtick-forced-smoke",
+              "minutes": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+      "fixesPackage": "game-copy/buffgrid-forced-1219-on/ts3fixes.package",
+      "pinReason": "ts3fixes unchanged from bugfix/buffgrid-forced-1219 (buffgridon-1219e ON); only the test agent is new: ts3agent.package.buffgridforced2-1219",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bgf-forced",
+      "save": "Baseline-BP-Spring",
+      "note": "[est 8 min] forced A then B in one call: new rule keeps the panel, old rule (control) loses it; HOLLOW if the control does not lose",
+      "scriptErrorsMax": 10,
+      "timeoutMin": 30,
+      "reuseSession": {
+        "onFail": "restart"
+      },
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "ui-buffgridtick-forced-new",
+              "minutes": 2
+            },
+            {
+              "id": "ui-buffgridtick-forced-old",
+              "minutes": 2
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "rewind": "auto",
+  "gateBranch": "bugfix/buffgrid-forced-1219"
+}
