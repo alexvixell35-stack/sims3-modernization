@@ -43,7 +43,7 @@ otherwise.
 - `HoloDiscManager` walks its whole list each tick to find one thirtieth of it: cheap comparisons, not measured, and the task is saved with its place in the method. Not worth the risk.
 - Clothing pedestal: "Purchase Custom Outfit" sends the event "bought an outfit" also when the player cancels, so a quest step and a wish can be met for nothing. Low, and a fix needs a copy of the whole trip through Create a Sim. Left as a follow-up. The same test for a deleted outfit is off by one in five places (`CurrentOutfitIndex > GetOutfitCount`): follow-up.
 - The Unstable trait can start an episode when the Sim travels alone, not with "Travel With": it cannot be told from the code whether EA wanted that.
-- `BotBuildingSkill`, `BotArenaCareer`, the moodlets of the time paradox, the future wishes, the time statue wishes: read, nothing else found.
+- `BotBuildingSkill`, `BotArenaCareer`, the moodlets of the time paradox, the High-Tech Collector and More Than a Machine wishes: read, nothing else found. The other future wishes were not read.
 
 ## Repros
 
