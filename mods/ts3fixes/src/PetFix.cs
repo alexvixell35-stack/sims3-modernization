@@ -154,6 +154,7 @@ namespace Ts3Fixes
         static bool PfSpotOwn(PetManager pm, IGameObject obj, Vector3 pos)
         {
             SimDescription owner = pm.Owner;
+            if (owner != null && (owner.IsCat || owner.IsADogSpecies)) return PsnOwnSafe(pm, owner, obj, pos);  // petsleepnear (PetSleepNear.cs, docs/5601)
             if (owner == null || !owner.IsHorse || !PetFixCore.Applies(ShortcutOn("horsesleepspot"), ShortcutOn("horsesleepspothh"), IsPlayerDesc(owner))) return false;
             if (PetFixCore.BedSpot(pm.FavoriteSleepingSpotObject == null, pm.FavoriteSleepingSpotPosition != Vector3.Invalid, PfOnBed(owner, pm.FavoriteSleepingSpotPosition)))
             {

@@ -273863,5 +273863,168 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petsleepnear-force",
+    "bug": "PetManager.CheckForChangeOfFavoriteSleepingSpot case 1 (near a loved Sim's bed) calls ChangeSleepingSpot(obj, bed.Position); with obj != null (the object slept on) ChangeSleepingSpot keeps obj and drops the position, so the object on any lot becomes the favourite",
+    "fix": "ts3fixes PetSleepNear.cs (switch petsleepnear, default on, docs/5601): case 1 calls ChangeSleepingSpot(null, bedPos) for cats and dogs, inside PetFix's PfSpotHook; counters 47211 would, 47210 fixed, 47212 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the weighted pick is 0 (spot just used; EA refuses an object off the home lot), 1 (near a loved Sim's bed; no lot test on obj) or 2 (no change). The force step passes an object on a community lot, sets the bed owner's liking with the pet to 80 (threshold 75), clears the favourite before each call and calls EA's method up to 60 times until the favourite changes: only case 1 can change it (P(no case 1 in 60) < 1e-9 with weights 1, 3, 6). Off: the community object is the favourite. On: the bed position. Liking and favourite are put back. Needs a household in the world with a cat or dog and a Sim with a bed at home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (favourite = the community object, would 47211 >= 1). on: 'verdict: FIXED' (favourite = a bed position, fixed 47210 >= 1). errors 0.",
+    "switches": [
+      "petsleepnear"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsleepnear": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"petsleepnear\":false"
+      },
+      {
+        "cmd": "petsleepnear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: loved bed owner, then EA's CheckForChangeOfFavoriteSleepingSpot with a community-lot object until case 1"
+      },
+      {
+        "cmd": "petsleepnear_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetSleepNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsleepnear": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"petsleepnear\":true"
+      },
+      {
+        "cmd": "petsleepnear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: loved bed owner, then EA's CheckForChangeOfFavoriteSleepingSpot with a community-lot object until case 1"
+      },
+      {
+        "cmd": "petsleepnear_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetSleepNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsleepnear": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"petsleepnear\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsleepnear": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"petsleepnear\":false": {
+        "match": [
+          "{\"petsleepnear\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"petsleepnear\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"petsleepnear\":true": {
+        "match": [
+          "{\"petsleepnear\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"petsleepnear\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petsleepnear force (switch off): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=1, fixed 47210=0, errors 47212=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petsleepnear force (switch on): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=0, fixed 47210=1, errors 47212=0; verdict: FIXED",
+          "petsleepnear force (switch off): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=0, fixed 47210=0, errors 47212=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petsleepnear force (switch on): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=0, fixed 47210=1, errors 47212=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petsleepnear force (switch off): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=1, fixed 47210=0, errors 47212=0; verdict: BROKEN",
+          "petsleepnear force (switch on): Rex (dog), Ann's bed at home, slept on PetBed on Park: favourite object after 3 calls; deltas would 47211=0, fixed 47210=0, errors 47212=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petsleepnear result (switch off): would 47211=1, fixed 47210=0, errors 47212=0"
+        ],
+        "noMatch": [
+          "petsleepnear result (switch off): would 47211=0, fixed 47210=0, errors 47212=0",
+          "petsleepnear result (switch on): would 47211=1, fixed 47210=1, errors 47212=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petsleepnear result (switch on): would 47211=0, fixed 47210=1, errors 47212=0"
+        ],
+        "noMatch": [
+          "petsleepnear result (switch on): would 47211=1, fixed 47210=0, errors 47212=0",
+          "petsleepnear result (switch on): would 47211=0, fixed 47210=1, errors 47212=2",
+          "petsleepnear result (switch off): would 47211=1, fixed 47210=0, errors 47212=0"
+        ]
+      }
+    }
   }
 ]
