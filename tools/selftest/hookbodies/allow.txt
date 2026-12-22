@@ -11,3 +11,54 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
+# Household exemption audit (docs/1024, reviewed 2026-12-17): each body below only dropped or narrowed a household / selected / unknown-scope exemption (the lane's own diff); a Sim asleep in it restarts once on first load after the update, same as any changed hook body [inferred]
+CfmHook.CarpetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PrHook.RouteHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PoolNoLaneHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PoolNoLaneHook.DTestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PaPlanHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RmFireHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+ShFryerHook.GotHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+ShFbHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load; 12-20 docs/967 §6.1: household, selected and unknown-scope Sims back to EA's body (the trait is save data), same one restart vs v0.3.5
+SraHook.ResetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+HjJumpHook.CleanupHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RhxSkipHook.SkipHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TneLoopHook.LoopHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TofPutHook.PutHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TofTestHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+UnseenParkHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+NpcExitHook.ExitHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+VenueIntensityHook.IntensityHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+WrmHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.BtmPre  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.AsyncKindStart  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.IaSim  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UrxBegin  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UblRefused  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UfPlanBody  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+# Dalexlol import (redemptor/dalexlol-rework-1216), proposed 2026-12-16, not yet reviewed by the maintainer:
+RhHhCostHook.CostHook  PR #1120 culinarydiscount (docs/2044) keeps CostOrig inside the lend/unlend as before and adds a fix-up of its result after it; Restaurant.GetCostForSim computes a price and is not expected to sleep [verified 2026-12-19: managed call graph, Restaurant::GetCostForSim(Sim,int) has no path to Simulator.Sleep, StateMachineClient.RequestState or a wait, 1 overload]; a Sim asleep in the old body would restart once on load
+RhHhCostHook.CostHook#locals  the added int local holds CostOrig's result for the fix-up (see RhHhCostHook.CostHook); no frame of the old body is expected (GetCostForSim does not sleep [verified, call graph, see RhHhCostHook.CostHook])
+RideRunHook.MountHook@v0.3.5  the v0.3.5 body (RideNoteRun(this); return MountOrig();) has the same IL checksum as DismountHook, BeingDismountedHook and 10+ other tiny hooks, so a kept MountHook_v035 is refused by SsRemap (docs/1032, `ssremap --dll --old --tag v035`); a Sim asleep in Sim.Mount.Run resets once on load. The horsemountltr swap (PfMountBefore/After) needs the try/finally in this body [verified]; accepted by Rodney 2026-12-19 (docs/1032)
+RideRunHook.MountHook#locals  as RideRunHook.MountHook@v0.3.5: the added bool local holds PfMountBefore's result; no kept body can take the old frame (docs/1032)
+RideRunHook.MountHook@06fe70f0b4  same as RideRunHook.MountHook@v0.3.5 (06fe70f0b4 is the commit of release/v035-final-6, the published v0.3.5 build): docs/1032
+# Unsavable frames (docs/handoff/unsavable-frames-rc4-1220.md, reviewed 2026-12-20): the old body held a class of ours in a local across the wait, so a Sim saved asleep in it failed the whole save; the save never exists with that frame, and a frame with a null local resets once on load
+ScChairHook.RouteHook  old frame held the ScRun record across the walk (unsavable); new body keeps a bool; a Sim asleep in an old frame resets once on load
+ScStoolHook.RouteHook  as ScChairHook.RouteHook
+VenuePickHook.PickHook  old frame held VpPick across PickOrig (unsavable); new body keeps a bool and finds the open pick by task; resets once on load
+VenuePickHook.FindHook  old frame held VpPick across FindOrig (unsavable); new body looks the pick up again after the wait; resets once on load
+ScChairHook.RouteHook#locals  local types changed (see ScChairHook.RouteHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
+ScStoolHook.RouteHook#locals  local types changed (see ScStoolHook.RouteHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
+VenuePickHook.PickHook#locals  local types changed (see VenuePickHook.PickHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
+VenuePickHook.FindHook#locals  local types changed (see VenuePickHook.FindHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
+# v0.3.5 -> v0.3.6 save stack group G4 (2026-12-20): the ghost line goes into SaveHold (a token in the frame instead of a UfGhostLine), same plans and counters
+RouteBackoffHook.UfPre  G4: ghost line held as a SaveHold token across UfHold; a v0.3.5 Sim asleep in the old frame (UfGhostLine local, which is itself the fault: the task fails to save and the Sim resets at load) restarts once in the new body, as it would be reset anyway
+RouteBackoffHook.UfArrive  as UfPre
+RouteBackoffHook.UfGhostCut  as UfPre
+RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
+RouteBackoffHook.UfArrive#locals  as UfPre#locals
+RouteBackoffHook.UfGhostCut#locals  as UfPre#locals

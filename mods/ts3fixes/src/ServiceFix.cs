@@ -86,7 +86,7 @@ namespace Ts3Fixes
             if (!(me is PoliceSituation.DontPlayWithThePhone) || parent == null || !ShortcutOn("policeprank")) return false;
             Sim rs = SvfPrankster(parent);
             if (rs == null) return false;
-            if (!ServiceFixCore.Applies(ShortcutOn("policeprank"), ShortcutOn("policeprankhh"), IsPlayerSim(rs) || SvfPlayerHh(parent.Lot.EffectiveHousehold))) return false;
+            if (!ServiceFixCore.Applies(ShortcutOn("policeprank"), ShortcutOn("policeprankhh"), false)) return false;
             sSvfPrank++;
             return true;
         }
@@ -219,7 +219,6 @@ namespace Ts3Fixes
             if (!ShortcutOn("carpoolreset")) return false;
             AlarmHandle h = (AlarmHandle)sSvfFinish.GetValue(me);
             if (!ServiceFixCore.KeepTimer(AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes))) return false;  // first start, or it fired
-            if (IsPlayerSim(me.Worker)) return false;
             sSvfTimer++;
             return true;
         }

@@ -37,6 +37,7 @@ node tools/docs-find.ts --switch "[RouteAsync] JobYield"
 | Answer a player | [FAQ.md](FAQ.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | Memory and Error 12 | [MEMORY-RESEARCH.md](MEMORY-RESEARCH.md), [66-address-space-budget.md](66-address-space-budget.md) |
 | Reverse engineering reference | [re/](re/README.md): symbols, structs, patch points, dead ends |
+| Toggle REA / Chrome tools for this project (no AI) | `node tools/claude-tools.ts status \| rea on\|off \| chrome on\|off`; saved REA entry in gitignored `.claude/local/rea-server.json`; `--self-check` |
 
 ## Folders
 
@@ -47,3 +48,8 @@ node tools/docs-find.ts --switch "[RouteAsync] JobYield"
 | [handoff/](handoff/) | Open lanes only (see above) |
 | [archive/](archive/README.md) | Finished handoffs, old plan text |
 | [adr/](adr/README.md), [re/](re/README.md), [release-notes/](release-notes/), [img/](img/) | Decisions, RE reference, release notes, pictures |
+
+## Tool setup (moved from CLAUDE.md, 2026-12-20)
+
+- REA loads only inside the `ts3-static-re` and `ts3-crash-triage` agents (inline `mcpServers` in `.claude/agents/`, paths from env vars `REA_MJS`, `REA_GHIDRA_DIR`, `REA_JAVA_HOME` in the gitignored `.claude/settings.local.json`). Chrome is listed under this project's `disabledMcpServers` in `~/.claude.json`. Turn back on: `/mcp` toggle, or move the `rea` entry back into the project's `mcpServers` in `~/.claude.json`.
+- Baseline: Older measurements (README numbers, docs/05) were taken on the DXVK baseline.
