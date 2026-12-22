@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro helpercolor-force (2026-12-22): helpercolor off then on (runtime switch, default on): lets a helper called from the red piece work ten minutes at the yellow one; off = BROKEN (would 72060), on = FIXED (fixed 72061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-helpercolor",
+      "note": "[est 8 min] helpercolor off then on (runtime switch, default on): lets a helper called from the red piece work ten minutes at the yellow one; off = BROKEN (would 72060), on = FIXED (fixed 72061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "helpercolor-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHelpercolor(, |$)": 1,
+        "^ts3fixes: helpercolor result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: helpercolor result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: helpercolor result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHelpercolor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHelpercolor, kZzz",
+            "ts3fixes: settings on: kHelpercolor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHelpercolorX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: helpercolor result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: helpercolor result (switch off): would 72060=0, fixed 72061=0, errors 72062=0",
+            "ts3fixes: helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0",
+            "helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0"
+          ]
+        },
+        "^ts3fixes: helpercolor result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: helpercolor result (switch on): would 72060=1, fixed 72061=0, errors 72062=0",
+            "ts3fixes: helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0",
+            "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0"
+          ]
+        },
+        "^ts3fixes: helpercolor result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0",
+            "ts3fixes: helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

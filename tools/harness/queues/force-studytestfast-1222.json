@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro studytestfast-force (2026-12-22): studytestfast off then on (runtime switch, default on): asks as autonomy does whether the NPC may give a presentation at an empty board; off = BROKEN (would 72081), on = FIXED (fixed 72082). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-studytestfast",
+      "note": "[est 8 min] studytestfast off then on (runtime switch, default on): asks as autonomy does whether the NPC may give a presentation at an empty board; off = BROKEN (would 72081), on = FIXED (fixed 72082).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "studytestfast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStudytestfast(, |$)": 1,
+        "^ts3fixes: studytestfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: studytestfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: studytestfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStudytestfast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStudytestfast, kZzz",
+            "ts3fixes: settings on: kStudytestfast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStudytestfastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: studytestfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0"
+          ],
+          "noMatch": [
+            "ts3fixes: studytestfast result (switch off): would 72081=0, fixed 72082=0, errors 72083=0",
+            "ts3fixes: studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0",
+            "studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0"
+          ]
+        },
+        "^ts3fixes: studytestfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0"
+          ],
+          "noMatch": [
+            "ts3fixes: studytestfast result (switch on): would 72081=1, fixed 72082=0, errors 72083=0",
+            "ts3fixes: studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0",
+            "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0"
+          ]
+        },
+        "^ts3fixes: studytestfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=2"
+          ],
+          "noMatch": [
+            "ts3fixes: studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0",
+            "ts3fixes: studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
