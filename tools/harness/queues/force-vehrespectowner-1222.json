@@ -1,0 +1,151 @@
+{
+  "note": "Forced repros of vehrespectownerhh and vehrespectowner (both default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vehrespectownerhh",
+      "note": "[est 5 min] vehrespectownerhh-force: forced vehrespectownerhh case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "vehrespectownerhh-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVehRespectOwnerHousehold(, |$)": 1,
+        "^ts3fixes: vehrespectownerhh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vehrespectownerhh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vehrespectownerhh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vehrespectownerhh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectownerhh result (switch off): would 29563=0, fixed 29562=0, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^ts3fixes: vehrespectownerhh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectownerhh result (switch on): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^ts3fixes: vehrespectownerhh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=1, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVehRespectOwnerHousehold(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kVehRespectOwnerHousehold, kZ",
+            "ts3fixes: settings on: kVehRespectOwnerHousehold"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kVehRespectOwnerHouseholdX, kZ",
+            "ts3fixes: settings off: kVehRespectOwnerHousehold"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vehrespectowner",
+      "note": "[est 5 min] vehrespectowner-force: forced vehrespectowner case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "vehrespectowner-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVehRespectOwner(, |$)": 1,
+        "^ts3fixes: vehrespectowner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vehrespectowner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vehrespectowner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vehrespectowner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectowner result (switch off): would 29561=0, fixed 29560=0, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^ts3fixes: vehrespectowner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectowner result (switch on): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^ts3fixes: vehrespectowner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=1, only usable 29565=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0",
+            "ts3fixes: vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVehRespectOwner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kVehRespectOwner, kZ",
+            "ts3fixes: settings on: kVehRespectOwner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kVehRespectOwnerX, kZ",
+            "ts3fixes: settings off: kVehRespectOwner"
+          ]
+        }
+      }
+    }
+  ]
+}

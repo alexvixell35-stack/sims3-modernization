@@ -674,6 +674,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
         [Tunable] public static bool kRepairTimeCache = true;    // repairtimecache (docs/567 §2): repair time cached for the last Sim that started (and dropped) a repair is used for the next Sim
+        [Tunable] public static bool kVehRespectOwner = true;  // ON by default; vehrespectowner (docs/2664): in EA's most-expensive vehicle pick a Sim the player does not control tries vehicles no other household member prefers first; a claimed one is still used when it is the only usable one
+        [Tunable] public static bool kVehRespectOwnerHousehold = true;  // ON by default; vehrespectownerhh (docs/2664): vehrespectowner for household and selected Sims (stands alone)
         [Tunable] public static bool kWwagonExit = false;    // wwagonexit (docs/964 s3.1): a welcome wagon whose every visit failed (empty OnRouteFailure) exits instead of keeping its neighbours' meta autonomy off for good
         [Tunable] public static bool kBurglarReact = false;  // burglarreact (docs/964 s3.2): a burglar whose alarm / guard-pet reaction never ran leaves (alarm) or goes back to Stealing (pet) instead of standing in the house
         [Tunable] public static bool kCopBreakLeave = false; // copbreakleave (docs/964 s3.3): a party-break cop who found nobody to lecture rides off (EA's unwired BreakUpPartyFinished)

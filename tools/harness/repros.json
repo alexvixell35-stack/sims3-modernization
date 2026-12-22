@@ -270679,6 +270679,410 @@
     ]
   },
   {
+    "id": "vehrespectownerhh-force",
+    "bug": "Sim.GetOwnedAndUsableVehicle ends in GetBroomOrMostExpensiveUsableVehicle, which takes the most expensive usable vehicle and never asks whether it is another household member's preferred one, so whoever leaves first takes the car another member set as preferred even when a second usable car is there (docs/2664)",
+    "fix": "ts3fixes VehRespectOwner.cs (switch vehrespectownerhh, tuning kVehRespectOwnerHousehold, default on): for household and selected Sims, vehicles another member prefers are tried last in EA's most-expensive pick; a claimed car is still used when it is the only usable one; counters 29563 would, 29562 fixed, 29564 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: both test cars are in the driver's inventory and owned by the home lot, so CanUseVehicleRightNow passes for both; the driver has no reserved or preferred vehicle, so EA reaches the inventory pass. The handler lets EA pick once with nothing claimed, sets the other member's preferred vehicle to that pick with EA's SetPreferredVehicle and calls EA's pick again. The save needs such a household; the setup says so if none.",
+    "expect": "off: 'verdict: BROKEN' (the claimed car), household would (29563) +1. on: 'verdict: FIXED' (the other car), household fixed (29562) +1. errors 0.",
+    "switches": [
+      "vehrespectownerhh"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectownerhh": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"vehrespectownerhh\":false"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehRespectOwnerCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectownerhh": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"vehrespectownerhh\":true"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehRespectOwnerCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectownerhh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectownerhh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"vehrespectownerhh\":false": {
+        "match": [
+          "{\"vehrespectownerhh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vehrespectownerhh\":true,\"x\":false}"
+        ]
+      },
+      "\"vehrespectownerhh\":true": {
+        "match": [
+          "{\"vehrespectownerhh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"vehrespectownerhh\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vehrespectownerhh force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehrespectownerhh force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"vehrespectownerhh force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vehrespectownerhh force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehrespectownerhh force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +0, fixed +0, household would +1, household fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"vehrespectownerhh force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +0, household would +0, household fixed +1, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0",
+          "\"vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0\""
+        ],
+        "noMatch": [
+          "vehrespectownerhh result (switch off): would 29563=0, fixed 29562=0, errors 29564=0, only usable 29565=0",
+          "vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0",
+          "\"vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=0, only usable 29565=0\""
+        ],
+        "noMatch": [
+          "vehrespectownerhh result (switch on): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0",
+          "vehrespectownerhh result (switch on): would 29563=1, fixed 29562=1, errors 29564=1, only usable 29565=0",
+          "vehrespectownerhh result (switch off): would 29563=1, fixed 29562=0, errors 29564=0, only usable 29565=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vehrespectowner-force",
+    "bug": "Sim.GetOwnedAndUsableVehicle ends in GetBroomOrMostExpensiveUsableVehicle, which takes the most expensive usable vehicle and never asks whether it is another household member's preferred one, so whoever leaves first takes the car another member set as preferred even when a second usable car is there (docs/2664)",
+    "fix": "ts3fixes VehRespectOwner.cs (switch vehrespectowner, tuning kVehRespectOwner, default on): the same for Sims the player does not control; counters 29561 would, 29560 fixed, 29564 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: both test cars are in the driver's inventory and owned by the home lot, so CanUseVehicleRightNow passes for both; the driver has no reserved or preferred vehicle, so EA reaches the inventory pass. The handler lets EA pick once with nothing claimed, sets the other member's preferred vehicle to that pick with EA's SetPreferredVehicle and calls EA's pick again. The save needs such a household; the setup says so if none.",
+    "expect": "off: 'verdict: BROKEN', would (29561) +1. on: 'verdict: FIXED', fixed (29560) +1. errors 0.",
+    "switches": [
+      "vehrespectowner"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectowner": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"vehrespectowner\":false"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehRespectOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectowner": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"vehrespectowner\":true"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "vehrespect_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehRespectOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectowner": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehrespectowner": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"vehrespectowner\":false": {
+        "match": [
+          "{\"vehrespectowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vehrespectowner\":true,\"x\":false}"
+        ]
+      },
+      "\"vehrespectowner\":true": {
+        "match": [
+          "{\"vehrespectowner\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"vehrespectowner\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vehrespectowner force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehrespectowner force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"vehrespectowner force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vehrespectowner force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehrespectowner force (switch off): EA's vehicle pick with two usable cars, one preferred by another household member: the car the other member prefers, would +1, fixed +0, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"vehrespectowner force (switch on): EA's vehicle pick with two usable cars, one preferred by another household member: the other car, would +0, fixed +1, household would +0, household fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0",
+          "\"vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0\""
+        ],
+        "noMatch": [
+          "vehrespectowner result (switch off): would 29561=0, fixed 29560=0, errors 29564=0, only usable 29565=0",
+          "vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0",
+          "\"vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=0, only usable 29565=0\""
+        ],
+        "noMatch": [
+          "vehrespectowner result (switch on): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0",
+          "vehrespectowner result (switch on): would 29561=1, fixed 29560=1, errors 29564=1, only usable 29565=0",
+          "vehrespectowner result (switch off): would 29561=1, fixed 29560=0, errors 29564=0, only usable 29565=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
