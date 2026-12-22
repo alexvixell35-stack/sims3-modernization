@@ -53,3 +53,8 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Run r22-w1 (2026-12-22): `motosnow-force` got no reply to its trigger, switch off, and the 18 repros behind it were lost. The game did not hang: its log goes on for 98 s,
+and the simulation ran. The step planned a route inside the agent's own task. The route wait of `RouteBackoff.cs` polls at most 1000 frames; the first
+sign that the plan was over came 18 s later, which fits that limit [inferred]. Why the plan never reported ready is not known. The switch is not involved: it
+reads the length of a route that is already driven. The step now plans in a task of its own and is polled. Not run since.

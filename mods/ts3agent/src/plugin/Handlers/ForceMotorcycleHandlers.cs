@@ -19,6 +19,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/8700 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // motosnow plans a real route for its length, in a task of its own (op over: it is done): in the agent's own task the plan polled for its
+    // whole limit of 1000 frames, and the agent answered nothing for 18 s (run r22-w1, taken for a hang; the game ran on).
     // The motorcycle is made for the test (EA's class on a car model) and removed in undo.
     public static partial class Handlers
     {
@@ -88,7 +90,8 @@ namespace Ts3Agent
         static Sim sMpfSim;
         static int sMpfFunds = -1;
         static bool sMpfBug;
-        static string sMpfWhat;
+        static string sMpfWhat, sMpfError;
+        static bool sMpfBusy;
 
         static ParkingSpace MpfFree(Lot lot)
         {
@@ -122,8 +125,11 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 74011) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sMpfBase = (int[])c.Clone(); MpfTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read" && op != "over") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sMpfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (op == "over") { r["over"] = !sMpfBusy; return r; }
+            if (sMpfBusy) throw new McpException(sw + "_force: the route is still being planned");
+            if (sMpfError != null) throw new McpException(sw + "_force: " + sMpfError);
             int ws = kMpfWould[part];
             int would = c[ws] - sMpfBase[ws], fixd = c[ws + 1] - sMpfBase[ws + 1], err = c[ws + 2] - sMpfBase[ws + 2];
             bool bug;
@@ -216,14 +222,25 @@ namespace Ts3Agent
                 {
                     Type t = typeof(Sims3.Gameplay.Seasons.SeasonsManager);
                     object cover = MpfGet(MpfGet(null, t, "sInstance"), t, "mTerrainCoverManager");
-                    Route way = sMpfSim.CreateRoute();
-                    way.PlanToPointRadialRange(sMpfSim.Position, 3f, 9f);
-                    float was = (float)MpfGet(cover, cover.GetType(), "mPendingSnowTrackDepthChange");
-                    sMpfBike.OnRouteFinished(way, true, true);  // nobody rides it: only the end of the trip
-                    float now = (float)MpfGet(cover, cover.GetType(), "mPendingSnowTrackDepthChange");
-                    if (way.GetRouteLength() <= 0f) throw new McpException("motosnow_force: no route planned");
-                    sMpfBug = now == was;
-                    sMpfWhat = "the ride wears the snow " + !sMpfBug;
+                    Sim s = sMpfSim;
+                    MotorcycleRacing bike = sMpfBike;
+                    sMpfBusy = true; sMpfError = null;
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        try
+                        {
+                            Route way = s.CreateRoute();
+                            way.PlanToPointRadialRange(s.Position, 3f, 9f);
+                            if (way.GetRouteLength() <= 0f) { sMpfError = "no route planned"; return; }
+                            float was = (float)MpfGet(cover, cover.GetType(), "mPendingSnowTrackDepthChange");
+                            bike.OnRouteFinished(way, true, true);  // nobody rides it: only the end of the trip
+                            sMpfBug = (float)MpfGet(cover, cover.GetType(), "mPendingSnowTrackDepthChange") == was;
+                            sMpfWhat = "the ride wears the snow " + !sMpfBug;
+                        }
+                        catch (ResetException) { throw; }
+                        catch (Exception e) { sMpfError = e.GetType().Name + ": " + e.Message; }
+                        finally { sMpfBusy = false; }
+                    }));
                     break;
                 }
             }
@@ -254,7 +271,7 @@ namespace Ts3Agent
             sMpfMade.Clear();
             if (sMpfFunds >= 0 && Household.ActiveHousehold != null) Household.ActiveHousehold.SetFamilyFunds(sMpfFunds);  // a sale pays the active household
             sMpfFunds = -1;
-            sMpfBike = null; sMpfHome = null; sMpfSpace = null; sMpfSim = null; sMpfWhat = null; sMpfBug = false;
+            sMpfBike = null; sMpfHome = null; sMpfSpace = null; sMpfSim = null; sMpfWhat = null; sMpfError = null; sMpfBug = false;
             sMpfSet = false; sMpfBase = null;
         }
     }

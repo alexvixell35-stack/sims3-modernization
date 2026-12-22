@@ -274518,8 +274518,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "off arm: ends a trip on it"
+        "note": "off arm: ends a trip on it",
+        "until": {
+          "cmd": "motosnow_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "motosnow_force",
@@ -274570,8 +274583,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "on arm: ends a trip on it"
+        "note": "on arm: ends a trip on it",
+        "until": {
+          "cmd": "motosnow_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "motosnow_force",
