@@ -20,6 +20,7 @@ namespace Ts3Agent
     //                   BROKEN = the townie on the party lot not sent home (would 46020 up); FIXED = sent (fixed 46021, sent 46023 up).
     public static partial class Handlers
     {
+        delegate void BflNoneFn();
         static void RegisterForceBonfirePartyLot() { Dispatcher.Register("bonfirepartylot_force", ForceBonfirePartyLot); }
 
         static Sim sBflGuest;
@@ -78,7 +79,7 @@ namespace Ts3Agent
                 if (lf == null || none == null) throw new McpException("bonfirepartylot_force: RootSituation.mLot / NoBonfireReaction not found");
                 lf.SetValue(p, sBflLot);
                 sBflBase = (int[])BflCounters().Clone();
-                none.Invoke(p, null);
+                ((BflNoneFn)Delegate.CreateDelegate(typeof(BflNoneFn), p, none))();  // bind-ok: EA's concrete private NoBonfireReaction (hooked: Invoke throws TargetException)
                 sBflAfter = (int[])BflCounters().Clone();
                 sBflQueued = BflGoingHome(sBflGuest);
                 Dictionary<string, object> t = Util.Obj();
