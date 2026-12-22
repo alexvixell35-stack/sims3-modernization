@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "oppupdatefast-force",
+    "bug": "OpportunityManager.UpdateOpportunities runs from every Sim's simulation update and allocates 7 lists each call even when the Sim has no opportunity, where its only effect is UpdateRejectedOpportunities (docs/3506)",
+    "fix": "ts3fixes OppUpdateFast.cs: oppupdatefast (default on), docs/3506",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: Autonomy simulation update -> UpdateOpportunities; with mValues empty and mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget empty, the loops do nothing, flag stays false, so only OpportunityHistory.UpdateRejectedOpportunities has an effect. The step picks an instantiated Sim without opportunities, calls UpdateOpportunities 500 times and reads the heap growth and the rejected table. Read-only.",
+    "expect": "off: 'verdict: BROKEN' (EA's full body each call, would 34648 +500). on: 'verdict: FIXED' (fast 34649 +500, rejected table as EA leaves it). errors 34650 = 0.",
+    "switches": [
+      "oppupdatefast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppupdatefast": false
+        },
+        "mustMatch": "\"oppupdatefast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an instantiated Sim with no opportunity and nothing queued from travel"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateOpportunities 500 times"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppUpdateFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppupdatefast": true
+        },
+        "mustMatch": "\"oppupdatefast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an instantiated Sim with no opportunity and nothing queued from travel"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateOpportunities 500 times"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppUpdateFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppUpdateFastCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: when the fast path applies"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppupdatefast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppupdatefast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppupdatefast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing to put back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oppupdatefast force (switch off): calls 500, heap +120000, same rejected True; would 500, fast 0, errors 0; verdict: BROKEN\",\"would_34648\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppupdatefast force (switch on): calls 500, heap +0, same rejected True; would 0, fast 500, errors 0; verdict: FIXED\",\"would_34648\":0}",
+          "{\"line\":\"oppupdatefast force (switch off): calls 500, heap +120000, same rejected True; would 500, fast 0, errors 0; verdict: NOBUG\",\"would_34648\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oppupdatefast force (switch on): calls 500, heap +0, same rejected True; would 0, fast 500, errors 0; verdict: FIXED\",\"would_34648\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppupdatefast force (switch off): calls 500, heap +120000, same rejected True; would 500, fast 0, errors 0; verdict: BROKEN\",\"would_34648\":1}",
+          "{\"line\":\"oppupdatefast force (switch on): calls 500, heap +0, same rejected True; would 0, fast 500, errors 0; verdict: NOBUG\",\"would_34648\":0}"
+        ]
+      },
+      "\"oppupdatefast\":false": {
+        "match": [
+          "{\"oppupdatefast\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppupdatefast\":true,\"counters\":{}}",
+          "{\"oppupdatefasthh\":false}"
+        ]
+      },
+      "\"oppupdatefast\":true": {
+        "match": [
+          "{\"oppupdatefast\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"oppupdatefast\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppupdatefast result (switch off): would 34648=1, fast 34649=0, errors 34650=0"
+        ],
+        "noMatch": [
+          "oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0",
+          "oppupdatefast result (switch off): would 34648=0, fast 34649=0, errors 34650=0"
+        ]
+      },
+      "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0"
+        ],
+        "noMatch": [
+          "oppupdatefast result (switch off): would 34648=1, fast 34649=0, errors 34650=0",
+          "oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=2",
+          "oppupdatefast result (switch on): would 34648=1, fast 34649=0, errors 34650=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "oppupdatefast check (switch on): rows=True; would 34648=1, fast 34649=1, errors 34650=0"
+        ],
+        "noMatch": [
+          "oppupdatefast check (switch on): rows=False; would 34648=1, fast 34649=1, errors 34650=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
