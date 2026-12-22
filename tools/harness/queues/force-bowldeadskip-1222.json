@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bowldeadskip-force (2026-12-22): bowldeadskip off then on (runtime switch, default on): asks which bowl comes after the first; off = BROKEN (would 104012), on = FIXED (fixed 104013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bowldeadskip",
+      "note": "[est 8 min] bowldeadskip off then on (runtime switch, default on): asks which bowl comes after the first; off = BROKEN (would 104012), on = FIXED (fixed 104013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bowldeadskip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBowldeadskip(, |$)": 1,
+        "^ts3fixes: bowldeadskip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bowldeadskip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bowldeadskip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBowldeadskip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBowldeadskip, kZzz",
+            "ts3fixes: settings on: kBowldeadskip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBowldeadskipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bowldeadskip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bowldeadskip result (switch off): would 104012=0, fixed 104013=0, errors 104014=0",
+            "ts3fixes: bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0",
+            "bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0"
+          ]
+        },
+        "^ts3fixes: bowldeadskip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bowldeadskip result (switch on): would 104012=1, fixed 104013=0, errors 104014=0",
+            "ts3fixes: bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0",
+            "bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0"
+          ]
+        },
+        "^ts3fixes: bowldeadskip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bowldeadskip result (switch on): would 104012=1, fixed 104013=1, errors 104014=0",
+            "ts3fixes: bowldeadskip result (switch off): would 104012=1, fixed 104013=0, errors 104014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

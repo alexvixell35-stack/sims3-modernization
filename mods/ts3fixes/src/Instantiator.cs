@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTankstockfish = true;  // ON by default (EA bug fix); tankstockfish (docs/11700): a fish of the player that no longer fits into the tank goes back to the Sim
+        [Tunable] public static bool kTankdeadhungry = true;  // ON by default (EA bug fix); tankdeadhungry (docs/11700): a dead fish in the tank is not hungry and does not die again in place of a living one
+        [Tunable] public static bool kTankfeedonce = true;  // ON by default (EA's own rule for bowls); tankfeedonce (docs/11700): nobody feeds a tank by his own choice that is fed already, is not his, or is being fed
+        [Tunable] public static bool kFeedallgoeson = true;  // ON by default (EA bug fix); feedallgoeson (docs/11700): "Feed All Fish" goes on after one container that cannot be reached
+        [Tunable] public static bool kBowldeadskip = true;  // ON by default (EA bug fix); bowldeadskip (docs/11700): feeding goes past a bowl with a dead fish, and an empty bowl calls nobody
+        [Tunable] public static bool kTankwatchend = true;  // ON by default (EA bug fix); tankwatchend (docs/11700): the end of watching a tank does EA's shared clean-up too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

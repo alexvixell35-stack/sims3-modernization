@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tankstockfish-force (2026-12-22): tankstockfish off then on (runtime switch, default on): puts two fish of the Sim into the tank with one free place; off = BROKEN (would 104000), on = FIXED (fixed 104001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tankstockfish",
+      "note": "[est 8 min] tankstockfish off then on (runtime switch, default on): puts two fish of the Sim into the tank with one free place; off = BROKEN (would 104000), on = FIXED (fixed 104001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tankstockfish-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTankstockfish(, |$)": 1,
+        "^ts3fixes: tankstockfish result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tankstockfish result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tankstockfish result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTankstockfish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTankstockfish, kZzz",
+            "ts3fixes: settings on: kTankstockfish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTankstockfishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tankstockfish result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tankstockfish result (switch off): would 104000=0, fixed 104001=0, errors 104002=0",
+            "ts3fixes: tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0",
+            "tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0"
+          ]
+        },
+        "^ts3fixes: tankstockfish result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tankstockfish result (switch on): would 104000=1, fixed 104001=0, errors 104002=0",
+            "ts3fixes: tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0",
+            "tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0"
+          ]
+        },
+        "^ts3fixes: tankstockfish result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tankstockfish result (switch on): would 104000=1, fixed 104001=1, errors 104002=0",
+            "ts3fixes: tankstockfish result (switch off): would 104000=1, fixed 104001=0, errors 104002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
