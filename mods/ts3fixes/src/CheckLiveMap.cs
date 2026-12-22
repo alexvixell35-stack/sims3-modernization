@@ -400,6 +400,7 @@ namespace Ts3Fixes
                 case "horsethrowriderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "horsetraitscore": return EpLive(typeof(HorseTraitHook), 0, "sHtHorse", sHtHorse, null, "sHtType", sHtType, null, "sHtScore", sHtScore, 2);
                 case "hotcallcensus": return EpJoin(EpLive(typeof(HccQueryHook), 0), EpLive(typeof(HccWorldHook), 0));
+                case "hottubseats": return EpLive(typeof(HtsGetInHook), 2, "sHtsPick", sHtsPick, 0, "sHtsWorked", sHtsWorked, typeof(bool));
                 case "hottubwoohoofx": return EpLive(typeof(HtWoohooHook), 1, "sHtFlag", sHtFlag, typeof(bool), "sHtFx", sHtFx, null);
                 case "hoursmemo": return EpLive(typeof(HoursMemoHook), 0);
                 case "hoursmemoverify": return EpLive(typeof(HoursMemoHook), 0);

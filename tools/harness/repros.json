@@ -273863,5 +273863,341 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hottubseats-force",
+    "bug": "EA's HotTubBase.GetIn plans arrivals to taken seats too, lets more Sims head for a tub than it has seats (the test counts only seated Sims), and an arriving NPC pushes ChangeSeat onto a household Sim's player order (docs/2157)",
+    "fix": "ts3fixes HotTubSeats.cs: hottubseats (default on, water/beach rule 12-22), docs/2157",
+    "save": "Baseline-BP-Spring (any world with an active household; needs Late Night or another pack with a hot tub)",
+    "note": "Case trace: RouteToHottub weights every seat slot 5/3/1 (in use = 1, still a candidate); Run calls MoveSimToDifferentSeat when the reached seat is in use, which pushes ChangeSeat (UserDirected, AddNext) on the seated Sim whenever FindNewSeat finds a free seat, and waits until the seat is free or the actor has an exit reason; GetIn.Definition.Test refuses only at SeatingGroup.Count == UseCount, and UseCount (mActorsUsingMe) counts seated Sims only. The arms: seats-1 Sims seated by player orders (the active Sim one of them), so one seat is free. (c) is driven by calling EA's MoveSimToDifferentSeat for an NPC's autonomous GetIn instance in a script task (EA's own wait loop); off: ChangeSeat pushed on the active Sim, who moves to the free seat; on: not pushed. (a)/(b): autonomous GetIn on two NPCs, then on a third while they walk (InteractionQueue.Add runs EA's test); off: the third is added (would 28683) and the first arrival planned with EA's full list (would 28680); on: the first plans to the free seat (28681) and the third is refused (28684).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off seat would 28685 / plan would 28680 / test would 28683 up; on seat kept 28686 / planned free 28681 / test refused 28684 up; errors 28687 = 0.",
+    "switches": [
+      "hottubseats"
+    ],
+    "steps": [
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HotTubBase",
+          "name": "hot tub",
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "max": 600,
+        "note": "a hot tub next to the active Sim (class match)"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 5
+        },
+        "waitS": 30,
+        "note": "NPCs for fillers and arrivals (5 per call)"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 5
+        },
+        "waitS": 30,
+        "note": "enough NPCs for a 6-seat tub"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubseats": false
+        },
+        "mustMatch": "\"hottubseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: the tub nearest the active Sim, the active Sim and the nearest NPCs stood next to it (setup_sims helper, autonomy off)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "hottubseats_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off arm: player orders put the active Sim and seats-2 fillers in the tub (one seat stays free)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "evict"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "hottubseats_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "evict_done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "off arm (c): an NPC's autonomous GetIn asks EA's MoveSimToDifferentSeat for the household Sim's seat"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm (a)/(b): autonomous GetIn on two arriving NPCs"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "trigger3"
+        },
+        "waitS": 2,
+        "note": "off arm (b): autonomous GetIn on a third NPC while two walk to the one free seat"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HotTubSeatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*seat would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "off arm: reset the Sims used (they leave the tub)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubseats": true
+        },
+        "mustMatch": "\"hottubseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: the tub nearest the active Sim, the active Sim and the nearest NPCs stood next to it (setup_sims helper, autonomy off)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "hottubseats_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on arm: player orders put the active Sim and seats-2 fillers in the tub (one seat stays free)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "evict"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "hottubseats_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "evict_done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "on arm (c): an NPC's autonomous GetIn asks EA's MoveSimToDifferentSeat for the household Sim's seat"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm (a)/(b): autonomous GetIn on two arriving NPCs"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "trigger3"
+        },
+        "waitS": 2,
+        "note": "on arm (b): autonomous GetIn on a third NPC while two walk to the one free seat"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HotTubSeatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*seat kept \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "on arm: reset the Sims used (they leave the tub)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubseats": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hottubseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hottubseats_force",
+        "args": {
+          "op": "undo",
+          "destroy": true
+        },
+        "note": "reset the Sims used and remove the tub"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "note": "give back the autonomy setup turned off"
+      }
+    ],
+    "regexCases": {
+      "\"hottubseats\":false": {
+        "match": [
+          "{\"hottubseats\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"hottubseats\":true,\"counters\":{}}",
+          "{\"hottubseatsx\":false}"
+        ]
+      },
+      "\"hottubseats\":true": {
+        "match": [
+          "{\"hottubseats\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"hottubseats\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hottubseats force (switch off): 4 seats; evict: household Sim moved True, seat would 1, kept 0; arrivals: plan would 1, planned free 0; third arrival with 3 using: added True, test would 1, refused 0; errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hottubseats force (switch on): 4 seats; evict: household Sim moved False, seat would 0, kept 1; arrivals: plan would 0, planned free 1; third arrival with 3 using: added False, test would 0, refused 1; errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hottubseats force (switch off): 4 seats; evict: household Sim moved False, seat would 0, kept 0; arrivals: plan would 0, planned free 0; third arrival with 3 using: added True, test would 0, refused 0; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hottubseats force (switch on): 4 seats; evict: household Sim moved False, seat would 0, kept 1; arrivals: plan would 0, planned free 1; third arrival with 3 using: added False, test would 0, refused 1; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hottubseats force (switch off): 4 seats; evict: household Sim moved True, seat would 1, kept 0; arrivals: plan would 1, planned free 0; third arrival with 3 using: added True, test would 1, refused 0; errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hottubseats force (switch on): 4 seats; evict: household Sim moved False, seat would 0, kept 0; arrivals: plan would 0, planned free 0; third arrival with 3 using: added True, test would 0, refused 0; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): .*seat would \\d+=[1-9]": {
+        "match": [
+          "hottubseats result (switch off): plan would 28680=1, plan free 28681=0, plan ea 28682=0, test would 28683=1, test refused 28684=0, seat would 28685=1, seat kept 28686=0, errors 28687=0"
+        ],
+        "noMatch": [
+          "hottubseats result (switch off): plan would 28680=1, plan free 28681=0, plan ea 28682=0, test would 28683=1, test refused 28684=0, seat would 28685=0, seat kept 28686=0, errors 28687=0",
+          "hottubseats result (switch on): plan would 28680=1, plan free 28681=0, plan ea 28682=0, test would 28683=1, test refused 28684=0, seat would 28685=1, seat kept 28686=0, errors 28687=0"
+        ]
+      },
+      "\\(switch on\\): .*seat kept \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hottubseats result (switch on): plan would 28680=1, plan free 28681=1, plan ea 28682=0, test would 28683=1, test refused 28684=1, seat would 28685=1, seat kept 28686=1, errors 28687=0"
+        ],
+        "noMatch": [
+          "hottubseats result (switch on): plan would 28680=1, plan free 28681=1, plan ea 28682=0, test would 28683=1, test refused 28684=1, seat would 28685=1, seat kept 28686=0, errors 28687=0",
+          "hottubseats result (switch on): plan would 28680=1, plan free 28681=1, plan ea 28682=0, test would 28683=1, test refused 28684=1, seat would 28685=1, seat kept 28686=1, errors 28687=2",
+          "hottubseats result (switch off): plan would 28680=1, plan free 28681=1, plan ea 28682=0, test would 28683=1, test refused 28684=1, seat would 28685=1, seat kept 28686=1, errors 28687=0"
+        ]
+      }
+    }
   }
 ]

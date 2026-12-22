@@ -398,7 +398,7 @@ namespace Ts3Fixes
 
         public class XwgHotTubHook
         {
-            public bool TestHook(Sim a, HotTubBase target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false); }
+            public bool TestHook(Sim a, HotTubBase target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return HtsTest(TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false), a, target, isAutonomous); }  // HtsTest: hottubseats (b), HotTubSeats.cs rides this swap
             public bool TestOrig(Sim a, HotTubBase target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives HotTubBase.GetIn.Definition.Test's original header
         }
 

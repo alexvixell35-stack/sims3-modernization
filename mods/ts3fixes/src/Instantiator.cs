@@ -967,6 +967,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairResetHh = false;  // stairresethh: the same for household and selected Sims (acts only with stairreset)
         [Tunable] public static bool kForcedTraitRoom = false;  // forcedtraitroom (docs/2025): a forced trait lands by one fixed rule (conflicts go, then one visible trait at the cap, lowest guid; no random pick); never household, selected or unknown-scope Sims
         [Tunable] public static bool kForcedTraitRoomHh = false;  // forcedtraitroomhh: forcedtraitroom for household and selected Sims too (with forcedtraitroom)
+        [Tunable] public static bool kHotTubSeats = true;  // ON by default (water/beach rule 12-22); hottubseats (docs/2157): autonomous hot tub arrivals plan to free seats first, the autonomous test counts Sims on their way, an NPC never evicts a household Sim on a player order; hooks only when on at load
         [Tunable] public static bool kSimbotWaterGate = false;  // simbotwatergate (docs/2025): autonomous water tests refuse a SimBot by life form, not only by the Hydrophobic trait; never household, selected or unknown-scope Sims
         [Tunable] public static bool kSimbotWaterGateHh = false;  // simbotwatergatehh: simbotwatergate for household and selected Sims too (with simbotwatergate)
         [Tunable] public static bool kHydrophobicWaterPlay = false;  // hydrophobicwaterplay (docs/2025): sprinkler play, puddle splash and water balloon fights refuse an autonomous Hydrophobic Sim; never household, selected or unknown-scope Sims
