@@ -1,7 +1,7 @@
 # 2185. Buy-mode sell of a storage object gives the stored items back (containergiveback, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `containergiveback` (tuning `kContainerGiveBack`), default OFF: it is an
-improvement that extends an EA rule to objects EA left out, not a restored EA behavior. Source
+Status: built from code, NOT RUN in game. Switch `containergiveback` (tuning `kContainerGiveBack`), default ON: it is an
+improvement that extends an EA rule to objects EA left out, not a restored EA behavior, and ON because it is a clear improvement. Source
 `mods/ts3fixes/src/ContainerGiveBack.cs`, check `Fixes.ContainerGiveBackCheck run|result` (`ContainerGiveBackChecks.cs`).
 
 ## How EA does it
@@ -65,8 +65,8 @@ range is full (`tools/registry.ts reserve --contributor fixes` has no free block
 
 ## Proof status
 
-Forced repro `containergiveback-force`, queue `tools/harness/queues/force-containergiveback-1222.json` (needs
-`build-fixes.ts --on kContainerGiveBack`: the hook goes in only when on at load). The agent step `containergiveback_force`
+Forced repro `containergiveback-force`, queue `tools/harness/queues/force-containergiveback-1222.json` (the default
+package: the switch is on at load, so the hook is in). The agent step `containergiveback_force`
 creates a catalogue treasure chest owned by the home lot, stores two toy boats in it and destroys it with the buy-mode flag
 set for that one call. Off must show `would` 28824 and both toys destroyed; on must show `fixed` 28825, both toys in the
 family inventory and errors 0. Built from code, not yet run in game.

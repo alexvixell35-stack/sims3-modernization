@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro containergiveback-force (2026-12-22): containergiveback off then on (runtime switch): a buy-mode delete of a bought treasure chest holding two toys destroys them when off (would 28824) and moves them to the family inventory when on (fixed 28825). Needs build/ts3fixes-on-kContainerGiveBack.package (node tools/setup/build-fixes.ts --on kContainerGiveBack): the hook goes in only with the switch on at load; the arms flip the runtime switch. Built from code, not yet run in game.",
+  "note": "Forced repro containergiveback-force (2026-12-22): containergiveback off then on (runtime switch): a buy-mode delete of a bought treasure chest holding two toys destroys them when off (would 28824) and moves them to the family inventory when on (fixed 28825). The switch is on by default, so the hook is in at load; the arms flip the runtime switch. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -13,7 +13,6 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
-      "fixesPackage": "build/ts3fixes-on-kContainerGiveBack.package",
       "run": {
         "repro": "containergiveback-force"
       },

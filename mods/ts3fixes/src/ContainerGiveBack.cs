@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // containergiveback (tuning kContainerGiveBack, off by default; docs/2185). An improvement, not an EA bug fix.
+    // containergiveback (tuning kContainerGiveBack, ON by default; docs/2185). An improvement, not an EA bug fix, and a clear one.
     //
     // [verified, decompiled] Selling or deleting a storage object in buy mode destroys what the player stored in it:
     // GameObject.Dispose disposes its components, InventoryComponent.Dispose calls Inventory.Dispose, which is DestroyItems.

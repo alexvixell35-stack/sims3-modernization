@@ -270681,7 +270681,7 @@
   {
     "id": "containergiveback-force",
     "bug": "Selling or deleting a storage object in buy mode destroys what the player stored in it (InventoryComponent.Dispose > Inventory.Dispose > DestroyItems); EA gives the contents back to the family inventory for Bookshelf, two display cases, the Garden Station and the fish tank, but not for TreasureChest, NectarRack, InsectTerrariumDisplayCabinet or ToyBox (docs/2185)",
-    "fix": "ts3fixes ContainerGiveBack.cs: containergiveback (default off, improvement), docs/2185",
+    "fix": "ts3fixes ContainerGiveBack.cs: containergiveback (default on, improvement), docs/2185",
     "save": "Baseline-BP-Spring (any save with an active household)",
     "note": "Case trace: GameObject.Dispose disposes mObjComponents; InventoryComponent.Dispose calls Inventory.Dispose, which is DestroyItems; TreasureChest.Dispose adds nothing before base.Dispose, so EA has no fallback for a chest. The step makes that call without opening Buy mode: a catalogue TreasureChest (no treasure key) with SetOwnerLot(home lot), two toy boats stored with Inventory.TryToAdd, then EA's Destroy with LotManager.sIsBuildBuyModeOn set for that one call (the flag EA's own give-back containers test) and put back in a finally. If the game ran Dispose later than the Destroy call, both arms would read NOBUG (a void run, not a false pass). The toys the on arm moves into the real family inventory are taken out again by undo. The job needs the package built with --on kContainerGiveBack (the hook goes in only when on at load); the arms flip the runtime switch. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (both toys destroyed, family inventory unchanged). on: 'verdict: FIXED' (both toys in the family inventory). errors 0. Counters: off would 28824 up; on fixed 28825 up, items 28826 +2; errors 28827 = 0.",
@@ -270805,7 +270805,7 @@
       {
         "cmd": "patches",
         "args": {
-          "containergiveback": false
+          "containergiveback": true
         },
         "note": "switch back to the default"
       }
@@ -270814,7 +270814,7 @@
       {
         "cmd": "patches",
         "args": {
-          "containergiveback": false
+          "containergiveback": true
         },
         "note": "switch back to the default"
       },
