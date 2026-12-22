@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-5300",
+      "kind": "doc",
+      "from": 5300,
+      "to": 5300,
+      "by": "socialgroups-1222",
+      "what": "repsocialeff / faithfulawaytns: reputation and Comedian social bonus kept, faithful TNS (fix/repsocialeff)",
+      "at": "2026-12-22T10:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-45400",
+      "kind": "fixes",
+      "from": 45400,
+      "to": 45409,
+      "by": "socialgroups-1222",
+      "what": "repsocialeff 45400-45404, faithfulawaytns 45405-45407, 45408-45409 spare (fix/repsocialeff); picked by hand, checked unused on every origin/upstream branch",
+      "at": "2026-12-22T10:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

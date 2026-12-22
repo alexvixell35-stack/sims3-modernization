@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "repsocialeff-force",
+    "bug": "The romance reputation social bonus (Manipulator / Casanova: Romance, Player / Don Juan: RomanceWithTraitSpecificSims) and the Comedian Humor bonus are added once to the Sim object's SocialComponent: the Manipulator -> Casanova step adds then removes the same entry, a new SocialComponent (every re-instantiation) is filled from traits only, and a buff or trait with the same effectiveness ending removes the shared entry (docs/5300)",
+    "fix": "ts3fixes RepSocialEff.cs: repsocialeff (default on, restores EA intent), docs/5300",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim, teen or older, whose traits list no Romance / Humor bonus; Generations for reputations)",
+    "note": "Case trace: SimDescription.SetReputation -> ReputationStatistics.SetReputation sets mReputation, then AddIncreasedEffectiveness for each entry of the new reputation's list, then RemoveIncreasedEffectiveness for each entry of the old one's: Manipulator and Casanova share kRomancerReputationTrackIncreasedSocialEffectiveness (Romance), so the step ends without it; no other EA path adds it back while the reputation stays (SetReputationHelper returns when unchanged). SocialComponent.RemoveIncreasedEffectiveness is a plain List.Remove (no owner count), what BuffManager calls when a buff with that effectiveness ends. The SocialComponent constructor fills the lists only through TraitManager.UpdateEffectiveness (traits). Charisma.JokeTold adds Humor only when the count equals kNumberOfJokesForComedian. The force step runs those EA calls on a Sim whose traits list none of the three entries (so no trait can supply them): tier (SetReputation Manipulator then Casanova), buff (Add then EA's Remove), build (a component from EA's private constructor filled by EA's UpdateEffectiveness), comedian (joke count at the tuned number, build again). Off: every case loses the entry (BROKEN, would 45402 up). On: every case keeps it (FIXED, removed 45400 and build 45401 up). The hook is installed only when kRepSocialEff is True at load (the default); the arms flip the runtime switch. Undo puts back the reputation field, joke count and list.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45402 up; on removed 45400 and build 45401 up; errors 45403 = 0.",
+    "switches": [
+      "repsocialeff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repsocialeff": false
+        },
+        "mustMatch": "\"repsocialeff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim whose traits list no Romance / Humor bonus, snapshot"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: tier change, Remove, two SocialComponent builds"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepSocialEffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repsocialeff": true
+        },
+        "mustMatch": "\"repsocialeff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim whose traits list no Romance / Humor bonus, snapshot"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: tier change, Remove, two SocialComponent builds"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepSocialEffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*removed \\d+=[1-9].*build \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repsocialeff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "repsocialeff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "repsocialeff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the test state if left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"repsocialeff force (switch off): Ann Lee; Manipulator holds Romance: True; tier: lost; buff: lost; build: lost; comedian: lost; would 45402 +4, removed 45400 +0, build 45401 +0, errors 45403 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repsocialeff force (switch on): Ann Lee; Manipulator holds Romance: True; tier: kept; buff: kept; build: kept; comedian: kept; would 45402 +0, removed 45400 +2, build 45401 +2, errors 45403 +0; verdict: FIXED\"}",
+          "{\"line\":\"repsocialeff force (switch off): Ann Lee; Manipulator holds Romance: False; tier: lost; buff: lost; build: lost; comedian: lost; would 45402 +0, removed 45400 +0, build 45401 +0, errors 45403 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"repsocialeff force (switch on): Ann Lee; Manipulator holds Romance: True; tier: kept; buff: kept; build: kept; comedian: kept; would 45402 +0, removed 45400 +2, build 45401 +2, errors 45403 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"repsocialeff force (switch off): Ann Lee; Manipulator holds Romance: True; tier: lost; buff: lost; build: lost; comedian: lost; would 45402 +4, removed 45400 +0, build 45401 +0, errors 45403 +0; verdict: BROKEN\"}",
+          "{\"line\":\"repsocialeff force (switch off): Ann Lee; Manipulator holds Romance: False; tier: lost; buff: lost; build: lost; comedian: lost; would 45402 +0, removed 45400 +0, build 45401 +0, errors 45403 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"repsocialeff\":false": {
+        "match": [
+          "{\"repsocialeff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"repsocialeff\":true}"
+        ]
+      },
+      "\"repsocialeff\":true": {
+        "match": [
+          "{\"repsocialeff\":true}"
+        ],
+        "noMatch": [
+          "{\"repsocialeff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repsocialeff result (switch off): would 45402=4, removed 45400=0, build 45401=0, load 45404=0, errors 45403=0"
+        ],
+        "noMatch": [
+          "repsocialeff result (switch on): would 45402=4, removed 45400=2, build 45401=2, load 45404=0, errors 45403=0",
+          "repsocialeff result (switch off): would 45402=0, removed 45400=0, build 45401=0, load 45404=0, errors 45403=0"
+        ]
+      },
+      "\\(switch on\\): .*removed \\d+=[1-9].*build \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "repsocialeff result (switch on): would 45402=4, removed 45400=2, build 45401=2, load 45404=0, errors 45403=0"
+        ],
+        "noMatch": [
+          "repsocialeff result (switch off): would 45402=4, removed 45400=0, build 45401=0, load 45404=0, errors 45403=0",
+          "repsocialeff result (switch on): would 45402=4, removed 45400=2, build 45401=2, load 45404=0, errors 45403=1",
+          "repsocialeff result (switch on): would 45402=0, removed 45400=0, build 45401=0, load 45404=0, errors 45403=0"
+        ]
+      }
+    }
   }
 ]
