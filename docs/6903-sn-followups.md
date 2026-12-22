@@ -52,6 +52,11 @@ Not covered: queueing also rolls the picture for the Sim that was sent last, so 
 - `unbreakablespell` (docs/6300) swaps `RepairableComponent.BreakObject` too, for two spells. The swaps chain.
 - `lifeoppnotice` swaps the `Run` of both graffiti interactions, not their Cleanup.
 
+## On a trip (corrected 2026-12-22)
+
+A trip takes every moodlet off, and `travelbuffsideeffects` (main) then keeps the Power Nap from filling the needs. `motivefillswap` sits above it and filled brain power or hydration all the same. It now asks the same
+rule. The shockwave part works with `shockwavelot` (#1687) in any order: that fix asks for Unbreakable itself.
+
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force` (`ForceSnFollowupsHandlers.cs`). Off must

@@ -111,7 +111,13 @@ namespace Ts3Fixes
 
         public class SfuNapHook
         {
-            public void NapHook(BuffManager bm, BuffInstance bi) { NapOrig(bm, bi); SfuFill(bm.Actor, CommodityKind.Energy, CommodityKind.Hygiene); }
+            public void NapHook(BuffManager bm, BuffInstance bi)
+            {
+                NapOrig(bm, bi);
+                // a trip takes every moodlet off; travelbuffsideeffects (BuffFix.cs) keeps EA's fill away then, whichever hook is the outer one
+                if (BuffFixCore.TravelSkip(ReferenceEquals(bm, sBfxStoring), BuffFixCore.Applies(ShortcutOn("travelbuffsideeffects"), ShortcutOn("travelbuffsideeffectshh"), IsPlayerSim(bm.Actor)))) return;
+                SfuFill(bm.Actor, CommodityKind.Energy, CommodityKind.Hygiene);
+            }
             public void NapOrig(BuffManager bm, BuffInstance bi) { }
         }
 
