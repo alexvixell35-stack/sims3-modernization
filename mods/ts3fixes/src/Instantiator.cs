@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLoftbedgone = true;  // ON by default (EA bug fix); loftbedgone (docs/8703): a loft bed that is sold or put away stops taking part in route plans
+        [Tunable] public static bool kLoftbedslotcheck = true;  // ON by default (performance, same answers); loftbedslotcheck (docs/8703): a slot check near a loft bed rebuilds the list of its neighbours only when something moved
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
