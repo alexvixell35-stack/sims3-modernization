@@ -13,7 +13,7 @@ namespace Ts3Fixes
     // checkinnobody (tuning kCheckInNobody, ON by default: an improvement beyond EA's code, a notice only; docs/2808).
     //
     // [verified, decompiled Sims3.Gameplay.Objects.Resort.ResortFrontDesk+AskToCheckInOffLot.Run] "Check in" ordered from off
-    // the resort lot routes to the front desk and then waits up to the tuning kTimeoutDuration (50 sim-minutes) for a clerk in
+    // the resort lot routes to the front desk and then waits up to the tuning kTimeoutDuration (90 sim-minutes) for a clerk in
     // the AttendingResortFrontDesk posture. When none comes, Run ends its commodity updates and returns false: the player's
     // order just disappears, with no word why. EA already has the reason as a string, ResortFrontDesk:NobodyManning (the
     // greyed-out tooltip of AskToCheckInOffLotDisabledInteraction when the desk is closed or has no shift now).
@@ -50,7 +50,7 @@ namespace Ts3Fixes
         static float CinTimeoutMin()
         {
             try { object v = sCinTimeout.GetValue(null); if (v is float) return (float)v; } catch (Exception) { }
-            return 50f;
+            return 90f;
         }
 
         static bool CinAttended(ResortFrontDesk desk)

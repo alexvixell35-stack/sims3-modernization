@@ -9,13 +9,14 @@ strand a Sim or change a result. Counters 30180-30189. Source: `mods/ts3fixes/sr
 ## Cause [verified, decompiled]
 - `ResortFrontDesk.AskToCheckInOffLot.Run` (the player's "Check In" on a resort front desk, menu entry shown when no clerk is at the
   desk; `Test` refuses autonomous use) routes to the desk, then loops `WaitForExitReason(1)` until a clerk is in the
-  `AttendingResortFrontDesk` posture or `kTimeoutDuration` (50 sim-minutes, tunable) has passed.
+  `AttendingResortFrontDesk` posture or `kTimeoutDuration` (shipped 90 sim-minutes, tunable) has passed.
 - With no clerk, Run calls `EndCommodityUpdates(false)` and returns false. No notice, no tooltip: the order is gone and the player
   does not learn why.
 - EA has the reason as a string: `Gameplay/Objects/Miscellaneous/ResortFrontDesk:NobodyManning`, used as the greyed-out tooltip of
   `AskToCheckInOffLotDisabledInteraction` when the desk is closed or has no shift now.
 - Clerks come late in normal play (resorts-1222 leads A1 and B1: one hire per staffing pass every 25-30 sim-min, plus a 10 sim-min
-  wait inside the tower), so the 50-minute wait does run out.
+  wait inside the tower), so the wait can run out, but with 90 minutes
+  mostly only when several hires are due before the desk clerk or no clerk can reach the desk. The notice is therefore rare.
 
 ## Fix
 Hook `AskToCheckInOffLot.Run` (one swap, installed only when the switch is on at load). After EA's Run returned false, the hook

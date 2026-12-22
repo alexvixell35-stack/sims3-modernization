@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // checkinnobody_force (repro checkinnobody-force, docs/2808): "Check in" ordered on a resort front desk times out when no
-    // clerk comes (ResortFrontDesk.AskToCheckInOffLot.Run, tuning kTimeoutDuration 50 sim-min) and EA drops the order silently.
+    // clerk comes (ResortFrontDesk.AskToCheckInOffLot.Run, tuning kTimeoutDuration, shipped 90 sim-min) and EA drops the order silently.
     //   {op: "setup"}   picks a front desk on a resort lot with nobody attending it and the active Sim, and queues EA's Teleport Me
     //                   Here next to the desk (as setup_sims), so the order starts on the lot.
     //   {op: "trigger", timeout: 3} TEST ONLY: sets AskToCheckInOffLot.kTimeoutDuration to `timeout` sim-minutes (restored by

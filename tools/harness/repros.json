@@ -273866,7 +273866,7 @@
   },
   {
     "id": "checkinnobody-force",
-    "bug": "ResortFrontDesk.AskToCheckInOffLot.Run waits kTimeoutDuration (50 sim-min) for a clerk and then returns false with no word: the player's Check In order silently disappears although EA has the reason string ResortFrontDesk:NobodyManning (docs/2808)",
+    "bug": "ResortFrontDesk.AskToCheckInOffLot.Run waits kTimeoutDuration (90 sim-min) for a clerk and then returns false with no word: the player's Check In order silently disappears although EA has the reason string ResortFrontDesk:NobodyManning (docs/2808)",
     "fix": "ts3fixes CheckInNobody.cs: checkinnobody (default on, improvement beyond EA's code, notice only), docs/2808",
     "save": "Baseline-IP-Spring (Isla Paradiso, a resort with a front desk)",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30180 up; on fixed 30181 up; errors 30182 = 0.",
