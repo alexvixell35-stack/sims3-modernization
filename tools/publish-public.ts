@@ -30,7 +30,7 @@
 // (personal account: GH_TOKEN="$PERSONAL_GITHUB_TOKEN"); the script never prints it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
-import { basename, join, resolve, relative } from 'node:path';
+import { basename, join, resolve, relative, win32 } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -57,6 +57,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["strip count warning dropped", "count < last.count * 0.8", "count < 0"]
 // mutant: ["guard path rule ignored", "for (const [kind, re] of guard.paths", "for (const [kind, re] of []"]
 // mutant: ["guard counts already public paths", "if (!pub.has(e.path)) for", "if (true) for"]
+// mutant: ["WSL bash.exe taken on Windows","    if (wsl(c)) continue;","    if (false) continue;"]
 // mutant: ["guard text rule ignored", "for (const [kind, re] of guard.text", "for (const [kind, re] of []"]
 // mutant: ["guard skips the secret scan", "for (const [kind, re] of SECRETS) if (re.test(t))", "for (const [kind, re] of []) if (re.test(t))"]
 // mutant: ["guard skips personal names", "for (const p of leftovers(t))", "for (const p of [])"]
@@ -262,13 +263,29 @@ export function ciJobScripts(yml: string, job: string): string[] {
 // no built ts3native.asi here), ts3native/ts3native.ini is the ini build.cmd puts in the `ts3native` artifact. The native jobs are not run.
 // shortcut: steps with `shell: bash` run with -o pipefail on GitHub, not here; add it when the release job gets such a step.
 export const RELEASE_STUBS = 'gh() { echo "[stub] gh $*"; }\nzip() { :; }\nsha256sum() { echo "stub  $1"; }\n';
+// The bash that runs those scripts. On Windows a bare `bash` can resolve to System32\bash.exe (or the WindowsApps alias), the WSL
+// launcher: it hands its command line to a Linux shell once more, so $(...) and $vars of a -c script expand before the script runs and
+// the release job's `on=$(grep ... | sort -u)` runs its second switch name as a command (pre-gate --self-check P7 on Windows:
+// "kGoHomeShortcut: command not found"; WSL also drops TAG from the env). Git Bash takes the script as one argument, as on CI.
+export function bashExe(platform: string = process.platform, env: NodeJS.ProcessEnv = process.env, exists: (p: string) => boolean = existsSync): string {
+  if (platform !== 'win32') return 'bash';
+  const wsl = (p: string) => /\\(system32|sysnative|syswow64|windowsapps)\\/i.test(p);
+  const dirs = [win32.join(env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin'), ...(env.PATH ?? env.Path ?? '').split(';').filter(Boolean)];
+  for (const d of dirs) {
+    const c = win32.join(d, 'bash.exe');
+    if (wsl(c)) continue;
+    if (exists(c)) return c;
+  }
+  throw new Error('no Git Bash: install Git for Windows or put its bin folder on PATH (System32\\bash.exe is the WSL launcher and re-parses -c scripts)');
+}
 export function releaseJobDry(clone: string, tag: string): number {
   const scripts = ciJobScripts(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'release');
   mkdirSync(join(clone, 'ts3native'), { recursive: true });
   copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));
+  const bash = bashExe();
   for (const s of scripts) {
     try {
-      execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
+      execFileSync(bash, ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
         env: { ...process.env, TAG: tag, GH_TOKEN: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e: any) {
       const out = [e?.stdout, e?.stderr].map(x => String(x ?? '').trim()).filter(Boolean).join('\n').split('\n').slice(-10).join('\n');
@@ -388,7 +405,7 @@ function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string,
       const what = `${cmd === 'git' ? 'git ' + (args.find(x => /^[a-z]+$/.test(x) && !['core', 'credential'].includes(x)) ?? '') : cmd}`.trim();
       throw new Error(`${what} timed out after ${timeout / 1000} s; public sync skipped, run it by hand: node tools/publish-public.ts sync --yes --message-file <file> (check gh auth status / GH_TOKEN)`);
     }
-    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error/.test(l)).slice(-15).join('\n')}`; // names the failed check
+    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error|UNLISTED|VIOLATION|NOT RUN/.test(l)).slice(-15).join('\n')}`; // names the failed check
     throw e;
   }
 }
@@ -712,6 +729,7 @@ function selfCheck(): void {
     assert.equal((blk + 'let reproSeq = 0; // n\nconst reproStep = 1;\n').replace(pw, ''), 'let reproSeq = 0; // n\nconst reproStep = 1;\n', 'gif block before reproSeq removed');
     assert.equal((blk + 'const reproStep = 1;\n').replace(pw, ''), 'const reproStep = 1;\n', 'gif block before reproStep removed');
     assert.equal((blk + 'const other = 1;\n').replace(pw, ''), blk + 'const other = 1;\n', 'gif block before other code not matched');
+    assert.equal((blk + 'const kept = {};\nlet reproSeq = 0;\n').replace(pw, ''), blk + 'const kept = {};\nlet reproSeq = 0;\n', 'a declaration between the gif block and reproSeq is not swallowed (declare it above the block)');
     for (const e of cfg.edits.filter(x => x.file)) { // `match` rules (path regex) have no single file // every rule still matches its real file, so a stale rule fails here, not in a chain's publish step
       const f = join(ROOT, e.file);
       if (!existsSync(f)) continue;
@@ -741,6 +759,13 @@ function selfCheck(): void {
     assert.equal(s[1], 'echo one >> one.txt', 'one-line step'); assert.ok(!s.join('').includes('after'), 'next job not taken');
     assert.throws(() => ciJobScripts(y, 'lint'), /not found/, 'missing job refused');
     assert.throws(() => ciJobScripts('jobs:\n  release:\n    steps: []\n', 'release'), /no run: step/, 'job without a step refused');
+    // Windows: never the WSL launcher (System32 or the WindowsApps alias), even first on PATH; Git Bash from Program Files or PATH
+    const has = (...ok: string[]) => (p: string) => ok.includes(p);
+    const wslFirst = 'C:\\WINDOWS\\system32;C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps;D:\\Git\\usr\\bin';
+    assert.equal(bashExe('win32', { PATH: wslFirst }, has('C:\\WINDOWS\\system32\\bash.exe', 'C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps\\bash.exe', 'D:\\Git\\usr\\bin\\bash.exe')), 'D:\\Git\\usr\\bin\\bash.exe', 'WSL bash.exe skipped');
+    assert.equal(bashExe('win32', { ProgramFiles: 'C:\\Program Files', PATH: wslFirst }, has('C:\\Program Files\\Git\\bin\\bash.exe', 'C:\\WINDOWS\\system32\\bash.exe')), 'C:\\Program Files\\Git\\bin\\bash.exe', 'Git Bash in Program Files first');
+    assert.throws(() => bashExe('win32', { PATH: 'C:\\Windows\\System32' }, has('C:\\Windows\\System32\\bash.exe')), /no Git Bash/, 'only WSL bash: refused, not run');
+    assert.equal(bashExe('linux', {}, () => false), 'bash', 'bash on PATH elsewhere');
     const d = mkdtempSync(join(tmpdir(), 'ts3-release-job-'));
     try {
       mkdirSync(join(d, '.github/workflows'), { recursive: true }); mkdirSync(join(d, 'native/ts3native'), { recursive: true });
