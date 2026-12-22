@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro surfacefallback-force (2026-12-22): surfacefallback off then on (runtime switch, default on): lets a diver look for a spot at the surface while the search fails (failure injected once); off = BROKEN (would 70030), on = FIXED (fixed 70031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-surfacefallback",
+      "note": "[est 8 min] surfacefallback off then on (runtime switch, default on): lets a diver look for a spot at the surface while the search fails (failure injected once); off = BROKEN (would 70030), on = FIXED (fixed 70031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "surfacefallback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurfacefallback(, |$)": 1,
+        "^ts3fixes: surfacefallback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: surfacefallback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: surfacefallback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurfacefallback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurfacefallback, kZzz",
+            "ts3fixes: settings on: kSurfacefallback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSurfacefallbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: surfacefallback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surfacefallback result (switch off): would 70030=1, fixed 70031=0, errors 70032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surfacefallback result (switch off): would 70030=0, fixed 70031=0, errors 70032=0",
+            "ts3fixes: surfacefallback result (switch on): would 70030=1, fixed 70031=1, errors 70032=0",
+            "surfacefallback result (switch off): would 70030=1, fixed 70031=0, errors 70032=0"
+          ]
+        },
+        "^ts3fixes: surfacefallback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surfacefallback result (switch on): would 70030=1, fixed 70031=1, errors 70032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surfacefallback result (switch on): would 70030=1, fixed 70031=0, errors 70032=0",
+            "ts3fixes: surfacefallback result (switch off): would 70030=1, fixed 70031=0, errors 70032=0",
+            "surfacefallback result (switch on): would 70030=1, fixed 70031=1, errors 70032=0"
+          ]
+        },
+        "^ts3fixes: surfacefallback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surfacefallback result (switch on): would 70030=1, fixed 70031=1, errors 70032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: surfacefallback result (switch on): would 70030=1, fixed 70031=1, errors 70032=0",
+            "ts3fixes: surfacefallback result (switch off): would 70030=1, fixed 70031=0, errors 70032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

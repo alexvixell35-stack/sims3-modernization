@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSurfacefallback = true;  // ON by default (EA bug fix; Sims may overlap for a moment in the water); surfacefallback (docs/8301): a diver always finds a way up; a dive that cannot begin says so
+        [Tunable] public static bool kCavetunnelblocked = true;  // ON by default (EA bug fix); cavetunnelblocked (docs/8301): "the tunnel is blocked" is not followed by a trip that never happened
+        [Tunable] public static bool kKrakencooldownlate = true;  // ON by default (EA bug fix); krakencooldownlate (docs/8301): "Release the Kraken" has its cooldown also when the boat had to be moved first
+        [Tunable] public static bool kSharkcallbackleak = true;  // ON by default (EA bug fix, performance); sharkcallbackleak (docs/8301): a shark whose attack route failed no longer listens to every route plan of the game
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

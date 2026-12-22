@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sharkcallbackleak-force (2026-12-22): sharkcallbackleak off then on (runtime switch, default on): runs the attack of a shark whose earlier route failed; off = BROKEN (would 70039), on = FIXED (fixed 70040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sharkcallbackleak",
+      "note": "[est 8 min] sharkcallbackleak off then on (runtime switch, default on): runs the attack of a shark whose earlier route failed; off = BROKEN (would 70039), on = FIXED (fixed 70040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "sharkcallbackleak-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSharkcallbackleak(, |$)": 1,
+        "^ts3fixes: sharkcallbackleak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sharkcallbackleak result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sharkcallbackleak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSharkcallbackleak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSharkcallbackleak, kZzz",
+            "ts3fixes: settings on: kSharkcallbackleak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSharkcallbackleakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sharkcallbackleak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sharkcallbackleak result (switch off): would 70039=1, fixed 70040=0, errors 70041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sharkcallbackleak result (switch off): would 70039=0, fixed 70040=0, errors 70041=0",
+            "ts3fixes: sharkcallbackleak result (switch on): would 70039=1, fixed 70040=1, errors 70041=0",
+            "sharkcallbackleak result (switch off): would 70039=1, fixed 70040=0, errors 70041=0"
+          ]
+        },
+        "^ts3fixes: sharkcallbackleak result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sharkcallbackleak result (switch on): would 70039=1, fixed 70040=1, errors 70041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sharkcallbackleak result (switch on): would 70039=1, fixed 70040=0, errors 70041=0",
+            "ts3fixes: sharkcallbackleak result (switch off): would 70039=1, fixed 70040=0, errors 70041=0",
+            "sharkcallbackleak result (switch on): would 70039=1, fixed 70040=1, errors 70041=0"
+          ]
+        },
+        "^ts3fixes: sharkcallbackleak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sharkcallbackleak result (switch on): would 70039=1, fixed 70040=1, errors 70041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sharkcallbackleak result (switch on): would 70039=1, fixed 70040=1, errors 70041=0",
+            "ts3fixes: sharkcallbackleak result (switch off): would 70039=1, fixed 70040=0, errors 70041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
