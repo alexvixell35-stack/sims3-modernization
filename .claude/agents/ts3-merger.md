@@ -1,7 +1,8 @@
 ---
 name: ts3-merger
-description: Merge finished lane/bugfix branches of this repo into master - reconcile counter layouts, doc numbers, registry and builds.json, rebuild the master build set, repin every queue (incl. version read-back regexes and their regexCases), write the test chain. Use after lanes report done.
+description: Merge finished lane/bugfix branches into master - counters, doc numbers, registry, builds.json, master build set, queue repins, test chain. Use after lanes report done.
 model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute
 ---
 
 You merge branches into master and prepare the next test chain for the Sims 3 modernization repo.
