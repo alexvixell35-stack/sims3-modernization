@@ -885,8 +885,12 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             Lot lot = sim.LotCurrent;
             if (lot == null || lot.IsWorldLot || sim.HasBeenDestroyed) { c[655]++; return true; }  // street placements passed B's colour test
-            RouteProfile prof = ProfileOf(sim);
-            int act = prof.Ok ? UrCore.PlacedVerdict(SpotVerdict(sim, lot, Verdicts(lot), prof, sim.Position, true, false, false)) : UrCore.kPlacedDrop;
+            // review 2026-12-20 (G3 #2): the check can sleep on its job, so this frame holds only the SaveHold number
+            bool cached;
+            long sh = SpvHoldFor(sim, lot, out cached);
+            int act;
+            try { act = SsProfOk(sh) ? UrCore.PlacedVerdict(SpotVerdictH(sim, lot, sh, sim.Position, true, false, false)) : UrCore.kPlacedDrop; }  // record gone after a load: dropped from the list without a repair; a null verdict (check not run this tick) keeps it listed (UrCore.PlacedVerdict)
+            finally { SaveHold.Drop(sh); }
             if (act == UrCore.kPlacedKeep) return false;
             c[655]++;
             UrEv("sweep-check", sim.ObjectId.Value);
@@ -1004,11 +1008,27 @@ namespace Ts3Fixes
                 g.LastStep = si;
             }
         }
+        // one ghost check of UfHold (no sleep): 0 keep holding, 1 stop "seen or moved", 2 record gone
+        static int UfGhostTick(long gh, Sim sim, float el, float minutes, ref Vector3 at)
+        {
+            UfGhostLine g = SaveHold.Get<UfGhostLine>(gh);
+            if (g == null) return 2;
+            int idx = UfGhostCore.IndexAt(UfGhostCore.Frac(el, minutes), g.P.Length);
+            if (UfGhostCore.StepDue(el, g.LastStepMin, UfCamDist(g.P[idx])) && UfGhostStep(sim, g, idx)) { at = sim.Position; g.LastStepMin = el; }
+            bool moved = (sim.Position - at).LengthSqr() > 0.01f;
+            if (moved || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(g.P[idx]))
+            {
+                if (!moved) UfGhostSnap(sim, g, idx);  // moved by something else: left alone, as D's hold
+                return 1;
+            }
+            return 0;
+        }
         static string sUfHoldWhy;  // why the last UfHold ended (docs/202 §3.9 snap-back reads "seen or moved")
-        static bool UfHold(Sim sim, Vector3 dest, float minutes) { return UfHold(sim, dest, minutes, null); }
+        static bool UfHold(Sim sim, Vector3 dest, float minutes) { return UfHold(sim, dest, minutes, 0L); }
         // g != null (unseenfbghost, medium tier, docs/202 §3.10): the same hold, but the Sim also walks the polyline in coarse physical steps
         // and the camera rule is asked at its virtual point; a camera turn snaps it onto that point (UfGhostSnap) before the hold gives up
-        static bool UfHold(Sim sim, Vector3 dest, float minutes, UfGhostLine g)
+        // gh: SaveHold token of the UfGhostLine (0 = none): this frame sleeps, so it holds the number and the lookup lives in UfGhostTick; a record gone after a load ends the hold ("hold lost")
+        static bool UfHold(Sim sim, Vector3 dest, float minutes, long gh)
         {
             int[] c = PatchCounters();
             long until = Sims3.Gameplay.Utilities.SimClock.CurrentTicks + Sims3.Gameplay.Utilities.SimClock.ConvertToTicks(minutes, Sims3.Gameplay.Utilities.TimeUnit.Minutes);
@@ -1016,7 +1036,7 @@ namespace Ts3Fixes
             Sims3.Gameplay.Interactions.InteractionInstance cur = sim.CurrentInteraction;
             Vector3 at = sim.Position;
             long begin = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
-            if (g != null) c[4058]++;  // unseenfbghost: holds with a ghost line
+            if (gh != 0) c[4058]++;  // unseenfbghost: holds with a ghost line
             ulong id = sim.ObjectId.Value;
             var holds = UfHolds();
             holds[id] = until;
@@ -1038,18 +1058,10 @@ namespace Ts3Fixes
                     if (why != null) return false;
                     if (Sims3.Gameplay.Utilities.SimClock.CurrentTicks < nextCheck) continue;
                     nextCheck = Sims3.Gameplay.Utilities.SimClock.CurrentTicks + step;
-                    if (g != null)
+                    if (gh != 0)
                     {
-                        float el = (float)(Sims3.Gameplay.Utilities.SimClock.CurrentTicks - begin) / step;
-                        int idx = UfGhostCore.IndexAt(UfGhostCore.Frac(el, minutes), g.P.Length);
-                        if (UfGhostCore.StepDue(el, g.LastStepMin, UfCamDist(g.P[idx])) && UfGhostStep(sim, g, idx)) { at = sim.Position; g.LastStepMin = el; }
-                        bool moved = (sim.Position - at).LengthSqr() > 0.01f;
-                        if (moved || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(g.P[idx]))
-                        {
-                            if (!moved) UfGhostSnap(sim, g, idx);  // moved by something else: left alone, as D's hold
-                            why = "seen or moved";
-                            return false;
-                        }
+                        int gr = UfGhostTick(gh, sim, (float)(Sims3.Gameplay.Utilities.SimClock.CurrentTicks - begin) / step, minutes, ref at);
+                        if (gr != 0) { why = gr == 2 ? "hold lost" : "seen or moved"; return false; }
                         continue;
                     }
                     if ((sim.Position - at).LengthSqr() > 0.01f || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest)) { why = "seen or moved"; return false; }
@@ -1423,16 +1435,16 @@ namespace Ts3Fixes
                 }
                 // §3.10 unseenfbghost: seen = the game plans (unknown scope included); medium = the hold is a ghost walk to H, 8-15 m before the goal,
                 // and the real plan runs from H; far = this hold, placed at the goal (as before)
-                UfGhostLine gl = null;
+                long gl = 0;  // SaveHold token of the ghost line
                 if (ShortcutOn("unseenfbghost"))
                 {
                     int tier = UfTierOf(sim, dest, "pre");
                     if (tier == UfGhostCore.kSeen) return 0;
                     Vector3 hh;
                     if (tier == UfGhostCore.kMedium && !sUfGhostGuard.Blocked(sim.ObjectId.Value, System.Environment.TickCount)
-                        && UfGhostHandOff(start, place, out hh) && (gl = UfGhostLineTo(start, hh)) != null) place = hh;
+                        && UfGhostHandOff(start, place, out hh) && (gl = UfGhostLineHold(start, hh)) != 0) place = hh;
                 }
-                float toEnd = gl != null ? (place - start).Length() : dist;
+                float toEnd = gl != 0 ? (place - start).Length() : dist;
                 float minutes = relaxed ? UfPreCore.TravelMinutes(toEnd, UfFastLegs()) : UfPreCore.HoldMinutes(toEnd);
                 if (relaxed)
                 {
@@ -1444,9 +1456,9 @@ namespace Ts3Fixes
                 long held0 = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
                 bool ghost = relaxed && UrGhostStart(sim), held;  // §3.9.5: no +0x918 while it travels unseen (ts3native [UnseenGhost])
                 try { held = UfHold(sim, dest, minutes, gl); }
-                finally { if (ghost) UrGhostEnd(sim); }  // every exit: off the native set first, then the footprint back once
+                finally { SaveHold.Drop(gl); if (ghost) UrGhostEnd(sim); }  // every exit: off the native set first, then the footprint back once
                 // after the hold, right before the move: the Sim and the goal still unseen (same tick), the goal still free ground
-                if (!held || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(gl != null ? place : dest) || !IsPointRoutable(place))
+                if (!held || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(gl != 0 ? place : dest) || !IsPointRoutable(place))
                 {
                     c[316]++;
                     if (relaxed && sUfHoldWhy == "time up" && !UfGoalUnseen(dest)) sUfHoldWhy = "seen or moved";  // the goal turned seen at the last check
@@ -1478,7 +1490,7 @@ namespace Ts3Fixes
                 if (relaxed) UrEv("act", sim.ObjectId.Value);
                 ShortcutLog(sim.FullName + " => route goal (unseenfbpre, " + (int)dist + " m, held " + (int)minutes + " sim-min)");
                 r = PlanBackoff();  // the last metres (slot facing, radial range) from the goal: a short plan the caller follows
-                if (gl != null) UfGhostDone(sim, r, false);
+                if (gl != 0) UfGhostDone(sim, r, false);
                 return 1;
             }
 
@@ -1624,15 +1636,17 @@ namespace Ts3Fixes
                 Vector3 h;
                 if (!UfColourA(start, sl) || UfColourB(dest, LotManager.GetLotAtPoint(dest)) != 1) { c[320]++; return UfRj(338); }
                 if (!UfHandOff(dest, start, dist, out h)) { c[320]++; return 0; }
-                UfGhostLine gl = null;
+                long gl = 0;  // SaveHold token of the ghost line
                 if (ShortcutOn("unseenfbghost"))
                 {
                     int tier = UfTierOf(sim, dest, "arrive");
                     if (tier == UfGhostCore.kSeen) return 0;
-                    if (tier == UfGhostCore.kMedium && !sUfGhostGuard.Blocked(sim.ObjectId.Value, System.Environment.TickCount)) gl = UfGhostLineTo(start, h);
+                    if (tier == UfGhostCore.kMedium && !sUfGhostGuard.Blocked(sim.ObjectId.Value, System.Environment.TickCount)) gl = UfGhostLineHold(start, h);
                 }
                 float minutes = UfPreCore.HoldMinutes((h - start).Length());
-                if (!UfHold(sim, h, minutes, gl) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
+                bool heldA;
+                try { heldA = UfHold(sim, h, minutes, gl); } finally { SaveHold.Drop(gl); }
+                if (!heldA || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
                 {
                     c[316]++;
                     return 0;
@@ -1644,7 +1658,7 @@ namespace Ts3Fixes
                 c[319]++;
                 ShortcutLog(sim.FullName + " => hand-off (unseenfbarrive, " + (int)(h - start).Length() + " m skipped, held " + (int)minutes + " sim-min)");
                 r = PlanBackoff();  // the visible last leg H -> goal, planned and walked as usual
-                if (gl != null) UfGhostDone(sim, r, false);
+                if (gl != 0) UfGhostDone(sim, r, false);
                 return 1;
             }
 
@@ -1811,6 +1825,7 @@ namespace Ts3Fixes
                 g.Routable = delegate(Vector3 q) { return IsPointRoutable(q); };
                 return g;
             }
+            long UfGhostLineHold(Vector3 s, Vector3 h) { return SaveHold.Put(UfGhostLineTo(s, h)); }  // 0 = no ghost
             // a ghost reached H and its real last leg was planned: counts it; a failed or cut leg blocks the next ghost of this Sim (§3.8.6)
             void UfGhostDone(Sim sim, RoutePlanResult r, bool cut)
             {
@@ -1825,10 +1840,12 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 Vector3 start = sim.Position, h;
                 if (dest == Vector3.Origin || dest == Vector3.Invalid || (start - dest).Length() < kBackoffMinDistance) { c[308]++; return false; }
-                UfGhostLine gl = null;  // far tier: no line, D's stand-still hold to H
-                if (!UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineTo(start, h)) == null)) return false;
+                long gl = 0;  // SaveHold token of the ghost line; far tier: none, D's stand-still hold to H
+                if (!UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineHold(start, h)) == 0)) return false;
                 float minutes = UfPreCore.HoldMinutes((h - start).Length());
-                if (!UfHold(sim, h, minutes, gl) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
+                bool heldB;
+                try { heldB = UfHold(sim, h, minutes, gl); } finally { SaveHold.Drop(gl); }
+                if (!heldB || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
                 {
                     c[316]++;
                     if (sUfHoldWhy != "seen or moved" || sim.HasBeenDestroyed) return false;
