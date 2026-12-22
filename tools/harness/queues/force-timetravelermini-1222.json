@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro timetravelermini-force (2026-12-22): timetravelermini off then on (runtime switch, default on): the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 28848), on = it returns null (fixed 28849). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-timetravelermini",
+      "note": "[est 8 min] the stored time traveller id resolves to no description and no MiniSim; off = EA's request throws NullReferenceException (would 28848), on = it returns null (fixed 28849).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "timetravelermini-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTimeTravelerMini(, |$)": 1,
+        "^ts3fixes: timetravelermini result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: timetravelermini result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: timetravelermini result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTimeTravelerMini(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTimeTravelerMini, kZzz",
+            "ts3fixes: settings on: kTimeTravelerMini"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTimeTravelerMiniX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: timetravelermini result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+          ],
+          "noMatch": [
+            "ts3fixes: timetravelermini result (switch off): would 28848=0, fixed 28849=0, errors 28850=0",
+            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0",
+            "timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+          ]
+        },
+        "^ts3fixes: timetravelermini result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0"
+          ],
+          "noMatch": [
+            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=0, errors 28850=0",
+            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0",
+            "timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0"
+          ]
+        },
+        "^ts3fixes: timetravelermini result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=2"
+          ],
+          "noMatch": [
+            "ts3fixes: timetravelermini result (switch on): would 28848=1, fixed 28849=1, errors 28850=0",
+            "ts3fixes: timetravelermini result (switch off): would 28848=1, fixed 28849=0, errors 28850=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
