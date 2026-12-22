@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSocialTestPure = true;  // ON by default (EA bug fix); socialtestpure (docs/7004): asking whether a social is possible no longer makes a relationship between strangers
+        [Tunable] public static bool kMermaidTestFirst = true;  // ON by default (performance, same answers); mermaidtestfirst (docs/7004): two mermaid social tests ask whether one of the Sims is a mermaid before they search the world
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

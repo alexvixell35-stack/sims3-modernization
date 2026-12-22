@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "socialtestpure-force",
+    "bug": "Five tests in SocialTest call Relationship.Get with createIfNone true (docs/7004)",
+    "fix": "ts3fixes SocialTestPure.cs: socialtestpure (default on, EA bug fix), docs/7004",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetInternal then makes a Relationship, adds it to both Sims' lists and rolls their attraction. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59080 up). on: 'verdict: FIXED' (fixed 59081 up). errors 59082 = 0.",
+    "switches": [
+      "socialtestpure"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestpure": false
+        },
+        "mustMatch": "\"socialtestpure\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC adults who do not know each other"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's SimsAreNotEnemies test for two strangers"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTestPureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestpure": true
+        },
+        "mustMatch": "\"socialtestpure\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC adults who do not know each other"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's SimsAreNotEnemies test for two strangers"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialTestPureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestpure": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialtestpure": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialtestpure_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialtestpure force (switch off): strangers not enemies True, know each other after the test True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialtestpure force (switch on): strangers not enemies True, know each other after the test True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"socialtestpure force (switch off): strangers not enemies True, know each other after the test True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialtestpure force (switch on): strangers not enemies True, know each other after the test True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialtestpure force (switch off): strangers not enemies True, know each other after the test True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"socialtestpure force (switch on): strangers not enemies True, know each other after the test True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"socialtestpure\":false": {
+        "match": [
+          "{\"socialtestpure\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtestpure\":true}"
+        ]
+      },
+      "\"socialtestpure\":true": {
+        "match": [
+          "{\"socialtestpure\":true}"
+        ],
+        "noMatch": [
+          "{\"socialtestpure\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialtestpure result (switch off): would 59080=1, fixed 59081=0, errors 59082=0"
+        ],
+        "noMatch": [
+          "socialtestpure result (switch on): would 59080=1, fixed 59081=1, errors 59082=0",
+          "socialtestpure result (switch off): would 59080=0, fixed 59081=0, errors 59082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialtestpure result (switch on): would 59080=1, fixed 59081=1, errors 59082=0"
+        ],
+        "noMatch": [
+          "socialtestpure result (switch off): would 59080=1, fixed 59081=0, errors 59082=0",
+          "socialtestpure result (switch on): would 59080=1, fixed 59081=1, errors 59082=2",
+          "socialtestpure result (switch on): would 59080=1, fixed 59081=0, errors 59082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidtestfirst-force",
+    "bug": "MermaidLandBeAskedAboutSecretSocialProcTest and MermaidShowHiddenIslandProcCommonTest run Queries.GetObjects<UnchartedIslandMarker> before the mermaid test (docs/7004)",
+    "fix": "ts3fixes SocialTestPure.cs: mermaidtestfirst (default on, performance, same answers), docs/7004",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both parts must be true and neither has a side effect, so the order does not change the answer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59083 up). on: 'verdict: FIXED' (fixed 59084 up). errors 59085 = 0.",
+    "switches": [
+      "mermaidtestfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtestfirst": false
+        },
+        "mustMatch": "\"mermaidtestfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC adults, neither a mermaid"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's mermaid secret test 200 times for two humans"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTestFirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtestfirst": true
+        },
+        "mustMatch": "\"mermaidtestfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC adults, neither a mermaid"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's mermaid secret test 200 times for two humans"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTestFirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtestfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtestfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidtestfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidtestfirst force (switch off): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidtestfirst force (switch on): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidtestfirst force (switch off): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidtestfirst force (switch on): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidtestfirst force (switch off): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidtestfirst force (switch on): 200 mermaid tests for two humans: answer False, 5200 us, world searched True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidtestfirst\":false": {
+        "match": [
+          "{\"mermaidtestfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtestfirst\":true}"
+        ]
+      },
+      "\"mermaidtestfirst\":true": {
+        "match": [
+          "{\"mermaidtestfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtestfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidtestfirst result (switch off): would 59083=1, fixed 59084=0, errors 59085=0"
+        ],
+        "noMatch": [
+          "mermaidtestfirst result (switch on): would 59083=1, fixed 59084=1, errors 59085=0",
+          "mermaidtestfirst result (switch off): would 59083=0, fixed 59084=0, errors 59085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidtestfirst result (switch on): would 59083=1, fixed 59084=1, errors 59085=0"
+        ],
+        "noMatch": [
+          "mermaidtestfirst result (switch off): would 59083=1, fixed 59084=0, errors 59085=0",
+          "mermaidtestfirst result (switch on): would 59083=1, fixed 59084=1, errors 59085=2",
+          "mermaidtestfirst result (switch on): would 59083=1, fixed 59084=0, errors 59085=0"
+        ]
+      }
+    }
   }
 ]
