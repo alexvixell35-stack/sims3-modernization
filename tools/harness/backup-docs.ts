@@ -24,7 +24,8 @@ const gb = (b: number) => `${(b / GB).toFixed(1)} GB`;
 export const MANIFEST = 'backup-docs.json';
 export const BACKUP_NAME = /^docs-\d{8}-\d{6}(-[\w.-]+)?$/;
 // baseline sets made by hand (D:\Sims3-backup, ts3-save-backups): never rotated
-export const BASELINE_BACKUP = /spring-|baseline|pre-fixes|2026-10-11|saves-2026-10-14|test-saves/i;
+// player-setup: the 12-05 player baseline move-out (moved-20261205-player-setup) and its full backup before it (docs-...-pre-player-setup-1205)
+export const BASELINE_BACKUP = /spring-|baseline|pre-fixes|2026-10-11|saves-2026-10-14|test-saves|player-setup/i;
 export type Entry = [rel: string, size: number, mtime: number];
 export type Manifest = { kind: 'scoped' | 'full'; src: string; created: string; files: Entry[] };
 
@@ -95,7 +96,7 @@ export function backup(o: { full: boolean; tag?: string; root: string; user: str
   }
   if (errs.length) { rmSync(part, { recursive: true, force: true }); o.log(`backup-docs: FAILED: ${errs.length} file(s) not readable, first: ${errs[0]}; partial removed`); return 1; }
   writeFileSync(join(part, MANIFEST), JSON.stringify({ kind, src: o.user, created: new Date().toISOString(), files } satisfies Manifest));
-  renameSync(part, join(o.root, name));
+  renameRetry(renameSync, part, join(o.root, name), ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms));
   o.log(`backup-docs: ${kind} -> ${join(o.root, name)}: ${files.length} files, ${gb(total)} (${gb(copied)} copied, ${gb(linked)} hard-linked to the previous backup)${skipped.length ? `; not followed: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? ` +${skipped.length - 3}` : ''}` : ''}`);
   return 0;
 }
@@ -105,6 +106,14 @@ export function backupGate(full: boolean, tag: string): { ok: boolean; line: str
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'backup-docs.ts'), ...(full ? ['--full'] : []), '--tag', tag], { windowsHide: true, encoding: 'utf8', timeout: 7200e3 });
   const line = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split(/\r?\n/).filter(l => /^backup-docs: /.test(l) && !/ copied$/.test(l)).pop() ?? `backup-docs exit ${r.status ?? r.signal}`;
   return { ok: r.status === 0, line };
+}
+
+// Windows: a scanner or indexer holding the fresh folder makes the rename fail with EPERM/EBUSY for a moment (selftest-all under load, 2026-12-14)
+// mutant: ["retry dropped", "if (i >= 9 ||", "if (i >= 0 ||"]
+// mutant: ["any error retried", "!/^(EPERM|EBUSY|EACCES)$/.test((err as NodeJS.ErrnoException).code ?? \"\")", "false"]
+// mutant: ["never gives up", "if (i >= 9 ||", "if ("]
+export function renameRetry(rename: (a: string, b: string) => void, from: string, to: string, sleep: (ms: number) => void): void {
+  for (let i = 0; ; i++) { try { rename(from, to); return; } catch (err) { if (i >= 9 || !/^(EPERM|EBUSY|EACCES)$/.test((err as NodeJS.ErrnoException).code ?? "")) throw err; sleep(300); } }
 }
 
 function selfCheck(): number {
@@ -129,9 +138,14 @@ function selfCheck(): number {
     lines.length = 0; assert.equal(run(true, '2026-11-29T14:00:00'), 0); assert.ok(lines.some(l => /full skipped: identical/.test(l)), 'full compares with the newest full');
     assert.equal(backup({ full: false, root: join(d, 'nope'), user, dryRun: true, log: m => lines.push(m) }), 0); assert.ok(!existsSync(join(d, 'nope')), 'dry run writes nothing');
     mkdirSync(join(root, 'partial-docs-x')); assert.ok(BACKUP_NAME.test('docs-20261129-100000-q-1129') && !BACKUP_NAME.test('partial-docs-20261129-100000') && !BACKUP_NAME.test('docs-dalexlol-native-1129'));
-    assert.ok(['spring-2026-10-17', 'Baseline-BP', 'pre-fixes-2026-10-11', '2026-10-11', 'saves-2026-10-14', 'test-saves'].every(n => BASELINE_BACKUP.test(n)) && !BASELINE_BACKUP.test('docs-20261129-100000'), 'baseline names');
+    assert.ok(['spring-2026-10-17', 'Baseline-BP', 'pre-fixes-2026-10-11', '2026-10-11', 'saves-2026-10-14', 'test-saves', 'baseline-player-1205', 'moved-20261205-player-setup', 'docs-20261205-131323-pre-player-setup-1205'].every(n => BASELINE_BACKUP.test(n)) && !BASELINE_BACKUP.test('docs-20261129-100000'), 'baseline names');
     put('Saves/C.sims3/x', 'c'); assert.equal(run(false, '2026-11-29T15:00:00'), 0); assert.ok(!existsSync(join(root, 'partial-docs-x')), 'stale partial removed');
     assert.ok(scopedTop('saves', true) && scopedTop('Options.ini', false) && !scopedTop('Thumbnails', true) && !scopedTop('x.package', false));
+    { const fail = (code: string, n: number) => { let k = 0; return () => { if (k++ < n) throw Object.assign(new Error(code), { code }); }; };
+      let slept = 0; const sl = () => { slept++; };
+      renameRetry(fail("EPERM", 2), "a", "b", sl); assert.equal(slept, 2, "EPERM twice, then the rename goes through");
+      assert.throws(() => renameRetry(fail("ENOENT", 1), "a", "b", sl), /ENOENT/, "another error is not retried"); assert.equal(slept, 2);
+      let calls = 0; assert.throws(() => renameRetry(() => { calls++; throw Object.assign(new Error("x"), { code: "EBUSY" }); }, "a", "b", sl), /x/, "gives up"); assert.equal(calls, 10, "ten tries"); }
     console.log('backup-docs self-check: ok');
     return 0;
   } finally { rmSync(d, { recursive: true, force: true }); }
