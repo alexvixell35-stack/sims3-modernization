@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHackhours = true;  // ON by default (EA bug fix); hackhours (docs/9104): a Computer Whiz who is an investigator hacks in EA's hours, like every Computer Whiz
+        [Tunable] public static bool kWishperfect = true;  // ON by default (restores EA's intent; the wish becomes harder); wishperfect (docs/9104): the wish to handle an emergency perfectly needs the best grade
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

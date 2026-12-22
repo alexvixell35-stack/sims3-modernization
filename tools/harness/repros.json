@@ -273863,5 +273863,422 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hackhours-force",
+    "bug": "the setup of the action asks for the career first and then treats every hack as identity theft, which has no end; it does not look which of the two actions was chosen (docs/9104)",
+    "fix": "ts3fixes HackWish.cs: hackhours (default on, EA bug fix), docs/9104",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An investigator with the trait Computer Whiz starts Hack at night: the action does not stop at the end of the hacking hours and shows no bar, and the Sim goes on, and is paid, until he is caught or somebody clicks. Investigators with the trait Good are not affected. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78150 up). on: 'verdict: FIXED' (fixed 78151 up). errors 78152 = 0.",
+    "switches": [
+      "hackhours"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "in the hours for hacking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackhours": false
+        },
+        "mustMatch": "\"hackhours\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes an investigator and has the trait Computer Whiz"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the Hack action of the trait at night"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HackhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackhours": true
+        },
+        "mustMatch": "\"hackhours\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes an investigator and has the trait Computer Whiz"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the Hack action of the trait at night"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HackhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackhours": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hackhours": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hackhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hackhours force (switch off): an investigator with the trait Computer Whiz hacks without an end True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hackhours force (switch on): an investigator with the trait Computer Whiz hacks without an end True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hackhours force (switch off): an investigator with the trait Computer Whiz hacks without an end True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hackhours force (switch on): an investigator with the trait Computer Whiz hacks without an end True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hackhours force (switch off): an investigator with the trait Computer Whiz hacks without an end True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hackhours force (switch on): an investigator with the trait Computer Whiz hacks without an end True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hackhours\":false": {
+        "match": [
+          "{\"hackhours\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hackhours\":true}"
+        ]
+      },
+      "\"hackhours\":true": {
+        "match": [
+          "{\"hackhours\":true}"
+        ],
+        "noMatch": [
+          "{\"hackhours\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hackhours result (switch off): would 78150=1, fixed 78151=0, errors 78152=0"
+        ],
+        "noMatch": [
+          "hackhours result (switch on): would 78150=1, fixed 78151=1, errors 78152=0",
+          "hackhours result (switch off): would 78150=0, fixed 78151=0, errors 78152=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hackhours result (switch on): would 78150=1, fixed 78151=1, errors 78152=0"
+        ],
+        "noMatch": [
+          "hackhours result (switch off): would 78150=1, fixed 78151=0, errors 78152=0",
+          "hackhours result (switch on): would 78150=1, fixed 78151=1, errors 78152=2",
+          "hackhours result (switch on): would 78150=1, fixed 78151=0, errors 78152=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishperfect-force",
+    "bug": "the text of the wish is Earn A Perfect Emergency Score, but the data gives it no test, so it is the same as the plain wish to handle an emergency (docs/9104)",
+    "fix": "ts3fixes HackWish.cs: wishperfect (default on, restores EA's intent; the wish becomes harder), docs/9104",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A firefighter with this wish finishes any emergency, with any grade. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78153 up). on: 'verdict: FIXED' (fixed 78154 up). errors 78155 = 0.",
+    "switches": [
+      "wishperfect"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishperfect": false
+        },
+        "mustMatch": "\"wishperfect\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: any NPC"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends an emergency with a grade below A for a Sim with this wish"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishperfectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishperfect": true
+        },
+        "mustMatch": "\"wishperfect\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: any NPC"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends an emergency with a grade below A for a Sim with this wish"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishperfectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishperfect": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishperfect": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wishperfect_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wishperfect force (switch off): a badly handled emergency grants the wish to handle one perfectly True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishperfect force (switch on): a badly handled emergency grants the wish to handle one perfectly True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wishperfect force (switch off): a badly handled emergency grants the wish to handle one perfectly True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wishperfect force (switch on): a badly handled emergency grants the wish to handle one perfectly True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishperfect force (switch off): a badly handled emergency grants the wish to handle one perfectly True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wishperfect force (switch on): a badly handled emergency grants the wish to handle one perfectly True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wishperfect\":false": {
+        "match": [
+          "{\"wishperfect\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishperfect\":true}"
+        ]
+      },
+      "\"wishperfect\":true": {
+        "match": [
+          "{\"wishperfect\":true}"
+        ],
+        "noMatch": [
+          "{\"wishperfect\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishperfect result (switch off): would 78153=1, fixed 78154=0, errors 78155=0"
+        ],
+        "noMatch": [
+          "wishperfect result (switch on): would 78153=1, fixed 78154=1, errors 78155=0",
+          "wishperfect result (switch off): would 78153=0, fixed 78154=0, errors 78155=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishperfect result (switch on): would 78153=1, fixed 78154=1, errors 78155=0"
+        ],
+        "noMatch": [
+          "wishperfect result (switch off): would 78153=1, fixed 78154=0, errors 78155=0",
+          "wishperfect result (switch on): would 78153=1, fixed 78154=1, errors 78155=2",
+          "wishperfect result (switch on): would 78153=1, fixed 78154=0, errors 78155=0"
+        ]
+      }
+    }
   }
 ]
