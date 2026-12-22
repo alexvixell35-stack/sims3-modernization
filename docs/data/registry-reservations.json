@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2652",
+      "kind": "doc",
+      "from": 2652,
+      "to": 2652,
+      "by": "water-boats-1222",
+      "what": "hbdockretry: houseboat dock / undock retries a blocked gangway footprint (fix/hbdockretry); registry.ts reserve refuses (contributor doc ranges full), entered by hand above every origin branch",
+      "at": "2026-12-22T02:22:09.752Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-28720",
+      "kind": "fixes",
+      "from": 28720,
+      "to": 28729,
+      "by": "water-boats-1222",
+      "what": "hbdockretry (fix/hbdockretry): fixed, would, errors and the rest per docs/2652; entered by hand above every origin branch",
+      "at": "2026-12-22T02:22:09.752Z",
+      "worktree": "<worktree>"
     }
   ]
 }

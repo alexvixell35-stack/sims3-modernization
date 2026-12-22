@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): an NPC with EA's push immunity on a Docked houseboat's gangway footprint while EA's Helm.AbandonPort runs LeavePort; off = one failed step (would 28722), on = a retry's EA push clears it after release (28721). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "hbdockretry-force",
+      "note": "[est 10 min] Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): an NPC with EA's push immunity on a Docked houseboat's gangway footprint while EA's Helm.AbandonPort runs LeavePort; off = one failed step (would 28722), on = a retry's EA push clears it after release (28721). Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "hbdockretry-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHbDockRetry(, |$)": 1,
+        "^ts3fixes: hbdockretry result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hbdockretry result \\(switch on\\): .*left \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hbdockretry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHbDockRetry(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHbDockRetry, kZzz",
+            "ts3fixes: settings on: kHbDockRetry"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHbDockRetryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hbdockretry result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbdockretry result (switch off): would 28722=0, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0",
+            "hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0"
+          ]
+        },
+        "^ts3fixes: hbdockretry result \\(switch on\\): .*left \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=1, exit 28725=0, no driver 28726=0, retries 28727=3, errors 28723=0",
+            "ts3fixes: hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+          ]
+        },
+        "^ts3fixes: hbdockretry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
