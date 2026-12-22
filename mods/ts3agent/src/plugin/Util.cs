@@ -91,6 +91,18 @@ namespace Ts3Agent
                 if (PickPin && !PickUsed.Contains(n)) PickUsed.Add(n);
                 return p;
             }
+            if (q.StartsWith("household:", StringComparison.OrdinalIgnoreCase))  // the Nth member (1-based, by SimDescriptionId) of the active household: read-only, same order every run
+            {
+                Household act = Household.ActiveHousehold;
+                if (act == null) throw new McpException("no Sim " + q + " (no active household)");
+                List<SimDescription> mem = new List<SimDescription>();
+                foreach (SimDescription m in act.SimDescriptions) if (m != null) mem.Add(m);
+                mem.Sort(delegate(SimDescription x, SimDescription y) { return x.SimDescriptionId.CompareTo(y.SimDescriptionId); });
+                int hn;
+                if (!int.TryParse(q.Substring(10), NumberStyles.Integer, CultureInfo.InvariantCulture, out hn) || hn < 1 || hn > mem.Count)
+                    throw new McpException("no Sim " + q + " (the active household has " + mem.Count + " members)");
+                return mem[hn - 1];
+            }
             ulong id;
             if (ulong.TryParse(q, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
             {

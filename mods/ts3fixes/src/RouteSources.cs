@@ -215,9 +215,27 @@ namespace Ts3Fixes
             public ActionResult PerformActionOrig() { return ActionResult.Terminate; } // receives BoatFollowSubPathRouteAction.PerformAction's original header
         }
 
+        static RouteAction.ActionResult CtAfterHeld(long t, RouteAction.ActionResult r)
+        {
+            CtDrive d = SaveHold.Get<CtDrive>(t);
+            SaveHold.Drop(t);
+            return d != null ? CtAfter(d, r) : r;
+        }
+
         public class VehicleLegHook : VehicleFollowSubPathRouteAction
         {
             public ActionResult PerformActionHook()
+            {
+                bool wasSim = FollowerIsSim(mRoute);
+                long d = SaveHold.Put(CtBegin(this, mRoute));  // cartrip (CarTrip.cs, docs/693): an unseen NPC's drive tracked, off by default; the frame keeps a token (SaveHold, docs/1016 §20)
+                ActionResult r;
+                try { r = PerformActionOrig(); }
+                catch { SaveHold.Drop(d); throw; }
+                r = CtAfterHeld(d, r);  // a token lost to a load: CtSweep drops the drive, EA's result stands
+                return LegEnd(this, mRoute, r, ReplanWhenFinished, wasSim);
+            }
+            // PerformActionHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public ActionResult PerformActionHook_v035()
             {
                 bool wasSim = FollowerIsSim(mRoute);
                 CtDrive d = CtBegin(this, mRoute);  // cartrip (CarTrip.cs, docs/693): an unseen NPC's drive tracked, off by default
@@ -254,7 +272,7 @@ namespace Ts3Fixes
         // goal repeats a game). bouncerskip never fires there: it needs 0.1 m from the slot.
         // With the switch on: after a loop's RouteToSlot the bouncer's spot is kept; the next loops skip LoopDel while the
         // bouncer is within 0.25 m of that spot. A push of more than 0.25 m (EA's reason for the loop) routes again, as EA does.
-        // Household and selected Sims and an unknown scope (IsNpcSim, a household) keep EA's loop. Counters [1376] loops skipped,
+        // A memo, so every Sim gets it, household and selected included (docs/1024). Counters [1376] loops skipped,
         // [1377] loops routed. The memo holds at most 64 bouncers (a few per world); destroyed ones are dropped first, then it
         // starts over.
         static readonly Dictionary<Sim, Vector3> sBmSpot = new Dictionary<Sim, Vector3>();
@@ -263,7 +281,7 @@ namespace Ts3Fixes
             if (!ShortcutOn("bouncermemo")) return null;
             InteractionInstance ii = self as InteractionInstance;
             Sim actor = ii != null ? ii.InstanceActor as Sim : null;
-            if (actor == null || actor.Parent != null || !IsNpcSim(actor) || actor.Household == null) return null;
+            if (actor == null || actor.Parent != null) return null;
             return actor;
         }
         static bool BouncerMemoSkip(object self)
