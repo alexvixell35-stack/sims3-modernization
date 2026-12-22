@@ -62,6 +62,7 @@ namespace Ts3Agent
             }
         }
 
+        delegate Sim FpbPunisherFn();
         static object ForcePunisherBot(Args a)
         {
             string op = a.Str("op", "read");
@@ -104,7 +105,7 @@ namespace Ts3Agent
                 if (fo == null || m == null) throw new McpException("punisherbot_force: Punishment.mOwner / GetValidPunisher not found");
                 object p = FormatterServices.GetUninitializedObject(typeof(Punishment));
                 fo.SetValue(p, sFpbBot);
-                sFpbPicked = m.Invoke(p, null) as Sim;
+                sFpbPicked = ((FpbPunisherFn)Delegate.CreateDelegate(typeof(FpbPunisherFn), p, m))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 sFpbTriggered = true;
                 r["picked"] = sFpbPicked == null ? null : sFpbPicked.FullName;
                 return r;
