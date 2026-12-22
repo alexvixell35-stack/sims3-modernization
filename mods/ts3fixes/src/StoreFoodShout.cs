@@ -138,10 +138,10 @@ namespace Ts3Fixes
             SfsScope s = SfsEnter(dish, cook, cook != null ? cook.LotCurrent : null);
             try
             {
-                // bind-ok: the hooked EA Test; MethodInfo.Invoke on a swapped body throws TargetException
+                // bound delegates: MethodInfo.Invoke on the hooked Test throws TargetException
                 GreyedOutTooltipCallback cb = null;
-                if (dish is IceCreamMaker) return ((SfsIceTestFn)Delegate.CreateDelegate(typeof(SfsIceTestFn), single, test))(sim, (IceCreamMaker)dish, false, ref cb);
-                return ((SfsFountainTestFn)Delegate.CreateDelegate(typeof(SfsFountainTestFn), single, test))(sim, (ChocolateFountain)dish, false, ref cb);
+                if (dish is IceCreamMaker) return ((SfsIceTestFn)Bind(typeof(SfsIceTestFn), single, test))(sim, (IceCreamMaker)dish, false, ref cb);
+                return ((SfsFountainTestFn)Bind(typeof(SfsFountainTestFn), single, test))(sim, (ChocolateFountain)dish, false, ref cb);
             }
             finally { sSfsScopes.Remove(s); }
         }
