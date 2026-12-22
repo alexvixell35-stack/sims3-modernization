@@ -273863,5 +273863,196 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "merchantgolot-force",
+    "bug": "RoleLocationMerchant.SimulateRole adds GoToLotThatSatisfiesMyRole with InteractionQueue.Add (no duplicate check) on every 30-min role pass while the merchant is off its lot, so copies stack (docs/4303)",
+    "fix": "ts3fixes MerchantGoLot.cs: merchantgolot (default on, logic improvement), docs/4303",
+    "save": "Baseline-BP-Spring (a world with a consignment, pet-store or potion-shop merchant role)",
+    "note": "Case trace: InteractionQueue.Add -> AddInteraction -> InsertInteraction has no duplicate test (only AddAfterCheckingForDuplicates does), and SimulateRole calls Add directly [verified, decompiled]. The step takes an active location-merchant role, places its Sim on another community lot when it stands on its own (setup placement), then calls EA's SimulateRole(30) twice synchronously, so the first copy is still queued at the second call. Needs a world with such a role; without one the setup step fails the job as NOCASE. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (2 copies queued, would 39431 up). on: 'verdict: FIXED' (1 copy, fixed 39430 up). errors 39432 = 0.",
+    "switches": [
+      "merchantgolot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "merchantgolot": false
+        },
+        "mustMatch": "\"merchantgolot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 2,
+        "note": "off arm: a location merchant off its lot, queue cleared"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RoleLocationMerchant.SimulateRole(30) twice"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MerchantGoLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "merchantgolot": true
+        },
+        "mustMatch": "\"merchantgolot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 2,
+        "note": "on arm: a location merchant off its lot, queue cleared"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RoleLocationMerchant.SimulateRole(30) twice"
+      },
+      {
+        "cmd": "merchantgolot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MerchantGoLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "merchantgolot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "merchantgolot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"merchantgolot force (switch off): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"merchantgolot force (switch on): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"merchantgolot force (switch off): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"merchantgolot force (switch on): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"merchantgolot force (switch off): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"merchantgolot force (switch on): Ann Lee (GenericMerchant), GoToLotThatSatisfiesMyRole copies queued 2; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"merchantgolot\":false": {
+        "match": [
+          "{\"merchantgolot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"merchantgolot\":true}"
+        ]
+      },
+      "\"merchantgolot\":true": {
+        "match": [
+          "{\"merchantgolot\":true}"
+        ],
+        "noMatch": [
+          "{\"merchantgolot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "merchantgolot result (switch off): would 39431=1, fixed 39430=0, errors 39432=0"
+        ],
+        "noMatch": [
+          "merchantgolot result (switch on): would 39431=1, fixed 39430=1, errors 39432=0",
+          "merchantgolot result (switch off): would 39431=0, fixed 39430=0, errors 39432=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "merchantgolot result (switch on): would 39431=1, fixed 39430=1, errors 39432=0"
+        ],
+        "noMatch": [
+          "merchantgolot result (switch off): would 39431=1, fixed 39430=0, errors 39432=0",
+          "merchantgolot result (switch on): would 39431=1, fixed 39430=1, errors 39432=2",
+          "merchantgolot result (switch on): would 39431=1, fixed 39430=0, errors 39432=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"sim\":\"Ann Lee\",\"role\":\"GenericMerchant\"}"
+        ],
+        "noMatch": [
+          "{\"case\":false,\"line\":\"merchantgolot force: ... NOCASE\"}"
+        ]
+      }
+    }
   }
 ]
