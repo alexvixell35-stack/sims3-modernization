@@ -270679,6 +270679,146 @@
     ]
   },
   {
+    "id": "firewalkskill-force",
+    "bug": "FirewalkPit+Firewalk.GetSkillWeights calls MathHelpers.LinearInterpolate(minRow[i], maxRow[i], 0, MaxSkillLevel, SkillLevel) against the signature (minRange, maxRange, minValue, maxValue, input): the skill weights are 0 (0.67 on one outcome at the top level), so the Firewalking skill never changes the walk's outcome (docs/2118)",
+    "fix": "ts3fixes FirewalkSkill.cs: firewalkskill (default ON) returns the two tuned rows interpolated over the skill level after EA's call",
+    "save": "any save with Island Paradise installed (the class must exist; no pit is needed); Baseline-BP",
+    "note": "Case trace: PickOutcome sums GetBaseWeights + GetTraitWeights + GetSkillWeights; GetSkillWeights reads only Actor.SkillManager (AddElement Firewalking, MaxSkillLevel, SkillLevel) and the two public tuning rows. The step makes a Firewalk interaction object for the active Sim (never queued), binds GetSkillWeights (the swapped method) and calls it once per arm. At any level EA's row differs from the interpolated one with the shipped rows (level 0: 0,0,0,0 against 4,3,2,1), so no skill setup is needed. Off: would 28500 and EA's row returned; on: fixed 28501 and the interpolated row. The skill the call adds is removed again. The hook installs only with kFirewalkSkill True at load (the release default).",
+    "expect": "off: firewalkskill_would >= 1 and the force step answers BROKEN (EA's behaviour kept, would-fix counted); on: firewalkskill_fixed >= 1 and FIXED; firewalkskill_errors 0",
+    "fixesRequire": "firewalkskill_would>=1,firewalkskill_fixed>=1,firewalkskill_errors<1",
+    "switches": [
+      "firewalkskill"
+    ],
+    "regexCases": {
+      "\"firewalkskill\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"firewalkskill\":false,\"firewalkskill_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"firewalkskill\":true,\"firewalkskill_would\":0}"
+        ]
+      },
+      "\"firewalkskill\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"firewalkskill\":true,\"firewalkskill_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"firewalkskill\":false,\"firewalkskill_fixed\":0}"
+        ]
+      },
+      "\"firewalkskill_would\":[1-9]": {
+        "match": [
+          "{\"firewalkskill\":false,\"firewalkskill_would\":1,\"firewalkskill_errors\":0}",
+          "{\"firewalkskill_would\":12,\"firewalkskill_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"firewalkskill\":false,\"firewalkskill_would\":0,\"firewalkskill_errors\":0}"
+        ]
+      },
+      "\"firewalkskill_fixed\":[1-9]": {
+        "match": [
+          "{\"firewalkskill\":true,\"firewalkskill_fixed\":2,\"firewalkskill_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"firewalkskill\":true,\"firewalkskill_fixed\":0,\"firewalkskill_errors\":0}",
+          "{\"firewalkskill_fixedx\":3}"
+        ]
+      },
+      "\"firewalkskill_errors\":0[,}]": {
+        "match": [
+          "{\"firewalkskill_fixed\":2,\"firewalkskill_errors\":0}",
+          "{\"firewalkskill_errors\":0,\"firewalkskill_fixed\":2}"
+        ],
+        "noMatch": [
+          "{\"firewalkskill_fixed\":2,\"firewalkskill_errors\":1}",
+          "{\"firewalkskill_fixed\":2,\"firewalkskill_errors\":10}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"": {
+        "match": [
+          "{\"line\":\"firewalkskill force (switch off): Ann Bee, Firewalking 0 of 2, skill weights 0/0/0/0; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firewalkskill force (switch on): Ann Bee, Firewalking 0 of 2, skill weights 4/3/2/1; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"": {
+        "match": [
+          "{\"line\":\"firewalkskill force (switch on): Ann Bee, Firewalking 0 of 2, skill weights 4/3/2/1; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firewalkskill force (switch off): Ann Bee, Firewalking 0 of 2, skill weights 0/0/0/0; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firewalkskill": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"firewalkskill\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "firewalkskill_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"BROKEN\"",
+        "note": "off: EA's FirewalkPit+Firewalk.GetSkillWeights for the active Sim, one call"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"firewalkskill_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firewalkskill": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"firewalkskill\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "firewalkskill_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"FIXED\"",
+        "note": "on: EA's FirewalkPit+Firewalk.GetSkillWeights for the active Sim, one call"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"firewalkskill_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"firewalkskill_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firewalkskill": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
