@@ -61,7 +61,19 @@ Tunings `kNpcStallEnd` (off), `kNpcStallEndHours` 3 (1-1000, else 3). A repeatin
 from `UfTpCleanupWorldLoad`) tracks every Sim's head interaction instance and position. Progress = another head, no head,
 or a move over 1 m. Past the mark, `NpcStallEndCore.Decide`:
 
-- exempt (`HouseholdExempt` or `IsPlayerSim`: household, selected, selectable, unknown scope): never touched, 4101;
+- household, selected, selectable or unknown scope (since 2026-12-19, docs/1024 §3): 12 sim-hours instead of 3, and a
+  player-ordered interaction is never ended, 4101;
+- linked partner (2026-12-19, `bugfix/npcstall-linked-order-1219`): EA copies a cancel's exit reason to the linked interaction
+  (`CopyExitReasonToLinkedInteraction`, via `CleanupInteraction`), so ending an NPC's half of an ordered Play Catch or
+  cuddle ends the household Sim's half too [verified, decompiled]. `NseSim` reads `head.LinkedInteractionInstance`: a player
+  partner (`IsPlayerSim`) makes the case household and its order (same `Ordered` read) keeps it; an unreadable link counts as
+  household and ordered; an NPC partner or no link changes nothing (`NpcStallEndCore.WithLink`). Cuddles set their priority
+  to Zero in `Run`, but `SetPriority` never touches the interaction flags and nothing clears `UserDirected`, so an ordered
+  cuddle keeps the flag [verified, decompiled]: no change needed. Same gap not found elsewhere: houseboathelmend and
+  wildlotskip cancel unlinked heads of NPCs only (no link read there); the watchdog resets an NPC after a sim-day.
+  Pre-mortem: (1) a household partner of a truly stuck NPC now keeps that NPC up to 12 h, never longer than the watchdog's
+  sim-day; (2) a link whose Sim is destroyed reads as unreadable and keeps the interaction (the safe side); (3) the partner's
+  autonomous half does not keep it: only a player order does.
 - busy (routing, rabbit hole posture, parented: vehicle, boat, helm, carried; a role Sim; baby or toddler) or an allowed
   kind (`Kind`: sleep, work or school, performing, service role, fishing, reading, watching): 4102;
 - task inside `SwitchOutfitHelper.Wait` (flagged by the outfit-wait hook): left to outfitwaitend, 4105;

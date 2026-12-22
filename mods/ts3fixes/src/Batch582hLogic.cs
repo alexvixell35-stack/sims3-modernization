@@ -24,10 +24,13 @@ namespace Ts3Fixes
         // ---- B8b §1 midlifewishsave (tuning kMidlifeWishSave) ------------------------------------------------------------
         // [verified omission; travel effect inferred] MidlifeCrisisManager.ExportContent / ImportContent (the travel and
         // world-move path: SimDescription.ExportContent writes it as a child) save 8 fields but not mWishesFulfilled or
-        // mLastUpdatedDate. A Sim in a midlife crisis who travels comes back with 0 wishes counted (the "Unfulfilled" ending,
-        // no lifetime-happiness reward) and a zero update date (GetMinutesLeft's day test). Fix: both are written after EA's
-        // fields under our own keys and read back after EA's import; a stream without them (vanilla, or switch off at export)
-        // leaves EA's values. Household-visible: yes (the crisis ending after a trip).
+        // mLastUpdatedDate. The copy imported into the destination world starts with 0 wishes counted and a zero update
+        // date (GetMinutesLeft's day test), so a crisis that ends during the trip gets the "Unfulfilled" ending (no
+        // lifetime-happiness reward). Corrected 2026-12-14 (docs/2052 §4): the Sim does not come back with 0 wishes. EA's
+        // merge on the return never touches the manager, so the home copy keeps its pre-trip fields and the trip's wishes
+        // and records are lost; midlifetripmerge below carries them home. Fix: both are written after EA's fields under our
+        // own keys and read back after EA's import; a stream without them (vanilla, or switch off at export) leaves EA's
+        // values. Household-visible: yes (the crisis ending during or after a trip).
         // Counters: [3651] values saved or restored, [3652] exports with wishes that EA drops (switch off), [3653] errors.
         const uint kMcWishKey = 0x7F3F1A01u, kMcDateKey = 0x7F3F1A02u;
         static readonly FieldInfo sMcWishes = typeof(MidlifeCrisisManager).GetField("mWishesFulfilled", kInstAll);
@@ -82,6 +85,37 @@ namespace Ts3Fixes
                 return ok;
             }
             public bool ImportOrig(ResKeyTable r, ObjectIdTable o, IPropertyStreamReader rd) { return false; } // receives MidlifeCrisisManager.ImportContent
+        }
+
+        // ---- docs/2052 §4 midlifetripmerge (TrvMergeHook in TravelFix1214.cs swaps SimDescription.MergeTravelInformation) ---
+        // [verified] EA's merge of a returning traveller (and of a repeat visit's stale destination copy) never touches
+        // MidlifeCrisisManager. After it the imported copy's fields are copied in: EA's 8 exported ones always; the wish
+        // count and update date when the imported date is set (TravelFix1214Core.McCopyWishes: the travel stream carried
+        // them, midlifewishsave on at both ends). A home copy without a manager gets one (EA's constructor, no initial
+        // state). True when it copied.
+        static readonly FieldInfo[] sMcEaFields = McFieldsOf("mGotMarried", "mMarriageAgePercent", "mHadKids", "mHadKidsAgePercent", "mHasMoved", "mNumberBreakups", "mNumberDivorces", "mFamilyMembersDied");
+
+        static FieldInfo[] McFieldsOf(params string[] names)
+        {
+            FieldInfo[] f = new FieldInfo[names.Length];
+            for (int i = 0; i < names.Length; i++) if ((f[i] = typeof(MidlifeCrisisManager).GetField(names[i], kInstAll)) == null) return null;
+            return f;
+        }
+
+        static bool McTravelMerge(SimDescription home, SimDescription imported)
+        {
+            MidlifeCrisisManager from = imported.MidlifeCrisisManager;
+            if (from == null || sMcEaFields == null) return false;
+            MidlifeCrisisManager to = home.MidlifeCrisisManager;
+            if (to == from) return false;
+            if (to == null) home.MidlifeCrisisManager = to = new MidlifeCrisisManager(home, false);
+            foreach (FieldInfo f in sMcEaFields) f.SetValue(to, f.GetValue(from));
+            if (sMcWishes != null && sMcDate != null && TravelFix1214Core.McCopyWishes(((DateAndTime)sMcDate.GetValue(from)).Ticks))
+            {
+                sMcWishes.SetValue(to, sMcWishes.GetValue(from));
+                sMcDate.SetValue(to, sMcDate.GetValue(from));
+            }
+            return true;
         }
 
         // ---- B8b §2 innerbeautyonce (tuning kInnerBeautyOnce) ------------------------------------------------------------

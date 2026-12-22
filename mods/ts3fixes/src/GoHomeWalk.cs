@@ -24,7 +24,15 @@ namespace Ts3Fixes
             return sGhReq == null ? null : sGhReq.GetValue(sim.SimRoutingComponent) as IDictionary<Sim.WalkStyle, int>;
         }
 
+        // GoHomeHook.RunHook's call, before EA's Run: the count, noted for the walk-style hand-over at a save (WalkHand.cs)
         static int GhWalkCount(Sim sim, Sim.WalkStyle style)
+        {
+            int n = GhCount(sim, style);
+            WhOpenGh(sim, n);
+            return n;
+        }
+
+        static int GhCount(Sim sim, Sim.WalkStyle style)
         {
             try
             {
@@ -35,13 +43,15 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2478]++; return -1; }
         }
 
-        // Releases the request GoHome.Run added (count went up during Run). before < 0 = could not read: leave as is.
+        // Releases the request GoHome.Run added (count went up during Run). before < 0 = could not read: leave as is. A request handed
+        // to the running GoHome at a save (savestackmap, WalkHand.cs) is EA's Cleanup's to release.
         static void GhWalkRelease(Sim sim, Sim.WalkStyle style, int before)
         {
             try
             {
+                if (sim != null && GhLeftToCleanup(sim, style)) return;  // handed to the interaction at a save: EA's Cleanup releases it
                 if (before < 0 || sim == null || sim.HasBeenDestroyed) return;
-                if (GhWalkCount(sim, style) <= before) return;
+                if (GhCount(sim, style) <= before) return;
                 sim.UnrequestWalkStyle(style);
                 PatchCounters()[2477]++;
             }

@@ -84,6 +84,14 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kSpnParkErr]++; return ea; }
             }
+
+            // ScoreHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float ScoreHook_v036(Lot lot)
+            {
+                float ea = ScoreOrig(lot);
+                if (!ShortcutOn("npcanimalbigpark")) return ea;
+                try { return SpnPark((NPCAnimal)(object)this, lot, ea); } catch (Exception) { sSpnErrors++; return ea; }
+            }
             public float ScoreOrig(Lot lot) { return 0f; } // receives NPCAnimal.ScoreLot's original header
         }
 
@@ -127,16 +135,34 @@ namespace Ts3Fixes
         public class SpnOccHook
         {
             public float VampireHook() { return SpnOcc(0, VampireOrig(), ShortcutOn("occultpopdenom")); }
+
+            // VampireHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float VampireHook_v036() { float ea = VampireOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(0, ea) : ea; }
             public float VampireOrig() { return 0f; } // receives VampirePopulationDemographic.Value's original getter
             public float MermaidHook() { return SpnOcc(1, MermaidOrig(), ShortcutOn("occultpopdenom")); }
+
+            // MermaidHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float MermaidHook_v036() { float ea = MermaidOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(1, ea) : ea; }
             public float MermaidOrig() { return 0f; } // receives MermaidPopulationDemographic.Value's original getter
             public float ServoBotHook() { return SpnOcc(2, ServoBotOrig(), ShortcutOn("occultpopdenom")); }
+
+            // ServoBotHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float ServoBotHook_v036() { float ea = ServoBotOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(2, ea) : ea; }
             public float ServoBotOrig() { return 0f; } // receives ServoBotPopulationDemographic.Value's original getter
             public float WerewolfHook() { return SpnOcc(3, WerewolfOrig(), ShortcutOn("occultpopdenom")); }
+
+            // WerewolfHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float WerewolfHook_v036() { float ea = WerewolfOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(3, ea) : ea; }
             public float WerewolfOrig() { return 0f; } // receives WerewolfPopulationDemographic.Value's original getter
             public float FairyHook() { return SpnOcc(4, FairyOrig(), ShortcutOn("occultpopdenom")); }
+
+            // FairyHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float FairyHook_v036() { float ea = FairyOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(4, ea) : ea; }
             public float FairyOrig() { return 0f; } // receives FairyPopulationDemographic.Value's original getter
             public float WitchHook() { return SpnOcc(5, WitchOrig(), ShortcutOn("occultpopdenom")); }
+
+            // WitchHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public float WitchHook_v036() { float ea = WitchOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(5, ea) : ea; }
             public float WitchOrig() { return 0f; } // receives WitchPopulationDemographic.Value's original getter
         }
 
@@ -161,12 +187,34 @@ namespace Ts3Fixes
             return RandomUtil.GetRandomObjectFromList(list);
         }
 
+        // The v0.3.6 helpers, called only by the kept *_v036 hook bodies (SpnOccHook, SpnTripHook, SpnParkHook): the occult share
+        // with the switch on (v0.3.6 asked only then), and the busy-urn test plus the free-urn pick in one call.
+        static float SpnOcc(int i, float ea) { return SpnOcc(i, ea, true); }
+        static bool SpnGhostRedirect(Urnstone u, bool burialGround, out Urnstone free)
+        {
+            free = null;
+            if (!SpnGhostBusy(u, burialGround)) return false;
+            free = SpnGhostFree();
+            return true;
+        }
+        static int sSpnErrors;  // errors caught in a kept *_v036 body (shown in status with the slot counters)
+
         public class SpnTripHook
         {
             // The trip is remembered with the switch off too, so a busy pick is counted as would (read-only test).
             public TNSNames TripHook(Sim sim, int type, InteractionInstance.LoopData loopData, float totalTime, bool doTNS, bool isAdult)
             {
                 if (!isAdult) return TripOrig(sim, type, loopData, totalTime, doTNS, isAdult);
+                Mausoleum prev = sSpnTrip;
+                sSpnTrip = (Mausoleum)(object)this;
+                try { return TripOrig(sim, type, loopData, totalTime, doTNS, isAdult); }
+                finally { sSpnTrip = prev; }
+            }
+
+            // TripHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public TNSNames TripHook_v036(Sim sim, int type, InteractionInstance.LoopData loopData, float totalTime, bool doTNS, bool isAdult)
+            {
+                if (!isAdult || !ShortcutOn("mausoleumghostguard")) return TripOrig(sim, type, loopData, totalTime, doTNS, isAdult);
                 Mausoleum prev = sSpnTrip;
                 sSpnTrip = (Mausoleum)(object)this;
                 try { return TripOrig(sim, type, loopData, totalTime, doTNS, isAdult); }
@@ -187,6 +235,17 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kSpnGhostErr]++; return SpawnOrig(creatingForBurialGround); }
+                return free != null && free.GhostSpawn(creatingForBurialGround);  // the free urn comes back here with its ghost in: EA's body
+            }
+
+            // SpawnHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool SpawnHook_v036(bool creatingForBurialGround)
+            {
+                if (sSpnTrip == null) return SpawnOrig(creatingForBurialGround);
+                Urnstone free = null;
+                bool redirect = false;
+                try { redirect = SpnGhostRedirect((Urnstone)(object)this, creatingForBurialGround, out free); } catch (Exception) { sSpnErrors++; redirect = false; free = null; }
+                if (!redirect) return SpawnOrig(creatingForBurialGround);
                 return free != null && free.GhostSpawn(creatingForBurialGround);  // the free urn comes back here with its ghost in: EA's body
             }
             public bool SpawnOrig(bool creatingForBurialGround) { return false; } // receives Urnstone.GhostSpawn(bool)'s original header
@@ -230,7 +289,7 @@ namespace Ts3Fixes
             for (int i = 0; i < kSpnOccName.Length; i++)
                 occ += " " + kSpnOccName[i] + "=" + sSpnOccN[i] + " ea/" + sSpnOccEaDen[i] + "=" + SpnF(sSpnOccEa[i]) + " fix/" + sSpnOccFixDen[i] + "=" + SpnF(sSpnOccFix[i]);
             return "spawnpop: status hooks=" + hooks + "/9 npcanimalbigpark=" + c[kSpnPark] + " occultpopdenom=" + c[kSpnOccEvals] + occ
-                + " mausoleumghostguard=" + c[kSpnGhostMoved] + " no-free-urn=" + c[kSpnGhostNone] + " errors=" + (c[kSpnParkErr] + c[kSpnOccErr] + c[kSpnGhostErr])
+                + " mausoleumghostguard=" + c[kSpnGhostMoved] + " no-free-urn=" + c[kSpnGhostNone] + " errors=" + (c[kSpnParkErr] + c[kSpnOccErr] + c[kSpnGhostErr] + sSpnErrors)
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + (ShortcutOn("npcanimalbigpark") ? "1" : "0") + (ShortcutOn("occultpopdenom") ? "1" : "0") + (ShortcutOn("mausoleumghostguard") ? "1" : "0");
         }
