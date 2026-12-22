@@ -6,16 +6,16 @@ namespace Ts3Fixes
         // PoolSwimTiredCheck run: the rule rows (only an autonomous EA pass of a tired Sim is refused; a player order,
         //   a rested Sim, EA's own refusal and the switch off keep EA's answer) and the live count of Sims that have
         //   Fatigued / Exhausted / ExhaustedPet right now.
-        //   result  one line "poolswimtired result (switch on|off): would 28724=<n>, fixed dive 28720=<n>, slide 28721=<n>,
-        //           snorkel 28722=<n>, ladder 28723=<n>, errors 28725=<n>", also to ts3native.log
+        //   result  one line "poolswimtired result (switch on|off): would 98074=<n>, fixed dive 98070=<n>, slide 98071=<n>,
+        //           snorkel 98072=<n>, ladder 98073=<n>, errors 98075=<n>", also to ts3native.log
         public static object PoolSwimTiredCheck(string what)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("poolswimtired");
             if (what == "result")
             {
-                string line = "poolswimtired result (switch " + (on ? "on" : "off") + "): would 28724=" + c[kFgpWould] + ", fixed dive 28720=" + c[kFgpDive] + ", slide 28721=" + c[kFgpSlide]
-                    + ", snorkel 28722=" + c[kFgpSnorkel] + ", ladder 28723=" + c[kFgpLadder] + ", errors 28725=" + c[kFgpErrors];
+                string line = "poolswimtired result (switch " + (on ? "on" : "off") + "): would 98074=" + c[kFgpWould] + ", fixed dive 98070=" + c[kFgpDive] + ", slide 98071=" + c[kFgpSlide]
+                    + ", snorkel 98072=" + c[kFgpSnorkel] + ", ladder 98073=" + c[kFgpLadder] + ", errors 98075=" + c[kFgpErrors];
                 DiagLine(line);
                 return line;
             }
@@ -32,7 +32,7 @@ namespace Ts3Fixes
             }
             string verdict = !rows ? "UNEXPECTED" : sFgpSnorkelDef == null ? "NOT FOUND" : on ? "FIXED" : "BROKEN";
             return "poolswimtired check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + sims + " Sims, " + tired + " tired; verdict: " + verdict
-                + "; dive 28720=" + c[kFgpDive] + ", slide 28721=" + c[kFgpSlide] + ", snorkel 28722=" + c[kFgpSnorkel] + ", ladder 28723=" + c[kFgpLadder] + ", would 28724=" + c[kFgpWould] + ", errors 28725=" + c[kFgpErrors];
+                + "; dive 98070=" + c[kFgpDive] + ", slide 98071=" + c[kFgpSlide] + ", snorkel 98072=" + c[kFgpSnorkel] + ", ladder 98073=" + c[kFgpLadder] + ", would 98074=" + c[kFgpWould] + ", errors 98075=" + c[kFgpErrors];
         }
     }
 }

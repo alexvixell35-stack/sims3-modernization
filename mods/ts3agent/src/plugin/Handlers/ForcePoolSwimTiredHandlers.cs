@@ -20,12 +20,12 @@ namespace Ts3Agent
     //   {op: "trigger"} the counters taken, then each Definition.Test(sim, target, autonomous: true) once through a bind-ok
     //                   delegate (the hooked bodies), Snorkeling's with the Sim's posture container (or no target).
     //   {op: "read"}    line "poolswimtired force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the deltas.
-    //                   BROKEN = every test passed and would (28724) went up once per test; FIXED = every test refused and
-    //                   its own counter (28720-28723) went up.
+    //                   BROKEN = every test passed and would (98074) went up once per test; FIXED = every test refused and
+    //                   its own counter (98070-98073) went up.
     //   {op: "undo"}    the buff removed when setup added it, created objects destroyed.
     public static partial class Handlers
     {
-        const int kFgfDive = 28720, kFgfSlide = 28721, kFgfSnorkel = 28722, kFgfLadder = 28723, kFgfWould = 28724, kFgfErr = 28725;
+        const int kFgfDive = 98070, kFgfSlide = 98071, kFgfSnorkel = 98072, kFgfLadder = 98073, kFgfWould = 98074, kFgfErr = 98075;
         delegate bool FgfBoardFn(Sim a, DivingBoard target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         delegate bool FgfSlideFn(Sim a, WaterSlide target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         delegate bool FgfLadderFn(Sim a, PoolLadder target, bool isAutonomous, ref GreyedOutTooltipCallback cb);

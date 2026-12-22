@@ -21,11 +21,11 @@ namespace Ts3Fixes
     // Dive, Slide and the ladder ride simbotwatergate's hooks on the same Test methods (SimbotWater.cs: one swap per
     // method); Snorkeling's Test is swapped here.
     //
-    // Counters: [28720] Dive refused, [28721] Slide refused, [28722] Snorkeling refused, [28723] ladder GetInPool refused,
-    // [28724] would refuse with the switch off, [28725] errors. Check: PoolSwimTiredChecks.cs.
+    // Counters: [98070] Dive refused, [98071] Slide refused, [98072] Snorkeling refused, [98073] ladder GetInPool refused,
+    // [98074] would refuse with the switch off, [98075] errors. Check: PoolSwimTiredChecks.cs.
     public static partial class Fixes
     {
-        const int kFgpDive = 28720, kFgpSlide = 28721, kFgpSnorkel = 28722, kFgpLadder = 28723, kFgpWould = 28724, kFgpErrors = 28725;
+        const int kFgpDive = 98070, kFgpSlide = 98071, kFgpSnorkel = 98072, kFgpLadder = 98073, kFgpWould = 98074, kFgpErrors = 98075;
         const string kFgpNoDrown = "mermaidnodrown";  // a switch of another branch (docs/7003); off while that branch is not in
         static readonly Type sFgpSnorkelDef = FgpSnorkelDef();
 

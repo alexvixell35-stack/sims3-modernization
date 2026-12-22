@@ -273869,8 +273869,8 @@
     "bug": "GetInPool.Definition.Test refuses an autonomous Sim with Fatigued / Exhausted / ExhaustedPet, but DivingBoard.Dive and WaterSlide.Slide test only Hydrophobic (no ExcludingBuff in their ITUN), Snorkeling.Definition.Test returns true and PoolLadder.GetInPool's ITUN excludes Fatigued only: a tired Sim walks into the same water autonomously, goes Fatigued and can drown (docs/2167)",
     "fix": "ts3fixes PoolSwimTired.cs: poolswimtired (default ON), docs/2167",
     "save": "Baseline-BP-Spring (any save; objects the world lacks come from the Buy catalogue and stay out of the world)",
-    "note": "Case trace: the three object tests read only the Sim (Hydrophobic when autonomous, the SkinnyDippingTowel outfit), never the target, and Snorkeling's returns true, so with the active Sim Exhausted and not Hydrophobic every one passes in EA; there is no later fallback inside Test. The step calls each Definition's own Test(sim, target, autonomous: true) through a bind-ok delegate, the bodies autonomy runs. Off: all pass, would 28724 up once per test. On: all refused, 28720-28723 up. The ITUN ExcludingBuff of the ladder is applied by EA's tuning layer before Test and is not part of this call, so the ladder row shows the code-level gap (Exhausted), as the fix targets.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28724 up; on fixed 28720-28723 up; errors 28725 = 0.",
+    "note": "Case trace: the three object tests read only the Sim (Hydrophobic when autonomous, the SkinnyDippingTowel outfit), never the target, and Snorkeling's returns true, so with the active Sim Exhausted and not Hydrophobic every one passes in EA; there is no later fallback inside Test. The step calls each Definition's own Test(sim, target, autonomous: true) through a bind-ok delegate, the bodies autonomy runs. Off: all pass, would 98074 up once per test. On: all refused, 98070-98073 up. The ITUN ExcludingBuff of the ladder is applied by EA's tuning layer before Test and is not part of this call, so the ladder row shows the code-level gap (Exhausted), as the fix targets.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 98074 up; on fixed 98070-98073 up; errors 98075 = 0.",
     "switches": [
       "poolswimtired"
     ],
@@ -274033,21 +274033,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+          "poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0"
         ],
         "noMatch": [
-          "poolswimtired result (switch off): would 28724=0, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0",
-          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+          "poolswimtired result (switch off): would 98074=0, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0",
+          "poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0"
         ]
       },
       "\\(switch on\\): .*snorkel \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+          "poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0"
         ],
         "noMatch": [
-          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=0, ladder 28723=1, errors 28725=0",
-          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=2",
-          "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=1, ladder 28723=0, errors 28725=0"
+          "poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=0, ladder 98073=1, errors 98075=0",
+          "poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=2",
+          "poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=1, ladder 98073=0, errors 98075=0"
         ]
       },
       "\"poolswimtired\":false": {

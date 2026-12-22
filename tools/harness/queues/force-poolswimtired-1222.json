@@ -28,31 +28,31 @@
       "regexCases": {
         "^ts3fixes: poolswimtired result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+            "ts3fixes: poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0"
           ],
           "noMatch": [
-            "ts3fixes: poolswimtired result (switch off): would 28724=0, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0",
-            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0",
-            "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+            "ts3fixes: poolswimtired result (switch off): would 98074=0, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0",
+            "ts3fixes: poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0",
+            "poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0"
           ]
         },
         "^ts3fixes: poolswimtired result \\(switch on\\): .*snorkel \\d+=[1-9]": {
           "match": [
-            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+            "ts3fixes: poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0"
           ],
           "noMatch": [
-            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=0, ladder 28723=1, errors 28725=0",
-            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=1, ladder 28723=0, errors 28725=0",
-            "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+            "ts3fixes: poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=0, ladder 98073=1, errors 98075=0",
+            "ts3fixes: poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=1, ladder 98073=0, errors 98075=0",
+            "poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0"
           ]
         },
         "^ts3fixes: poolswimtired result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=2"
+            "ts3fixes: poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=2"
           ],
           "noMatch": [
-            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0",
-            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+            "ts3fixes: poolswimtired result (switch on): would 98074=4, fixed dive 98070=1, slide 98071=1, snorkel 98072=1, ladder 98073=1, errors 98075=0",
+            "ts3fixes: poolswimtired result (switch off): would 98074=4, fixed dive 98070=0, slide 98071=0, snorkel 98072=0, ladder 98073=0, errors 98075=0"
           ]
         },
         "^FAIL\\b": {

@@ -1,6 +1,6 @@
 # 2167: tired Sims dive, slide, snorkel and climb into pools on their own (poolswimtired)
 
-Status: built from code, default **ON** (user rule 2026-12-22 for water / swim / dive fixes), **not yet run in game**. Switch `poolswimtired`, tuning `kPoolSwimTired`. Counters 28720-28725 (block 28720-28727, `fixes-28720`, `kCounterSlots` 28728). Lead A5 of the 2026-12-22 water / boats code read. Sibling: `oceanswimtired` (docs/2690, branch `fix/oceanswimtired`), the same guard for the ocean swim under its own switch.
+Status: built from code, default **ON** (user rule 2026-12-22 for water / swim / dive fixes), **not yet run in game**. Switch `poolswimtired`, tuning `kPoolSwimTired`. Counters 98070-98075 (block 98070-98077, `fixes-98070`, `kCounterSlots` 98078). Lead A5 of the 2026-12-22 water / boats code read. Sibling: `oceanswimtired` (docs/2690, branch `fix/oceanswimtired`), the same guard for the ocean swim under its own switch.
 
 ## 1. EA code [verified, decompiled + ITUN]
 
@@ -27,12 +27,12 @@ A grown mermaid is left out while `mermaidnodrown` (docs/7003, own branch) is on
 
 Counters:
 
-- 28720 Dive refused;
-- 28721 Slide refused;
-- 28722 Snorkeling refused;
-- 28723 pool ladder GetInPool refused;
-- 28724 would refuse with the switch off;
-- 28725 errors.
+- 98070 Dive refused;
+- 98071 Slide refused;
+- 98072 Snorkeling refused;
+- 98073 pool ladder GetInPool refused;
+- 98074 would refuse with the switch off;
+- 98075 errors.
 
 Check: `PoolSwimTiredCheck run|result`. `result` logs one line to ts3native.log.
 
@@ -40,8 +40,8 @@ Check: `PoolSwimTiredCheck run|result`. `result` logs one line to ts3native.log.
 
 `poolswimtired-force`, queue `tools/harness/queues/force-poolswimtired-1222.json`. Agent step `poolswimtired_force`, per arm: the active Sim gets EA's Exhausted buff, then each `Definition.Test(sim, target, autonomous: true)` is called once. Objects the world lacks come from the Buy catalogue and stay out of the world (the tests never read the target).
 
-- Off: all tests pass, 28724 up once per test: BROKEN.
-- On: all refused, 28720-28723 up: FIXED.
+- Off: all tests pass, 98074 up once per test: BROKEN.
+- On: all refused, 98070-98073 up: FIXED.
 
 Built, passes the offline checks, not yet run in game.
 
