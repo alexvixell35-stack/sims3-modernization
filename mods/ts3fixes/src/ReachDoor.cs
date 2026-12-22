@@ -216,7 +216,7 @@ namespace Ts3Fixes
         {
             bool on = ShortcutOn("reachdoor"), hh = ShortcutOn("reachdoorhh");
             if (sim == null) return ReachAssistCore.Scope(true, false, on, hh);
-            return ReachAssistCore.Scope(sim.IsHuman, IsPlayerSim(sim), on, hh);
+            return ReachAssistCore.Scope(sim.IsHuman, false, on, hh);
         }
 
         // The older fixes' wall test (site: kRdSite*): the game's straight-line test, where reachdoor (reachdoorhh for

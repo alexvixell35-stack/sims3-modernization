@@ -33,9 +33,8 @@ namespace Ts3Fixes
     // - Refusal: only scoring calls whose search flags are Autonomous and not UserDirected (Autonomy.GetDefaultSearchFlags
     //   gives the PieMenuChoices search UserDirected); player-queued interactions never pass this method and are never
     //   counted (not Autonomous). A refused offer is only a pick autonomy does not make: no route, plan or running interaction
-    //   changes. Household rule: it is still a skip, so household, selected and unknown-scope Sims (IsPlayerSim, not the
-    //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364]
-    //   (autonomyfailcooldownhh, below, no longer lifts this: retired 2026-12-10, see the Household bullet).
+    //   changes. Household rule (2026-12-17, docs/1024): a skip applies to all Sims, so household, selected and
+    //   unknown-scope Sims are recorded and refused as NPCs, counted apart [5470/5471] (autonomyfailcooldownhh does nothing).
     // - A continuation counts against the autonomous interaction that pushed it (2026-11-18): EA's continuation takes the
     //   pusher's GroupId (InteractionQueue.PushAsContinuation -> SetAsContinuation) [verified, decompiled]. A success with
     //   a continuation of its group queued behind it clears nothing; the continuation's end is the verdict, on the pusher's
@@ -67,8 +66,7 @@ namespace Ts3Fixes
     //   (MuStep sees an exit reason), so one pick is one tile (routefailflagfix, RouteFailFlagCore.cs); and burnttilefloor
     //   learns each tile, so SV's 494 MopBurnt lines were three passes over the same 80 tiles, 168-176 sim-hours apart
     //   (its 7 sim-day memo).
-    //   Switches (AfcRow.ImmGate): a household, selected or unknown-scope Sim's head is always taken and, as every household
-    //   failure, recorded only with autonomyfailcooldownhh. An NPC's head is taken only with autonomyfailcooldownimm (tuning
+    //   Switches (AfcRow.ImmGate): a head of any Sim (household too, docs/1024) is taken only with autonomyfailcooldownimm (tuning
     //   kAutonomyFailCooldownImm, off; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
     //   since 2026-11-20, so off, an NPC head runs none of this and ends as before (self-test: gate table, source guard).
     // - All targets (2026-11-18): route failures of one Sim's runs of one definition type on kDistinct (3) different targets
@@ -109,8 +107,7 @@ namespace Ts3Fixes
     //   visit failed FailedBecauseDestinationPortalLocked (dh 72 m, the lounge on a tower) and the later runs failed at once
     //   with no plan line, ~194 failed runs in 27 min. When an NPC's role-pushed PianistPerform ends with a failed route (no
     //   cancel), EA's own Pianist.TakeABreak (the AskToTakeBreak social's call) pauses the re-push for kAfcPianistBreakMin
-    //   sim-minutes; the next role pass retries. Household and selected Sims are never touched (IsPlayerSim); gated by this
-    //   switch.
+    //   sim-minutes; the next role pass retries. Household Sims too (docs/1024); gated by this switch.
     // - Household (2026-12-04, autonomyfailcooldownhh, tuning kAutonomyFailCooldownHh, off; needs autonomyfailcooldown).
     //   RETIRED 2026-12-10 (review of #979): the refusal is a skip of an autonomous pick, which the household rule forbids; the switch
     //   is kept so old ini files load but does nothing: household, selected and unknown-scope Sims are never recorded or refused.
@@ -272,7 +269,7 @@ namespace Ts3Fixes
                     cool = dr != null && dr.Cooling(now, AfcLen());  // the definition on every target (3 distinct targets failed)
                 }
                 if (!cool) return false;
-                // household rule: a household, selected or unknown-scope Sim (also one that joined after its rows were made) only with autonomyfailcooldownhh
+                // household, selected or unknown-scope Sims are refused as NPCs (docs/1024), counted apart
                 int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
                 PatchCounters()[AfcRow.VerdictCounter(v)]++;
                 return AfcRow.Refused(v);
@@ -311,7 +308,7 @@ namespace Ts3Fixes
                 AfcPusher pu = null;
                 bool ofPusher = i.PushedAsContinuation && sAfcPusher.Count > 0 && sAfcPusher.TryGetValue(sid, out pu) && pu != null && pu.Group == i.GroupId;
                 // immediate offers (header): a follow-up head counts on its Sim's offer, whatever pushed it and whatever its Run returned
-                AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, IsPlayerSim(a), ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;  // an NPC's only with the switch
+                AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;  // any Sim's only with the switch
                 if (imm != null)
                 {
                     if (ofPusher) sAfcPusher.Remove(sid);
@@ -368,9 +365,7 @@ namespace Ts3Fixes
                 bool recentLock = sAfcLock.Count > 0 && sAfcLock.TryGetValue(sid, out lockAt) && SimClock.CurrentTicks - lockAt < SimClock.ConvertToTicks(kAfcLockMin, TimeUnit.Minutes);
                 if (recentLock && (routeFailed || planFail)) PatchCounters()[1368]++;
                 if (!AfcRow.CountsAsRouteFailure(true, i.Cancelled, a.HasExitReason(ExitReason.CancelExternal), routeFailed, planFail, recentLock)) return;
-                bool hh = IsPlayerSim(a);
-                if (hh) { PatchCounters()[1364]++; return; }  // household rule (header): never recorded, so never refused (autonomyfailcooldownhh retired 2026-12-10)
-                if (!AfcRow.Records(hh, dt == typeof(Sims3.Gameplay.Socializing.SocialInteractionA.Definition))) return;  // household socials (header): the exact type, as the row key
+                bool hh = IsPlayerSim(a);  // household rows count apart (5472/5473); recorded and refused as NPC rows (docs/1024)
                 List<AfcRow> rows = null;
                 if (!sAfcRows.TryGetValue(sid, out rows))
                 {
@@ -498,7 +493,7 @@ namespace Ts3Fixes
         static void AfcRoleBreak(Sim a, InteractionInstance i)
         {
             if (i.GetType().Name != "PianistPerform" || i.GetType().FullName != "Sims3.Gameplay.Objects.HobbiesSkills.Piano+PianistPerform") return;
-            if (!ShortcutOn("autonomyfailcooldown") || IsPlayerSim(a)) return;
+            if (!ShortcutOn("autonomyfailcooldown")) return;
             Sims3.Gameplay.Roles.Pianist p = a.SimDescription != null ? a.SimDescription.AssignedRole as Sims3.Gameplay.Roles.Pianist : null;
             if (p == null || p.IsOnBreak()) return;
             p.TakeABreak(SimClock.ConvertToTicks(kAfcPianistBreakMin, TimeUnit.Minutes));

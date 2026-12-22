@@ -32,8 +32,8 @@ namespace Ts3Fixes
     //   - long-walk guard: NPCAnimal.SimulateRole and HerdBehaviorCallback look at each animal first; a GoToLot running
     //     kWildLotSkipWalkHours since we first saw it is cancelled (InteractionQueue.CancelInteraction, as a script cancel) and
     //     its lot remembered, so EA's next look picks another lot.
-    // Household rule: wild horses and NPC animals live in the pet household, never the player's; still Fixes.HouseholdExempt
-    // and IsPlayerSim (a pet the household adopted, a selected one, or unknown scope = no Sim selected) keep EA. A horse with no
+    // Household rule (docs/1024): a repick from EA's weights and a deadline cancel of a long walk are no teleport, fake or
+    // save change, so they apply to every animal, a household-adopted, selected or unknown-scope one too. A horse with no
     // Sim yet (SpawnWildHorse) keeps EA's pick.
     // Counters [4626] (animal, lot) pairs remembered, [4627] picks drawn again, [4628] every weighted lot remembered (EA's pick
     // kept), [4629] long walks cancelled, [4630] exempt or errors.
@@ -53,7 +53,7 @@ namespace Ts3Fixes
             if (sWlsLogged++ < 10 && sWlsLines++ < 300) DiagLine("wildlotskip: " + s);
         }
 
-        static bool WlsExempt(Sim s) { return s == null || HouseholdExempt(s) || IsPlayerSim(s); }
+        static bool WlsExempt(Sim s) { return s == null; }
 
         static long WlsSpan()
         {
@@ -248,6 +248,13 @@ namespace Ts3Fixes
                 ScRoleTick((NPCAnimal)(object)this);  // straycap (StrayCap.cs, docs/2051): a deer or raccoon over the cap ends its role
                 SimOrig(minPassed);
             }
+
+            // SimHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void SimHook_v035(float minPassed)
+            {
+                if (ShortcutOn("wildlotskip")) WlsWalkGuard(((NPCAnimal)(object)this).SimInRole);
+                SimOrig(minPassed);
+            }
             public void SimOrig(float minPassed) { } // NPCAnimal.SimulateRole
         }
 
@@ -265,6 +272,21 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[4630]++; }
                 }
                 ScHerdTick();  // straycap (StrayCap.cs, docs/2051): wild horses over the cap go home first
+                HerdOrig();
+            }
+
+            // HerdHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void HerdHook_v035()
+            {
+                if (ShortcutOn("wildlotskip"))
+                {
+                    try
+                    {
+                        List<SimDescription> herd = PetPoolManager.GetPetsByType(PetPoolType.WildHorse);
+                        if (herd != null) for (int i = 0; i < herd.Count; i++) if (herd[i] != null) WlsWalkGuard(herd[i].CreatedSim);
+                    }
+                    catch (Exception) { PatchCounters()[4630]++; }
+                }
                 HerdOrig();
             }
             public void HerdOrig() { } // WildHorsePool.HerdBehaviorCallback

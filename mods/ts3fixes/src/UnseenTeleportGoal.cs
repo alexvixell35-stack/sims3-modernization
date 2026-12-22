@@ -195,6 +195,7 @@ namespace Ts3Fixes
             ReactOverlayWorldLoad();  // reactoverlay (ReactOverlay.cs, docs/686 §26): its 0.1 sim-minute pass, same ride
             NextPlanWorldLoad();   // nextplan (NextPlan.cs, docs/686 §38): gaps, claims and picks of the old world dropped
             PetIdleWorldLoad();    // petidlerearm (PetIdle.cs, docs/891): every pet's standing idle machine checked once, same ride
+            MoveHangWorldLoad();   // movefinish (MoveHang.cs, docs/2048): its 30 sim-minute watchdog pass, same ride
             StrayCapWorldLoad();   // straycap (StrayCap.cs, docs/2051): its one pass a sim-minute after the load, same ride
         }
 
