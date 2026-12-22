@@ -30,3 +30,10 @@ Gameplay change: B stops being haunted as soon as B befriends the ghost, as A al
 ## Overlap
 
 No other ts3fixes switch patches these two methods. `ltrhistorybits` (docs/589b) patches `ForceChangeState` and `ChangeBitsForState`, which are different methods.
+
+The nightly fade itself: when a friend falls below 40, EA's `Relationship.DecayAll` works out the state before it sets the bit
+"distant friends". The first change gives "Lost a Friend", the second takes it away again in the same moment, and the friendship
+counts as lost, so nothing comes when the pair really falls apart below 20. Until that is repaired (`lostfriendreal`, docs/12000)
+`lostfriendorigin` corrects a moodlet that the fade removes at once; it is seen only when a friendship is lost by something else.
+With `lostfriendreal` the moodlet comes below 20 and stays, and this fix gives it the right origin. The two hook different
+methods and work alone, together and in any order. The repro sets the liking by hand, so it does not depend on that fix.
