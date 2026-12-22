@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro relicradius-force (2026-12-22): relicradius off then on (runtime switch, default on): starts the room bonus of a set that needs 300 m; off = BROKEN (would 65100), on = FIXED (fixed 65101). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-relicradius",
+      "note": "[est 8 min] relicradius off then on (runtime switch, default on): starts the room bonus of a set that needs 300 m; off = BROKEN (would 65100), on = FIXED (fixed 65101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "relicradius-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRelicRadius(, |$)": 1,
+        "^ts3fixes: relicradius result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: relicradius result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: relicradius result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRelicRadius(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRelicRadius, kZzz",
+            "ts3fixes: settings on: kRelicRadius"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRelicRadiusX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: relicradius result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicradius result (switch off): would 65100=0, fixed 65101=0, errors 65102=0",
+            "ts3fixes: relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0",
+            "relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0"
+          ]
+        },
+        "^ts3fixes: relicradius result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicradius result (switch on): would 65100=1, fixed 65101=0, errors 65102=0",
+            "ts3fixes: relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0",
+            "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0"
+          ]
+        },
+        "^ts3fixes: relicradius result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=2"
+          ],
+          "noMatch": [
+            "ts3fixes: relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0",
+            "ts3fixes: relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

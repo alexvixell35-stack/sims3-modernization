@@ -27,6 +27,12 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kRelicRadius value="True" />
+    <kKaraokeWatch value="True" />
+    <kSnakePanicEnd value="True" />
+    <kForeignElderDeath value="True" />
+    <kBikeFadeGone value="True" />
+    <kRubbleCountOnce value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

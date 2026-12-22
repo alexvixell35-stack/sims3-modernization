@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRelicRadius = true;  // ON by default (EA bug fix); relicradius (docs/7604): a completed relic set no longer widens the reach of every later set
+        [Tunable] public static bool kKaraokeWatch = true;  // ON by default (EA bug fix); karaokewatch (docs/7604): a karaoke show no longer raises the Sims-per-tick limit of every later show
+        [Tunable] public static bool kSnakePanicEnd = true;  // ON by default (EA bug fix); snakepanicend (docs/7604): a pranked Sim does not start to panic after the snake prank is over
+        [Tunable] public static bool kForeignElderDeath = true;  // ON by default (EA bug fix); foreignelderdeath (docs/7604): an elder abroad whose death was lost in a save or trip no longer starts old age again
+        [Tunable] public static bool kBikeFadeGone = true;  // ON by default (EA bug fix); bikefadegone (docs/7604): a bike taken from the rack right after parking is not put back into the world
+        [Tunable] public static bool kRubbleCountOnce = true;  // ON by default (EA bug fix); rubblecountonce (docs/7604): a cleared rubble pile counts once in the statistics
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
