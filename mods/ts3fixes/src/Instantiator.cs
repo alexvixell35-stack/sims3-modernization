@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWithPicker = true;  // ON by default (EA bug fix); withpicker (docs/7703): animals are left out of the '... with' lists that ask for people only
+        [Tunable] public static bool kVisitHostAdult = true;  // ON by default (EA bug fix); visithostadult (docs/7703): toddlers come last on the list of hosts of a visit, so an adult lets guests in and asks them to leave
+        [Tunable] public static bool kProprietorOutfit = true;  // ON by default (EA bug fix); proprietoroutfit (docs/7703): a venue proprietor keeps the work outfit until the type of the venue changes
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

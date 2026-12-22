@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro proprietoroutfit-force (2026-12-22): proprietoroutfit off then on (runtime switch, default on): starts the shift of a proprietor; off = BROKEN (would 66106), on = FIXED (fixed 66107). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-proprietoroutfit",
+      "note": "[est 8 min] proprietoroutfit off then on (runtime switch, default on): starts the shift of a proprietor; off = BROKEN (would 66106), on = FIXED (fixed 66107).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "proprietoroutfit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kProprietorOutfit(, |$)": 1,
+        "^ts3fixes: proprietoroutfit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: proprietoroutfit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: proprietoroutfit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kProprietorOutfit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kProprietorOutfit, kZzz",
+            "ts3fixes: settings on: kProprietorOutfit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kProprietorOutfitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: proprietoroutfit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: proprietoroutfit result (switch off): would 66106=0, fixed 66107=0, errors 66108=0",
+            "ts3fixes: proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0",
+            "proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0"
+          ]
+        },
+        "^ts3fixes: proprietoroutfit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: proprietoroutfit result (switch on): would 66106=1, fixed 66107=0, errors 66108=0",
+            "ts3fixes: proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0",
+            "proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0"
+          ]
+        },
+        "^ts3fixes: proprietoroutfit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=2"
+          ],
+          "noMatch": [
+            "ts3fixes: proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0",
+            "ts3fixes: proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

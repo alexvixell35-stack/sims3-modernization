@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "withpicker-force",
+    "bug": "Terrain.GoHereWith.GetValidFollowers(actor, disallowedSpecies, bAllowToddlers) passes None on instead of disallowedSpecies (docs/7703)",
+    "fix": "ts3fixes LateNightFixes.cs: withpicker (default on, EA bug fix), docs/7703",
+    "save": "Baseline-BP",
+    "note": "Case trace: The callers for the subway, hover train, restaurants, Visit With and skydiving pass AllAnimalsMask; boats use the full version and are right. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66100 up). on: 'verdict: FIXED' (fixed 66101 up). errors 66102 = 0.",
+    "switches": [
+      "withpicker"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "withpicker": false
+        },
+        "mustMatch": "\"withpicker\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a dog he likes"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the followers of a Sim without animals"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WithPickerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "withpicker": true
+        },
+        "mustMatch": "\"withpicker\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a dog he likes"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the followers of a Sim without animals"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WithPickerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "withpicker": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "withpicker": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "withpicker_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"withpicker force (switch off): followers without animals asked for: 3, animals among them 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"withpicker force (switch on): followers without animals asked for: 3, animals among them 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"withpicker force (switch off): followers without animals asked for: 3, animals among them 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"withpicker force (switch on): followers without animals asked for: 3, animals among them 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"withpicker force (switch off): followers without animals asked for: 3, animals among them 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"withpicker force (switch on): followers without animals asked for: 3, animals among them 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"withpicker\":false": {
+        "match": [
+          "{\"withpicker\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"withpicker\":true}"
+        ]
+      },
+      "\"withpicker\":true": {
+        "match": [
+          "{\"withpicker\":true}"
+        ],
+        "noMatch": [
+          "{\"withpicker\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "withpicker result (switch off): would 66100=1, fixed 66101=0, errors 66102=0"
+        ],
+        "noMatch": [
+          "withpicker result (switch on): would 66100=1, fixed 66101=1, errors 66102=0",
+          "withpicker result (switch off): would 66100=0, fixed 66101=0, errors 66102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "withpicker result (switch on): would 66100=1, fixed 66101=1, errors 66102=0"
+        ],
+        "noMatch": [
+          "withpicker result (switch off): would 66100=1, fixed 66101=0, errors 66102=0",
+          "withpicker result (switch on): would 66100=1, fixed 66101=1, errors 66102=2",
+          "withpicker result (switch on): would 66100=1, fixed 66101=0, errors 66102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visithostadult-force",
+    "bug": "VisitSituation takes the first host of a list to which Sims who come home are added at the end (docs/7703)",
+    "fix": "ts3fixes LateNightFixes.cs: visithostadult (default on, EA bug fix), docs/7703",
+    "save": "Baseline-BP",
+    "note": "Case trace: FindMostFriendlyHost leaves toddlers out; the host list has no such test. TimeForGuestToLeave and VisitorWantsToComeIn take the first entry. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66103 up). on: 'verdict: FIXED' (fixed 66104 up). errors 66105 = 0.",
+    "switches": [
+      "visithostadult"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visithostadult": false
+        },
+        "mustMatch": "\"visithostadult\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC guest at a home with a toddler"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the adult hosts off the list and puts them on again, as after work"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitHostAdultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visithostadult": true
+        },
+        "mustMatch": "\"visithostadult\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC guest at a home with a toddler"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the adult hosts off the list and puts them on again, as after work"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitHostAdultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visithostadult": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visithostadult": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "visithostadult_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visithostadult force (switch off): parents back from work, first host is a toddler True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visithostadult force (switch on): parents back from work, first host is a toddler True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"visithostadult force (switch off): parents back from work, first host is a toddler True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visithostadult force (switch on): parents back from work, first host is a toddler True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visithostadult force (switch off): parents back from work, first host is a toddler True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"visithostadult force (switch on): parents back from work, first host is a toddler True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"visithostadult\":false": {
+        "match": [
+          "{\"visithostadult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"visithostadult\":true}"
+        ]
+      },
+      "\"visithostadult\":true": {
+        "match": [
+          "{\"visithostadult\":true}"
+        ],
+        "noMatch": [
+          "{\"visithostadult\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visithostadult result (switch off): would 66103=1, fixed 66104=0, errors 66105=0"
+        ],
+        "noMatch": [
+          "visithostadult result (switch on): would 66103=1, fixed 66104=1, errors 66105=0",
+          "visithostadult result (switch off): would 66103=0, fixed 66104=0, errors 66105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visithostadult result (switch on): would 66103=1, fixed 66104=1, errors 66105=0"
+        ],
+        "noMatch": [
+          "visithostadult result (switch off): would 66103=1, fixed 66104=0, errors 66105=0",
+          "visithostadult result (switch on): would 66103=1, fixed 66104=1, errors 66105=2",
+          "visithostadult result (switch on): would 66103=1, fixed 66104=0, errors 66105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "proprietoroutfit-force",
+    "bug": "Proprietor.StartRole compares the venue type with mOutfitVenueType, which nothing sets (docs/7703)",
+    "fix": "ts3fixes LateNightFixes.cs: proprietoroutfit (default on, EA bug fix), docs/7703",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: grep: one declaration, one read. InvalidateOutfit then runs at every shift. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66106 up). on: 'verdict: FIXED' (fixed 66107 up). errors 66108 = 0.",
+    "switches": [
+      "proprietoroutfit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proprietoroutfit": false
+        },
+        "mustMatch": "\"proprietoroutfit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a proprietor"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the shift of a proprietor"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProprietorOutfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proprietoroutfit": true
+        },
+        "mustMatch": "\"proprietoroutfit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a proprietor"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the shift of a proprietor"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProprietorOutfitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proprietoroutfit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "proprietoroutfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "proprietoroutfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"proprietoroutfit force (switch off): venue type CocktailLoungeCelebrity, stored for the outfit None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proprietoroutfit force (switch on): venue type CocktailLoungeCelebrity, stored for the outfit None; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"proprietoroutfit force (switch off): venue type CocktailLoungeCelebrity, stored for the outfit None; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"proprietoroutfit force (switch on): venue type CocktailLoungeCelebrity, stored for the outfit None; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proprietoroutfit force (switch off): venue type CocktailLoungeCelebrity, stored for the outfit None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"proprietoroutfit force (switch on): venue type CocktailLoungeCelebrity, stored for the outfit None; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"proprietoroutfit\":false": {
+        "match": [
+          "{\"proprietoroutfit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"proprietoroutfit\":true}"
+        ]
+      },
+      "\"proprietoroutfit\":true": {
+        "match": [
+          "{\"proprietoroutfit\":true}"
+        ],
+        "noMatch": [
+          "{\"proprietoroutfit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0"
+        ],
+        "noMatch": [
+          "proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0",
+          "proprietoroutfit result (switch off): would 66106=0, fixed 66107=0, errors 66108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=0"
+        ],
+        "noMatch": [
+          "proprietoroutfit result (switch off): would 66106=1, fixed 66107=0, errors 66108=0",
+          "proprietoroutfit result (switch on): would 66106=1, fixed 66107=1, errors 66108=2",
+          "proprietoroutfit result (switch on): would 66106=1, fixed 66107=0, errors 66108=0"
+        ]
+      }
+    }
   }
 ]

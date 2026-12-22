@@ -683,6 +683,7 @@ namespace Ts3Fixes
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
+                case "proprietoroutfit": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LnHostHook), 0, "sLnHosts", sLnHosts, null), EpLive(typeof(LnHoverMenuHook), 0)), EpLive(typeof(LnRoleHook), 0)), EpLive(typeof(LnSubwayMenuHook), 0)), EpLive(typeof(LnWithHook), 0));
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
                 case "pushwaitskip": return EpLive(typeof(PwHook), 1);
@@ -1029,6 +1030,7 @@ namespace Ts3Fixes
                 case "virtualmoveindup": return EpLive(typeof(BVmHook), 1);
                 case "visitcar": return EpLive(typeof(VisitCarHook), 1);
                 case "visitgreetalarm": return EpJoin(EpLive(typeof(VgaInitHook), 1, "sVgaWait", sVgaWait, null), EpLive(typeof(VgaWaitHook), 1));
+                case "visithostadult": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LnHostHook), 0, "sLnHosts", sLnHosts, null), EpLive(typeof(LnHoverMenuHook), 0)), EpLive(typeof(LnRoleHook), 0)), EpLive(typeof(LnSubwayMenuHook), 0)), EpLive(typeof(LnWithHook), 0));
                 case "visitlisteners": return EpLive(typeof(B12VlHook), 1, "sVlMap", sVlMap, null);
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
                 case "visitwalkfinish": return EpLive(typeof(VisitCarHook), 1);
@@ -1075,6 +1077,7 @@ namespace Ts3Fixes
                 case "wishschoolgatehh": return EpLive(typeof(WcSchoolGateHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
+                case "withpicker": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LnHostHook), 0, "sLnHosts", sLnHosts, null), EpLive(typeof(LnHoverMenuHook), 0)), EpLive(typeof(LnRoleHook), 0)), EpLive(typeof(LnSubwayMenuHook), 0)), EpLive(typeof(LnWithHook), 0));
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "wwagonexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "xplossbuffs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
