@@ -1177,6 +1177,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPerfJobMissedListener value="True" />
     <kPicnicExit value="True" />
     <kPoolFailMemo value="True" />
+    <kOceanPlayQuiet value="True" />
     <kPoolFailMemoHours value="1" />
     <kShuffleboardNpcCap value="True" />
     <kShuffleboardNpcCapGames value="2" />
