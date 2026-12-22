@@ -51,6 +51,10 @@ ends on a cancel and a destroyed victim). With both off, EA's body runs and the 
 
 `voodoobindwait`'s own counters (4020 ended on cancel or gone, 4021 waits on EA's body with it off) are unchanged.
 
+## Saves made inside the old body (corrected 2026-12-22)
+
+A Sim saved while waiting in Bind sleeps inside `E500BindHook.RunHook`. The released body is kept as `RunHook_v036`, so the game finds the saved frame again and the Sim goes on instead of being restarted.
+
 ## Repro and checks
 
 - Forced repro `voodoosleepwait-force` (tools/harness/repros.json; agent step `voodoosleepwait_force`,

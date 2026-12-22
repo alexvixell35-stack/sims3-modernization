@@ -196,6 +196,27 @@ namespace Ts3Fixes
                 }
                 return RunOrig();
             }
+            // The released body, kept for a Sim saved asleep in it (docs/1021): SsRemap puts the old frame here. Nothing calls it.
+            public bool RunHook_v036()
+            {
+                InteractionInstance ii = (InteractionInstance)(object)this;
+                Sim sleeper = ii.GetSelectedObject() as Sim;
+                Sim actor = ii.InstanceActor;
+                if (sleeper != null && actor != null && sleeper.IsSleeping)
+                {
+                    if (!ShortcutOn("voodoobindwait")) PatchCounters()[4021]++;   // EA's body waits, uncancellable
+                    else
+                    {
+                        while (sleeper.IsSleeping)   // EA's own wait, plus the exit tests it lacks
+                        {
+                            if (Eb500Core.VbStop(actor.HasExitReason(ExitReason.Canceled), sleeper.HasBeenDestroyed)) { PatchCounters()[4020]++; return false; }
+                            Simulator.Sleep(0u);
+                            actor.LoopIdle();
+                        }
+                    }
+                }
+                return RunOrig();
+            }
             public bool RunOrig() { return false; } // VoodooDoll+Bind.RunFromInventory
         }
 
