@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4203",
+      "kind": "doc",
+      "from": 4203,
+      "to": 4203,
+      "by": "outfitsbuffs-1222",
+      "what": "transformbakeonce: a transformed Sim's clothing spin by reason bakes its transform outfit once (the spin helper's bake) instead of up to three times; a refused change no longer rebakes it",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-38820",
+      "kind": "fixes",
+      "from": 38820,
+      "to": 38823,
+      "by": "outfitsbuffs-1222",
+      "what": "transformbakeonce 38820 bake skipped (NPC), 38821 bake skipped (household or selected Sim), 38822 errors, 38823 would (extra bake ran, runtime switch off)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
