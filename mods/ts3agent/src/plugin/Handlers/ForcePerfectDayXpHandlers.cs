@@ -19,6 +19,8 @@ namespace Ts3Agent
     {
         static void RegisterForcePerfectDayXp() { Dispatcher.Register("perfectdayxp_force", ForcePerfectDayXp); }
 
+        delegate void PdfEndFn();
+
         static SimDescription sPdfSim;
         static int[] sPdfBase;
         static float sPdfXp, sPdfGain;
@@ -70,7 +72,11 @@ namespace Ts3Agent
                 if (ac == null) throw new McpException("perfectdayxp_force trigger: no setup");
                 MethodInfo end = typeof(Occupation).GetMethod("RegularWorkDayEndAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
                 if (end == null) throw new McpException("perfectdayxp_force trigger: RegularWorkDayEndAlarmHandler not found");
-                try { end.Invoke(ac, null); }
+                try
+                {
+                    // bind-ok: EA's concrete Occupation.RegularWorkDayEndAlarmHandler (hooked: Invoke threw TargetException in the 12-22 load)
+                    ((PdfEndFn)Delegate.CreateDelegate(typeof(PdfEndFn), ac, end))();
+                }
                 finally
                 {
                     sPdfGain = ac.Experience - sPdfXp;
