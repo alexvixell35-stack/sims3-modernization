@@ -273863,5 +273863,1279 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "tripwarnreal-force",
+    "bug": "with Into the Future installed the question is asked on every World Adventures trip and stands in the text of every enrolment at university, whether someone has such an opportunity or not. The time portal itself asks only when there is one (docs/10701)",
+    "fix": "ts3fixes TripStart.cs: tripwarnreal (default on, EA bug fix), docs/10701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every phone call for a trip, right after the planner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94030 up). on: 'verdict: FIXED' (fixed 94031 up). errors 94032 = 0.",
+    "switches": [
+      "tripwarnreal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwarnreal": false
+        },
+        "mustMatch": "\"tripwarnreal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nobody in the family has such an opportunity"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: asks for a trip to France nobody can pay, as the phone does after the planner"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "do",
+          "what": "asked"
+        },
+        "waitS": 2,
+        "note": "is the question on the screen?"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#3"
+        },
+        "optional": true,
+        "waitS": 3,
+        "note": "no"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripwarnrealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwarnreal": true
+        },
+        "mustMatch": "\"tripwarnreal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nobody in the family has such an opportunity"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: asks for a trip to France nobody can pay, as the phone does after the planner"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "do",
+          "what": "asked"
+        },
+        "waitS": 2,
+        "note": "is the question on the screen?"
+      },
+      {
+        "cmd": "respond_dialog",
+        "args": {
+          "button": "#3"
+        },
+        "optional": true,
+        "waitS": 3,
+        "note": "no"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripwarnrealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwarnreal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripwarnreal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripwarnreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripwarnreal force (switch off): nobody has an opportunity that a trip cancels, the game asks about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripwarnreal force (switch on): nobody has an opportunity that a trip cancels, the game asks about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripwarnreal force (switch off): nobody has an opportunity that a trip cancels, the game asks about it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripwarnreal force (switch on): nobody has an opportunity that a trip cancels, the game asks about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripwarnreal force (switch off): nobody has an opportunity that a trip cancels, the game asks about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripwarnreal force (switch on): nobody has an opportunity that a trip cancels, the game asks about it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripwarnreal\":false": {
+        "match": [
+          "{\"tripwarnreal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripwarnreal\":true}"
+        ]
+      },
+      "\"tripwarnreal\":true": {
+        "match": [
+          "{\"tripwarnreal\":true}"
+        ],
+        "noMatch": [
+          "{\"tripwarnreal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripwarnreal result (switch off): would 94030=1, fixed 94031=0, errors 94032=0"
+        ],
+        "noMatch": [
+          "tripwarnreal result (switch on): would 94030=1, fixed 94031=1, errors 94032=0",
+          "tripwarnreal result (switch off): would 94030=0, fixed 94031=0, errors 94032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripwarnreal result (switch on): would 94030=1, fixed 94031=1, errors 94032=0"
+        ],
+        "noMatch": [
+          "tripwarnreal result (switch off): would 94030=1, fixed 94031=0, errors 94032=0",
+          "tripwarnreal result (switch on): would 94030=1, fixed 94031=1, errors 94032=2",
+          "tripwarnreal result (switch on): would 94030=1, fixed 94031=0, errors 94032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripnannytell-force",
+    "bug": "the car and the university van hand over only the companions. The Sim who called still counts as \"at home\", so EA finds a grown-up there and says nothing; with no companion it stops at the first line (docs/10701)",
+    "fix": "ts3fixes TripStart.cs: tripnannytell (default on, EA bug fix), docs/10701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A parent or both parents travel and leave a baby, a toddler or a pet at home. EA has three texts for it, none was ever seen. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94033 up). on: 'verdict: FIXED' (fixed 94034 up). errors 94035 = 0.",
+    "switches": [
+      "tripnannytell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripnannytell": false
+        },
+        "mustMatch": "\"tripnannytell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a family of two or more"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: counts one member as a toddler and tells EA that all others travel"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripnannytellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripnannytell": true
+        },
+        "mustMatch": "\"tripnannytell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a family of two or more"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: counts one member as a toddler and tells EA that all others travel"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripnannytellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripnannytell": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripnannytell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripnannytell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripnannytell force (switch off): one parent leaves a toddler at home, no word about the nanny True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripnannytell force (switch on): one parent leaves a toddler at home, no word about the nanny True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripnannytell force (switch off): one parent leaves a toddler at home, no word about the nanny True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripnannytell force (switch on): one parent leaves a toddler at home, no word about the nanny True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripnannytell force (switch off): one parent leaves a toddler at home, no word about the nanny True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripnannytell force (switch on): one parent leaves a toddler at home, no word about the nanny True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripnannytell\":false": {
+        "match": [
+          "{\"tripnannytell\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripnannytell\":true}"
+        ]
+      },
+      "\"tripnannytell\":true": {
+        "match": [
+          "{\"tripnannytell\":true}"
+        ],
+        "noMatch": [
+          "{\"tripnannytell\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripnannytell result (switch off): would 94033=1, fixed 94034=0, errors 94035=0"
+        ],
+        "noMatch": [
+          "tripnannytell result (switch on): would 94033=1, fixed 94034=1, errors 94035=0",
+          "tripnannytell result (switch off): would 94033=0, fixed 94034=0, errors 94035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripnannytell result (switch on): would 94033=1, fixed 94034=1, errors 94035=0"
+        ],
+        "noMatch": [
+          "tripnannytell result (switch off): would 94033=1, fixed 94034=0, errors 94035=0",
+          "tripnannytell result (switch on): would 94033=1, fixed 94034=1, errors 94035=2",
+          "tripnannytell result (switch on): would 94033=1, fixed 94034=0, errors 94035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripflagfree-force",
+    "bug": "the planner marks the trip as \"requested\". Only the car order takes the mark away, and it is queued when the phone is put away. If the caller is reset or dies before that, nobody does. The enrolment at university has the same gap (docs/10701)",
+    "fix": "ts3fixes TripStart.cs: tripflagfree (default on, EA bug fix), docs/10701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is reset (by the game or by the player) in the few minutes between the planner and the car. Every phone then says that another trip is requested, the game refuses to save and birthdays wait, until the next load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94036 up). on: 'verdict: FIXED' (fixed 94037 up). errors 94038 = 0.",
+    "switches": [
+      "tripflagfree"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripflagfree": false
+        },
+        "mustMatch": "\"tripflagfree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim calls for a trip"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the counters, then the planner is accepted and the caller is reset before the car order"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "tripflagfree_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "the planner is open"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "accept"
+        },
+        "waitS": 1,
+        "note": "the planner is accepted"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "reset"
+        },
+        "waitS": 15,
+        "note": "the caller is reset; two game minutes pass"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripflagfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripflagfree": true
+        },
+        "mustMatch": "\"tripflagfree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim calls for a trip"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the counters, then the planner is accepted and the caller is reset before the car order"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "tripflagfree_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "the planner is open"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "accept"
+        },
+        "waitS": 1,
+        "note": "the planner is accepted"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "do",
+          "what": "reset"
+        },
+        "waitS": 15,
+        "note": "the caller is reset; two game minutes pass"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripflagfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripflagfree": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripflagfree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripflagfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripflagfree force (switch off): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripflagfree force (switch on): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripflagfree force (switch off): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripflagfree force (switch on): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripflagfree force (switch off): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripflagfree force (switch on): the caller was reset before the car came; travel, saving and birthdays are still blocked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripflagfree\":false": {
+        "match": [
+          "{\"tripflagfree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripflagfree\":true}"
+        ]
+      },
+      "\"tripflagfree\":true": {
+        "match": [
+          "{\"tripflagfree\":true}"
+        ],
+        "noMatch": [
+          "{\"tripflagfree\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0"
+        ],
+        "noMatch": [
+          "tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0",
+          "tripflagfree result (switch off): would 94036=0, fixed 94037=0, errors 94038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0"
+        ],
+        "noMatch": [
+          "tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0",
+          "tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=2",
+          "tripflagfree result (switch on): would 94036=1, fixed 94037=0, errors 94038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripplanlast-force",
+    "bug": "the planner always opens empty: every companion needs a double click again, on every trip (docs/10701)",
+    "fix": "ts3fixes TripStart.cs: tripplanlast (default on, less clicking, nothing is decided), docs/10701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every trip of a family. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94039 up). on: 'verdict: FIXED' (fixed 94040 up). errors 94041 = 0.",
+    "switches": [
+      "tripplanlast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripplanlast": false
+        },
+        "mustMatch": "\"tripplanlast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a first planner is opened"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: opens it again after the first one was accepted with place 1 and everybody"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "tripplanlast_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "the planner is open"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 2,
+        "note": "what does it show?"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripplanlastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripplanlast": true
+        },
+        "mustMatch": "\"tripplanlast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a first planner is opened"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: opens it again after the first one was accepted with place 1 and everybody"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "do",
+          "what": "open"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "tripplanlast_force",
+          "args": {
+            "op": "do",
+            "what": "open"
+          },
+          "all": [
+            {
+              "path": "open",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "the planner is open"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "do",
+          "what": "look"
+        },
+        "waitS": 2,
+        "note": "what does it show?"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripplanlastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripplanlast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripplanlast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripplanlast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripplanlast force (switch off): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripplanlast force (switch on): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripplanlast force (switch off): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripplanlast force (switch on): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripplanlast force (switch off): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripplanlast force (switch on): the last trip went to place 1 with 2 companion(s); the planner opens empty True (place 0, companions 0, days 3); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripplanlast\":false": {
+        "match": [
+          "{\"tripplanlast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripplanlast\":true}"
+        ]
+      },
+      "\"tripplanlast\":true": {
+        "match": [
+          "{\"tripplanlast\":true}"
+        ],
+        "noMatch": [
+          "{\"tripplanlast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0"
+        ],
+        "noMatch": [
+          "tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0",
+          "tripplanlast result (switch off): would 94039=0, fixed 94040=0, errors 94041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0"
+        ],
+        "noMatch": [
+          "tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0",
+          "tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=2",
+          "tripplanlast result (switch on): would 94039=1, fixed 94040=0, errors 94041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripfundstell-force",
+    "bug": "the price is taken when the car comes. If the money is gone by then, the order just ends (docs/10701)",
+    "fix": "ts3fixes TripStart.cs: tripfundstell (default on, EA bug fix), docs/10701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The family spends money between the call and the car (a bill, a purchase in build mode). The trip silently does not happen. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94042 up). on: 'verdict: FIXED' (fixed 94043 up). errors 94044 = 0.",
+    "switches": [
+      "tripfundstell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripfundstell": false
+        },
+        "mustMatch": "\"tripfundstell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle played Sim"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: queues the car order with a price nobody can pay"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripfundstellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripfundstell": true
+        },
+        "mustMatch": "\"tripfundstell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle played Sim"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: queues the car order with a price nobody can pay"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripfundstellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripfundstell": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripfundstell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripfundstell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripfundstell force (switch off): the car comes and the family cannot pay; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripfundstell force (switch on): the car comes and the family cannot pay; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripfundstell force (switch off): the car comes and the family cannot pay; no word about it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripfundstell force (switch on): the car comes and the family cannot pay; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripfundstell force (switch off): the car comes and the family cannot pay; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripfundstell force (switch on): the car comes and the family cannot pay; no word about it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripfundstell\":false": {
+        "match": [
+          "{\"tripfundstell\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripfundstell\":true}"
+        ]
+      },
+      "\"tripfundstell\":true": {
+        "match": [
+          "{\"tripfundstell\":true}"
+        ],
+        "noMatch": [
+          "{\"tripfundstell\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0"
+        ],
+        "noMatch": [
+          "tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0",
+          "tripfundstell result (switch off): would 94042=0, fixed 94043=0, errors 94044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0"
+        ],
+        "noMatch": [
+          "tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0",
+          "tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=2",
+          "tripfundstell result (switch on): would 94042=1, fixed 94043=0, errors 94044=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripfundstell-force (2026-12-22): tripfundstell off then on (runtime switch, default on): queues the car order with a price nobody can pay; off = BROKEN (would 94042), on = FIXED (fixed 94043). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripfundstell",
+      "note": "[est 8 min] tripfundstell off then on (runtime switch, default on): queues the car order with a price nobody can pay; off = BROKEN (would 94042), on = FIXED (fixed 94043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripfundstell-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripfundstell(, |$)": 1,
+        "^ts3fixes: tripfundstell result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripfundstell result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripfundstell result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripfundstell(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripfundstell, kZzz",
+            "ts3fixes: settings on: kTripfundstell"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripfundstellX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripfundstell result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripfundstell result (switch off): would 94042=0, fixed 94043=0, errors 94044=0",
+            "ts3fixes: tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0",
+            "tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0"
+          ]
+        },
+        "^ts3fixes: tripfundstell result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripfundstell result (switch on): would 94042=1, fixed 94043=0, errors 94044=0",
+            "ts3fixes: tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0",
+            "tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0"
+          ]
+        },
+        "^ts3fixes: tripfundstell result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripfundstell result (switch on): would 94042=1, fixed 94043=1, errors 94044=0",
+            "ts3fixes: tripfundstell result (switch off): would 94042=1, fixed 94043=0, errors 94044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTripwarnreal = true;  // ON by default (EA bug fix); tripwarnreal (docs/10701): the question "opportunities will be cancelled" comes only when a traveller has one that a trip really cancels
+        [Tunable] public static bool kTripnannytell = true;  // ON by default (EA bug fix); tripnannytell (docs/10701): the notice that a nanny looks after babies, toddlers and pets appears when they stay at home without a teen or adult
+        [Tunable] public static bool kTripflagfree = true;  // ON by default (EA bug fix); tripflagfree (docs/10701): a travel call that ends before the car leaves gives travel, saving and birthdays free again after two minutes
+        [Tunable] public static bool kTripplanlast = true;  // ON by default (less clicking, nothing is decided); tripplanlast (docs/10701): the trip planner opens with the place, the length and the travellers of the family's last trip; the player still confirms
+        [Tunable] public static bool kTripfundstell = true;  // ON by default (EA bug fix); tripfundstell (docs/10701): a trip the family cannot pay any more when the car comes says so
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

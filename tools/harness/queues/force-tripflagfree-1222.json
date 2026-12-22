@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripflagfree-force (2026-12-22): tripflagfree off then on (runtime switch, default on): takes the counters, then the planner is accepted and the caller is reset before the car order; off = BROKEN (would 94036), on = FIXED (fixed 94037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripflagfree",
+      "note": "[est 8 min] tripflagfree off then on (runtime switch, default on): takes the counters, then the planner is accepted and the caller is reset before the car order; off = BROKEN (would 94036), on = FIXED (fixed 94037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripflagfree-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripflagfree(, |$)": 1,
+        "^ts3fixes: tripflagfree result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripflagfree result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripflagfree result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripflagfree(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripflagfree, kZzz",
+            "ts3fixes: settings on: kTripflagfree"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripflagfreeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripflagfree result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripflagfree result (switch off): would 94036=0, fixed 94037=0, errors 94038=0",
+            "ts3fixes: tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0",
+            "tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0"
+          ]
+        },
+        "^ts3fixes: tripflagfree result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripflagfree result (switch on): would 94036=1, fixed 94037=0, errors 94038=0",
+            "ts3fixes: tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0",
+            "tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0"
+          ]
+        },
+        "^ts3fixes: tripflagfree result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripflagfree result (switch on): would 94036=1, fixed 94037=1, errors 94038=0",
+            "ts3fixes: tripflagfree result (switch off): would 94036=1, fixed 94037=0, errors 94038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

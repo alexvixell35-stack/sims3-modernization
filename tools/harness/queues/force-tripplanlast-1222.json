@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripplanlast-force (2026-12-22): tripplanlast off then on (runtime switch, default on): opens it again after the first one was accepted with place 1 and everybody; off = BROKEN (would 94039), on = FIXED (fixed 94040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripplanlast",
+      "note": "[est 8 min] tripplanlast off then on (runtime switch, default on): opens it again after the first one was accepted with place 1 and everybody; off = BROKEN (would 94039), on = FIXED (fixed 94040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripplanlast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripplanlast(, |$)": 1,
+        "^ts3fixes: tripplanlast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripplanlast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripplanlast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripplanlast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripplanlast, kZzz",
+            "ts3fixes: settings on: kTripplanlast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripplanlastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripplanlast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripplanlast result (switch off): would 94039=0, fixed 94040=0, errors 94041=0",
+            "ts3fixes: tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0",
+            "tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0"
+          ]
+        },
+        "^ts3fixes: tripplanlast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripplanlast result (switch on): would 94039=1, fixed 94040=0, errors 94041=0",
+            "ts3fixes: tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0",
+            "tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0"
+          ]
+        },
+        "^ts3fixes: tripplanlast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripplanlast result (switch on): would 94039=1, fixed 94040=1, errors 94041=0",
+            "ts3fixes: tripplanlast result (switch off): would 94039=1, fixed 94040=0, errors 94041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
