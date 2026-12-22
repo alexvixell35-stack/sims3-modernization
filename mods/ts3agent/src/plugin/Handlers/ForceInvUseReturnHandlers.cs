@@ -66,6 +66,7 @@ namespace Ts3Agent
 
         static bool IufInSimInventory() { return sIufBall != null && !sIufBall.HasBeenDestroyed && sIufSim != null && sIufSim.Inventory != null && sIufBall.ItemComp != null && sIufBall.ItemComp.InventoryParent == sIufSim.Inventory; }
 
+        delegate bool IufRunFn();
         static object ForceInvUseReturn(Args a)
         {
             RequireLive();
@@ -108,8 +109,8 @@ namespace Ts3Agent
                 if (name == null || run == null) throw new McpException("invusereturn_force: QuestionBase.mQuestionName / RunFromInventory not found");
                 name.SetValue(ii, "ts3agent_no_such_question");
                 sIufBase = (int[])IufCounters().Clone(); // deltas of this one synchronous call only
-                try { sIufRun = "returned " + run.Invoke(ii, null); }
-                catch (TargetInvocationException e) { sIufRun = "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); }
+                try { sIufRun = "returned " + ((IufRunFn)Delegate.CreateDelegate(typeof(IufRunFn), ii, run))(); }  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                catch (Exception e) { sIufRun = "threw " + e.GetType().Name; }
                 sIufAfter = (int[])IufCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["run"] = sIufRun; t["ball_in_inventory"] = IufInSimInventory();
