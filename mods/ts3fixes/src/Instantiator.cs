@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kForbiddenkeep = true;  // ON by default (EA bug fix); forbiddenkeep (docs/10100): a garden round or a helper does not pick the ripe Forbidden Fruit; an order on that very tree still does
+        [Tunable] public static bool kTendanyplant = true;  // ON by default (less clicking); tendanyplant (docs/10100): Tend Garden is offered on every plant as long as one on the lot needs care, and starts with the plant that needs it most
+        [Tunable] public static bool kTendorder = true;  // ON by default (better logic); tendorder (docs/10100): the next plant is the nearest free one in the same room, then on the same floor, then elsewhere; plants in use come last; the same for toys and bookshelves
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

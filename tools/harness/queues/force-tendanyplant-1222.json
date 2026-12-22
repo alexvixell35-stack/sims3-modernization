@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tendanyplant-force (2026-12-22): tendanyplant off then on (runtime switch, default on): asks whether Tend Garden is offered on the watered plant; off = BROKEN (would 88003), on = FIXED (fixed 88004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tendanyplant",
+      "note": "[est 8 min] tendanyplant off then on (runtime switch, default on): asks whether Tend Garden is offered on the watered plant; off = BROKEN (would 88003), on = FIXED (fixed 88004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tendanyplant-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTendanyplant(, |$)": 1,
+        "^ts3fixes: tendanyplant result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tendanyplant result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tendanyplant result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTendanyplant(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTendanyplant, kZzz",
+            "ts3fixes: settings on: kTendanyplant"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTendanyplantX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tendanyplant result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tendanyplant result (switch off): would 88003=1, fixed 88004=0, errors 88005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tendanyplant result (switch off): would 88003=0, fixed 88004=0, errors 88005=0",
+            "ts3fixes: tendanyplant result (switch on): would 88003=1, fixed 88004=1, errors 88005=0",
+            "tendanyplant result (switch off): would 88003=1, fixed 88004=0, errors 88005=0"
+          ]
+        },
+        "^ts3fixes: tendanyplant result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tendanyplant result (switch on): would 88003=1, fixed 88004=1, errors 88005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tendanyplant result (switch on): would 88003=1, fixed 88004=0, errors 88005=0",
+            "ts3fixes: tendanyplant result (switch off): would 88003=1, fixed 88004=0, errors 88005=0",
+            "tendanyplant result (switch on): would 88003=1, fixed 88004=1, errors 88005=0"
+          ]
+        },
+        "^ts3fixes: tendanyplant result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tendanyplant result (switch on): would 88003=1, fixed 88004=1, errors 88005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tendanyplant result (switch on): would 88003=1, fixed 88004=1, errors 88005=0",
+            "ts3fixes: tendanyplant result (switch off): would 88003=1, fixed 88004=0, errors 88005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
