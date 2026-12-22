@@ -28,7 +28,7 @@ namespace Ts3Fixes
     //
     // 1. marrymovehomevalue: the player's whole household moves into the NPC spouse's home; EA credits the vacated home's
     //    value for an apartment only, and charges the furniture's worth when it is packed. The hook in FamilyFix's
-    //    GetHouseholdFunds (FfmFundsHook) adds EA's GetTargetLotCost there. Not clamped: EA's clamp caps what an NPC
+    //    GetHouseholdFunds (FfmFundsHook) adds the home lot's Cost there (not EA's GetTargetLotCost: the marriage model leaves mHouseboatSize at 0 = Small, so that gives a houseboat price). Not clamped: EA's clamp caps what an NPC
     //    family gives; this is the player's own home, and EA's own household funds in the same branch are not clamped.
     // 2. marrymoveinventory: DoMarriageMove and the merges of Apply empty a household and call HandleLastSimsDeath, which
     //    disposes its family and fridge inventory. Before that EA's BinCommon.MoveInventoryInto(emptied, other) runs, as
