@@ -273863,5 +273863,203 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "perfectdayxp-force",
+    "bug": "ActiveCareer.RegularWorkDayEndAlarmHandler tests NumActiveJobs == 0 after its Occupation day end has set MapTagEnabled = false on every job, so the daily perfect-job XP is given every work day, and again on every household switch (OwnerUnselectableCleanup) (docs/4800)",
+    "fix": "ts3fixes PerfectDayXp.cs (switch perfectdayxp, tuning kPerfectDayXp, default on): the bonus needs no job left before EA hides them and a job finished this shift, and never on the household-switch path; EA's own test answers 1 otherwise; counters 42400 would, 42401 fixed, 42402 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Stylist.RegularWorkDayEndAlarmHandler removes its retry alarm and calls ActiveCareer's, which calls Occupation's (MakeJobMapTagsInvisible: every job's MapTagEnabled false), then tests NumActiveJobs == 0 && UsesJobTracker with no other branch and calls UpdateXp(DailyPerfectJobBonusExperience). The step perfectdayxp_force has an NPC adult with no job join EA's Stylist career by name (as EA's join path does), invokes EA's protected day end on that career with no job finished and reads the XP and level, then the NPC quits the career again (EA's LeaveJob). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm perfectdayxp_would (42400) +1; on arm perfectdayxp_fixed (42401) +1.",
+    "switches": [
+      "perfectdayxp"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectdayxp": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hooks stay installed)",
+        "mustMatch": "\"perfectdayxp\":false"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC adult joins the Stylist career"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's day end with no job done, then the NPC quits"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA behaviour seen",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectDayXpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectdayxp": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"perfectdayxp\":true"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC adult joins the Stylist career"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's day end with no job done, then the NPC quits"
+      },
+      {
+        "cmd": "perfectdayxp_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: fixed",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectDayXpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectdayxp": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectdayxp": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"perfectdayxp\":false": {
+        "match": [
+          "{\"perfectdayxp\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"perfectdayxp\":true,\"x\":false}"
+        ]
+      },
+      "\"perfectdayxp\":true": {
+        "match": [
+          "{\"perfectdayxp\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"perfectdayxp\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"perfectdayxp force (switch off): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"perfectdayxp force (switch on): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"perfectdayxp force (switch off): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"perfectdayxp force (switch on): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"perfectdayxp force (switch off): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"perfectdayxp force (switch on): day end with no job done gave 50 XP, 0 levels, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "perfectdayxp result (switch off): would 42400=1, fixed 42401=0, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0",
+          "\"perfectdayxp result (switch off): would 42400=1, fixed 42401=0, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0\""
+        ],
+        "noMatch": [
+          "perfectdayxp result (switch off): would 42400=0, fixed 42401=0, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0",
+          "perfectdayxp result (switch on): would 42400=1, fixed 42401=2, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "perfectdayxp result (switch on): would 42400=1, fixed 42401=2, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0",
+          "\"perfectdayxp result (switch on): would 42400=1, fixed 42401=2, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0\""
+        ],
+        "noMatch": [
+          "perfectdayxp result (switch on): would 42400=1, fixed 42401=0, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0",
+          "perfectdayxp result (switch on): would 42400=1, fixed 42401=2, errors 42402=1, earned 42403=0, completions 42404=0, switchpath 42405=0",
+          "perfectdayxp result (switch off): would 42400=1, fixed 42401=0, errors 42402=0, earned 42403=0, completions 42404=0, switchpath 42405=0"
+        ]
+      }
+    }
   }
 ]
