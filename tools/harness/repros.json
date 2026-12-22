@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rhtrybaby-force",
+    "bug": "Rabbit-hole Try for Baby: EA rolls RandomChance(VisitTryForBabySuccessRate) -> Pregnancy.Start on both Sims' visit instances (about 75% at a 50% tuning) and skips every Pregnancy.ShouldImpregnate gate and bonus (docs/5001)",
+    "fix": "ts3fixes RhTryBaby.cs: rhtrybaby (default on), docs/5001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: WooHooInRabbitHoleWithBase<T>.Run sets IsGettingItOn, WooHooer, WooHooee and RomanticType on both Sims' current visit instances; InRabbitHole then calls EndCommodityUpdates(flag) and, outside the Actor == WooHooer block, rolls RandomChance(VisitTryForBabySuccessRate) -> Pregnancy.Start whenever RomanticType is TryForBaby. There is no other check between the call and the roll, so 'RomanticType still TryForBaby after EndCommodityUpdates' is exactly 'EA rolls on this instance'. The force step builds the two instances from a rabbit hole's own VisitRabbitHole definition and calls EA's EndCommodityUpdates on both; it does not run the visit loop.",
+    "expect": "off: 'verdict: BROKEN' (EA rolls left 2, would 43611 up). on: 'verdict: FIXED' (EA rolls left 0, fixed 43610 +2, one ShouldImpregnate roll). errors 43612 = 0.",
+    "switches": [
+      "rhtrybaby"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtrybaby": false
+        },
+        "mustMatch": "\"rhtrybaby\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC woman and man, two visit instances set as for a rabbit-hole Try for Baby"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's EndCommodityUpdates(true) on both instances, EA rolls left counted"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTryBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtrybaby": true
+        },
+        "mustMatch": "\"rhtrybaby\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC woman and man, two visit instances set as for a rabbit-hole Try for Baby"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's EndCommodityUpdates(true) on both instances, EA rolls left counted"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTryBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtrybaby": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rhtrybaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear a pregnancy the on arm's roll started"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rhtrybaby force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rhtrybaby force (switch on): x; verdict: BROKEN",
+          "rhtrybaby force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rhtrybaby force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rhtrybaby force (switch off): x; verdict: FIXED",
+          "rhtrybaby force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"rhtrybaby\":false": {
+        "match": [
+          "{\"rhtrybaby\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rhtrybaby\":true}"
+        ]
+      },
+      "\"rhtrybaby\":true": {
+        "match": [
+          "{\"rhtrybaby\":true}"
+        ],
+        "noMatch": [
+          "{\"rhtrybaby\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rhtrybaby result (switch off): would 43611=2, fixed 43610=0, errors 43612=0, conceived 43613=0, refused 43614=1"
+        ],
+        "noMatch": [
+          "rhtrybaby result (switch on): would 43611=2, fixed 43610=1, errors 43612=0, conceived 43613=0, refused 43614=1",
+          "rhtrybaby result (switch off): would 43611=0, fixed 43610=0, errors 43612=0, conceived 43613=0, refused 43614=1"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rhtrybaby result (switch on): would 43611=0, fixed 43610=3, errors 43612=0, conceived 43613=0, refused 43614=1"
+        ],
+        "noMatch": [
+          "rhtrybaby result (switch off): would 43611=2, fixed 43610=0, errors 43612=0, conceived 43613=0, refused 43614=1",
+          "rhtrybaby result (switch on): would 43611=0, fixed 43610=3, errors 43612=2, conceived 43613=0, refused 43614=1",
+          "rhtrybaby result (switch on): would 43611=0, fixed 43610=0, errors 43612=0, conceived 43613=0, refused 43614=1"
+        ]
+      }
+    }
   }
 ]
