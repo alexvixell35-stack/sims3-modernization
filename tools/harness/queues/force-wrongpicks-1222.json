@@ -1,0 +1,92 @@
+{
+  "note": "Forced repro wrongpicks-force (2026-12-22): hugpotionpartner and peepshoopick off then on (runtime switches, default on): a new guest S on the active lot; EA's Warm Fuzzy hug draw for the active Sim and EA's shoo push with S as list[0]; off = hug would 29672 and shoo would 29675 (the shoo stays on S), on = hug fixed 29673 (a valid partner) and shooer replaced 29676 (a household member shoos). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wrongpicks",
+      "note": "[est 8 min] hugpotionpartner and peepshoopick off then on (runtime switches, default on): a new guest S on the active lot; EA's Warm Fuzzy hug draw for the active Sim and EA's shoo push with S as list[0]; off = hug would 29672 and shoo would 29675 (the shoo stays on S), on = hug fixed 29673 (a valid partner) and shooer replaced 29676 (a household member shoos).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wrongpicks-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHugPotionPartner(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPeepShooPick(, |$)": 1,
+        "^ts3fixes: wrongpicks result \\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]": 1,
+        "^ts3fixes: wrongpicks result \\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wrongpicks result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHugPotionPartner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHugPotionPartner, kZzz",
+            "ts3fixes: settings on: kHugPotionPartner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHugPotionPartnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kPeepShooPick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPeepShooPick, kZzz",
+            "ts3fixes: settings on: kPeepShooPick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPeepShooPickX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wrongpicks result \\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wrongpicks result (hug off, peep off): hug would 29672=0, hug fixed 29673=0, hug none 29674=0, peep would 29675=0, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
+            "ts3fixes: wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0",
+            "wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
+          ]
+        },
+        "^ts3fixes: wrongpicks result \\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
+            "ts3fixes: wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
+            "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
+          ]
+        },
+        "^ts3fixes: wrongpicks result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0",
+            "ts3fixes: wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
