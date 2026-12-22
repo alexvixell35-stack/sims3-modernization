@@ -371,12 +371,13 @@ namespace Ts3Agent
             }
         }
 
-        static void SfpLog(string line)
+        static void SfpLog(string line) { SfpLog("MenuguardLog", line); }
+        static void SfpLog(string method, string line)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes", false);
-                MethodInfo m = t == null ? null : t.GetMethod("MenuguardLog", kSfpAll);
+                MethodInfo m = t == null ? null : t.GetMethod(method, kSfpAll);
                 if (m != null) { m.Invoke(null, new object[] { line }); return; }  // static, our own, not hooked
             }
         }

@@ -497,11 +497,11 @@ namespace Ts3Agent
             foreach (string k in kSssKinds) { int n; if (sSssCount.TryGetValue(k, out n) && (!sSssIdentify || k == "PARENT" || k == "DOUBLE" || k == "THROW")) bad += n; }
             int empty, click;
             sSssCount.TryGetValue("EMPTY", out empty); sSssCount.TryGetValue("CLICK", out click);
-            string line = "seedstack stress: random seed " + sSssSeed + ", identify " + sSssIdentify + ", " + sSssOps + " operations, " + sSssAdded + " seeds, " + sSssClicks + " fridge clicks, reloads " + sSssReloads
+            string line = "random seed " + sSssSeed + ", identify " + sSssIdentify + ", " + sSssOps + " operations, " + sSssAdded + " seeds, " + sSssClicks + " fridge clicks, reloads " + sSssReloads
                 + "; " + kinds + "; the Sim's own inventory was wrong after " + sSssOwn + " operations, " + sSssOwnClicks + " clicks then, " + sSssDeadScans + " dead ingredient scans; verdict: "
                 + (empty + click > 0 ? "CAUSE" : bad > 0 ? "BROKEN" : sSssOps < 100 || sSssClicks < 5 ? "HOLLOW" : "CLEAN");
-            SfpLog(line);
-            r["line"] = line; r["findings"] = sSssFound;
+            SfpLog("SeedstackLog", line);
+            r["line"] = "seedstack stress: " + line; r["findings"] = sSssFound;
             return r;
         }
     }

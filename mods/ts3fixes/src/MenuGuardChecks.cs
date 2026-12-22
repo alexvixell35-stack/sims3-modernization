@@ -14,6 +14,8 @@ namespace Ts3Fixes
 
         // a line of the agent's seedfridge_probe for ts3native.log
         public static object MenuguardLog(string line) { return DiagLine(line); }
+        // the result line of the agent's seedstack_stress
+        public static object SeedstackLog(string result) { return DiagLine("seedstack stress: " + result); }
 
         // would / fixed / errors are three slots in a row
         static object MgdCheck(string sw, string what, int would)
