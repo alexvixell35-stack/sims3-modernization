@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spoilnever-force",
+    "bug": "PreparedFood.ForceSpoil re-arms the spoil alarm at BaseTimeToNextSpoilageStage * fridge multiplier with no sign check: in a never-spoils fridge (multiplier -1, Fridge of Infinite Freshness) the alarm is due at once, so one forced stage (wand epic failure, alarm) cascades the plate to Horrifying",
+    "fix": "ts3fixes: spoilnever (default ON), docs/5107",
+    "save": "Baseline-BP",
+    "note": "The check makes a single serving, puts it in the fridge inventory of a household with a home lot (NPC first), sets that inventory's multiplier to -1 for the call, calls EA's ForceSpoil once and reads the alarm; then removes and destroys the plate and puts the multiplier back.",
+    "expect": "off: 'verdict: BROKEN' (alarm running at a negative time, would 44271 up). on: 'verdict: FIXED' (alarm parked, fixed 44270 up). errors 44272 = 0.",
+    "switches": [
+      "spoilnever"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilnever": false
+        },
+        "mustMatch": "\"spoilnever\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilNeverCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilNeverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilnever": true
+        },
+        "mustMatch": "\"spoilnever\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilNeverCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpoilNeverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spoilnever": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"spoilnever\":false": {
+        "match": [
+          "{\"spoilnever\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"spoilnever\":true}",
+          "{\"spoilneverx\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "spoilnever force (switch off): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm running (8 h), time kept -1; would +1, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "spoilnever force (switch on): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm running (8 h), time kept -1; would +1, fixed +0, errors +0; verdict: BROKEN",
+          "spoilnever force (switch off): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm running (8 h), time kept -1; would +1, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spoilnever result (switch off): would 44271=1, fixed 44270=0, errors 44272=0"
+        ],
+        "noMatch": [
+          "spoilnever result (switch on): would 44271=1, fixed 44270=0, errors 44272=0",
+          "spoilnever result (switch off): would 44271=0, fixed 44270=0, errors 44272=0"
+        ]
+      },
+      "\"spoilnever\":true": {
+        "match": [
+          "{\"spoilnever\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"spoilnever\":false}",
+          "{\"spoilneverx\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "spoilnever force (switch on): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm parked, time kept 8; would +0, fixed +1, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "spoilnever force (switch off): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm parked, time kept 8; would +0, fixed +1, errors +0; verdict: FIXED",
+          "spoilnever force (switch on): ServingContainerSingle in a fridge inventory at multiplier -1, one forced spoil: quality Bad, alarm parked, time kept 8; would +0, fixed +1, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spoilnever result (switch on): would 44271=1, fixed 44270=1, errors 44272=0"
+        ],
+        "noMatch": [
+          "spoilnever result (switch off): would 44271=1, fixed 44270=1, errors 44272=0",
+          "spoilnever result (switch on): would 44271=0, fixed 44270=0, errors 44272=0",
+          "spoilnever result (switch on): would 44271=1, fixed 44270=1, errors 44272=3"
+        ]
+      }
+    }
   }
 ]
