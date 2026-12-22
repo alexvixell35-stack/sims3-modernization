@@ -1430,6 +1430,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhoneLoadReset = true;    // phoneloadreset (docs/573 §1): a phone saved during a call stays busy after load: no calls out, incoming calls aborted
         [Tunable] public static bool kPhoneCallSchedule = true;    // phonecallschedule (docs/573 §2): a load or travel arrival before 7:00 gets no random phone calls that day
         [Tunable] public static bool kPhoneCallRearm = true;    // phonecallrearm (docs/573 §3): random phone calls stop for the session after the prom-call branch throws
+        [Tunable] public static bool kForeignDead = true;  // ON by default; foreigndead (docs/3602): Phone.Call.CanCallForeignSim applies CanCallSim's own dead rule, so dead foreign Sims are no longer offered for chat or invited as visitors
         [Tunable] public static bool kWooHootyWait = true;     // woohootywait (docs/573 §4, ON 11-18: EA hang fix, the 400-poll cap is a long hard ceiling for every Sim, docs/289): the WooHooty-text invitee can wait forever for the texter
         [Tunable] public static bool kInviteCallReply = true;    // invitecallreply (docs/573 §5): declining a random invitation call plays the accept reply; a household-less caller throws
         [Tunable] public static bool kGradVisitors = true;    // gradvisitors (docs/573 §6): the graduation visitor list offers dead Sims, toddlers and pets
