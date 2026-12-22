@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro bathpjpick-force (2026-12-22): bathpjpick off then on (runtime switch, default on). An NPC with nothing queued asked EA's GettingOutOfBath outfit query; off = EA's full autonomy search runs (would 38813), on = skipped, EA's own sleep test picks (fixed 38810). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bathpjpick",
+      "note": "[est 8 min] bathpjpick off then on (runtime switch, default on): An NPC with nothing queued asked EA's GettingOutOfBath outfit query; off = EA's full autonomy search runs (would 38813), on = skipped, EA's own sleep test picks (fixed 38810).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bathpjpick-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBathPjPick(, |$)": 1,
+        "^ts3fixes: bathpjpick result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bathpjpick result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bathpjpick result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBathPjPick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBathPjPick, kZzz",
+            "ts3fixes: settings on: kBathPjPick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBathPjPickX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bathpjpick result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bathpjpick result (switch off): would 38813=0, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
+            "ts3fixes: bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
+            "bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+          ]
+        },
+        "^ts3fixes: bathpjpick result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
+            "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+          ]
+        },
+        "^ts3fixes: bathpjpick result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=1, pyjamas 38814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
