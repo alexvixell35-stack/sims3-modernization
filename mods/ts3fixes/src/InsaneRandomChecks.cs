@@ -15,7 +15,10 @@ namespace Ts3Fixes
     //   prep      cancels the queues of the household's instantiated Sims (test save only), so one can meet EA's entry
     //             conditions (empty queue, no conversation, no debuff) at the next step.
     //   pick      Autonomy.TestInsaneAutonomy(None, addToQueue false) x20 for the first Sim meeting the entry conditions
-    //             (household first), timed. Line "insanepick check (switch off|on): Sim <name>, calls 20, us <t>, passed <k>;
+    //             (household first), timed. No such Sim (12-22 load): one is set up. A Sim with an empty queue and no conversation
+    //             loses its negative moodlets, and EA's own mForceRunLocalAutonomy (AutoSolveCommodity sets it the same way)
+    //             stands in for "on screen" during the call. Every queue busy: the household's are cancelled and the answer is
+    //             NOSIM; poll again.  Line "insanepick check (switch off|on): Sim <name>, calls 20, us <t>, passed <k>;
     //             rewrite +a, would +b, errors +e; verdict: BROKEN|FIXED|NOSIM|UNEXPECTED".
     //   lot       InPickLot for the active Sim with the world lot as its current lot. Line "insanelocallot check (switch ..):
     //             lot <name|none>; replaced +a, would +b; verdict: ..".
@@ -25,6 +28,8 @@ namespace Ts3Fixes
     //             32836=, lot replaced 32837=, lot would 32838=, fallback 32839=, found 32840=, fallback would 32841=, fallback errors 32842="
     public static partial class Fixes
     {
+        static readonly FieldInfo sInForce = typeof(AutonomyT).GetField("mForceRunLocalAutonomy", kInAll);
+
         public static object InsaneRandomCheck(string what)
         {
             int[] c = PatchCounters();
@@ -58,20 +63,33 @@ namespace Ts3Fixes
                 if (active != null && active.Household != null) pool.AddRange(active.Household.Sims);
                 pool.AddRange(Sims3.Gameplay.Queries.GetObjects<Sim>());
                 foreach (Sim s in pool) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null && InPre(s.Autonomy)) { pick = s; break; }
-                bool on = ShortcutOn("insanepick");
+                bool on = ShortcutOn("insanepick"), made = false;
+                if (pick == null)
+                {
+                    if (sInForce == null) return "insanerandom check: Autonomy.mForceRunLocalAutonomy not found";
+                    foreach (Sim s in pool)
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.Autonomy != null && s.LotCurrent != null && s.Inventory != null && s.Conversation == null
+                            && s.InteractionQueue != null && s.InteractionQueue.IsInteractionQueueEmpty()) { pick = s; break; }
+                    if (pick != null) { pick.BuffManager.RemoveNegativeBuffs(true); made = !pick.BuffManager.HasDebuff(); if (!made) pick = null; }
+                    if (pick == null && active != null && active.Household != null)
+                        foreach (Sim s in active.Household.Sims) if (s != null && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
+                }
                 if (pick == null) { line = "insanepick check (switch " + (on ? "on" : "off") + "): no Sim meets the entry conditions; verdict: NOSIM"; DiagLine(line); return line; }
                 MethodInfo m = typeof(AutonomyT).GetMethod("TestInsaneAutonomy", kInAll, null, new Type[] { typeof(CommodityKind), typeof(bool) }, null);
                 int p0 = c[kInPass], w0 = c[kInWould], e0 = c[kInErrors], passed = 0;
                 StopWatch t = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                 InTestFn test = (InTestFn)Bind(typeof(InTestFn), pick.Autonomy, m);  // our own hook sits on it: MethodInfo.Invoke throws TargetException
                 t.Restart();
-                for (int i = 0; i < 20; i++) if (test(CommodityKind.None, false)) passed++;
+                object force = made ? sInForce.GetValue(pick.Autonomy) : null;
+                if (made) sInForce.SetValue(pick.Autonomy, true);
+                try { for (int i = 0; i < 20; i++) if (test(CommodityKind.None, false)) passed++; }
+                finally { if (made) sInForce.SetValue(pick.Autonomy, force); }
                 t.Stop();
                 MethodInfo clear = typeof(AutonomyT).GetMethod("ClearScoring", kInAll, null, Type.EmptyTypes, null);
                 if (clear != null) clear.Invoke(pick.Autonomy, null);
                 int p = c[kInPass] - p0, w = c[kInWould] - w0, e = c[kInErrors] - e0;
                 string v = e > 0 ? "UNEXPECTED" : !on && w == 20 && p == 0 ? "BROKEN" : on && p == 20 && w == 0 ? "FIXED" : "UNEXPECTED";
-                line = "insanepick check (switch " + (on ? "on" : "off") + "): Sim " + pick.FullName + ", calls 20, us " + t.GetElapsedTimeFloat().ToString("F0") + ", passed " + passed
+                line = "insanepick check (switch " + (on ? "on" : "off") + "): Sim " + pick.FullName + (made ? " (set up)" : "") + ", calls 20, us " + t.GetElapsedTimeFloat().ToString("F0") + ", passed " + passed
                     + "; rewrite +" + p + ", would +" + w + ", errors +" + e + "; verdict: " + v;
                 DiagLine(line);
                 return line;

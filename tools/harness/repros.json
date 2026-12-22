@@ -270683,7 +270683,7 @@
     "bug": "Autonomy.TestInsaneAutonomy copies every lot and inventory pair per pass of an idle Insane Sim, draws from the world lot on streets and parks, never runs the random-commodity fallback its tuning comment describes, and its catch reads lotCurrent.Map with a null lot; docs/3203",
     "fix": "ts3fixes InsaneRandom.cs: insanepick, insanelocallot, insanefallback (all default on), docs/3203",
     "save": "Baseline-BP-Spring (any save with an active Sim at home)",
-    "note": "Check-driven (InsaneRandomCheck on the sim thread). prep cancels the household's queues (test save only) so a Sim meets EA's entry conditions (empty queue, no conversation, no debuff); pick calls TestInsaneAutonomy x20 (addToQueue false) for the first such Sim, timed: the off arm runs EA's body (would), the on arm the rewrite. lot asks the lot rule with the world lot as the active Sim's current lot. fallback runs the fallback on the active Sim's lot (addToQueue false). A NOSIM pick (no Sim meets the entry conditions) fails the step and is a setup miss, not a fix result.",
+    "note": "Check-driven (InsaneRandomCheck on the sim thread). prep cancels the household's queues (test save only) so a Sim meets EA's entry conditions (empty queue, no conversation, no debuff); pick calls TestInsaneAutonomy x20 (addToQueue false) for the first such Sim, timed: the off arm runs EA's body (would), the on arm the rewrite. lot asks the lot rule with the world lot as the active Sim's current lot. fallback runs the fallback on the active Sim's lot (addToQueue false). When no Sim meets the conditions, pick sets one up (negative moodlets off, EA's mForceRunLocalAutonomy for the call); the prep step polls it for at most 90 s. A NOSIM after that is a setup miss, not a fix result.",
     "expect": "off: pick/lot/fallback 'verdict: BROKEN' (would 32833, 32838, 32841). on: 'verdict: FIXED' (rewrite 32832, replaced 32837, fallback search 32839). errors 32834, 32842 = 0.",
     "switches": [
       "insanepick",
@@ -270719,8 +270719,24 @@
             "prep"
           ]
         },
-        "note": "off arm: cancel the household's queues (test save only)",
-        "waitS": 3
+        "note": "off arm: cancel the household's queues (test save only); polls pick until a Sim qualifies or could be set up, at most 90 s",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+            "args": [
+              "pick"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "insanepick check .*verdict: (BROKEN|FIXED|UNEXPECTED)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
       },
       {
         "cmd": "reflect_call",
@@ -270785,8 +270801,24 @@
             "prep"
           ]
         },
-        "note": "on arm: cancel the household's queues (test save only)",
-        "waitS": 3
+        "note": "on arm: cancel the household's queues (test save only); polls pick until a Sim qualifies or could be set up, at most 90 s",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.InsaneRandomCheck",
+            "args": [
+              "pick"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "insanepick check .*verdict: (BROKEN|FIXED|UNEXPECTED)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
       },
       {
         "cmd": "reflect_call",

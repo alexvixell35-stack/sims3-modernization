@@ -78,4 +78,6 @@ Expected:
 - on arm: each line `verdict: FIXED`;
 - errors stay 0.
 
-A `NOSIM` pick is a setup miss. Not run in game yet.
+When no Sim meets the conditions, `pick` sets one up: a Sim with an empty queue loses its negative moodlets, and EA's
+`mForceRunLocalAutonomy` stands in for "on screen" during the calls. The step polls for up to 90 s. A `NOSIM` pick after that is a
+setup miss. No verdict from the game yet (2026-12-22 load: `NOSIM`, before this set-up existed).
