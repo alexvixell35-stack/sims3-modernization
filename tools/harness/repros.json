@@ -274475,5 +274475,342 @@
         ]
       }
     }
+  },
+  {
+    "id": "shopstockorphan-saveload",
+    "bug": "PotionShopConsignmentRegister.mObjectsForSale and BotShopRegister.mObjectsForSale are statics without PersistableStatic, so each load forgets the stock while its objects stay in the save (docs/6803)",
+    "fix": "ts3fixes ElixirShop.cs: shopstockorphan (default on, EA bug fix), docs/6803",
+    "save": "any",
+    "note": "A real save and reload. The shop makes its stock, three elixirs are placed by hand (inventory, lot, consigned), the game is saved and loaded with the switch off, the shop is used (leftover stock stays), then the same save is loaded with the switch on and the shop is used (leftover stock gone, the three kept). Compare the census lines and object_types.",
+    "expect": "off: would 57060 up, leftover stock stays. on: fixed 57061 up, errors 57062 = 0; the inventory, lot and consigned elixirs are still there.",
+    "switches": [
+      "shopstockorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": false
+        },
+        "mustMatch": "\"shopstockorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shopstock_saveload",
+        "args": {
+          "op": "make"
+        },
+        "waitS": 1,
+        "note": "EA shop stock, plus an elixir in the active Sim inventory, one on the lot and one consigned (made by hand)"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "objects by type before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "h1222-shopstock"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-shopstock.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-shopstock.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "shopstock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: elixirs after the load, before the shop is used"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "off: objects by type after the load"
+      },
+      {
+        "cmd": "shopstock_saveload",
+        "args": {
+          "op": "use"
+        },
+        "waitS": 1,
+        "note": "off: the shop is used for the first time since the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "off: objects by type after the shop use"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShopStockOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "mustMatch": "\"shopstockorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-shopstock.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-shopstock.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "shopstock_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: elixirs after the load, before the shop is used"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "on: objects by type after the load"
+      },
+      {
+        "cmd": "shopstock_saveload",
+        "args": {
+          "op": "use"
+        },
+        "waitS": 1,
+        "note": "on: the shop is used for the first time since the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "on: objects by type after the shop use"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShopStockOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "note": "default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shopstockorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shopstockorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shopstockorphan\":false": {
+        "match": [
+          "{\"shopstockorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shopstockorphan\":true}"
+        ]
+      },
+      "\"shopstockorphan\":true": {
+        "match": [
+          "{\"shopstockorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"shopstockorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shopstockorphan result (switch off): would 57060=1, fixed 57061=0, errors 57062=0"
+        ],
+        "noMatch": [
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=0",
+          "shopstockorphan result (switch off): would 57060=0, fixed 57061=0, errors 57062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=0"
+        ],
+        "noMatch": [
+          "shopstockorphan result (switch off): would 57060=1, fixed 57061=0, errors 57062=0",
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=1, errors 57062=2",
+          "shopstockorphan result (switch on): would 57060=1, fixed 57061=0, errors 57062=0"
+        ]
+      }
+    }
   }
 ]

@@ -39,6 +39,7 @@ namespace Ts3Agent
             Dispatcher.Register("shopstockorphan_force", delegate (Args a) { return ForceEsf(a, 0); });
             Dispatcher.Register("potionfeecut_force", delegate (Args a) { return ForceEsf(a, 1); });
             Dispatcher.Register("gathererrocks_force", delegate (Args a) { return ForceEsf(a, 2); });
+            Dispatcher.Register("shopstock_saveload", ShopStockSaveLoad);
         }
 
         static Sim sEsfSim;
@@ -179,6 +180,59 @@ namespace Ts3Agent
             sEsfSim.InteractionQueue.CancelAllInteractions();
             InteractionInstance i = ((InteractionDefinition)single.GetValue(null)).CreateInstance(sEsfRock, sEsfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (!sEsfSim.InteractionQueue.AddNext(i)) throw new McpException("gathererrocks_force: Analyze was not queued");
+        }
+
+        // shopstock_saveload {op}: the three things the save must keep and the stock it need not, for a real save and reload.
+        //   make:   EA's shop makes its stock; then the active Sim gets one elixir in the inventory, one elixir is put on the lot and one is
+        //           consigned (EA's OnConsignedItem). Reports the counts; the elixirs are made by hand, as a Sim's play would leave them.
+        //   use:    a shop is used again (new PotionShopConsignmentRegister().ItemDictionary), as the first use after a load.
+        //   census: the elixirs by place: in the active Sim's inventory, in the world, consigned (the saved static), the other ones.
+        static object ShopStockSaveLoad(Args args)
+        {
+            RequireLive();
+            string op = args.Str("op", "census");
+            Sim me = Sim.ActiveActor;
+            if (me == null) throw new McpException("shopstock_saveload: no active Sim");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "make")
+            {
+                new PotionShopConsignmentRegister().ItemDictionary(me);
+                r["stock"] = EsfStock().Count;
+                AlchemyPotion inv = AlchemyPotion.CreateARandomPotion(false, me.SimDescription.SimDescriptionId);
+                AlchemyPotion lot = AlchemyPotion.CreateARandomPotion(false, me.SimDescription.SimDescriptionId);
+                AlchemyPotion con = AlchemyPotion.CreateARandomPotion(false, me.SimDescription.SimDescriptionId);
+                if (inv == null || lot == null || con == null) throw new McpException("shopstock_saveload: EA made no elixir (Supernatural not installed?)");
+                if (!me.Inventory.TryToAdd(inv)) throw new McpException("shopstock_saveload: no room in the inventory");
+                lot.AddToWorld();
+                lot.SetPosition(me.Position + new Vector3(1.5f, 0f, 0f));
+                MethodInfo m = typeof(PotionShopConsignmentRegister).GetMethod("OnConsignedItem", kEsfAll);
+                if (m == null) throw new McpException("shopstock_saveload: OnConsignedItem not found");
+                m.Invoke(null, new object[] { me, con });
+                r["made"] = "inventory, lot, consigned";
+            }
+            else if (op == "use") { new PotionShopConsignmentRegister().ItemDictionary(me); r["stock"] = EsfStock().Count; }
+            else if (op != "census") throw new McpException("shopstock_saveload: op make|use|census");
+            int inInv = 0, inWorld = 0, other = 0, consigned = 0;
+            Dictionary<object, bool> held = new Dictionary<object, bool>();
+            IDictionary all = EsfField(typeof(PotionShopConsignmentRegister), "sConsignedObjects").GetValue(null) as IDictionary;
+            if (all != null)
+                foreach (object list in all.Values)
+                    foreach (object e in (IEnumerable)list)
+                    {
+                        object g = EsfField(e.GetType(), "mObject").GetValue(e);
+                        if (g != null) held[g] = true;
+                        consigned++;
+                    }
+            foreach (GameObject g in EsfStock()) held[g] = true;  // the live stock of the shop
+            foreach (AlchemyPotion p in Sims3.Gameplay.Queries.GetObjects<AlchemyPotion>())
+            {
+                if (p == null || p.HasBeenDestroyed) continue;
+                if (p.InWorld) inWorld++; else if (p.InInventory) inInv++; else if (!held.ContainsKey(p)) other++;
+            }
+            r["elixirs_in_inventories"] = inInv; r["elixirs_in_world"] = inWorld; r["elixirs_nowhere"] = other; r["consigned"] = consigned;
+            r["stock_list"] = EsfStock().Count;
+            r["line"] = "shopstock_saveload " + op + " (switch " + (ModOn("shopstockorphan") == true ? "on" : "off") + "): elixirs in inventories " + inInv + ", in world " + inWorld + ", nowhere (leftover stock, not the live stock) " + other + ", consigned (all Sims) " + consigned + ", live stock list " + EsfStock().Count;
+            return r;
         }
 
         static object ForceEsf(Args args, int part)
