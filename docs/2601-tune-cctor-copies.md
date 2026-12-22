@@ -37,7 +37,7 @@ Shipped values: [verified, extracted tuning, not committed; file = FNV64 of the 
 | `CatJungleGym` `k*Activity` weights (activity pick) | `kActivityWeights` [LookOut, WalkAcross, SitBalcony, PlayWithToy] | 5, 5, 5, 5 | 4, 2, 4, 5 |
 
 In play: NPC parties and protests start at the code-default hours (no weekend daytime parties), scout tribute payouts are
-5-10x lower than tuned with FearOfHumans never penalised, high and medium distress idles play less often than tuned, the
+mostly far below the tuned ones (10 to 20 per chip where EA tuned 15 to 151) with FearOfHumans (-100) never penalised, high and medium distress idles play less often than tuned, the
 glass sip curve is untuned, and cats pick jungle gym activities evenly where EA tuned fewer tube walks.
 
 ## Fix
