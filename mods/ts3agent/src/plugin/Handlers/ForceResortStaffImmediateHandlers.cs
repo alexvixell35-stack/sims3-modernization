@@ -81,7 +81,7 @@ namespace Ts3Agent
                 List<ServiceSituation> before = new List<ServiceSituation>();
                 foreach (Sim s in sRsfLot.GetSims()) { ServiceSituation ss = s.GetSituationOfType<ServiceSituation>(); if (ss != null) before.Add(ss); }
                 sRsfSvc.MakeServiceRequest(sRsfLot, true, ObjectGuid.InvalidObjectGuid, true, 1);
-                check.Invoke(sRsfSvc, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sRsfSvc, check))();  // bind-ok: concrete; hooked, so Invoke would throw
                 sRsfSit = null;
                 foreach (Situation s in Situation.sAllSituations)
                 {
