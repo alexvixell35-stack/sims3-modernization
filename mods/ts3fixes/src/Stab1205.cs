@@ -104,6 +104,20 @@ namespace Ts3Fixes
                     return true;
                 }
             }
+            // RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RunHook_v036()
+            {
+                try { return RunOrig(); }
+                catch (NullReferenceException)
+                {
+                    bool gone = false;
+                    try { gone = WwOwnerGone(this); } catch (Exception) { PatchCounters()[7322]++; }
+                    if (!gone) throw;
+                    if (!Stab1205Core.WwAbsorb(ShortcutOn("whackwatchnull"), true, gone)) { PatchCounters()[7321]++; throw; }
+                    PatchCounters()[7320]++;
+                    return true;
+                }
+            }
             public bool RunOrig() { return false; } // receives WhackASupernatural.Watch.Run's original body
         }
 

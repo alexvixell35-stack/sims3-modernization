@@ -192,6 +192,24 @@ namespace Ts3Fixes
                     return true;
                 }
             }
+            // RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RunHook_v036()
+            {
+                try { return RunOrig(); }
+                catch (NullReferenceException)
+                {
+                    bool swallow = false;
+                    try
+                    {
+                        InteractionInstance ia = (object)this as InteractionInstance;
+                        swallow = ia != null && PeGarbageSwallow(ShortcutOn("privateeyecase"), (bool)sPeGarbageOk.GetValue(ia), PeCase(ia.InstanceActor) == null);
+                    }
+                    catch (Exception) { PatchCounters()[2503]++; }
+                    if (!swallow) throw;
+                    PatchCounters()[2500]++;
+                    return true;
+                }
+            }
             public bool RunOrig() { return false; } // receives PrivateEyeInteractions.SearchThroughGarbage.Run's original body
         }
 

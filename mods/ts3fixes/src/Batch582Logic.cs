@@ -155,6 +155,24 @@ namespace Ts3Fixes
                     return true;
                 }
             }
+            // RunHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RunHook_v036()
+            {
+                try { return RunOrig(); }
+                catch (ArgumentException e)
+                {
+                    InteractionInstanceShim me = new InteractionInstanceShim(this);
+                    bool empty = e.Message == "The list is empty.";
+                    bool nobody = false;
+                    try { nobody = PdNobodyHome(sPdDoor.GetValue(this) as Door); } catch (Exception) { PatchCounters()[2813]++; }
+                    if (!empty || !nobody) throw;
+                    if (!ShortcutOn("prankditchempty")) { PatchCounters()[2812]++; throw; }
+                    if (!PdAbsorb(true, empty, nobody)) throw;
+                    PatchCounters()[2811]++;
+                    me.Exit();
+                    return true;
+                }
+            }
             public bool RunOrig() { return false; } // receives Door.PrankDoorbellDitch.Run's original body
         }
 

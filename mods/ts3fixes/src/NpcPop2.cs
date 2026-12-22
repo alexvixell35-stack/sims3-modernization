@@ -90,6 +90,18 @@ namespace Ts3Fixes
                     if (!NpInstNullCaught(seq, NpDescNull(this), 6880)) throw;
                 }
             }
+            // ExecHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void ExecHook_v036()
+            {
+                int seq = sNpInstNullSeq;
+                try { ExecOrig(); }
+                catch (NullReferenceException)
+                {
+                    bool descNull = false;
+                    try { descNull = sRjSd != null && sRjSd.GetValue(this) == null; } catch (Exception) { PatchCounters()[6884]++; }
+                    if (!NpInstNullCaught(seq, descNull, 6880)) throw;
+                }
+            }
             public void ExecOrig() { }
         }
 
