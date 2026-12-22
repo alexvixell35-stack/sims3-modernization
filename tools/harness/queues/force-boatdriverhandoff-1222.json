@@ -39,31 +39,31 @@
         },
         "^ts3fixes: boatdriverhandoff result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0"
           ],
           "noMatch": [
-            "ts3fixes: boatdriverhandoff result (switch off): would 29152=0, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
-            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
-            "boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+            "ts3fixes: boatdriverhandoff result (switch off): would 29152=0, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0",
+            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0",
+            "boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0"
           ]
         },
         "^ts3fixes: boatdriverhandoff result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0"
           ],
           "noMatch": [
-            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
-            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
-            "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0",
+            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0",
+            "boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0"
           ]
         },
         "^ts3fixes: boatdriverhandoff result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=2"
+            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=2, dives 29156=0"
           ],
           "noMatch": [
-            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0",
-            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0"
+            "ts3fixes: boatdriverhandoff result (switch on): would 29152=1, fixed 29150=1, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0",
+            "ts3fixes: boatdriverhandoff result (switch off): would 29152=1, fixed 29150=0, none 29151=0, failed 29154=0, orders 29155=0, errors 29153=0, dives 29156=0"
           ]
         },
         "^FAIL\\b": {

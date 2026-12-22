@@ -5,6 +5,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Pools;
+using Sims3.Gameplay.Scuba;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -27,6 +28,9 @@ namespace Ts3Fixes
     // interaction (EA's CancelAndWaitForInteractionToFinish shape, at most 31 waits), call EA's BecomeDriver for it, and when it
     // is the driver clear the swimmer's claim the way BoardBoat's take-over does (DriverInTheWaterSimId 0, the swimmer's
     // reserved boat null). EA's OnExitPosture then finds no reserved boat and leaves the boat where it is, with its driver.
+    // A driver who starts a dive or windsurfing leaves the same posture (ScubaDive.Run sets Posture = null, WindSurfboard's PutInDriver
+    // seats him on the board) but comes back up next to his boat: he keeps the helm's claim and nothing is handed over (counted in
+    // [29156]). What EA then does with the passengers is diveboatwait's business (docs/11100, own branch): there the boat waits.
     // No able passenger, a passenger with a player order only, a failed handover, or no yielding context: EA's code runs
     // unchanged. No tuning, no route, no walk teleport (BecomeDriver's seat change is EA's own fade-out / fade-in swap).
     // Applies to all Sims: a household passenger gets the helm instead of a forced swim (EA's own seat change, no fake, no
@@ -36,10 +40,11 @@ namespace Ts3Fixes
     // Counters: [29150] fixed: a passenger took the helm, the boat stays; [29151] EA's path, no able passenger aboard;
     // [29152] would (runtime switch off, an able passenger was aboard); [29153] errors (EA's code ran);
     // [29154] handover tried but failed (passenger still busy or not seated afterwards; EA's code ran);
-    // [29155] passengers passed over for a player-ordered interaction. 29156-29159 spare. Check: BoatDriverHandoffChecks.cs.
+    // [29155] passengers passed over for a player-ordered interaction; [29156] the driver only dives or windsurfs, no handover.
+    // 29157-29159 spare. Check: BoatDriverHandoffChecks.cs.
     public static partial class Fixes
     {
-        const int kBdhFixed = 29150, kBdhNone = 29151, kBdhWould = 29152, kBdhErrors = 29153, kBdhFailed = 29154, kBdhOrders = 29155;
+        const int kBdhFixed = 29150, kBdhNone = 29151, kBdhWould = 29152, kBdhErrors = 29153, kBdhFailed = 29154, kBdhOrders = 29155, kBdhBack = 29156;
         static FieldInfo sBdhSim;
 
         static void ApplyBoatDriverHandoff()
@@ -61,6 +66,9 @@ namespace Ts3Fixes
         {
             return ocean && multiSeat && driverNull && claimIsMe && !reboarding && passengers > 0;
         }
+
+        // Does this action bring the swimmer back up to his boat? A dive and windsurfing do; the boat is not his to give away then.
+        static bool BdhComesBack(InteractionInstance i) { return i is ScubaDive || i is WindSurfboard.GoWindsurfing; }
 
         static bool BdhHasPlayerOrder(Sim p)
         {
@@ -93,6 +101,7 @@ namespace Ts3Fixes
             Sim[] ps = boat.Passengers;
             if (!BdhCase(true, boat is BoatMultipleOccupancy, boat.Driver == null, boat.DriverInTheWaterSimId == s.SimDescription.SimDescriptionId,
                 bb != null && bb.Target == boat, ps == null ? 0 : ps.Length)) return;
+            if (BdhComesBack(s.CurrentInteraction)) { c[kBdhBack]++; return; }
             Sim pick = null;
             foreach (Sim p in ps)
             {

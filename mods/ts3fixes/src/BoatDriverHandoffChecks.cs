@@ -9,13 +9,13 @@ namespace Ts3Fixes
         // BoatDriverHandoffCheck run: BdhAble / BdhCase rows, plus live: multi-seat boats with no driver and a driver-in-the-water
         //   claim (the state the ocean exit acts on) and their seated passengers.
         //   result  one line "boatdriverhandoff result (switch on|off): would 29152=, fixed 29150=, none 29151=, failed 29154=,
-        //           orders 29155=, errors 29153=" (also to ts3native.log for the queue's logRequire)
+        //           orders 29155=, errors 29153=, dives 29156=" (also to ts3native.log for the queue's logRequire)
         public static object BoatDriverHandoffCheck(string what)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("boatdriverhandoff");
             string counters = "would 29152=" + c[kBdhWould] + ", fixed 29150=" + c[kBdhFixed] + ", none 29151=" + c[kBdhNone]
-                + ", failed 29154=" + c[kBdhFailed] + ", orders 29155=" + c[kBdhOrders] + ", errors 29153=" + c[kBdhErrors];
+                + ", failed 29154=" + c[kBdhFailed] + ", orders 29155=" + c[kBdhOrders] + ", errors 29153=" + c[kBdhErrors] + ", dives 29156=" + c[kBdhBack];
             if (what == "result")
             {
                 string line = "boatdriverhandoff result (switch " + (on ? "on" : "off") + "): " + counters;

@@ -2,7 +2,7 @@
 
 2026-12-22. Built from decompiled code, self-checks and builds pass, NOT RUN in game. Switch `boatdriverhandoff`
 (tuning `kBoatDriverHandoff`, ts3fixes, default ON: improvement under the water / boats rule of 12-22, "clipping is ok if
-smooth and they can be turned on by default"). Counters 29150-29155 (block `fixes-29150`, 29156-29159 spare). Source:
+smooth and they can be turned on by default"). Counters 29150-29156 (block `fixes-29150`, 29157-29159 spare). Source:
 `mods/ts3fixes/src/BoatDriverHandoff.cs`, check `BoatDriverHandoffChecks.cs`, forced repro `boatdriverhandoff-force`
 (`tools/harness/queues/force-boatdriverhandoff-1222.json`).
 
@@ -40,13 +40,19 @@ change is EA's own swap. Applies to all Sims: a household passenger takes the he
 EA's take-over and waterski handover do the same; no fake, no save change). The hook goes in only when the switch is on at
 load; flipped off at runtime it counts "would" (29152, an able passenger was aboard) and runs EA's code.
 
+A driver who starts a dive or windsurfing also leaves the swim posture (EA ends it with `Posture = null` in `ScubaDive.Run`; the
+board's `PutInDriver` does the same), but he comes back up to his boat. The handover does not run then (29156, corrected
+2026-12-22): before, a dive gave the helm and the claim to a passenger, and the diver came up without his boat. EA's own handling
+of the passengers during a dive is changed by `diveboatwait` (docs/11100, own branch), where the boat waits for its diver.
+
 ## 3. Overlap
 
+- diveboatwait (docs/11100) wraps the same method and hides the diver's claim from everything inside it for the dive. Either order
+  of the two hooks gives the same result: a dive never reaches the handover.
 - boatskireboard (docs/2643, own branch) guards `Boat.BecomeDriver`; this call has no driver aboard and a seated passenger,
   so that guard lets EA's code run. Each branch works alone.
 - boatstaleswimmer hooks `BoatMultipleOccupancy.OnRouteStarted` (`PassengersInTheWater`), not touched here. posturepopcycle
   calls `OnExitPosture` itself; that reaches this hook the same way.
-- No other switch hooks `SwimmingInPool.OnExitPosture`.
 
 ## 4. Proof
 

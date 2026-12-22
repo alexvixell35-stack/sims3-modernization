@@ -764,7 +764,7 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
-            if (c.Length > 29155) { r["boatdriverhandoff_would"] = c[29152]; r["boatdriverhandoff_fixed"] = c[29150]; r["boatdriverhandoff_none"] = c[29151]; r["boatdriverhandoff_failed"] = c[29154]; r["boatdriverhandoff_orders"] = c[29155]; r["boatdriverhandoff_errors"] = c[29153]; } // BoatDriverHandoff.cs
+            if (c.Length > 29156) { r["boatdriverhandoff_dives"] = c[29156]; r["boatdriverhandoff_would"] = c[29152]; r["boatdriverhandoff_fixed"] = c[29150]; r["boatdriverhandoff_none"] = c[29151]; r["boatdriverhandoff_failed"] = c[29154]; r["boatdriverhandoff_orders"] = c[29155]; r["boatdriverhandoff_errors"] = c[29153]; } // BoatDriverHandoff.cs
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)
