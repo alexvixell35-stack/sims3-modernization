@@ -84,6 +84,12 @@ Numbers below are the shipped tuning (the C# defaults differ for some of them).
   branch 1 to human children (`SchoolParentCore.PlayDateChild`), counted as `pet-skipped` in `SchoolParentCheck`.
 - Scope: every pair starts from an active-household child, so only the `hh` switch lets it act.
 
+- **Works with `ghostplaydate`** (docs/7402, #1692; corrected 2026-12-22): both hook this method. Whichever is installed
+  later runs first. When that was `playdatepair`, its copy ran instead of the other hook, and ghost children got no play
+  dates. The copy now asks for the switch `ghostplaydate` itself: with it on, a playable ghost does not count as dead (EA's
+  own rule for playable ghosts). Without that fix the switch is unknown and reads as off, so EA's test stays. The counters of
+  `ghostplaydate` stay at 0 in that order, because its own hook does not run.
+
 ## 5. `schoolwarnreset`: the failing and honor-roll notices come once per school [verified code, intent inferred]
 
 - `School.RegularWorkDayEndAlarmHandler` (School.cs:1426-1459): the failing notice (and the parents' "Worry About

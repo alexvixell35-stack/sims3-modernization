@@ -332,6 +332,15 @@ namespace Ts3Fixes
             return false;
         }
 
+        const string kScpGhostSwitch = "ghostplaydate";  // the switch of another fix, so not a literal in the call (CheckLiveMap would list it twice)
+
+        // EA's IsDead, except that with ghostplaydate (docs/7402, #1692) on a playable ghost is not dead here either. That fix wraps EA's
+        // method and never runs when this copy lies over it; without it the switch is unknown, which reads as off.
+        static bool ScpDead(SimDescription d)
+        {
+            return SchoolParentCore.PlayDateDead(d.IsDead, d.IsDead && ShortcutOn(kScpGhostSwitch), d.IsGhost, d.Household != null && !d.Household.IsServiceNpcHousehold, d.IsNeverSelectable);
+        }
+
         // Switch or hh twin off, before EA's alarm (read-only, the copy's loops without the roll or the list): would = a
         // second-branch child whose check on the other child answers other than EA's check on the other parent; pet would =
         // a liked puppy, kitten or foal EA's first branch takes as the other child.
@@ -348,13 +357,13 @@ namespace Ts3Fixes
                 {
                     SimDescription o = r.GetOtherSimDescription(sd);
                     Household h = o == null ? null : o.Household;
-                    if (o == null || !o.Child || h == null || h == Household.NpcHousehold || h == sd.Household || o.IsDead) continue;
+                    if (o == null || !o.Child || h == null || h == Household.NpcHousehold || h == sd.Household || ScpDead(o)) continue;
                     if (!SchoolParentCore.PlayDateChild(o.Child, o.IsHuman) && r.LTR.Liking >= PlayDateManager.kChildLikingMinimumThreshold) c[kScpPdPetWould]++;
                 }
                 foreach (Genealogy p in sim3.Genealogy.Parents)
                 {
                     SimDescription par = p.SimDescription;
-                    if (par == null || par.IsDead || par.Household != sim3.Household) continue;
+                    if (par == null || ScpDead(par) || par.Household != sim3.Household) continue;
                     foreach (Relationship r3 in Relationship.GetRelationships(par))
                     {
                         SimDescription op = r3.GetOtherSimDescription(par);
@@ -362,7 +371,7 @@ namespace Ts3Fixes
                         if (h2 == null || h2 == Household.NpcHousehold || h2 == par.Household) continue;
                         foreach (SimDescription kid in h2.CurrentMembers.SimDescriptionList)
                         {
-                            if (kid == op || !kid.Child || !kid.Genealogy.Parents.Contains(op.Genealogy) || op.IsDead || r3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
+                            if (kid == op || !kid.Child || !kid.Genealogy.Parents.Contains(op.Genealogy) || ScpDead(op) || r3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
                             if (ScpKidOk(sim3, kid) != ScpKidOk(sim3, op)) c[kScpPdWould]++;
                         }
                     }
@@ -395,16 +404,16 @@ namespace Ts3Fixes
                 {
                     SimDescription otherSimDescription = relationship.GetOtherSimDescription(simDescription);
                     Household household = otherSimDescription.Household;
-                    if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || otherSimDescription.IsDead) continue;
+                    if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || ScpDead(otherSimDescription)) continue;
                     if (!SchoolParentCore.PlayDateChild(otherSimDescription.Child, otherSimDescription.IsHuman)) { PatchCounters()[kScpPdPet]++; continue; }  // EA pairs a puppy, kitten or foal here
                     foreach (Genealogy parent in otherSimDescription.Genealogy.Parents)
                     {
                         SimDescription simDescription2 = parent.SimDescription;
-                        if (simDescription2 == null || simDescription2.IsDead || simDescription2.LotHome != otherSimDescription.LotHome || relationship == null || relationship.LTR.Liking < PlayDateManager.kChildLikingMinimumThreshold) continue;
+                        if (simDescription2 == null || ScpDead(simDescription2) || simDescription2.LotHome != otherSimDescription.LotHome || relationship == null || relationship.LTR.Liking < PlayDateManager.kChildLikingMinimumThreshold) continue;
                         foreach (Genealogy parent2 in simDescription.Genealogy.Parents)
                         {
                             SimDescription simDescription3 = parent2.SimDescription;
-                            if (simDescription3 == null || simDescription3.IsDead || simDescription3.LotHome != simDescription.LotHome) continue;
+                            if (simDescription3 == null || ScpDead(simDescription3) || simDescription3.LotHome != simDescription.LotHome) continue;
                             Relationship relationship2 = simDescription3.GetRelationship(simDescription2, false);
                             if (relationship2 == null || !(relationship2.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold))
                             {
@@ -417,7 +426,7 @@ namespace Ts3Fixes
                 foreach (Genealogy parent3 in sim3.Genealogy.Parents)
                 {
                     SimDescription simDescription4 = parent3.SimDescription;
-                    if (simDescription4 == null || simDescription4.IsDead || simDescription4.Household != sim3.Household) continue;
+                    if (simDescription4 == null || ScpDead(simDescription4) || simDescription4.Household != sim3.Household) continue;
                     Relationship[] relationships2 = Relationship.GetRelationships(simDescription4);
                     foreach (Relationship relationship3 in relationships2)
                     {
@@ -426,7 +435,7 @@ namespace Ts3Fixes
                         if (household2 == null || household2 == Household.NpcHousehold || household2 == simDescription4.Household) continue;
                         foreach (SimDescription simDescription6 in household2.CurrentMembers.SimDescriptionList)
                         {
-                            if (simDescription6 == otherSimDescription2 || !simDescription6.Child || !simDescription6.Genealogy.Parents.Contains(otherSimDescription2.Genealogy) || otherSimDescription2.IsDead || relationship3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
+                            if (simDescription6 == otherSimDescription2 || !simDescription6.Child || !simDescription6.Genealogy.Parents.Contains(otherSimDescription2.Genealogy) || ScpDead(otherSimDescription2) || relationship3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
                             bool kidOk = ScpKidOk(sim3, simDescription6);
                             if (kidOk != ScpKidOk(sim3, otherSimDescription2)) PatchCounters()[kScpPdFixed]++;  // EA's answer (the other parent) differs
                             if (kidOk)

@@ -52,6 +52,10 @@ namespace Ts3Fixes
         // also asks for a human, as the second branch gets from CurrentMembers (humans only).
         public static bool PlayDateChild(bool child, bool human) { return child && human; }
 
+        // Is this Sim dead for a play date? EA: any death type. With the ghost fix on, a playable ghost (EA's own rule: a ghost in a
+        // household that is not the service one, and selectable) is not.
+        public static bool PlayDateDead(bool dead, bool ghostFix, bool ghost, bool family, bool neverSelectable) { return dead && !(ghostFix && ghost && family && !neverSelectable); }
+
         // ---- 5. schoolwarnreset ----
         // The failing notice re-arms once EA's own failing test (Performance <= GradeThresholdF) no longer holds.
         public static bool RearmFailing(bool warned, float performance, float thresholdF) { return warned && !(performance <= thresholdF); }

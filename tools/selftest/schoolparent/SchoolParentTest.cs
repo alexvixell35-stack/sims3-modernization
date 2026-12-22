@@ -121,6 +121,10 @@ static class SchoolParentTest
         Check(SchoolParentCore.PlayDateChild(true, true), "a human child of another household: a play-date child");
         Check(!SchoolParentCore.PlayDateChild(true, false), "a puppy, kitten or foal (age Child, not human): not a play-date child");
         Check(!SchoolParentCore.PlayDateChild(false, true), "a human teen: not a play-date child");
+        Check(SchoolParentCore.PlayDateDead(true, false, true, true, false), "ghost fix off or not there: a ghost is dead, as EA has it");
+        Check(!SchoolParentCore.PlayDateDead(true, true, true, true, false), "ghost fix on: a playable ghost gets play dates");
+        Check(SchoolParentCore.PlayDateDead(true, true, true, false, false) && SchoolParentCore.PlayDateDead(true, true, true, true, true) && SchoolParentCore.PlayDateDead(true, true, false, true, false), "graveyard ghosts and the dead stay dead");
+        Check(!SchoolParentCore.PlayDateDead(false, true, false, true, false), "the living are not dead");
         bool eaPet = true;  // EA's branch-1 test on a puppy: `.Child` only
         Check(eaPet && !SchoolParentCore.PlayDateChild(true, false), "mutant (EA): a neighbour's puppy passes EA's `.Child` test and its dog parent rings");
 
