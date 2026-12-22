@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.SimIFace;
+
+namespace Ts3Agent
+{
+    // carhomepark_force (repros carhomeparkhh-force, carhomepark-force; docs/2663): test set-up only.
+    //   {op: "setup", case: "hh" | "npc"}: a household Sim (hh) or a resident NPC (npc), adult, standing on its home lot,
+    //     whose home has a parking space with no car and no reservation; a new "CarSedan" owned by the home lot is put in
+    //     the Sim's inventory (the state after a taxi ride home with the car in the pocket).
+    //   {op: "trigger"}: raises EA's Sim.OnLotChangedEvent for the Sim with (another lot -> home), the call the last
+    //     lines of Sim.InternalOnSetLotCurrent make on an arrival. The fix listens to that event when on at load.
+    //   {op: "read"}: the line: where the car is, counter deltas; then the car is removed and its space freed.
+    public static partial class Handlers
+    {
+        static void RegisterForceCarHomePark() { Dispatcher.Register("carhomepark_force", ForceCarHomePark); }
+
+        static string sFchCase = "";
+        static Sim sFchSim;
+        static Vehicle sFchCar;
+        static int[] sFchBase;
+        static bool sFchRan;
+        static readonly int[] kFchSlots = { 29551, 29550, 29553, 29552, 29555 };
+        static readonly string[] kFchNames = { "would", "fixed", "household would", "household fixed", "errors" };
+
+        static bool FchFreeSpace(Lot home)
+        {
+            foreach (ParkingSpace ps in Sims3.Gameplay.Queries.GetObjects<ParkingSpace>(home))
+                if (ps != null && ps.ReservedVehicle == null && ps.GetParkedVehicle() == null && !(ps is LargeParkingSpace) && !(ps is WideParkingSpace)) return true;
+            return false;
+        }
+
+        static object ForceCarHomePark(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup")
+            {
+                FchUndo();
+                sFchCase = a.Str("case", "hh");
+                if (sFchCase != "hh" && sFchCase != "npc") throw new McpException("carhomepark_force setup: case must be hh or npc");
+                Household active = Household.ActiveHousehold;
+                sFchSim = null;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.IsPet || s.Inventory == null || s.Household == null || s.LotHome == null) continue;
+                    if ((s.Household == active) != (sFchCase == "hh") || (sFchCase == "npc" && (s.IsSelectable || s.Household.IsServiceNpcHousehold))) continue;
+                    if (!s.SimDescription.YoungAdultOrAdult || s.LotCurrent != s.LotHome || !FchFreeSpace(s.LotHome)) continue;
+                    sFchSim = s;
+                    break;
+                }
+                if (sFchSim == null) throw new McpException("carhomepark_force setup: no " + (sFchCase == "hh" ? "household" : "resident NPC") + " adult standing on a home lot that has a free parking space");
+                sFchCar = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", ProductVersion.BaseGame) as Vehicle;
+                if (!(sFchCar is CarOwnable)) { FchUndo(); throw new McpException("carhomepark_force setup: EA's CarSedan could not be made"); }
+                sFchCar.SetOwnerLot(sFchSim.LotHome);
+                if (!sFchSim.Inventory.TryToAdd(sFchCar)) { FchUndo(); throw new McpException("carhomepark_force setup: the Sim's inventory refused the car"); }
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                if (c == null || c.Length <= 29556) { FchUndo(); throw new McpException("carhomepark_force setup: ts3fixes counters missing or too short"); }
+                sFchBase = new int[kFchSlots.Length];
+                for (int i = 0; i < kFchSlots.Length; i++) sFchBase[i] = c[kFchSlots[i]];
+                sFchRan = false;
+                r["case"] = sFchCase;
+                r["sim"] = sFchSim.FullName;
+                return r;
+            }
+            if (op == "trigger")
+            {
+                if (sFchSim == null || sFchCar == null) throw new McpException("carhomepark_force trigger: no setup");
+                Lot other = null;
+                foreach (Lot l in LotManager.AllLots) { if (l != null && l != sFchSim.LotHome && l.IsCommunityLot) { other = l; break; } }
+                if (other == null) throw new McpException("carhomepark_force trigger: no other lot");
+                FieldInfo f = typeof(Sim).GetField("sOnLotChangedDelegates", BindingFlags.Static | BindingFlags.NonPublic);
+                if (f == null) throw new McpException("carhomepark_force trigger: Sim.sOnLotChangedDelegates not found");
+                Sim.OnLotChanged d = f.GetValue(null) as Sim.OnLotChanged;
+                if (d != null) d(sFchSim, other, sFchSim.LotHome);
+                r["listeners"] = d == null ? 0 : d.GetInvocationList().Length;
+                sFchRan = true;
+                return r;
+            }
+            if (op != "read") throw new McpException("carhomepark_force: op must be setup, trigger or read");
+            if (!sFchRan || sFchBase == null) throw new McpException("carhomepark_force read: no trigger since setup");
+            string sw = sFchCase == "hh" ? "carhomeparkhh" : "carhomepark";
+            bool? on = ModOn(sw);
+            int[] cc = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            string deltas = "";
+            for (int i = 0; i < kFchSlots.Length; i++)
+            {
+                int d = cc[kFchSlots[i]] - sFchBase[i];
+                r[kFchNames[i]] = d;
+                deltas += ", " + kFchNames[i] + " +" + d;
+            }
+            bool gone = sFchCar.HasBeenDestroyed;
+            bool inInv = !gone && sFchCar.InInventory, parked = !gone && !inInv && sFchCar.Parent is ParkingSpace && sFchCar.Parent.LotCurrent == sFchSim.LotHome;
+            string where = gone ? "destroyed" : inInv ? "still in the inventory" : parked ? "parked in a home space" : "loose";
+            string verdict = inInv ? "BROKEN" : parked ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): the pocketed household car after the Sim arrived home with a free space: " + where + deltas + "; verdict: " + verdict;
+            FchUndo();
+            return r;
+        }
+
+        static void FchUndo()
+        {
+            if (sFchCar != null && !sFchCar.HasBeenDestroyed)
+            {
+                ParkingSpace ps = sFchCar.Parent as ParkingSpace;
+                if (ps != null) { ps.UnReserveSpot(sFchCar as IUsesParkingSpace); sFchCar.UnParent(); }
+                if (sFchCar.InInventory && sFchCar.ItemComp != null && sFchCar.ItemComp.InventoryParent != null) sFchCar.ItemComp.InventoryParent.RemoveByForce(sFchCar);
+                sFchCar.Destroy();
+            }
+            sFchCar = null;
+            sFchSim = null;
+            sFchRan = false;
+        }
+    }
+}
