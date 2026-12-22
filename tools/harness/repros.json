@@ -273863,5 +273863,151 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petfoodtest-force",
+    "bug": "PetFood.FeedPetGourmetFood.Definition.Test builds the household cat/dog list on every call before checking the lot for an empty pet bowl (docs/3301)",
+    "fix": "ts3fixes PetFoodTest.cs: petfoodtest (default on, exact speedup), docs/3301",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Exact speedup: the force step calls EA's hooked Test for up to 40 Sims and compares each answer with EA's rule from its two parts.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 33411 up; on fixed 33410 up; errors 33412 = 0.",
+    "switches": [
+      "petfoodtest"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petfoodtest": false
+        },
+        "mustMatch": "\"petfoodtest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFoodTestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's order, counted as would"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFoodTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfoodtest": true
+        },
+        "mustMatch": "\"petfoodtest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFoodTestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: answered early, same answers"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFoodTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfoodtest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petfoodtest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petfoodtest force (switch off): 40 Sims tested, 0 true, mismatches 0; would 33411 +40, fixed 33410 +0, errors 33412 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petfoodtest force (switch on): 40 Sims tested, 0 true, mismatches 0; would 33411 +0, fixed 33410 +40, errors 33412 +0; verdict: FIXED",
+          "petfoodtest force (switch off): 40 Sims tested, 0 true, mismatches 0; would 33411 +40, fixed 33410 +0, errors 33412 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petfoodtest force (switch on): 40 Sims tested, 0 true, mismatches 0; would 33411 +0, fixed 33410 +40, errors 33412 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petfoodtest force (switch off): 40 Sims tested, 0 true, mismatches 0; would 33411 +40, fixed 33410 +0, errors 33412 +0; verdict: BROKEN",
+          "petfoodtest force (switch on): 40 Sims tested, 0 true, mismatches 0; would 33411 +0, fixed 33410 +40, errors 33412 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"petfoodtest\":false": {
+        "match": [
+          "{\"petfoodtest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petfoodtest\":true}"
+        ]
+      },
+      "\"petfoodtest\":true": {
+        "match": [
+          "{\"petfoodtest\":true}"
+        ],
+        "noMatch": [
+          "{\"petfoodtest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petfoodtest result (switch off): would 33411=3, fixed 33410=0, errors 33412=0"
+        ],
+        "noMatch": [
+          "petfoodtest result (switch on): would 33411=3, fixed 33410=3, errors 33412=0",
+          "petfoodtest result (switch off): would 33411=0, fixed 33410=0, errors 33412=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petfoodtest result (switch on): would 33411=3, fixed 33410=3, errors 33412=0"
+        ],
+        "noMatch": [
+          "petfoodtest result (switch off): would 33411=3, fixed 33410=0, errors 33412=0",
+          "petfoodtest result (switch on): would 33411=3, fixed 33410=3, errors 33412=2",
+          "petfoodtest result (switch on): would 33411=3, fixed 33410=0, errors 33412=0"
+        ]
+      }
+    }
   }
 ]
