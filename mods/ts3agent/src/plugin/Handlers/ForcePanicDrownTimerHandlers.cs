@@ -43,6 +43,7 @@ namespace Ts3Agent
             float timeout = (float)ft.GetValue(null);
             Lifeguard.PanicAttack pa = (Lifeguard.PanicAttack)Activator.CreateInstance(t, true);
             pa.InstanceActor = sim;
+            pa.Actor = sim;  // EA reads the typed Actor field, which InstanceActor does not set
             pa.mLifeguardID = sim.SimDescription.SimDescriptionId;
             InteractionInstance rescue = (InteractionInstance)Activator.CreateInstance(typeof(Lifeguard.Rescue), true);
             InteractionInstance.InsideLoopFunction fn = (InteractionInstance.InsideLoopFunction)Delegate.CreateDelegate(typeof(InteractionInstance.InsideLoopFunction), pa, m);  // bind-ok: the class's own (DeclaredOnly) method; Invoke on the swapped body throws TargetException
