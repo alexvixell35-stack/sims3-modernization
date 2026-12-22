@@ -1,0 +1,147 @@
+{
+  "note": "forced repro(s) relicsetbonus-force, vachomelots-force (built 2026-12-22 from code, not yet run in game): off arm shows the bug (would counter), on arm the fix (fixed counter), errors 0",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-relicsetbonus",
+      "note": "[est 6 min] relicsetbonus forced repro on Baseline-BP-Spring: off: 'verdict: BROKEN' (bonus runs, moodlet given with a piece missing). on: 'verdict: FIXED' (bonus ended, no moodlet). errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "relicsetbonus-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRelicSetBonus(, |$)": 1,
+        "^ts3fixes: relicsetbonus result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: relicsetbonus result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: relicsetbonus result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRelicSetBonus(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kRelicSetBonus, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kRelicSetBonusX, kZ",
+            "ts3fixes: settings off: kRelicSetBonus"
+          ]
+        },
+        "^ts3fixes: relicsetbonus result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsetbonus result (switch off): would 49020=2, fixed 49021=0, errors 49022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsetbonus result (switch off): would 49020=0, fixed 49021=0, errors 49022=0",
+            "ts3fixes: relicsetbonus result (switch on): would 49020=2, fixed 49021=1, errors 49022=0"
+          ]
+        },
+        "^ts3fixes: relicsetbonus result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsetbonus result (switch on): would 49020=2, fixed 49021=3, errors 49022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsetbonus result (switch on): would 49020=2, fixed 49021=0, errors 49022=0",
+            "ts3fixes: relicsetbonus result (switch off): would 49020=2, fixed 49021=0, errors 49022=0"
+          ]
+        },
+        "^ts3fixes: relicsetbonus result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relicsetbonus result (switch on): would 49020=2, fixed 49021=3, errors 49022=1"
+          ],
+          "noMatch": [
+            "ts3fixes: relicsetbonus result (switch on): would 49020=2, fixed 49021=3, errors 49022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "ts3fixes: FAILED nothing",
+            "PASS x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vachomelots",
+      "note": "[est 6 min] vachomelots forced repro on Baseline-BP-Spring: off: 'verdict: BROKEN' (would > 0, extra lists built). on: 'verdict: FIXED' (fixed > 0), same lots. errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vachomelots-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVacHomeLots(, |$)": 1,
+        "^ts3fixes: vachomelots result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vachomelots result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vachomelots result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVacHomeLots(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kVacHomeLots, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kVacHomeLotsX, kZ",
+            "ts3fixes: settings off: kVacHomeLots"
+          ]
+        },
+        "^ts3fixes: vachomelots result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomelots result (switch off): would 49023=2, fixed 49024=0, errors 49025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomelots result (switch off): would 49023=0, fixed 49024=0, errors 49025=0",
+            "ts3fixes: vachomelots result (switch on): would 49023=2, fixed 49024=1, errors 49025=0"
+          ]
+        },
+        "^ts3fixes: vachomelots result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomelots result (switch on): would 49023=2, fixed 49024=3, errors 49025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomelots result (switch on): would 49023=2, fixed 49024=0, errors 49025=0",
+            "ts3fixes: vachomelots result (switch off): would 49023=2, fixed 49024=0, errors 49025=0"
+          ]
+        },
+        "^ts3fixes: vachomelots result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomelots result (switch on): would 49023=2, fixed 49024=3, errors 49025=1"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomelots result (switch on): would 49023=2, fixed 49024=3, errors 49025=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "ts3fixes: FAILED nothing",
+            "PASS x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -273863,5 +273863,335 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "relicsetbonus-force",
+    "bug": "CollectableRelic checks a room's collection only on hand-tool pickup and placement; a piece a Sim takes leaves the complete-collection broadcaster running, so the room gives the Wondrous Collection moodlet for an incomplete set for good",
+    "fix": "ts3fixes RelicSetBonus.cs (switch relicsetbonus, default on, docs/5902): the set is counted again each time the moodlet is about to be given; incomplete ends the bonus. Counters 49020 would, 49021 fixed, 49022 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the taken piece is never the broadcasting one (that case EA's lot clean-up ends by itself), so EA has no other path that ends the bonus. The pieces stand at the selected Sim, who must be on a lot. The callback is EA's own; a natural pulse between take and read counts the same.",
+    "expect": "off: 'verdict: BROKEN' (bonus runs, moodlet given with a piece missing). on: 'verdict: FIXED' (bonus ended, no moodlet). errors 0.",
+    "switches": [
+      "relicsetbonus"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsetbonus": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"relicsetbonus\":false"
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: a complete relic collection at the selected Sim",
+        "waitS": 3
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "take"
+        },
+        "note": "off: EA starts the bonus, one piece goes to the Sim's inventory",
+        "waitS": 3
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "relicsetbonus force \\(switch off\\).*?verdict: BROKEN"
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "off: pieces and moodlet removed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetBonusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged): relicsetbonus",
+        "mustMatch": "relicsetbonus result \\(switch off\\): would 49020=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsetbonus": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"relicsetbonus\":true"
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: a complete relic collection at the selected Sim",
+        "waitS": 3
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "take"
+        },
+        "note": "on: EA starts the bonus, one piece goes to the Sim's inventory",
+        "waitS": 3
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "relicsetbonus force \\(switch on\\).*?verdict: FIXED"
+      },
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "on: pieces and moodlet removed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetBonusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged): relicsetbonus",
+        "mustMatch": "relicsetbonus result \\(switch on\\): .*?fixed 49021=[1-9]\\d*, errors 49022=0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "relicset_force",
+        "args": {
+          "op": "cleanup"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsetbonus": true
+        }
+      }
+    ],
+    "regexCases": {
+      "relicsetbonus force \\(switch off\\).*?verdict: BROKEN": {
+        "match": [
+          "relicsetbonus force (switch off): 4 of 5 pieces left, bonus runs, moodlet given; deltas would 49020=3, fixed 49021=0, errors 49022=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "relicsetbonus force (switch on): 4 of 5 pieces left, bonus ended, moodlet none; deltas would 49020=0, fixed 49021=3, errors 49022=0; verdict: FIXED",
+          "relicsetbonus force (switch off): 4 of 5 pieces left, bonus runs, moodlet given; deltas would 49020=0, fixed 49021=0, errors 49022=0; verdict: NOBUG"
+        ]
+      },
+      "relicsetbonus result \\(switch off\\): would 49020=[1-9]": {
+        "match": [
+          "relicsetbonus result (switch off): would 49020=2, fixed 49021=0, errors 49022=0"
+        ],
+        "noMatch": [
+          "relicsetbonus result (switch off): would 49020=0, fixed 49021=0, errors 49022=0",
+          "relicsetbonus result (switch on): would 49020=2, fixed 49021=1, errors 49022=0"
+        ]
+      },
+      "relicsetbonus force \\(switch on\\).*?verdict: FIXED": {
+        "match": [
+          "relicsetbonus force (switch on): 4 of 5 pieces left, bonus ended, moodlet none; deltas would 49020=0, fixed 49021=3, errors 49022=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "relicsetbonus force (switch off): 4 of 5 pieces left, bonus runs, moodlet given; deltas would 49020=3, fixed 49021=0, errors 49022=0; verdict: BROKEN",
+          "relicsetbonus force (switch on): 4 of 5 pieces left, bonus ended, moodlet none; deltas would 49020=0, fixed 49021=0, errors 49022=0; verdict: NOBUG"
+        ]
+      },
+      "relicsetbonus result \\(switch on\\): .*?fixed 49021=[1-9]\\d*, errors 49022=0\\b": {
+        "match": [
+          "relicsetbonus result (switch on): would 49020=2, fixed 49021=3, errors 49022=0"
+        ],
+        "noMatch": [
+          "relicsetbonus result (switch on): would 49020=2, fixed 49021=0, errors 49022=0",
+          "relicsetbonus result (switch on): would 49020=2, fixed 49021=3, errors 49022=1",
+          "relicsetbonus result (switch off): would 49020=2, fixed 49021=3, errors 49022=0"
+        ]
+      },
+      "\"relicsetbonus\":true": {
+        "match": [
+          "{\"relicsetbonus\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"relicsetbonus\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\"relicsetbonus\":false": {
+        "match": [
+          "{\"relicsetbonus\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"relicsetbonus\":true,\"savestackmap\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vachomelots-force",
+    "bug": "RealEstateManager.GetPurchaseableLots builds a new list of the household's vacation homes for every lot for sale, on every phone / computer pie menu in a vacation world",
+    "fix": "ts3fixes VacHomeLots.cs (switch vachomelots, default on, docs/5902): the owned homes are read once. Counters 49023 would, 49024 fixed (lists saved), 49025 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: in a home world no lot is for sale as a vacation home, so up to 8 empty lots read that type and one counts as owned for the call only; both are put back. The result must be the same lots in the same order as EA's test.",
+    "expect": "off: 'verdict: BROKEN' (would > 0, extra lists built). on: 'verdict: FIXED' (fixed > 0), same lots. errors 0.",
+    "switches": [
+      "vachomelots"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomelots": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"vachomelots\":false"
+      },
+      {
+        "cmd": "vachomelots_force",
+        "args": {},
+        "note": "off: EA's GetPurchaseableLots against its per-lot test",
+        "mustMatch": "vachomelots force \\(switch off\\).*?verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacHomeLotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged): vachomelots",
+        "mustMatch": "vachomelots result \\(switch off\\): would 49023=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomelots": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"vachomelots\":true"
+      },
+      {
+        "cmd": "vachomelots_force",
+        "args": {},
+        "note": "on: EA's GetPurchaseableLots against its per-lot test",
+        "mustMatch": "vachomelots force \\(switch on\\).*?verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacHomeLotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged): vachomelots",
+        "mustMatch": "vachomelots result \\(switch on\\): .*?fixed 49024=[1-9]\\d*, errors 49025=0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomelots": true
+        }
+      }
+    ],
+    "regexCases": {
+      "vachomelots force \\(switch off\\).*?verdict: BROKEN": {
+        "match": [
+          "vachomelots force (switch off): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=3, fixed 49024=0, errors 49025=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "vachomelots force (switch on): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=0, fixed 49024=3, errors 49025=0; verdict: FIXED",
+          "vachomelots force (switch off): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=0, fixed 49024=0, errors 49025=0; verdict: NOBUG"
+        ]
+      },
+      "vachomelots result \\(switch off\\): would 49023=[1-9]": {
+        "match": [
+          "vachomelots result (switch off): would 49023=2, fixed 49024=0, errors 49025=0"
+        ],
+        "noMatch": [
+          "vachomelots result (switch off): would 49023=0, fixed 49024=0, errors 49025=0",
+          "vachomelots result (switch on): would 49023=2, fixed 49024=1, errors 49025=0"
+        ]
+      },
+      "vachomelots force \\(switch on\\).*?verdict: FIXED": {
+        "match": [
+          "vachomelots force (switch on): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=0, fixed 49024=3, errors 49025=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "vachomelots force (switch off): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=3, fixed 49024=0, errors 49025=0; verdict: BROKEN",
+          "vachomelots force (switch on): 8 lots for sale, 1 owned: 7 purchaseable, same as EA's test: yes; deltas would 49023=0, fixed 49024=0, errors 49025=0; verdict: NOBUG"
+        ]
+      },
+      "vachomelots result \\(switch on\\): .*?fixed 49024=[1-9]\\d*, errors 49025=0\\b": {
+        "match": [
+          "vachomelots result (switch on): would 49023=2, fixed 49024=3, errors 49025=0"
+        ],
+        "noMatch": [
+          "vachomelots result (switch on): would 49023=2, fixed 49024=0, errors 49025=0",
+          "vachomelots result (switch on): would 49023=2, fixed 49024=3, errors 49025=1",
+          "vachomelots result (switch off): would 49023=2, fixed 49024=3, errors 49025=0"
+        ]
+      },
+      "\"vachomelots\":true": {
+        "match": [
+          "{\"vachomelots\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"vachomelots\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\"vachomelots\":false": {
+        "match": [
+          "{\"vachomelots\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"vachomelots\":true,\"savestackmap\":true}"
+        ]
+      }
+    }
   }
 ]
