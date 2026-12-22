@@ -233519,7 +233519,7 @@
     "bug": "Punishment.ForgiveSim leaves points but ClearPunishment stamps the decay time to tick 0, so the next GetTroublePoints decays them all (docs/2046)",
     "fix": "ts3fixes SchoolParent.cs: forgivedecay / forgivedecayhh (default on, EA bug), docs/2046",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: ForgiveSim calls ApplyTroublePoints(-50) (stamp untouched for a negative change) and then ClearPunishment, which sets mLastTimeDecayedTroublePoints to tick 0; GetTroublePoints then decays by the days since tick 0 and clamps to 0, and no other step sets the stamp again. The step gives an NPC child 80 trouble points stamped now (saved and put back by undo), calls EA's ForgiveSim(sim, 50) and reads EA's GetTroublePointsForSim right after. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: ForgiveSim calls ApplyTroublePoints(-50) (stamp untouched for a negative change) and then ClearPunishment, which sets mLastTimeDecayedTroublePoints to tick 0; GetTroublePoints then decays by the days since tick 0 and clamps to 0, and no other step sets the stamp again. The step gives an NPC child 80 trouble points stamped now (saved and put back by undo), calls EA's ForgiveSim(sim, 50) and reads EA's GetTroublePointsForSim right after. 12-21 retrigger: EA's CanBePunished / CanSleepDream are true only for a selectable child or teen (EP4), so the old NPC-only pick could never match (p1221b: setup found none). The step now takes a child or teen of the active household and, with none, makes a child on the home lot with EA's Sim.MakeRandomSim (it joins the household); the hh twin stays on in the off arm, so the off arm is EA's path and the on arm uses the household switch pair. Not yet run in game after this change.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off points left read 0 (would 23244); on = 30 left, stamp set to now (fixed 23245); errors 23246 = 0.",
     "switches": [
       "forgivedecay",
@@ -233551,7 +233551,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: build the bug state"
+        "note": "off arm: build the bug state on a household child or teen (made when none)"
       },
       {
         "cmd": "forgivedecay_force",
@@ -233604,7 +233604,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: build the bug state"
+        "note": "on arm: build the bug state on a household child or teen (made when none)"
       },
       {
         "cmd": "forgivedecay_force",
@@ -233735,7 +233735,7 @@
     "bug": "AfterschoolActivity.CheckForSpecialEvent offers a child's recital again after every school day: the child branches never test HasHadRecitalOffered (docs/2046)",
     "fix": "ts3fixes SchoolParent.cs: recitalreoffer / recitalreofferhh (default on, EA bug), docs/2046",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: for a child CheckForSpecialEvent tests the skill at max (or the age-up near) but not HasHadRecitalOffered, then calls AddOpportunityNow(recital, allowReject: true) and breaks; the only guard after a rejection is the rejected history, which AddOpportunityNow does not read, so EA offers it again. The step gives an NPC child at school one child activity (Ballet or Scouts) whose recital and audition were already offered, adds its skill at max (activity list and skill put back by undo) and runs EA's CheckForSpecialEvent in a one-shot task; an offer dialog is answered by auto_dialog, an accepted recital is cancelled by undo. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: for a child CheckForSpecialEvent tests the skill at max (or the age-up near) but not HasHadRecitalOffered, then calls AddOpportunityNow(recital, allowReject: true) and breaks; the only guard after a rejection is the rejected history, which AddOpportunityNow does not read, so EA offers it again. The step gives an NPC child at school one child activity (Ballet or Scouts) whose recital and audition were already offered, adds its skill at max (activity list and skill put back by undo) and runs EA's CheckForSpecialEvent in a one-shot task; an offer dialog is answered by auto_dialog, an accepted recital is cancelled by undo. 12-21 retrigger: p1221c's on arm saw the off arm's offer dialog still open and read it as a re-offer (fixed +1, verdict NOBUG). Between the arms a step now answers dialogs until none is open, and the read counts only a dialog that was not already up when the trigger ran. Not yet run in game after this change.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off EA offers the offered recital again (would 23247); on = no re-offer (fixed 23248); errors 23249 = 0.",
     "switches": [
       "recitalreoffer",
@@ -233801,6 +233801,22 @@
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {},
+          "all": [
+            {
+              "path": "open",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        },
+        "note": "answer the off arm's offer dialog(s) until none is open, so the on arm starts with no dialog up"
       },
       {
         "cmd": "patches",
@@ -234395,7 +234411,7 @@
     "bug": "SleepDreamManager.GetSleepDreamManagerForSim makes the manager but returns the old local (null) on the first call (docs/2046)",
     "fix": "ts3fixes SchoolParent.cs: dreammanagerfirst / dreammanagerfirsthh (default on, EA bug), docs/2046",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the method reads sim.SleepDreamManager into a local, creates the manager into the field when null, and returns the local; there is no second read, so every first call returns null. The step takes an NPC that can sleep-dream, clears its manager (saved, put back by undo; one made by the call is shut down) and calls EA's method once. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: the method reads sim.SleepDreamManager into a local, creates the manager into the field when null, and returns the local; there is no second read, so every first call returns null. The step takes an NPC that can sleep-dream, clears its manager (saved, put back by undo; one made by the call is shut down) and calls EA's method once. 12-21 retrigger: EA's CanBePunished / CanSleepDream are true only for a selectable child or teen (EP4), so the old NPC-only pick could never match (p1221b: setup found none). The step now takes a child or teen of the active household and, with none, makes a child on the home lot with EA's Sim.MakeRandomSim (it joins the household); the hh twin stays on in the off arm, so the off arm is EA's path and the on arm uses the household switch pair. Not yet run in game after this change.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off null returned (would 23260); on = the new manager returned (fixed 23261); errors 23262 = 0.",
     "switches": [
       "dreammanagerfirst",
@@ -234427,7 +234443,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: build the bug state"
+        "note": "off arm: build the bug state on a household child or teen (made when none)"
       },
       {
         "cmd": "dreammanagerfirst_force",
@@ -234480,7 +234496,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: build the bug state"
+        "note": "on arm: build the bug state on a household child or teen (made when none)"
       },
       {
         "cmd": "dreammanagerfirst_force",

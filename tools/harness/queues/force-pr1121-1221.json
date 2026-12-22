@@ -68,7 +68,7 @@
     },
     {
       "id": "force-forgivedecay",
-      "note": "[est 8 min] forgivedecay off then on (runtime switch, default on): points left read 0 (would 23244); on = 30 left, stamp set to now (fixed 23245).",
+      "note": "[est 8 min] forgivedecay off then on (runtime switch, default on): points left read 0 (would 23244); on = 30 left, stamp set to now (fixed 23245). 12-21d retrigger: setup takes (or makes) a household child or teen; EA punishes only selectable Sims.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -131,7 +131,7 @@
     },
     {
       "id": "force-recitalreoffer",
-      "note": "[est 8 min] recitalreoffer off then on (runtime switch, default on): EA offers the offered recital again (would 23247); on = no re-offer (fixed 23248).",
+      "note": "[est 8 min] recitalreoffer off then on (runtime switch, default on): EA offers the offered recital again (would 23247); on = no re-offer (fixed 23248). 12-21d retrigger: dialogs answered between the arms; the read ignores a dialog already up at trigger time.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -320,7 +320,7 @@
     },
     {
       "id": "force-dreammanagerfirst",
-      "note": "[est 8 min] dreammanagerfirst off then on (runtime switch, default on): null returned (would 23260); on = the new manager returned (fixed 23261).",
+      "note": "[est 8 min] dreammanagerfirst off then on (runtime switch, default on): null returned (would 23260); on = the new manager returned (fixed 23261). 12-21d retrigger: setup takes (or makes) a household child or teen; EA sleep-dreams only for selectable Sims.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

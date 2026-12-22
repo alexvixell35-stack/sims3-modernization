@@ -9,10 +9,12 @@ using Sims3.Gameplay.ChildAndTeenUpdates;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Opportunities;
+using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.UI;
 
 namespace Ts3Agent
@@ -87,6 +89,27 @@ namespace Ts3Agent
         }
 
         static Dictionary<string, object> ScfUndone(bool had) { Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+
+        // EA's CanBePunished and CanSleepDream are true only for a selectable child or teen (EP4), so these two cases take a
+        // child or teen of the active household. With none there, EA's Sim.MakeRandomSim makes a child on the active Sim's
+        // lot: it joins that household (selectable). The made child stays (a normal household member).
+        static Sim ScfHouseKid(Predicate<Sim> ok, out bool made)
+        {
+            made = false;
+            Household h = Household.ActiveHousehold;
+            if (h != null)
+                foreach (Sim s in h.AllActors)
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
+                        && (s.SimDescription.Child || s.SimDescription.Teen) && ok(s)) return s;
+            Sim me = Util.ActiveSim();
+            if (me == null || h == null || h.LotHome == null || !h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) return null;
+            // the point must be on the home lot: MakeRandomSim adds the Sim to the household of the lot under the point
+            Vector3 at = me.LotCurrent == h.LotHome ? me.Position : Service.GetPositionInRandomLot(h.LotHome);
+            Sim kid = Sim.MakeRandomSim(at, CASAgeGenderFlags.Child, RandomUtil.CoinFlip() ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female);
+            if (kid == null || kid.Household != h || !ok(kid)) return null;
+            made = true;
+            return kid;
+        }
 
         // ---------------------------------------------------------------- boardingtraitswap
         static SimDescription sBsSd;
@@ -227,8 +250,9 @@ namespace Ts3Agent
             {
                 FgUndo();
                 if (sFgTrouble == null || sFgDecayAt == null) throw new McpException("forgivedecay_force: Punishment.mTroublePoints / mLastTimeDecayedTroublePoints not found");
-                foreach (Sim s in ScfNpcs(false)) if ((s.SimDescription.Child || s.SimDescription.Teen) && s.CanBePunished) { sFgSim = s; break; }
-                if (sFgSim == null) throw new McpException("forgivedecay_force: no NPC child or teen that can be punished");
+                bool madeFg;
+                sFgSim = ScfHouseKid(delegate(Sim s) { return s.CanBePunished; }, out madeFg);
+                if (sFgSim == null) throw new McpException("forgivedecay_force: no household child or teen that can be punished, and no room to make one");
                 Punishment p = Punishment.GetPunishmentManagerFromSim(sFgSim);  // EA makes one when missing
                 if (p == null) throw new McpException("forgivedecay_force: no Punishment for " + sFgSim.FullName);
                 sFgPoints = sFgTrouble.GetValue(p); sFgStamp = sFgDecayAt.GetValue(p);
@@ -236,7 +260,7 @@ namespace Ts3Agent
                 sFgDecayAt.SetValue(p, SimClock.CurrentTime());
                 sFgBase = ScfCounters(); sFgAfter = null; sFgLeft = float.NaN;
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sFgSim.FullName; r0["points"] = 80;
+                r0["sim"] = sFgSim.FullName; r0["points"] = 80; r0["made"] = madeFg;
                 return r0;
             }
             if (sFgSim == null) throw new McpException("forgivedecay_force: run op setup first");
@@ -266,6 +290,7 @@ namespace Ts3Agent
         static OpportunityNames sRcOpp;
         static int[] sRcBase;
         static bool sRcRan;
+        static WindowBase sRcModalBefore;  // a dialog already up at trigger time (e.g. the other arm's) is not this arm's offer
         static readonly FieldInfo sRcRecital = typeof(AfterschoolActivity).GetField("HasHadRecitalOffered", kScfInst);
         static readonly FieldInfo sRcAudition = typeof(AfterschoolActivity).GetField("HasHadAuditionOffered", kScfInst);
 
@@ -278,7 +303,7 @@ namespace Ts3Agent
                 if (sRcSim.SkillManager != null && sRcSim.SkillManager.GetElement(sRcSkill) != null) sRcSim.SkillManager.RemoveElement(sRcSkill);
                 if (sRcHadList && sRcSim.School != null) sRcSim.School.AfterschoolActivities = sRcSavedList;
             }
-            sRcSim = null; sRcSavedList = null; sRcHadList = false; sRcBase = null; sRcRan = false;
+            sRcSim = null; sRcSavedList = null; sRcHadList = false; sRcBase = null; sRcRan = false; sRcModalBefore = null;
         }
 
         static object ForceRecital(Args a)
@@ -322,6 +347,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sRcBase = ScfCounters();
+                sRcModalBefore = UIManager.GetModalWindow();
                 Sim s = sRcSim;
                 // EA's offer may open a modal dialog that waits on this task: run it in its own task, read after a short wait
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { AfterschoolActivity.CheckForSpecialEvent(s); sRcRan = true; }));
@@ -332,7 +358,8 @@ namespace Ts3Agent
             if (op != "read") throw new McpException("recitalreoffer_force: op setup|trigger|read|undo");
             if (sRcBase == null) throw new McpException("recitalreoffer_force: run op trigger before read");
             int[] now = ScfCounters();
-            bool dialog = UIManager.GetModalWindow() != null;
+            WindowBase modal = UIManager.GetModalWindow();
+            bool dialog = modal != null && modal != sRcModalBefore;
             Opportunity o = sRcSim.OpportunityManager == null ? null : sRcSim.OpportunityManager.GetActiveOpportunity(OpportunityCategory.Special);
             bool reoffered = dialog || (o != null && o.Guid == sRcOpp);
             return ScfRead("recitalreoffer", sRcBase, now, 23247, 23248, 23249,
@@ -576,13 +603,14 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 DrUndo();
-                foreach (Sim s in ScfNpcs(false)) if (s.CanSleepDream) { sDrSim = s; break; }
-                if (sDrSim == null) throw new McpException("dreammanagerfirst_force: no NPC that can sleep-dream");
+                bool madeDr;
+                sDrSim = ScfHouseKid(delegate(Sim s) { return s.CanSleepDream; }, out madeDr);
+                if (sDrSim == null) throw new McpException("dreammanagerfirst_force: no household child or teen that can sleep-dream, and no room to make one");
                 sDrSaved = sDrSim.SleepDreamManager;
                 sDrSim.SleepDreamManager = null;  // as before EA's first call for this Sim
                 sDrBase = ScfCounters(); sDrAfter = null;
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sDrSim.FullName; r0["had_manager"] = sDrSaved != null;
+                r0["sim"] = sDrSim.FullName; r0["had_manager"] = sDrSaved != null; r0["made"] = madeDr;
                 return r0;
             }
             if (sDrSim == null) throw new McpException("dreammanagerfirst_force: run op setup first");
