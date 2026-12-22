@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fulfilledstack-force (2026-12-22): a Sim with the lifetime wish done and a fresh Fulfilled moodlet completes a promised wish through EA's OnCompletion; off = moodlet unchanged (would 30412), on = stacked one step (stacked 30410). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fulfilledstack",
+      "note": "[est 8 min] fulfilledstack off then on (runtime switch, default on): a Sim with the lifetime wish done and a fresh Fulfilled moodlet completes a promised wish through EA's OnCompletion; off = moodlet unchanged (would 30412), on = stacked one step (stacked 30410).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fulfilledstack-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFulfilledStack(, |$)": 1,
+        "^ts3fixes: fulfilledstack result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: fulfilledstack result \\(switch on\\): stacked \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fulfilledstack result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFulfilledStack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFulfilledStack, kZzz",
+            "ts3fixes: settings on: kFulfilledStack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFulfilledStackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fulfilledstack result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=0, errors 30413=0",
+            "ts3fixes: fulfilledstack result (switch on): stacked 30410=1, refreshed 30411=0, would 30412=1, errors 30413=0",
+            "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
+          ]
+        },
+        "^ts3fixes: fulfilledstack result \\(switch on\\): stacked \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledstack result (switch on): stacked 30410=1, refreshed 30411=0, would 30412=1, errors 30413=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0",
+            "ts3fixes: fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0",
+            "fulfilledstack result (switch on): stacked 30410=1, refreshed 30411=0, would 30412=1, errors 30413=0"
+          ]
+        },
+        "^ts3fixes: fulfilledstack result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledstack result (switch on): stacked 30410=1, refreshed 30411=0, would 30412=1, errors 30413=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledstack result (switch on): stacked 30410=1, refreshed 30411=0, would 30412=1, errors 30413=0",
+            "ts3fixes: fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
