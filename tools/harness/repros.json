@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "sppickfast-force",
+    "bug": "Every story action's SelectRandomHousehold / SelectRandomSimDescription builds a list of the whole passing town per pick and runs the protection test before the cheap bucket test (docs/4007)",
+    "fix": "ts3fixes SpPickFast.cs: sppickfast (default on, performance), docs/4007",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: StoryAction.SelectRandomHousehold / SelectRandomSimDescription add every item passing (not special, not active, not the travel household, not fully protected for a major action, in the forced bucket, the caller's predicate) to a new List and take one at random. The force step builds a MergeHouseholds (a major action, so the protection test runs) with EA's factory and calls both selectors 300 times by reflection, checking each result against EA's filters, the spread of results, and timing and heap growth (informational). Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's picks, would up). on: 'verdict: FIXED' (one-pass picks, 37671 / 37672 up, every pick inside EA's filters, more than one distinct pick). errors 0.",
+    "switches": [
+      "sppickfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sppickfast": false
+        },
+        "mustMatch": "\"sppickfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a MergeHouseholds (major action) built with EA's factory"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: its SelectRandomHousehold and SelectRandomSimDescription called 300 times each (what every story action's ctor does)"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpPickFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing changed in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sppickfast": true
+        },
+        "mustMatch": "\"sppickfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a MergeHouseholds (major action) built with EA's factory"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: its SelectRandomHousehold and SelectRandomSimDescription called 300 times each (what every story action's ctor does)"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpPickFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing changed in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sppickfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpPickFastCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sppickfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sppickfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing changed in the world"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"sppickfast force (switch off): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 600, fixed household 0, fixed Sim 0, errors 0; verdict: BROKEN\",\"would_37670\":600}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 300, fixed Sim 300, errors 0; verdict: FIXED\",\"would_37670\":0}",
+          "{\"line\":\"sppickfast force (switch off): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 0, fixed Sim 0, errors 0; verdict: NOBUG\",\"would_37670\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sppickfast result (switch off): would 37670=600, fixed 37671=0, fixed 37672=0, errors 37673=0; selectors swapped"
+        ],
+        "noMatch": [
+          "sppickfast result (switch on): would 37670=600, fixed 37671=300, fixed 37672=300, errors 37673=0; selectors swapped",
+          "sppickfast result (switch off): would 37670=0, fixed 37671=0, fixed 37672=0, errors 37673=0; selectors swapped"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 300, fixed Sim 300, errors 0; verdict: FIXED\",\"would_37670\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sppickfast force (switch off): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 600, fixed household 0, fixed Sim 0, errors 0; verdict: BROKEN\",\"would_37670\":600}",
+          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 0, fixed Sim 0, errors 0; verdict: NOBUG\",\"would_37670\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sppickfast result (switch on): would 37670=600, fixed 37671=300, fixed 37672=300, errors 37673=0; selectors swapped"
+        ],
+        "noMatch": [
+          "sppickfast result (switch off): would 37670=600, fixed 37671=0, fixed 37672=0, errors 37673=0; selectors swapped",
+          "sppickfast result (switch on): would 37670=600, fixed 37671=300, fixed 37672=300, errors 37673=2; selectors swapped",
+          "sppickfast result (switch on): would 37670=600, fixed 37671=0, fixed 37672=0, errors 37673=0; selectors swapped"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "sppickfast check (switch on): rows=True, selectors swapped; verdict: FIXED; would 37670=600, fixed 37671=300, fixed 37672=300, errors 37673=0"
+        ],
+        "noMatch": [
+          "sppickfast check (switch on): rows=False, selectors swapped; verdict: UNEXPECTED; would 37670=600, fixed 37671=300, fixed 37672=300, errors 37673=0"
+        ]
+      },
+      "\"sppickfast\":false": {
+        "match": [
+          "{\"sppickfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sppickfast\":true}"
+        ]
+      },
+      "\"sppickfast\":true": {
+        "match": [
+          "{\"sppickfast\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sppickfast\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
