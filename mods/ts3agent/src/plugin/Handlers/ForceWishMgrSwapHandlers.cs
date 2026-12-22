@@ -22,6 +22,7 @@ namespace Ts3Agent
     //                   BROKEN = all three seen and left (would >= 3, old listeners alive); FIXED = all three repaired.
     public static partial class Handlers
     {
+        delegate void WmfPartialFn();
         static void RegisterForceWishMgrSwap() { Dispatcher.Register("wishmgrswap_force", ForceWishMgrSwap); }
 
         static Sim sWmfSim;
@@ -110,7 +111,7 @@ namespace Ts3Agent
                     {
                         orphan.RemoveListenerFromTracker();
                         mgr.AddCompletedNode(orphan); // EA's
-                        partial.Invoke(mgr, null);    // EA's PartialUpdate (the fix runs before its body)
+                        ((WmfPartialFn)Delegate.CreateDelegate(typeof(WmfPartialFn), mgr, partial))();    // bind-ok: EA's concrete PartialUpdate (the fix runs before its body); Invoke on the hooked method threw TargetException (12-22 load)
                     }
                 }
                 sWmfAfter = (int[])WmfCounters().Clone();
