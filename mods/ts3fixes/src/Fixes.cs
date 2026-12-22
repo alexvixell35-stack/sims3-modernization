@@ -743,7 +743,7 @@ namespace Ts3Fixes
             ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
-            ApplyHorseCompFreeze();    // HorseCompFreeze.cs (docs/2197): horsecompfreeze, on; swaps EquestrianCenter.EnterEquestrianCompetition FreezeRiderMotives / FreezeHorseMotives / ResumeMotives / Cleanup only when on at load (horsecompfreezekinds, off, rides on the same hooks)
+            ApplyHorseCompFreeze();    // HorseCompFreeze.cs (docs/2197): horsecompfreeze, on; swaps EquestrianCenter.EnterEquestrianCompetition FreezeRiderMotives / FreezeHorseMotives / ResumeMotives / Cleanup only when on at load (horsecompfreezekinds, on, rides on the same hooks)
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
@@ -3345,7 +3345,7 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "horsecompfreeze": return Instantiator.kHorseCompFreeze;  // HorseCompFreeze.cs (docs/2197): horse competition freezes undone at Cleanup after a reset or error, per kind, ON (restores EA intent)
-                case "horsecompfreezekinds": return Instantiator.kHorseCompFreezeKinds;  // off (HorseCompFreeze.cs, docs/2197): EA's normal-path resume restores only the kinds the competition froze
+                case "horsecompfreezekinds": return Instantiator.kHorseCompFreezeKinds;  // ON, a clear improvement (HorseCompFreeze.cs, docs/2197): EA's normal-path resume restores only the kinds the competition froze
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)

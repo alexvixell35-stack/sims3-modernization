@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // horsecompfreeze (tuning kHorseCompFreeze, ON by default, restores EA intent; docs/2197).
-    // horsecompfreezekinds (tuning kHorseCompFreezeKinds, OFF by default, improvement; docs/2197).
+    // horsecompfreezekinds (tuning kHorseCompFreezeKinds, ON by default, a clear improvement; docs/2197).
     //
     // [verified, decompiled EquestrianCenter.EnterEquestrianCompetition] InRabbitHole freezes the rider's motives
     // (FreezeRiderMotives: EquestrianCenter.kRiderCommoditiesToFreeze, Fun) and the horse's (FreezeHorseMotives:

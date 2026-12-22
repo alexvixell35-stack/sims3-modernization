@@ -1,8 +1,8 @@
 # 2197. Horse competition: rider and horse motives stay frozen after a reset inside the race (horsecompfreeze, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `horsecompfreeze` (tuning `kHorseCompFreeze`), default ON because it
-restores EA's intended behavior; improvement switch `horsecompfreezekinds` (tuning `kHorseCompFreezeKinds`), default OFF
-because it changes EA's own normal path. Source `mods/ts3fixes/src/HorseCompFreeze.cs`, check
+restores EA's intended behavior; improvement switch `horsecompfreezekinds` (tuning `kHorseCompFreezeKinds`), default ON
+because it is a clear improvement (it changes EA's own normal path). Source `mods/ts3fixes/src/HorseCompFreeze.cs`, check
 `Fixes.HorseCompFreezeCheck run|result` (`HorseCompFreezeChecks.cs`). Counters 29616-29623.
 
 ## What EA's code does
@@ -40,7 +40,7 @@ that alone unless `horsecompfreezekinds` is on.
 - With the runtime switch off after load the hooks only count the case ("would") and leave the kinds frozen.
 - The memory lives with the interaction (no save); the interaction does not survive a load.
 
-## Improvement (horsecompfreezekinds, OFF)
+## Improvement (horsecompfreezekinds, ON)
 
 EA's normal-path `ResumeMotives` is a blanket restore, so a race also ends a freeze another owner holds on the rider or the
 horse (a role, a buff, a service). With `horsecompfreezekinds` on (and `horsecompfreeze` on), `ResumeMotives` restores only
