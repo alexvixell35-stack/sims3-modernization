@@ -14,7 +14,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("gossippets");
-            string counters = "would 28616=" + c[kGspWould] + ", fixed 28617=" + c[kGspFixed] + ", errors 28618=" + c[kGspErrors];
+            string counters = "would 28616=" + c[kGopWould] + ", fixed 28617=" + c[kGopFixed] + ", errors 28618=" + c[kGopErrors];
             if (what == "result")
             {
                 string line = "gossippets result (switch " + (on ? "on" : "off") + "): " + counters;
@@ -22,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return "gossippets <run|result>";
-            bool rows = GspKeep(true, true) && GspKeep(true, false) && GspKeep(false, false) && !GspKeep(false, true);
+            bool rows = GopKeep(true, true) && GopKeep(true, false) && GopKeep(false, false) && !GopKeep(false, true);
             int grown = 0, animals = 0;
             foreach (Sim s in LotManager.Actors)
             {
