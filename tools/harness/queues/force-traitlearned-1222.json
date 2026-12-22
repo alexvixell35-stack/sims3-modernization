@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro traitlearned-force (2026-12-22): traitlearned off then on (runtime switch, default on): lets the insulted Sim learn the trait, with the call EA makes after an insult; off = BROKEN (would 87120), on = FIXED (fixed 87121). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traitlearned",
+      "note": "[est 8 min] traitlearned off then on (runtime switch, default on): lets the insulted Sim learn the trait, with the call EA makes after an insult; off = BROKEN (would 87120), on = FIXED (fixed 87121).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitlearned-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitlearned(, |$)": 1,
+        "^ts3fixes: traitlearned result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitlearned result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitlearned result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitlearned(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitlearned, kZzz",
+            "ts3fixes: settings on: kTraitlearned"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitlearnedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitlearned result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearned result (switch off): would 87120=0, fixed 87121=0, errors 87122=0",
+            "ts3fixes: traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0",
+            "traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0"
+          ]
+        },
+        "^ts3fixes: traitlearned result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearned result (switch on): would 87120=1, fixed 87121=0, errors 87122=0",
+            "ts3fixes: traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0",
+            "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0"
+          ]
+        },
+        "^ts3fixes: traitlearned result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0",
+            "ts3fixes: traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

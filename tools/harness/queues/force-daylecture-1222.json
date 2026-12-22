@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro daylecture-force (2026-12-22): daylecture off then on (runtime switch, default on): runs what follows a lecture; off = BROKEN (would 87132), on = FIXED (fixed 87133). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-daylecture",
+      "note": "[est 8 min] daylecture off then on (runtime switch, default on): runs what follows a lecture; off = BROKEN (would 87132), on = FIXED (fixed 87133).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "daylecture-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDaylecture(, |$)": 1,
+        "^ts3fixes: daylecture result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: daylecture result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: daylecture result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDaylecture(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDaylecture, kZzz",
+            "ts3fixes: settings on: kDaylecture"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDaylectureX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: daylecture result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daylecture result (switch off): would 87132=0, fixed 87133=0, errors 87134=0",
+            "ts3fixes: daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0",
+            "daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0"
+          ]
+        },
+        "^ts3fixes: daylecture result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daylecture result (switch on): would 87132=1, fixed 87133=0, errors 87134=0",
+            "ts3fixes: daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0",
+            "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0"
+          ]
+        },
+        "^ts3fixes: daylecture result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=2"
+          ],
+          "noMatch": [
+            "ts3fixes: daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0",
+            "ts3fixes: daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -27,6 +27,13 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kTraitlearned value="True" />
+    <kOrderedmoodends value="True" />
+    <kWornjokes value="True" />
+    <kFriendicon value="True" />
+    <kDaylecture value="True" />
+    <kBadtalkreact value="True" />
+    <kChildleavestalk value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

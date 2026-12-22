@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTraitlearned = true;  // ON by default (EA bug fix); traitlearned (docs/10002): a trait that shows in an insult or a boast is noted for the Sim who has it, not for the other one
+        [Tunable] public static bool kOrderedmoodends = true;  // ON by default (EA bug fix); orderedmoodends (docs/10002): what the player ordered in a talk is forgotten when the talk ends, whoever leaves first
+        [Tunable] public static bool kWornjokes = true;  // ON by default (EA bug fix); wornjokes (docs/10002): a joke or compliment that has worn out is no longer picked like a new one
+        [Tunable] public static bool kFriendicon = true;  // ON by default (EA bug fix); friendicon (docs/10002): the icon for a new relationship shows after the social that made it
+        [Tunable] public static bool kDaylecture = true;  // ON by default (EA bug fix); daylecture (docs/10002): a lecture in the daytime gives no "Caught After Curfew" moodlet
+        [Tunable] public static bool kBadtalkreact = true;  // ON by default (EA bug fix); badtalkreact (docs/10002): a bad talk ends with the reaction EA gave to hot-headed, unlucky, neurotic and vain Sims
+        [Tunable] public static bool kChildleavestalk = true;  // ON by default (EA bug fix); childleavestalk (docs/10002): a Family-Oriented parent gets the good of a talk with a child, also when the child leaves first
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
