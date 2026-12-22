@@ -1,6 +1,6 @@
 ---
 name: ts3-rule-reviewer
-description: Review a branch or diff of this repo against the project's hard rules before merge - default-off switches (clouding switches default ON), household / selected-Sim / unknown-scope exemptions on teleports, fakes and save changes, regex test cases, version read-backs, no EA/decompiled/personal content, docs and PLAN updated. Read-only. Use before every merge or import.
+description: Review a branch or diff against the hard rules (switches, household exemptions, regex cases, version read-backs, no EA or personal content, docs). Read-only. Use before every merge or import.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
