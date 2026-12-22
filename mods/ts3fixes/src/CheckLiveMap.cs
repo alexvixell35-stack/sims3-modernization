@@ -65,6 +65,9 @@ namespace Ts3Fixes
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
+                case "bindghostalarm": return EpJoin(EpLive(typeof(BgBindHook), 0), EpLive(typeof(BgPickerHook), 0));
+                case "bindghostcap": return EpJoin(EpLive(typeof(BgBindHook), 0), EpLive(typeof(BgPickerHook), 0));
+                case "bindghostplayable": return EpJoin(EpLive(typeof(BgBindHook), 0), EpLive(typeof(BgPickerHook), 0));
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));

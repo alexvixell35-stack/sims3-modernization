@@ -1531,6 +1531,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothLog value="False" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
+    <kBindGhostAlarm value="True" />
+    <kBindGhostPlayable value="True" />
+    <kBindGhostCap value="True" />
     <kBarCloseOrphan value="True" />
     <kSprinklerBasement value="True" />
     <kVenueIntensity value="True" />
