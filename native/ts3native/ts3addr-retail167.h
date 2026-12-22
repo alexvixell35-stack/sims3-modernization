@@ -94,6 +94,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005833C0, 0x005837D0},
     {0x00583D00, 0x00584160},
     {0x0058D996, 0x00000000},
+    {0x00593400, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
+    {0x00593440, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
+    {0x00593480, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x00593590, 0x00594090},
     {0x00593600, 0x00594100},
     {0x0059386B, 0x0059436B},
@@ -431,6 +434,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0068EEF0, 0x0068F3D0},
     {0x0068FDA4, 0x00690284},
     {0x006916F0, 0x00691BD0},
+    {0x00693660, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x00693780, 0x00693B90},
     {0x006C93D0, 0x0060FC70},
     {0x006CBF90, 0x006CC220},
@@ -1597,6 +1601,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x011CDBC5, 0x011CEBC5},
     {0x011CDD00, 0x011CED00},
     {0x011CDD10, 0x011CED10},
+    {0x011CDDA0, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x011CE2D0, 0x011CF2D0},
     {0x011CE6A0, 0x011CF6A0},
     {0x011CEB88, 0x011CFB88},
@@ -1757,7 +1762,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1729;
+constexpr int ts3addr_count = 1734;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

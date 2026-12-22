@@ -92,6 +92,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005833C0, 0x005829A0},
     {0x00583D00, 0x005832E0},
     {0x0058D996, 0x00000000},
+    {0x00593400, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
+    {0x00593440, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
+    {0x00593480, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x00593590, 0x00593300},
     {0x00593600, 0x00593370},
     {0x0059386B, 0x005935DB},
@@ -429,6 +432,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0068EEF0, 0x006904B0},
     {0x0068FDA4, 0x00691324},
     {0x006916F0, 0x00692C70},
+    {0x00693660, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x00693780, 0x00694CF0},
     {0x006C93D0, 0x006FB870},
     {0x006DBB50, 0x006DC9D0},
@@ -1584,6 +1588,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x011CDBC5, 0x01227C45},
     {0x011CDD00, 0x01227D80},
     {0x011CDD10, 0x01227D90},
+    {0x011CDDA0, 0x00000000},  // simbuffer.cpp (docs/908): unresolved, [SimBuffer] is skipped on this build
     {0x011CE2D0, 0x01228380},
     {0x011CE6A0, 0x01228750},
     {0x011CEB88, 0x01228C38},
@@ -1827,4 +1832,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1715;
+constexpr int ts3addr_count = 1720;

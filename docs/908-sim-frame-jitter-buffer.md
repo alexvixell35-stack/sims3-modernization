@@ -1,6 +1,6 @@
 # 908. Sim-frame jitter buffer: how much of the visible freezes it would hide
 
-Written 2026-12-04. **Offline what-if from existing run data. Nothing built, no game run.** Tool: `tools/harness/jitter-sim.ts`.
+Written 2026-12-04. **Offline what-if from existing run data. Nothing built, no game run.** §7 (2026-12-22) is the built version with an in-game A/B. Tool: `tools/harness/jitter-sim.ts`.
 
 Tags: [measured] = from the run files below; [model] = from the replay in `jitter-sim.ts`; [verified] = read in the disassembly (docs/41, not repeated here); [inferred] = reasoning, not checked live.
 
@@ -103,3 +103,32 @@ The replay uses a fixed 60 fps clock, so P6 (docs/41: one long main-thread frame
 - **Render clock rate control:** in `0x693660`, `dt' = min(dt, 2 frames) x rate`, with `rate = 1 + clamp((lead - (K - 1.5) x T_ewma) / 500 ms, ±0.05)`. Render time is clamped to [oldest kept, newest] (never extrapolate). Rate 1 and K = 2 (today) apply when paused or outside live mode. The switch is default off.
 
 Ledger: none (no new inference beyond this doc).
+
+## 7. Built: `[SimBuffer]` (2026-12-22, `simbuffer.cpp`, on by default)
+
+What it does:
+
+- The ring holds `Frames` (14) slots. The game's three slots stay in place, the others are made with EA's own `0x593400`. Up to 13 frames are kept.
+- The render clock runs behind the newest frame by about 1.15 x the longer recent publish gaps, at most `MaxDelayMs` (80). It runs up to 8 % slower or faster to hold that distance, up to 30 % faster after a long stop.
+- The clock runs at the sim's own pace (sim seconds per wall second over about 1.5 s). §4 did not model this. At ultra speed the sim does not keep up with the clock (pace about 0.55 on Icopolis), so EA's clock sits at the newest frame all the time and each publish shows as a step.
+- The pair drawn is always two neighbours, because a frame's records hold offsets into the frame before it [verified, disassembly]. Objects are looked up by id (`0x6FE3B0`), and the message list runs in order up to the older frame's marker (`0x5937B0`), so an older pair is safe.
+- Paused, in fixed-step mode (video capture) and with the switch off, the newest pair is drawn as by EA.
+
+Result [verified]: Icopolis (custom world, populated), one load, in-load ABBA, slices of 2 min, `ForegroundRender=1`. Both arms are counted by the same code (log line `sim buffer: mode N`, every 10 s):
+
+| per minute, ultra speed (6 slices on, 5 off) | off | on | p |
+|---|---|---|---|
+| picture stands still, ms | 17018 | 1901 | 0.002 |
+| holds >= 50 ms | 68.2 | 9.3 | 0.002 |
+| holds >= 100 ms | 7.8 | 2.9 | 0.015 |
+| uneven advance, ms | 26773 | 3624 | 0.002 |
+
+- Rendered frames per second: 57-59 in both arms. Sim-thread iterations >= 100 ms: 11.1 on, 9.8 off per min (p = 0.81).
+- Normal speed (4 slices on, 5 off): no clear difference. Holds >= 50 ms were already rare there, 0.7 per min off and 0.3 on.
+- Six 10 s lines were left out: they held one stop of over 2.5 s with fewer than four holds. The rule was the same for both arms.
+
+Costs and limits:
+
+- Sims are drawn up to 80 ms late, so a click on a moving Sim answers that much later. The camera is not delayed.
+- Sound is not delayed (§5): it leads the picture by up to the same time. Not judged by ear.
+- When the game is paused the picture steps forward to the newest frame, up to 80 ms of movement. Not judged by eye.

@@ -2402,7 +2402,9 @@ struct Ts3nCounters {
     LONG hgStaleAfter;                // +0x4EC8, of those, a recorded routing write landed inside the window (refused by P5cStale)
     LONG hgTrip;                      // +0x4ECC, retakes that found an admitted gate frame still open (switch off for the session)
     LONG hgLongHold;                  // +0x4ED0, retakes that waited RetakeEscalateMs on an admitted gate frame (HoldKeyed off for the session, lending kept; 0.36.63)
-    LONG hgSpare[8];                  // +0x4ED4, reserved with native-v124 (48 int32), with hgSpareB
+    volatile LONG jbMode;             // +0x4ED4, runtime switch (native_set / --ab simbuffer; start [SimBuffer] Enabled): 1 = the
+                                      // render clock runs behind the newest sim frame and draws from a longer ring (simbuffer.cpp)
+    LONG hgSpare[7];                  // +0x4ED8, reserved with native-v124 (48 int32), with hgSpareB
     LONG swDtMaxMs;                   // +0x4EF4, SwarmStep (swarmstep.cpp): longest particle step seen while bounded, ms of game time
     LONG swSaved;                     // +0x4EF8, ... substeps EA would have run on top, in 1024s (sampled)
     LONG swCapped;                    // +0x4EFC, ... particle updates bounded, in 1024s
@@ -6896,6 +6898,7 @@ static_assert(offsetof(Ts3nCounters, pgFrozenSpans) == 0x6B60 && offsetof(Ts3nCo
 #include "dirwatch-core.h"  // docs/890: [DirWatchGuard] record walk check (dirwatch-test.h runs it on fakes)
 #include "dirwatch.cpp"  // docs/890: [DirWatchGuard] EA directory-watch record walk bound (Matches, Write)
 #include "swarmstep.cpp"  // [SwarmStep] particle update substep bound (Matches, Write)
+#include "simbuffer.cpp"  // [SimBuffer] the picture follows the sim through a short buffer (InstallDetour)
 #include "epro.cpp"  // docs/670 §8: [EditPathRO] (S2's QL, SrWalk2, SrConsume, AvMayRun, PatchCalls)
 #include "fsro.cpp"  // issue #156: [FootstepRO] footstep surface cache
 #include "idlero.cpp"  // docs/178 §8: [IdleCheckRO] (after fgro.cpp: S2's QL and SrEntry, AvMayRun, PatchCalls)
@@ -7220,6 +7223,7 @@ static void Run(HMODULE self) {
         InstallFglProf(ini);       // docs/671: measurement only; its sites differ from [PlaceTestRO]'s 0xB462B7
         InstallSwarmGuard(ini);    // docs/678: one call site in the main thread's Swarm update, default off
         InstallSwarmStep(ini);     // two sites in the particle update, default off
+        InstallSimBuffer(ini);     // the FrameDatabase ring and the render clock
         InstallDirWatchGuard(ini); // docs/890: one 6-byte site in EA's directory-watch thread, default on (in-game off/on proof, docs/890)
         InstallEditPathRO(ini);    // docs/670 §8: S2's writer set, like [PlaceTestRO]
         InstallConnRoomsRO(ini);   // docs/670 §15: gate 11 + the call at 0x792A55
