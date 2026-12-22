@@ -274725,8 +274725,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "off arm: an NPC goes to eat a jelly bean by itself"
+        "note": "off arm: an NPC goes to eat a jelly bean by itself",
+        "until": {
+          "cmd": "beanluck_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "beanluck_force",
@@ -274777,8 +274790,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "on arm: an NPC goes to eat a jelly bean by itself"
+        "note": "on arm: an NPC goes to eat a jelly bean by itself",
+        "until": {
+          "cmd": "beanluck_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "beanluck_force",

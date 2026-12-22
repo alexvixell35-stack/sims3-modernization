@@ -70,3 +70,6 @@ Fix: both bean interactions count as allowed for both moodlets. EA's shared `Buf
 ## Repros
 
 `<switch>-force` with queue `force-<switch>-1222` and agent step `<switch>_force`. `fireplacewand-force` needs a fireplace in the world.
+
+Run r22-q4 (2026-12-22): `beanluck-force` took an NPC who was at work. The step now takes one who is in no rabbit hole, orders the bean once he is free, tells
+EA's reason when it is refused, and waits up to 120 s until he is at it. Not run since.

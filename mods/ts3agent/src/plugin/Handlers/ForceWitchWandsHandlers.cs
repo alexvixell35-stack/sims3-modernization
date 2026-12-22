@@ -30,7 +30,8 @@ namespace Ts3Agent
     //   favwandkeep_force:     a witch with a favourite wand; trigger exports the skill, clears the favourite (what an import leaves) and
     //                          asks EA's GetWandToUse. BROKEN = still no favourite.
     //   beanluck_force:        an NPC eats a jelly bean by itself; trigger adds Feeling Lucky and Feeling Unlucky as the bean does.
-    //                          BROKEN = both refused.
+    //                          BROKEN = both refused. op ready orders the bean once the NPC is free and answers when he is at it (run
+    //                          r22-q4 took an NPC who was at work).
     // undo destroys the wands made for the test and takes back the occult, the skill and the moodlets.
     public static partial class Handlers
     {
@@ -54,6 +55,8 @@ namespace Ts3Agent
         static MagicWand sWwdWand;
         static Fireplace.LightFire sWwdFire;
         static SpellcastingSkill sWwdSkill;
+        static GameObject sWwdBush;
+        static bool sWwdCalm;
         static bool sWwdWitch, sWwdAddedSkill, sWwdLucky, sWwdUnlucky;
 
         // JellyBeanBush is an internal class
@@ -71,8 +74,9 @@ namespace Ts3Agent
             if (!sWwdSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 51054) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "ready") { r["ready"] = part != 4 || WwdEats(); r["doing"] = "" + sWwdSim.CurrentInteraction; return r; }
             if (op == "trigger") { sWwdBase = (int[])c.Clone(); WwdTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|read|undo");
             if (sWwdBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kWwdWould[part];
             int would = c[ws] - sWwdBase[ws], fixd = c[ws + 1] - sWwdBase[ws + 1], err = c[ws + 2] - sWwdBase[ws + 2];
@@ -89,7 +93,7 @@ namespace Ts3Agent
         {
             string sw = kWwdSwitch[part];
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && !s.IsSleeping && !s.SimInRabbitHolePosture && s.Parent == null && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null && s.OccultManager.CurrentOccultTypes == OccultTypes.None
                     && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Inventory != null && s.Inventory.AmountIn<MagicWand>() == 0 && s.Inventory.AmountIn<MagicBroom>() == 0
                     && !s.HasTrait(TraitNames.Lucky) && !s.HasTrait(TraitNames.Unlucky) && !s.BuffManager.HasElement(BuffNames.FeelingLucky) && !s.BuffManager.HasElement(BuffNames.FeelingUnlucky)
@@ -109,8 +113,9 @@ namespace Ts3Agent
                 GameObject bush = null;
                 foreach (GameObject b in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (b != null && b.GetType().Name == "JellyBeanBush" && b.InWorld && !b.InUse) { bush = b; break; }
                 if (bush == null) throw new McpException(sw + "_force: no free jelly bean bush (the repro's buy_object step buys one)");
-                sWwdSim.InteractionQueue.CancelAllInteractions();
-                sWwdSim.InteractionQueue.AddNext(((InteractionDefinition)sWwdEat.GetField("Singleton", kWwdAll).GetValue(null)).CreateInstance(bush, sWwdSim, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true));
+                sWwdBush = bush;
+                sWwdSim.Autonomy.IncrementAutonomyDisabled(); sWwdCalm = true;
+                sWwdSim.InteractionQueue.CancelAllInteractions();  // op ready orders the bean when he is free
                 return;
             }
             if (!sWwdSim.OccultManager.AddOccultType(OccultTypes.Witch, false, false, false)) throw new McpException(sw + "_force: could not make the NPC a witch for the test");
@@ -135,6 +140,24 @@ namespace Ts3Agent
             sWwdHeld.SetValue(sWwdFire, sWwdWand);
             sWwdWand.PrepareForUse(sWwdSim);  // as LightFire.Run does before its animation
             if (sWwdSim.Inventory.Contains(sWwdWand) || !WwdOccult().IsCastingSpell) throw new McpException(sw + "_force: the wand is not out");
+        }
+
+        // the NPC is on the way to his bean or eats it; ordered when he is free, and again when he is done
+        static bool WwdEats()
+        {
+            if (sWwdEat.IsInstanceOfType(sWwdSim.CurrentInteraction)) return true;
+            if (sWwdSim.InteractionQueue.Count > 0) return false;
+            WwdPush(sWwdSim, ((InteractionDefinition)sWwdEat.GetField("Singleton", kWwdAll).GetValue(null)).CreateInstance(sWwdBush, sWwdSim, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true));
+            return false;
+        }
+
+        // AddNext answers no without a word: ask EA's test first and tell its reason
+        static void WwdPush(Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i)) throw new McpException("force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why);
         }
 
         static void WwdTrigger(int part, Dictionary<string, object> r)
@@ -195,6 +218,7 @@ namespace Ts3Agent
         {
             if (sWwdSim != null && !sWwdSim.HasBeenDestroyed)
             {
+                if (sWwdCalm) { sWwdSim.Autonomy.DecrementAutonomyDisabled(); sWwdSim.InteractionQueue.CancelAllInteractions(); }
                 if (sWwdEat.IsInstanceOfType(sWwdSim.CurrentInteraction))
                 {
                     sWwdSim.BuffManager.RemoveElement(BuffNames.FeelingLucky); sWwdSim.BuffManager.RemoveElement(BuffNames.FeelingUnlucky);
@@ -217,6 +241,7 @@ namespace Ts3Agent
             }
             if (sWwdWand != null && !sWwdWand.HasBeenDestroyed) sWwdWand.Destroy();
             sWwdSim = null; sWwdWand = null; sWwdFire = null; sWwdSkill = null;
+            sWwdBush = null; sWwdCalm = false;
             sWwdWitch = sWwdAddedSkill = sWwdLucky = sWwdUnlucky = false;
             sWwdSet = false; sWwdBase = null;
         }
