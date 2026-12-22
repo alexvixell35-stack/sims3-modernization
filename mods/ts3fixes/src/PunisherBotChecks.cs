@@ -2,7 +2,7 @@ using Sims3.Gameplay.Actors;
 
 namespace Ts3Fixes
 {
-    // punisherbot harness check (docs/2116). Read-only: nothing in the world changes.
+    // punisherbot harness check (docs/2145). Read-only: nothing in the world changes.
     public static partial class Fixes
     {
         // PunisherBotCheck run: the pure rules (only a bot without the RoboNanny chip is refused; EA's order: same room

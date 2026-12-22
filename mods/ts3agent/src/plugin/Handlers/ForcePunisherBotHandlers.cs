@@ -11,7 +11,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // punisherbot_force (docs/2116 forced repro): asks EA's Punishment.GetValidPunisher (our hook when installed) who should
+    // punisherbot_force (docs/2145 forced repro): asks EA's Punishment.GetValidPunisher (our hook when installed) who should
     // scold, with a household Plumbot that has no RoboNanny chip as the nearest candidate. Test only.
     // GetValidPunisher reads only its owner's lot, room and position, so the Punishment is a bare object (FormatterServices,
     // no constructor, no alarms) whose owner is the bot itself: the bot stands where the misbehaving child would stand, at

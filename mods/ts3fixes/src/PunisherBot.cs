@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // punisherbot (tuning kPunisherBot, ON by default, restores EA intent; docs/2116). A household Plumbot without the
+    // punisherbot (tuning kPunisherBot, ON by default, restores EA intent; docs/2145). A household Plumbot without the
     // RoboNanny chip is no longer picked as the Sim who scolds a misbehaving child or teen.
     //
     // [verified, decompiled Punishment, SocialInteractionA, ActionData, shipped social tuning] Punishment.GetValidPunisher

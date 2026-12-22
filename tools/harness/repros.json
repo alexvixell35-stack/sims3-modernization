@@ -273866,8 +273866,8 @@
   },
   {
     "id": "punisherbot-force",
-    "bug": "Punishment.GetValidPunisher picks a household Plumbot without the RoboNanny chip to scold a child or teen; the social 'Punishment Scold' requires that chip of a robot, so the queue refuses it, TryToScold ignores that and drops its retry: trouble points rise, no scold and no punishment (docs/2116)",
-    "fix": "ts3fixes PunisherBot.cs: punisherbot (default on, restores EA intent), docs/2116",
+    "bug": "Punishment.GetValidPunisher picks a household Plumbot without the RoboNanny chip to scold a child or teen; the social 'Punishment Scold' requires that chip of a robot, so the queue refuses it, TryToScold ignores that and drops its retry: trouble points rise, no scold and no punishment (docs/2145)",
+    "fix": "ts3fixes PunisherBot.cs: punisherbot (default on, restores EA intent), docs/2145",
     "save": "Baseline-BP-Spring (any world with Into the Future installed; the step makes the Plumbot)",
     "note": "Case trace: GetValidPunisher returns null on a world lot, else sorts the lot's Sims that pass IsSimValidPunisher (selectable, YoungAdultOrAbove, awake) by same room then distance to its owner and returns the first; there is no second filter. TryToScold pushes 'Punishment Scold' on that Sim with Sim.ForceSocial and ignores the result; SocialInteractionA's test runs ActionData.Test, which returns Social_AD_MissingTrait for a robot actor without a listed bot trait (ATREQ RoboNannyChip in the shipped tuning), and no other Sim is tried. The force step puts a Plumbot without the chip (EA's OccultRobot.MakeRobot, Adult) in the active household next to the selected Sim and calls EA's GetValidPunisher on a bare Punishment whose owner is the bot itself, so the bot is in the owner's room at distance 0 and sorts first whatever else is on the lot. Off: the bot is returned (BROKEN, would 28412). On: another Sim EA's filter accepts, or nobody (FIXED, fixed 28410). The cleanup removes the bot. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28412 up; on fixed 28410 up; errors 28413 = 0.",

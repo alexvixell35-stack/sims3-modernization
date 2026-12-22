@@ -1,4 +1,4 @@
-# 2116. A Plumbot without the RoboNanny chip is picked to scold (punisherbot, 2026-12-22)
+# 2145. A Plumbot without the RoboNanny chip is picked to scold (punisherbot, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `punisherbot` (tuning `kPunisherBot`), default ON because it restores
 EA's intended behavior. Source `mods/ts3fixes/src/PunisherBot.cs`, check `Fixes.PunisherBotCheck run|result`
