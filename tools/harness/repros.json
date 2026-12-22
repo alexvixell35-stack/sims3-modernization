@@ -273885,6 +273885,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
         "cmd": "patches",
         "args": {
           "carryseat": false
@@ -273908,6 +273915,14 @@
         },
         "waitS": 25,
         "note": "off arm: orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "carryseat_force",
@@ -273976,6 +273991,14 @@
         },
         "waitS": 25,
         "note": "on arm: orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "carryseat_force",
@@ -274121,6 +274144,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
         "cmd": "patches",
         "args": {
           "drinksit": false
@@ -274148,6 +274178,14 @@
       {
         "cmd": "drinksit_force",
         "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
           "op": "next"
         },
         "waitS": 25,
@@ -274160,6 +274198,14 @@
         },
         "waitS": 25,
         "note": "the spot is written down; TV on, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "drinksit_force",
@@ -274232,6 +274278,14 @@
       {
         "cmd": "drinksit_force",
         "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
           "op": "next"
         },
         "waitS": 25,
@@ -274244,6 +274298,14 @@
         },
         "waitS": 25,
         "note": "the spot is written down; TV on, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "drinksit_force",
@@ -274369,6 +274431,313 @@
     }
   },
   {
+    "id": "drinkgroup-force",
+    "bug": "drinksit looked for the best seat for each Sim alone, so a group sat apart, and drinkers filled the two stools of a professional bar, the only seats from which guests order (docs/10300)",
+    "fix": "ts3fixes DrinkSeats.cs: drinksit (default on, EA's own rows for a juice), docs/10300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BarAdvanced.BarInteraction.Run routes guests with useExtendedBar false: only the bar's own two stools and its standing places. The bar stands right beside the Sim, the loveseat with the other member of his group 7 m away. Off arm = drinksit off: nobody sits. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90003 up). on: 'verdict: FIXED' (fixed 90004 up). errors 90005 = 0.",
+    "switches": [
+      "drinksit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": false
+        },
+        "mustMatch": "\"drinksit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: a TV, a sofa, chairs, a professional bar with two stools and a loveseat on free ground at home; a second Sim sits down on the loveseat, the first stands near the bar with a full glass"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: the two are a group now; lets him taste the drink"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; the group ends, Go Here to a spot away"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 30,
+        "note": "he goes back beside the bar and tastes his drink"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here again, the other Sim leaves"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "all seats but the two stools of the bar are removed, the next taste"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "mustMatch": "\"drinksit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: a TV, a sofa, chairs, a professional bar with two stools and a loveseat on free ground at home; a second Sim sits down on the loveseat, the first stands near the bar with a full glass"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: the two are a group now; lets him taste the drink"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; the group ends, Go Here to a spot away"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 30,
+        "note": "he goes back beside the bar and tastes his drink"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here again, the other Sim leaves"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "all seats but the two stools of the bar are removed, the next taste"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drinkgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drinkgroup force (switch off): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkgroup force (switch on): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drinkgroup force (switch off): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drinkgroup force (switch on): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkgroup force (switch off): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drinkgroup force (switch on): sits with the group (LoveseatClub) True, alone he leaves the stools for guests who order (SofaDorm) True, with no other seat he takes such a stool (BarstoolValue) True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drinksit\":false": {
+        "match": [
+          "{\"drinksit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":true}"
+        ]
+      },
+      "\"drinksit\":true": {
+        "match": [
+          "{\"drinksit\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0",
+          "drinksit result (switch off): would 90003=0, fixed 90004=0, errors 90005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0",
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=2",
+          "drinksit result (switch on): would 90003=1, fixed 90004=0, errors 90005=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "tvsip-force",
     "bug": "Glass.OnDrink puts the next sip into the queue with the rank of an order of the player. That ends a watch the Sim chose himself (HigherPriorityNext); after a watch the player ordered the sip waits until the end. The watchers of darts, arcade machines, the half pipe and the fire walk take their sips inside the loop, WatchTV does not (docs/10300)",
     "fix": "ts3fixes DrinkSeats.cs: tvsip (default on, as EA does it for other watchers), docs/10300",
@@ -274389,6 +274758,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
         "cmd": "patches",
         "args": {
           "tvsip": false
@@ -274404,6 +274780,14 @@
         },
         "waitS": 30,
         "note": "off arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa with a full glass and watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 2,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "tvsip_force",
@@ -274456,6 +274840,14 @@
         },
         "waitS": 30,
         "note": "on arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa with a full glass and watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 2,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "tvsip_force",
@@ -274593,6 +274985,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
         "cmd": "patches",
         "args": {
           "glassrows": false
@@ -274614,8 +275013,16 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
+        "waitS": 8,
         "note": "off arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "glassrows_force",
@@ -274630,8 +275037,16 @@
         "args": {
           "op": "next"
         },
-        "waitS": 25,
+        "waitS": 12,
         "note": "a glass from the keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "glassrows_force",
@@ -274682,8 +275097,16 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
+        "waitS": 8,
         "note": "on arm: puts a glass of the future bar in his hand on the sofa, with the push to drink it; later one from a keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "glassrows_force",
@@ -274698,8 +275121,16 @@
         "args": {
           "op": "next"
         },
-        "waitS": 25,
+        "waitS": 12,
         "note": "a glass from the keg, standing"
+      },
+      {
+        "cmd": "glassrows_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "glassrows_force",
@@ -274829,6 +275260,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "normal speed, for the waits and the pictures"
+      },
+      {
         "cmd": "patches",
         "args": {
           "drinksit": false
@@ -274856,6 +275294,14 @@
       {
         "cmd": "drinkstools_force",
         "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
           "op": "next"
         },
         "waitS": 30,
@@ -274868,6 +275314,14 @@
         },
         "waitS": 25,
         "note": "a new glass and EA's push to drink it"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 9,
+        "note": "off arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "drinkstools_force",
@@ -274924,6 +275378,14 @@
       {
         "cmd": "drinkstools_force",
         "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
           "op": "next"
         },
         "waitS": 30,
@@ -274936,6 +275398,14 @@
         },
         "waitS": 25,
         "note": "a new glass and EA's push to drink it"
+      },
+      {
+        "cmd": "drinkstools_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 21,
+        "note": "on arm: camera on the Sim from the front at normal speed; PICTURE lines in ts3native.log"
       },
       {
         "cmd": "drinkstools_force",

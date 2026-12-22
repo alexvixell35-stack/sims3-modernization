@@ -8,7 +8,6 @@ decompiled] unless marked otherwise.
 |---|---|---|---|
 | `glassrows` | on | 90020 / 90021 / 90022 | a Sim keeps his seat, or looks for one, to drink a glass from the Into the Future bar or a juice keg |
 | `tvsip` (docs/10300) | on | 90006 / 90007 / 90008 | also at the Store's movie screen (`MovieScreen.WatchMovie`) |
-| `drinksit` (docs/10300) | on | 90003 / 90004 / 90005 | stools at the counters that belong to a professional bar count as stools of the bar |
 
 90023-90029 are spare.
 
@@ -29,8 +28,8 @@ decompiled] unless marked otherwise.
 - One drink ordered at a professional bar: `BarProfessional.RouteToBar` picks the nearest of the stools and the bar itself, stools with a
   bonus, and sends the Sim to the stool with EA's `Sit`. He orders there. `PushDrinkAsContinuation` puts the glass posture under the sitting
   one, the drink rows have a Sitting row, so **he keeps the stool while he drinks**. Nothing to fix.
-- A round (more than one drink): EA prefers standing. After the drinks are handed out everybody stands; `drinksit` then sends each to a stool
-  or seat.
+- A round (more than one drink): EA prefers standing. After the drinks are handed out everybody stands; `drinksit` then seats them,
+  the group together where the seats allow it (docs/10300).
 - A friend somebody orders for (`WaitForOrderedDrink`): no posture rows, he gets up and comes over. That is EA's scene. Afterwards `drinksit`
   gives him a seat again.
 - A drink carried to a Sim (`Hand Over Drink`): the receiving side of a social has no Sitting row, so he gets up to take it. Afterwards
@@ -75,8 +74,8 @@ The other things asked about do not have it:
 
 ## Overlap
 
-simler90's core mod lets Sims who order use the counters next to the bar too (`BarInteraction.Run`, useExtendedBar). That is why `drinksit`
-counts their stools. The methods hooked here are not replaced by it.
+simler90's core mod does not replace the methods hooked here. It lets Sims who order use the counters next to the bar too
+(`BarInteraction.Run`, useExtendedBar); `drinksit` keeps only the bar's own two stools free.
 
 ## Repros
 
@@ -85,6 +84,8 @@ counts their stools. The methods hooked here are not replaced by it.
 - `drinkstools-force` (switch `drinksit`), queue `force-drinkstools-1222`: a bar with two stools, a TV and a sofa are set up on free ground of a
   community lot. The Sim tastes his drink next to the sofa; he must take a stool 7 m away. Then a Sim on a stool gets a new glass with EA's push
   to drink it, as at the end of an order, and must still be on the stool (the same in both arms).
+
+The repros hold the camera on the Sim and write PICTURE lines (docs/10300).
 
 Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Not in a repro: a whole order with a bartender, the movie screen, a professional
 bar with counters.

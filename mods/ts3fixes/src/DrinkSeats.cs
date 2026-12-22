@@ -8,6 +8,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Appliances;
@@ -38,7 +39,7 @@ namespace Ts3Fixes
         delegate InteractionInstance DskFindFn(InteractionInstance interaction, CommodityKind requiredCheck);
         static DskFindFn sDskFind;
 
-        // The search under way: whose, for which target, and which seats count (0 all, 1 the stools of a bar, 2 with a view of sDskTv).
+        // The search under way: whose, for which target, and which seats count (-1 all, else a step of drinksit).
         static Sim sDskSim;
         static IGameObject sDskFor;
         static int sDskKind;
@@ -87,12 +88,7 @@ namespace Ts3Fixes
             if (options != null) foreach (PosturePreconditionSetData o in options.Options) if (o.Commodity == CommodityKind.CarryingObject) { carrying = true; break; }
             if (!carrying) return 0f;  // he would have to put the glass away first
             if (sDskKind < 0) return 1f;
-            GameObject seat = target as GameObject;
-            float far = Bar.MakeDrink.kMaxDistanceToMoveAwayWhenFinished;  // EA: how far a Sim goes with his drink
-            if (seat == null || seat.RoomId != sDskSim.RoomId || seat.Level != sDskSim.Level || seat.GetDistanceToObjectSquared(sDskSim) > far * far) return 0f;
-            if (sDskKind == 1) return DskAtBar(seat as ChairBarStool) ? 1f : 0f;
-            if (sDskKind == 2) return GameObject.MutuallyFacing(seat, sDskTv) > 0f ? 1f : 0f;
-            return 1f;
+            return DskFits(target as GameObject, sDskSim, sDskKind) ? 1f : 0f;
         }
 
         // EA's search for the best way to these postures: a Sit, or null when standing is better or no seat is free.
@@ -232,23 +228,99 @@ namespace Ts3Fixes
             return null;
         }
 
-        // A stool at a bar, or at a counter that is part of a professional bar.
-        static bool DskAtBar(ChairBarStool c)
+        // ---- where to sit with a drink: the steps, in this order (each one only when a free seat fits it)
+        //   3 with the group: a seat from which a member who sits already can be talked to;  4 the first of the group: one with room for the others
+        //   1 on a community lot: a stool at a bar;  2 elsewhere: a seat with a view of a running TV;  0 any seat;
+        //   5 the own stools of a professional bar: guests order from them, so they stay free as long as another seat is near.
+        static readonly List<Sim> sDskMates = new List<Sim>();
+        static readonly List<GameObject> sDskSeats = new List<GameObject>();
+
+        internal static int[] DskSteps(bool group, bool othersSit, bool community, bool tv)
         {
+            List<int> r = new List<int>();
+            if (group) r.Add(othersSit ? 3 : 4);
+            if (community) r.Add(1); else if (tv) r.Add(2);
+            r.Add(0); r.Add(5);
+            return r.ToArray();
+        }
+
+        static bool DskOrderStool(GameObject seat) { return seat is ChairBarStool && seat.Parent is BarAdvanced; }
+
+        // A stool at a bar where nobody orders, or at a counter that is part of a professional bar.
+        static bool DskBarStool(GameObject seat)
+        {
+            ChairBarStool c = seat as ChairBarStool;
             if (c == null || c.Parent == null) return false;
-            if (c.Parent is IBar) return true;
+            if (c.Parent is IBar) return !DskOrderStool(c);
             if (c.Parent is CounterIsland)
                 foreach (BarProfessional b in Sims3.Gameplay.Queries.GetObjects<BarProfessional>(c.LotCurrent, c.RoomId)) if (b.IsParentedExtended(c)) return true;
             return false;
         }
 
-        static bool DskStoolHere(Sim s)
+        static int DskFreePlaces(GameObject seat)
         {
-            foreach (ChairBarStool c in Sims3.Gameplay.Queries.GetObjects<ChairBarStool>(s.LotCurrent, s.RoomId)) if (c != null && !c.InUse && DskAtBar(c)) return true;
-            return false;
+            ISittable t = SittingHelpers.CastToSittable(seat);
+            if (t == null || t.PartComponent == null || seat.InUse) return 0;
+            int n = 0;
+            foreach (PartData p in t.PartComponent.PartDataList.Values) if (!p.InUse) n++;
+            return n;
         }
 
-        // In a bar the stools come first, elsewhere the seats before a running TV; then any seat, as EA scores them.
+        // EA's test for a talk between two seats (SittingPosture, CanGroupChat): one sofa, one table, or near and facing each other.
+        static bool DskCanTalk(GameObject a, GameObject b)
+        {
+            if (a == b || (a.Parent != null && a.Parent == b.Parent)) return true;
+            return a.RoomId == b.RoomId && a.GetDistanceToObject(b) < Sim.MaxDistanceForGroupTalk && a.PointIsInVisionCone(b.Position) && b.PointIsInVisionCone(a.Position);
+        }
+
+        // Near: the same room, and no further than a Sim goes with his drink (EA's number).
+        static bool DskNear(GameObject seat, Sim s)
+        {
+            float far = Bar.MakeDrink.kMaxDistanceToMoveAwayWhenFinished;
+            return seat.RoomId == s.RoomId && seat.Level == s.Level && seat.GetDistanceToObjectSquared(s) <= far * far;
+        }
+
+        static bool DskFits(GameObject seat, Sim s, int step)
+        {
+            if (seat == null || !DskNear(seat, s)) return false;
+            if (step == 5) return DskOrderStool(seat);
+            if (DskOrderStool(seat)) return false;
+            switch (step)
+            {
+                case 1: return DskBarStool(seat);
+                case 2: return GameObject.MutuallyFacing(seat, sDskTv) > 0f;
+                case 3:
+                    foreach (Sim m in sDskMates) { GameObject g = DskSeatOf(m); if (g != null && DskCanTalk(seat, g)) return true; }
+                    return false;
+                case 4:
+                    int room = 0;
+                    foreach (GameObject g in sDskSeats) if (!DskOrderStool(g) && DskCanTalk(seat, g)) room += DskFreePlaces(g);
+                    return room > sDskMates.Count;
+            }
+            return true;
+        }
+
+        // The seat this Sim has, or is on his way to.
+        static GameObject DskSeatOf(Sim m)
+        {
+            if (m.Posture is SittingPosture) return m.Posture.Container as GameObject;
+            foreach (InteractionInstance i in m.InteractionQueue.InteractionList) if (i is Sit) return i.Target as GameObject;
+            return null;
+        }
+
+        // The members of his group who are in the room with him; true when one of them has a seat.
+        static bool DskMates(Sim s)
+        {
+            sDskMates.Clear();
+            bool sits = false;
+            GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
+            if (g == null || g.Participants == null) return false;
+            foreach (Sim m in g.Participants)
+                if (m != null && m != s && !m.HasBeenDestroyed && m.LotCurrent == s.LotCurrent && m.RoomId == s.RoomId && m.Posture != null && m.InteractionQueue != null) { sDskMates.Add(m); sits |= DskSeatOf(m) != null; }
+            return sits;
+        }
+
+        // One seat for the drink just tasted, by the steps above.
         static void DskSitWithDrink(Glass.DrinkAndReact taste)
         {
             Sim s = taste.Actor;
@@ -260,10 +332,20 @@ namespace Ts3Fixes
             PreconditionOptions rows = new PreconditionOptions(d);
             // asked as an autonomous choice: any order of the player goes first
             InteractionInstance ask = Glass.DrinkAndReact.Singleton.CreateInstance(g, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            TV tv = null;
-            int kind = s.LotCurrent.IsCommunityLot && DskStoolHere(s) ? 1 : (tv = DskRunningTv(s)) != null ? 2 : 0;
-            InteractionInstance sit = DskFind(s, ask, rows, kind, tv);
-            if (sit == null && kind != 0) sit = DskFind(s, ask, rows, 0, null);
+            bool sits = DskMates(s);
+            TV tv = s.LotCurrent.IsCommunityLot ? null : DskRunningTv(s);
+            sDskSeats.Clear();
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(s.LotCurrent, s.RoomId)) if (o != null && o.InWorld && DskFreePlaces(o) > 0 && DskNear(o, s)) sDskSeats.Add(o);
+            InteractionInstance sit = null;
+            sDskTv = tv;
+            foreach (int step in DskSteps(sDskMates.Count > 0, sits, s.LotCurrent.IsCommunityLot, tv != null))
+            {
+                bool any = false;
+                foreach (GameObject o in sDskSeats) if (DskFits(o, s, step)) { any = true; break; }  // no search for a step nothing fits
+                if (any && (sit = DskFind(s, ask, rows, step, tv)) != null) break;
+                sDskTv = tv;
+            }
+            sDskTv = null; sDskSeats.Clear(); sDskMates.Clear();
             if (sit != null && s.InteractionQueue.AddNext(sit)) PatchCounters()[kDskDrink + 1]++;
         }
 
