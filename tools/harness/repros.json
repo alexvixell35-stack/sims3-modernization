@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "spjobya-force",
+    "bug": "story progression builds Get Job (Adult), Quit Job (Adult) and Get Fired (Adult) with the age Adult only, while their demographic Adult_Employment counts YoungAdult | Adult: NPC young adults never get, quit or lose a job through story progression (docs/4001)",
+    "fix": "ts3fixes SpJobYa.cs: spjobya (default on, EA bug), docs/4001",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: GetJob+Factory / LeaveJob+Factory pass CASAgeGenderFlags.Adult; SimSearchContext.IsValid tests (sim.Age & age) != 0, so a young adult never matches; AdultEmploymentRate (Demographics) counts YoungAdult | Adult. The force step calls the same factories StoryProgressionService.CreateActionInternal calls, up to 300 builds per key, and reads which Sim each built action picked; actions are never executed. Needs at least one NPC young adult who is unemployed or in a career (most towns have many). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (young adults available, none picked). on: 'verdict: FIXED' (a young adult picked). errors 0. Counters: off would 37610 up; on fixed 37611 and young adults picked 37613 up; errors 37612 = 0.",
+    "switches": [
+      "spjobya"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spjobya": false
+        },
+        "mustMatch": "\"spjobya\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counts the NPC young adults the Adult job keys could pick (nothing changes)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetJob / LeaveJob factories build Get Job (Adult) and Quit Job (Adult) up to 300 times each (never executed)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpJobYaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spjobya": true
+        },
+        "mustMatch": "\"spjobya\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counts the NPC young adults the Adult job keys could pick (nothing changes)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetJob / LeaveJob factories build Get Job (Adult) and Quit Job (Adult) up to 300 times each (never executed)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpJobYaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spjobya": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpJobYaCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spjobya": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spjobya_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing to undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"spjobya force (switch off): NPC young adults 14 unemployed, 6 in a career; 600 Adult actions built, young adults picked: get job 0, quit job 0; would 600, fixed 0 (young adult 0), errors 0; verdict: BROKEN\",\"would_37610\":600}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spjobya force (switch on): NPC young adults 14 unemployed, 6 in a career; 4 Adult actions built, young adults picked: get job 1, quit job 1; would 0, fixed 4 (young adult 2), errors 0; verdict: FIXED\",\"would_37610\":0}",
+          "{\"line\":\"spjobya force (switch off): NPC young adults 14 unemployed, 6 in a career; 4 Adult actions built, young adults picked: get job 0, quit job 0; would 0, fixed 0 (young adult 0), errors 0; verdict: NOBUG\",\"would_37610\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+        ],
+        "noMatch": [
+          "spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2",
+          "spjobya result (switch off): would 37610=0, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"spjobya force (switch on): NPC young adults 14 unemployed, 6 in a career; 4 Adult actions built, young adults picked: get job 1, quit job 1; would 0, fixed 4 (young adult 2), errors 0; verdict: FIXED\",\"would_37610\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spjobya force (switch off): NPC young adults 14 unemployed, 6 in a career; 600 Adult actions built, young adults picked: get job 0, quit job 0; would 600, fixed 0 (young adult 0), errors 0; verdict: BROKEN\",\"would_37610\":600}",
+          "{\"line\":\"spjobya force (switch on): NPC young adults 14 unemployed, 6 in a career; 4 Adult actions built, young adults picked: get job 0, quit job 0; would 0, fixed 4 (young adult 0), errors 0; verdict: NOBUG\",\"would_37610\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2"
+        ],
+        "noMatch": [
+          "spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0",
+          "spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=2, young adults picked 37613=2",
+          "spjobya result (switch on): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "spjobya check (switch on): rows=True; live: NPC young adults 14 unemployed, 6 in a career; verdict: FIXED; would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2"
+        ],
+        "noMatch": [
+          "spjobya check (switch on): rows=False; live: NPC young adults 14 unemployed, 6 in a career; verdict: UNEXPECTED; would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2"
+        ]
+      },
+      "\"spjobya\":false": {
+        "match": [
+          "{\"spjobya\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spjobya\":true}"
+        ]
+      },
+      "\"spjobya\":true": {
+        "match": [
+          "{\"spjobya\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spjobya\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
