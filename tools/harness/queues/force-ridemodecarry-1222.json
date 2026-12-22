@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ridemodecarry-force (2026-12-22): ridemodecarry off then on (runtime switch, default on): switches it on, writes it out and reads it into another board, as a trip does; off = BROKEN (would 101066), on = FIXED (fixed 101067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ridemodecarry",
+      "note": "[est 8 min] ridemodecarry off then on (runtime switch, default on): switches it on, writes it out and reads it into another board, as a trip does; off = BROKEN (would 101066), on = FIXED (fixed 101067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ridemodecarry-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRidemodecarry(, |$)": 1,
+        "^ts3fixes: ridemodecarry result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ridemodecarry result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ridemodecarry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRidemodecarry(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRidemodecarry, kZzz",
+            "ts3fixes: settings on: kRidemodecarry"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRidemodecarryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ridemodecarry result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ridemodecarry result (switch off): would 101066=0, fixed 101067=0, errors 101068=0",
+            "ts3fixes: ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0",
+            "ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0"
+          ]
+        },
+        "^ts3fixes: ridemodecarry result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ridemodecarry result (switch on): would 101066=1, fixed 101067=0, errors 101068=0",
+            "ts3fixes: ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0",
+            "ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0"
+          ]
+        },
+        "^ts3fixes: ridemodecarry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0",
+            "ts3fixes: ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

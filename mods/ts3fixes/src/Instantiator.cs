@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTripquestlater = true;  // ON by default (EA bug fix); tripquestlater (docs/11401): the quests a trip to or from the future ends are cancelled when the trip takes place, for every traveller
+        [Tunable] public static bool kFuturehomefallback = true;  // ON by default (EA bug fix); futurehomefallback (docs/11401): the family comes home from the future also when no portal brings it
+        [Tunable] public static bool kRidemodecarry = true;  // ON by default (saves a click after every trip); ridemodecarry (docs/11401): a hoverboard or jetpack that is in use stays in use over a trip
+        [Tunable] public static bool kPortalcells = true;  // ON by default (saves clicks, no choice is lost); portalcells (docs/11401): a Sim told to collect a power cell goes on until the portal can be repaired
+        [Tunable] public static bool kPortalon = true;  // ON by default (saves a click, orders only); portalon (docs/11401): "Travel" and "Travel With" work on a portal that is switched off: the Sim switches it on first
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

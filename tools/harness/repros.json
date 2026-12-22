@@ -273863,5 +273863,1036 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "tripquestlater-force",
+    "bug": "Travel and TravelWith cancel the quests first; the walk to the portal and the last check can still fail. \"Recalibrate the Defense Grid\" is cancelled for the leader only, and a Sim with two of the twelve quests (shipped kBannedOpportunities) ends \"Travel With\" with an error, because each Sim is a key of a dictionary (docs/11401)",
+    "fix": "ts3fixes FutureTrips.cs: tripquestlater (default on, EA bug fix), docs/11401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The way to the portal is blocked or one of the family may not travel: nobody leaves, and the four-step quest is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101060 up). on: 'verdict: FIXED' (fixed 101061 up). errors 101062 = 0.",
+    "switches": [
+      "tripquestlater"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripquestlater": false
+        },
+        "mustMatch": "\"tripquestlater\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets the first utopia quest"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a trip end before the last check, with EA's cancel call in it"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripquestlaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripquestlater": true
+        },
+        "mustMatch": "\"tripquestlater\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets the first utopia quest"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a trip end before the last check, with EA's cancel call in it"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripquestlaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripquestlater": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripquestlater": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripquestlater_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripquestlater force (switch off): nobody travelled: the quest is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripquestlater force (switch on): nobody travelled: the quest is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripquestlater force (switch off): nobody travelled: the quest is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripquestlater force (switch on): nobody travelled: the quest is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripquestlater force (switch off): nobody travelled: the quest is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripquestlater force (switch on): nobody travelled: the quest is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripquestlater\":false": {
+        "match": [
+          "{\"tripquestlater\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripquestlater\":true}"
+        ]
+      },
+      "\"tripquestlater\":true": {
+        "match": [
+          "{\"tripquestlater\":true}"
+        ],
+        "noMatch": [
+          "{\"tripquestlater\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripquestlater result (switch off): would 101060=1, fixed 101061=0, errors 101062=0"
+        ],
+        "noMatch": [
+          "tripquestlater result (switch on): would 101060=1, fixed 101061=1, errors 101062=0",
+          "tripquestlater result (switch off): would 101060=0, fixed 101061=0, errors 101062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripquestlater result (switch on): would 101060=1, fixed 101061=1, errors 101062=0"
+        ],
+        "noMatch": [
+          "tripquestlater result (switch off): would 101060=1, fixed 101061=0, errors 101062=0",
+          "tripquestlater result (switch on): would 101060=1, fixed 101061=1, errors 101062=2",
+          "tripquestlater result (switch on): would 101060=1, fixed 101061=0, errors 101062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "futurehomefallback-force",
+    "bug": "For a return from the future SetupReturnHomeInteractions asks the departure portal and then returns in every case; only the arrival at the portal fades the travellers in (docs/11401)",
+    "fix": "ts3fixes FutureTrips.cs: futurehomefallback (default on, EA bug fix), docs/11401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The departure portal was sold or is not found, or no adult is among the travellers: nobody arrives. Whether this is what players report as \"Sims missing after time travel\" is not known. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101063 up). on: 'verdict: FIXED' (fixed 101064 up). errors 101065 = 0.",
+    "switches": [
+      "futurehomefallback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurehomefallback": false
+        },
+        "mustMatch": "\"futurehomefallback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on his home lot"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes him invisible, as the jump into the portal does, and runs the step after EA's arrival method without a portal"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturehomefallbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurehomefallback": true
+        },
+        "mustMatch": "\"futurehomefallback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on his home lot"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes him invisible, as the jump into the portal does, and runs the step after EA's arrival method without a portal"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturehomefallbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurehomefallback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futurehomefallback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "futurehomefallback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"futurehomefallback force (switch off): no portal at home: the traveller is brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futurehomefallback force (switch on): no portal at home: the traveller is brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"futurehomefallback force (switch off): no portal at home: the traveller is brought back into view False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"futurehomefallback force (switch on): no portal at home: the traveller is brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futurehomefallback force (switch off): no portal at home: the traveller is brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"futurehomefallback force (switch on): no portal at home: the traveller is brought back into view False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"futurehomefallback\":false": {
+        "match": [
+          "{\"futurehomefallback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"futurehomefallback\":true}"
+        ]
+      },
+      "\"futurehomefallback\":true": {
+        "match": [
+          "{\"futurehomefallback\":true}"
+        ],
+        "noMatch": [
+          "{\"futurehomefallback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futurehomefallback result (switch off): would 101063=1, fixed 101064=0, errors 101065=0"
+        ],
+        "noMatch": [
+          "futurehomefallback result (switch on): would 101063=1, fixed 101064=1, errors 101065=0",
+          "futurehomefallback result (switch off): would 101063=0, fixed 101064=0, errors 101065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "futurehomefallback result (switch on): would 101063=1, fixed 101064=1, errors 101065=0"
+        ],
+        "noMatch": [
+          "futurehomefallback result (switch off): would 101063=1, fixed 101064=0, errors 101065=0",
+          "futurehomefallback result (switch on): would 101063=1, fixed 101064=1, errors 101065=2",
+          "futurehomefallback result (switch on): would 101063=1, fixed 101064=0, errors 101065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ridemodecarry-force",
+    "bug": "Neither class writes its use mode to the data that a trip carries, and EA switches the mode off whenever the object comes into an inventory (docs/11401)",
+    "fix": "ts3fixes FutureTrips.cs: ridemodecarry (default on, saves a click after every trip), docs/11401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One click per Sim after every trip, there and back. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101066 up). on: 'verdict: FIXED' (fixed 101067 up). errors 101068 = 0.",
+    "switches": [
+      "ridemodecarry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridemodecarry": false
+        },
+        "mustMatch": "\"ridemodecarry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hoverboard in the pocket of an NPC"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: switches it on, writes it out and reads it into another board, as a trip does"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidemodecarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridemodecarry": true
+        },
+        "mustMatch": "\"ridemodecarry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hoverboard in the pocket of an NPC"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: switches it on, writes it out and reads it into another board, as a trip does"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidemodecarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridemodecarry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ridemodecarry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ridemodecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ridemodecarry force (switch off): a board in use, carried over: still in use False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridemodecarry force (switch on): a board in use, carried over: still in use False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ridemodecarry force (switch off): a board in use, carried over: still in use False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ridemodecarry force (switch on): a board in use, carried over: still in use False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridemodecarry force (switch off): a board in use, carried over: still in use False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ridemodecarry force (switch on): a board in use, carried over: still in use False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ridemodecarry\":false": {
+        "match": [
+          "{\"ridemodecarry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ridemodecarry\":true}"
+        ]
+      },
+      "\"ridemodecarry\":true": {
+        "match": [
+          "{\"ridemodecarry\":true}"
+        ],
+        "noMatch": [
+          "{\"ridemodecarry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0"
+        ],
+        "noMatch": [
+          "ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0",
+          "ridemodecarry result (switch off): would 101066=0, fixed 101067=0, errors 101068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=0"
+        ],
+        "noMatch": [
+          "ridemodecarry result (switch off): would 101066=1, fixed 101067=0, errors 101068=0",
+          "ridemodecarry result (switch on): would 101066=1, fixed 101067=1, errors 101068=2",
+          "ridemodecarry result (switch on): would 101066=1, fixed 101067=0, errors 101068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "portalcells-force",
+    "bug": "Every one of the five cells (shipped kNumPowerCellsToFixTimePortal 5) is its own order (docs/11401)",
+    "fix": "ts3fixes FutureTrips.cs: portalcells (default on, saves clicks, no choice is lost), docs/11401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Ten cells lie around the portal, and the player clicks five of them, once per game. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101069 up). on: 'verdict: FIXED' (fixed 101070 up). errors 101071 = 0.",
+    "switches": [
+      "portalcells"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalcells": false
+        },
+        "mustMatch": "\"portalcells\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim has the quest of the time traveler, three power cells lie around him"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: tells him to pick up one"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalcellsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalcells": true
+        },
+        "mustMatch": "\"portalcells\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim has the quest of the time traveler, three power cells lie around him"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: tells him to pick up one"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalcellsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalcells": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portalcells": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "portalcells_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"portalcells force (switch off): first power cell in the pocket True, on the way to the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalcells force (switch on): first power cell in the pocket True, on the way to the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"portalcells force (switch off): first power cell in the pocket True, on the way to the next one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"portalcells force (switch on): first power cell in the pocket True, on the way to the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalcells force (switch off): first power cell in the pocket True, on the way to the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"portalcells force (switch on): first power cell in the pocket True, on the way to the next one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"portalcells\":false": {
+        "match": [
+          "{\"portalcells\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"portalcells\":true}"
+        ]
+      },
+      "\"portalcells\":true": {
+        "match": [
+          "{\"portalcells\":true}"
+        ],
+        "noMatch": [
+          "{\"portalcells\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portalcells result (switch off): would 101069=1, fixed 101070=0, errors 101071=0"
+        ],
+        "noMatch": [
+          "portalcells result (switch on): would 101069=1, fixed 101070=1, errors 101071=0",
+          "portalcells result (switch off): would 101069=0, fixed 101070=0, errors 101071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "portalcells result (switch on): would 101069=1, fixed 101070=1, errors 101071=0"
+        ],
+        "noMatch": [
+          "portalcells result (switch off): would 101069=1, fixed 101070=0, errors 101071=0",
+          "portalcells result (switch on): would 101069=1, fixed 101070=1, errors 101071=2",
+          "portalcells result (switch on): would 101069=1, fixed 101070=0, errors 101071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "portalon-force",
+    "bug": "The tests of both ask for an active portal, while \"Inspect\" switches it on by itself (docs/11401)",
+    "fix": "ts3fixes FutureTrips.cs: portalon (default on, saves a click, orders only), docs/11401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The portal is off: \"Travel\" is not in the menu, and the player has to find \"Activate\" first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101072 up). on: 'verdict: FIXED' (fixed 101073 up). errors 101074 = 0.",
+    "switches": [
+      "portalon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TimePortal",
+          "free": true,
+          "on_lot": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a time portal on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalon": false
+        },
+        "mustMatch": "\"portalon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a time portal at home, the time traveler has been here"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the menu of the portal while it is off"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalon": true
+        },
+        "mustMatch": "\"portalon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a time portal at home, the time traveler has been here"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the menu of the portal while it is off"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portalon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "portalon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"portalon force (switch off): the portal is off: the menu offers to travel False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalon force (switch on): the portal is off: the menu offers to travel False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"portalon force (switch off): the portal is off: the menu offers to travel False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"portalon force (switch on): the portal is off: the menu offers to travel False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portalon force (switch off): the portal is off: the menu offers to travel False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"portalon force (switch on): the portal is off: the menu offers to travel False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"portalon\":false": {
+        "match": [
+          "{\"portalon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"portalon\":true}"
+        ]
+      },
+      "\"portalon\":true": {
+        "match": [
+          "{\"portalon\":true}"
+        ],
+        "noMatch": [
+          "{\"portalon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portalon result (switch off): would 101072=1, fixed 101073=0, errors 101074=0"
+        ],
+        "noMatch": [
+          "portalon result (switch on): would 101072=1, fixed 101073=1, errors 101074=0",
+          "portalon result (switch off): would 101072=0, fixed 101073=0, errors 101074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "portalon result (switch on): would 101072=1, fixed 101073=1, errors 101074=0"
+        ],
+        "noMatch": [
+          "portalon result (switch off): would 101072=1, fixed 101073=0, errors 101074=0",
+          "portalon result (switch on): would 101072=1, fixed 101073=1, errors 101074=2",
+          "portalon result (switch on): would 101072=1, fixed 101073=0, errors 101074=0"
+        ]
+      }
+    }
   }
 ]

@@ -27,6 +27,11 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kTripquestlater value="True" />
+    <kFuturehomefallback value="True" />
+    <kRidemodecarry value="True" />
+    <kPortalcells value="True" />
+    <kPortalon value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
