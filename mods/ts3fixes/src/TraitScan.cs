@@ -220,8 +220,9 @@ namespace Ts3Fixes
                 TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
                 bool prevPlayer = sTrsPlayer, entered = false;
                 try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
+                TraitManager prevGift = TrfGiftEnter(tm);  // randomtraitflag (TraitLogic.cs, docs/2913)
                 try { AddOrig(NumberToAdd, duringGameplay); }
-                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
+                finally { TrfGiftExit(prevGift); if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
             public void AddOrig(int NumberToAdd, bool duringGameplay) { } // receives TraitManager.AddRandomTrait(int, bool)'s original header
 
@@ -230,8 +231,9 @@ namespace Ts3Fixes
                 TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
                 bool prevPlayer = sTrsPlayer, entered = false;
                 try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
+                TraitManager prevGift = TrfGiftEnter(tm);  // randomtraitflag (TraitLogic.cs, docs/2913)
                 try { return RandOrig(numberToRandomize); }
-                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
+                finally { TrfGiftExit(prevGift); if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
             public bool RandOrig(int numberToRandomize) { return false; } // receives TraitManager.RandomizeTraitsDuringGameplay's original header
         }
@@ -255,6 +257,7 @@ namespace Ts3Fixes
             {
                 bool r = ConfOrig(traitName, out conflictingTrait);
                 if (r || sTrsDepth == 0) return r;
+                if (sTrfGiftTm != null && TrfRefuse((TraitManager)(object)this, traitName)) return true;  // randomtraitflag (TraitLogic.cs, docs/2913)
                 Trait c = null;
                 try { c = TrsContra((TraitManager)(object)this, traitName); } catch (Exception) { sTrsErrors++; c = null; }
                 if (c == null) return r;

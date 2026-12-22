@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2913",
+      "kind": "doc",
+      "from": 2913,
+      "to": 2913,
+      "by": "wishtrait-1222",
+      "what": "randomtraitflag / traitlookupfast: random trait rolls honour CanBeLearnedRandomly; DoTraitsConflict without clones",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-traitlogic"
+    },
+    {
+      "id": "fixes-30700",
+      "kind": "fixes",
+      "from": 30700,
+      "to": 30709,
+      "by": "wishtrait-1222",
+      "what": "randomtraitflag / traitlookupfast (fix/traitlogic, docs/2913): 30700-30702 refused / would / errors, 30703-30707 fast / shadow / mismatch / errors / would, 30708-30709 spare; written by hand (contributor range 30400-30799 of the 12-22 wishes/traits wave)",
+      "at": "2026-12-22T09:00:05.000Z",
+      "worktree": "/home/<user>/dev/s3m-traitlogic"
     }
   ]
 }

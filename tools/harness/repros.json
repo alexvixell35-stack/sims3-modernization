@@ -273863,5 +273863,297 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "randomtraitflag-force",
+    "bug": "TraitManager.AddRandomTrait / RandomizeTraitsDuringGameplay never read Trait.CanBeLearnedRandomly (Genetics does), so random trait gifts and generated Sims roll traits EA marks not learnable at random (docs/2913)",
+    "fix": "ts3fixes TraitLogic.cs: randomtraitflag (default on), docs/2913",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC)",
+    "note": "Case trace: AddRandomTrait's loop skips a pick when IsConflictingTrait answers true. The force step opens the same scope TrsGiftHook opens around EA's roll (TraitScan.cs) on an NPC's manager and calls EA's hooked IsConflictingTrait for every visible trait whose CanBeLearnedRandomly is false. Nothing is added.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30701 up; on fixed 30700 up; errors 30702 = 0.",
+    "switches": [
+      "randomtraitflag"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "randomtraitflag": false
+        },
+        "mustMatch": "\"randomtraitflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "force-flag"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's answer kept"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "result-flag"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomtraitflag": true
+        },
+        "mustMatch": "\"randomtraitflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "force-flag"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the fix's answer"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "result-flag"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomtraitflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "randomtraitflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "randomtraitflag force (switch off): Ann Lee: 14 traits not learnable at random, 0 refused in the gift scope; would 30701 +14, fixed 30700 +0, errors 30702 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "randomtraitflag force (switch on): Ann Lee: 14 traits not learnable at random, 14 refused in the gift scope; would 30701 +0, fixed 30700 +14, errors 30702 +0; verdict: FIXED",
+          "randomtraitflag force (switch off): Ann Lee: 14 traits not learnable at random, 0 refused in the gift scope; would 30701 +14, fixed 30700 +0, errors 30702 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "randomtraitflag force (switch on): Ann Lee: 14 traits not learnable at random, 14 refused in the gift scope; would 30701 +0, fixed 30700 +14, errors 30702 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "randomtraitflag force (switch off): Ann Lee: 14 traits not learnable at random, 0 refused in the gift scope; would 30701 +14, fixed 30700 +0, errors 30702 +0; verdict: BROKEN",
+          "randomtraitflag force (switch on): Ann Lee: 14 traits not learnable at random, 14 refused in the gift scope; would 30701 +0, fixed 30700 +14, errors 30702 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"randomtraitflag\":false": {
+        "match": [
+          "{\"randomtraitflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"randomtraitflag\":true}"
+        ]
+      },
+      "\"randomtraitflag\":true": {
+        "match": [
+          "{\"randomtraitflag\":true}"
+        ],
+        "noMatch": [
+          "{\"randomtraitflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "randomtraitflag result (switch off): would 30701=3, fixed 30700=0, errors 30702=0"
+        ],
+        "noMatch": [
+          "randomtraitflag result (switch on): would 30701=3, fixed 30700=3, errors 30702=0",
+          "randomtraitflag result (switch off): would 30701=0, fixed 30700=0, errors 30702=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "randomtraitflag result (switch on): would 30701=3, fixed 30700=3, errors 30702=0"
+        ],
+        "noMatch": [
+          "randomtraitflag result (switch off): would 30701=3, fixed 30700=0, errors 30702=0",
+          "randomtraitflag result (switch on): would 30701=3, fixed 30700=3, errors 30702=2",
+          "randomtraitflag result (switch on): would 30701=3, fixed 30700=0, errors 30702=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitlookupfast-force",
+    "bug": "TraitManager.DoTraitsConflict clones both traits from the dictionary on every call only to read AdditionalSetNumbers (docs/2913)",
+    "fix": "ts3fixes TraitLogic.cs: traitlookupfast (default on), docs/2913",
+    "save": "Baseline-BP-Spring (any world; static trait data only)",
+    "note": "Case trace: the force step calls EA's hooked DoTraitsConflict over 60 x 60 dictionary pairs and compares each answer with EA's body run on clones. Nothing changes.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30707 up; on fixed 30703 up; errors 30706 = 0.",
+    "switches": [
+      "traitlookupfast"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlookupfast": false
+        },
+        "mustMatch": "\"traitlookupfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "force-fast"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's answer kept"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "result-fast"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlookupfast": true
+        },
+        "mustMatch": "\"traitlookupfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "force-fast"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the fix's answer"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitLogicCheck",
+          "args": [
+            "result-fast"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlookupfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlookupfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "traitlookupfast force (switch off): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +3600, fixed 30703 +0, errors 30706 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "traitlookupfast force (switch on): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +0, fixed 30703 +3600, errors 30706 +0; verdict: FIXED",
+          "traitlookupfast force (switch off): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +3600, fixed 30703 +0, errors 30706 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "traitlookupfast force (switch on): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +0, fixed 30703 +3600, errors 30706 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "traitlookupfast force (switch off): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +3600, fixed 30703 +0, errors 30706 +0; verdict: BROKEN",
+          "traitlookupfast force (switch on): 3600 pairs through EA's DoTraitsConflict, 0 answers differ from EA's clone path; would 30707 +0, fixed 30703 +3600, errors 30706 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"traitlookupfast\":false": {
+        "match": [
+          "{\"traitlookupfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitlookupfast\":true}"
+        ]
+      },
+      "\"traitlookupfast\":true": {
+        "match": [
+          "{\"traitlookupfast\":true}"
+        ],
+        "noMatch": [
+          "{\"traitlookupfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitlookupfast result (switch off): would 30707=3, fixed 30703=0, errors 30706=0"
+        ],
+        "noMatch": [
+          "traitlookupfast result (switch on): would 30707=3, fixed 30703=3, errors 30706=0",
+          "traitlookupfast result (switch off): would 30707=0, fixed 30703=0, errors 30706=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "traitlookupfast result (switch on): would 30707=3, fixed 30703=3, errors 30706=0"
+        ],
+        "noMatch": [
+          "traitlookupfast result (switch off): would 30707=3, fixed 30703=0, errors 30706=0",
+          "traitlookupfast result (switch on): would 30707=3, fixed 30703=3, errors 30706=2",
+          "traitlookupfast result (switch on): would 30707=3, fixed 30703=0, errors 30706=0"
+        ]
+      }
+    }
   }
 ]
