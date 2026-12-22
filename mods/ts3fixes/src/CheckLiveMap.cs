@@ -1019,6 +1019,7 @@ namespace Ts3Fixes
                 case "venuememo": return EpJoin(EpLive(typeof(TuningMemoHook), 0), EpLive(typeof(VenueScoreHook), 0));
                 case "venuepickfast": return EpLive(typeof(VenuePickHook), 2);
                 case "venuepicktime": return EpLive(typeof(VenuePickHook), 2);
+                case "venuetotalonce": return EpLive(typeof(VtoHook), 1);
                 case "vhomefadewalk": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));
                 case "vhomewalk": return EpLive(typeof(VirtualHomeHook), 1);
                 case "viewerridehooks": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));

@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3022",
+      "kind": "doc",
+      "from": 3022,
+      "to": 3022,
+      "by": "mam-1222",
+      "what": "venuetotalonce: the hourly town population curve reads each venue's type and tuning once instead of 24 times (exact)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-31780",
+      "kind": "fixes",
+      "from": 31780,
+      "to": 31789,
+      "by": "mam-1222",
+      "what": "venuetotalonce 31780-31789 (would (calls given to EA's method, runtime switch off) / fixed (curves built by the hook) / errors / check mismatches / 31784-31789 spare); part of the mam-1222 block 31760-31799, written by hand (contributor ranges full)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

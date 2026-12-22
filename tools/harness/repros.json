@@ -273863,5 +273863,208 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "venuetotalonce-force",
+    "bug": "MetaAutonomyManager.CalculateTotalDesiredNumSims (hourly alarm, Edit Town) reads every public venue's type and tuning for each of 24 hours although neither depends on the hour (docs/3022)",
+    "fix": "ts3fixes VenueTotalOnce.cs: venuetotalonce (default on, exact efficiency), docs/3022",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: the method is public, synchronous and runs in every world with public venues, so calling it is the case. Off: EA's 24-pass loop (would 31780). On: the hook's body (fixed 31781). The on arm then runs VenueTotalOnceCheck run, which rebuilds the curve with EA's method and with the hook's body back to back and compares the 24 hourly totals (mismatches 31783); it refuses inside the sunrise and sunset hours, so the clock is set to 10:00.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' and the check 'verdict: SAME'. errors 0. Counters: off would 31780 up; on fixed 31781 up; errors 31782 = 0.",
+    "switches": [
+      "venuetotalonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "10:00, outside the sunrise and sunset hours (EA's method sends its day / night event there)",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuetotalonce": false
+        },
+        "mustMatch": "\"venuetotalonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters taken"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "trigger",
+          "calls": 3
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CalculateTotalDesiredNumSims 3 times"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueTotalOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuetotalonce": true
+        },
+        "mustMatch": "\"venuetotalonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters taken"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "trigger",
+          "calls": 3
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CalculateTotalDesiredNumSims 3 times"
+      },
+      {
+        "cmd": "venuetotalonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueTotalOnceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: SAME;",
+        "note": "on arm: EA's curve and the hook's, rebuilt back to back, compared hour by hour"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueTotalOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuetotalonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuetotalonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"venuetotalonce force (switch off): 3 town population curves: EA's 24-pass loops 3, hook builds 0, errors 0; total at 10h 61.5; verdict: BROKEN\",\"would_31780\":3}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuetotalonce force (switch on): 3 town population curves: EA's 24-pass loops 0, hook builds 3, errors 0; total at 10h 61.5; verdict: FIXED\",\"would_31780\":0}",
+          "{\"line\":\"venuetotalonce force (switch off): 3 town population curves: EA's 24-pass loops 3, hook builds 0, errors 0; total at 10h 61.5; verdict: NOBUG\",\"would_31780\":3}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"venuetotalonce force (switch on): 3 town population curves: EA's 24-pass loops 0, hook builds 3, errors 0; total at 10h 61.5; verdict: FIXED\",\"would_31780\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuetotalonce force (switch off): 3 town population curves: EA's 24-pass loops 3, hook builds 0, errors 0; total at 10h 61.5; verdict: BROKEN\",\"would_31780\":3}",
+          "{\"line\":\"venuetotalonce force (switch on): 3 town population curves: EA's 24-pass loops 0, hook builds 3, errors 0; total at 10h 61.5; verdict: NOBUG\",\"would_31780\":0}"
+        ]
+      },
+      "\"venuetotalonce\":false": {
+        "match": [
+          "{\"venuetotalonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venuetotalonce\":true}"
+        ]
+      },
+      "\"venuetotalonce\":true": {
+        "match": [
+          "{\"venuetotalonce\":true}"
+        ],
+        "noMatch": [
+          "{\"venuetotalonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venuetotalonce result (switch off): would 31780=1, fixed 31781=0, errors 31782=0"
+        ],
+        "noMatch": [
+          "venuetotalonce result (switch on): would 31780=0, fixed 31781=1, errors 31782=0",
+          "venuetotalonce result (switch off): would 31780=0, fixed 31781=0, errors 31782=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venuetotalonce result (switch on): would 31780=0, fixed 31781=1, errors 31782=0"
+        ],
+        "noMatch": [
+          "venuetotalonce result (switch off): would 31780=1, fixed 31781=0, errors 31782=0",
+          "venuetotalonce result (switch on): would 31780=0, fixed 31781=1, errors 31782=2",
+          "venuetotalonce result (switch on): would 31780=0, fixed 31781=0, errors 31782=0"
+        ]
+      },
+      "verdict: SAME;": {
+        "match": [
+          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 0 differ; verdict: SAME; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=0"
+        ],
+        "noMatch": [
+          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 1 differ (first at hour 3: EA 2, hook 3); verdict: MISMATCH; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=1",
+          "venuetotalonce check: sunrise or sunset hour, not run; verdict: SKIP"
+        ]
+      }
+    }
   }
 ]
