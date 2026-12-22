@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro onlinedatekept-force (2026-12-22): onlinedatekept off then on (runtime switch, default on): lets them accept an online date, empties the inbox and runs what every load runs; off = BROKEN (would 76060), on = FIXED (fixed 76061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-onlinedatekept",
+      "note": "[est 8 min] onlinedatekept off then on (runtime switch, default on): lets them accept an online date, empties the inbox and runs what every load runs; off = BROKEN (would 76060), on = FIXED (fixed 76061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "onlinedatekept-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOnlinedatekept(, |$)": 1,
+        "^ts3fixes: onlinedatekept result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: onlinedatekept result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: onlinedatekept result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOnlinedatekept(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOnlinedatekept, kZzz",
+            "ts3fixes: settings on: kOnlinedatekept"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOnlinedatekeptX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: onlinedatekept result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: onlinedatekept result (switch off): would 76060=0, fixed 76061=0, errors 76062=0",
+            "ts3fixes: onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0",
+            "onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0"
+          ]
+        },
+        "^ts3fixes: onlinedatekept result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: onlinedatekept result (switch on): would 76060=1, fixed 76061=0, errors 76062=0",
+            "ts3fixes: onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0",
+            "onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0"
+          ]
+        },
+        "^ts3fixes: onlinedatekept result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0",
+            "ts3fixes: onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

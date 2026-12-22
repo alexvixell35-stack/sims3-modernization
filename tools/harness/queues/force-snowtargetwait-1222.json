@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro snowtargetwait-force (2026-12-22): snowtargetwait off then on (runtime switch, default on): targets the third one, who has no place, and lets one minute of the fight run; off = BROKEN (would 76063), on = FIXED (fixed 76064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-snowtargetwait",
+      "note": "[est 8 min] snowtargetwait off then on (runtime switch, default on): targets the third one, who has no place, and lets one minute of the fight run; off = BROKEN (would 76063), on = FIXED (fixed 76064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snowtargetwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnowtargetwait(, |$)": 1,
+        "^ts3fixes: snowtargetwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snowtargetwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snowtargetwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnowtargetwait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnowtargetwait, kZzz",
+            "ts3fixes: settings on: kSnowtargetwait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnowtargetwaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snowtargetwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowtargetwait result (switch off): would 76063=0, fixed 76064=0, errors 76065=0",
+            "ts3fixes: snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0",
+            "snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0"
+          ]
+        },
+        "^ts3fixes: snowtargetwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowtargetwait result (switch on): would 76063=1, fixed 76064=0, errors 76065=0",
+            "ts3fixes: snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0",
+            "snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0"
+          ]
+        },
+        "^ts3fixes: snowtargetwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0",
+            "ts3fixes: snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

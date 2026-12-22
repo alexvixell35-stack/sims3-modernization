@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "onlinedatekept-force",
+    "bug": "the listener that starts the \"Online Dating Chat\" is not saved. At a load EA adds it again in the method that checks the inbox, not in the one that checks the dates: with an inbox never opened there is no listener, with one that was opened and is empty the list of dates is deleted, and with mail there is one also without a date (docs/8901)",
+    "fix": "ts3fixes WinterGames.cs: onlinedatekept (default on, EA bug fix), docs/8901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim accepts a date, the player saves and loads, the other Sim comes over: the chat that shows whether the profile was honest does not start. After an empty inbox the game has also forgotten that they met online. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76060 up). on: 'verdict: FIXED' (fixed 76061 up). errors 76062 = 0.",
+    "switches": [
+      "onlinedatekept"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onlinedatekept": false
+        },
+        "mustMatch": "\"onlinedatekept\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets them accept an online date, empties the inbox and runs what every load runs"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnlinedatekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onlinedatekept": true
+        },
+        "mustMatch": "\"onlinedatekept\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets them accept an online date, empties the inbox and runs what every load runs"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnlinedatekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onlinedatekept": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "onlinedatekept": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "onlinedatekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"onlinedatekept force (switch off): after a load the accepted date is known False, and the first meeting is waited for False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"onlinedatekept force (switch on): after a load the accepted date is known False, and the first meeting is waited for False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"onlinedatekept force (switch off): after a load the accepted date is known False, and the first meeting is waited for False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"onlinedatekept force (switch on): after a load the accepted date is known False, and the first meeting is waited for False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"onlinedatekept force (switch off): after a load the accepted date is known False, and the first meeting is waited for False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"onlinedatekept force (switch on): after a load the accepted date is known False, and the first meeting is waited for False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"onlinedatekept\":false": {
+        "match": [
+          "{\"onlinedatekept\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"onlinedatekept\":true}"
+        ]
+      },
+      "\"onlinedatekept\":true": {
+        "match": [
+          "{\"onlinedatekept\":true}"
+        ],
+        "noMatch": [
+          "{\"onlinedatekept\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0"
+        ],
+        "noMatch": [
+          "onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0",
+          "onlinedatekept result (switch off): would 76060=0, fixed 76061=0, errors 76062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=0"
+        ],
+        "noMatch": [
+          "onlinedatekept result (switch off): would 76060=1, fixed 76061=0, errors 76062=0",
+          "onlinedatekept result (switch on): would 76060=1, fixed 76061=1, errors 76062=2",
+          "onlinedatekept result (switch on): would 76060=1, fixed 76061=0, errors 76062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snowtargetwait-force",
+    "bug": "each minute the fight looks up the place of the targeted Sim and uses it as an index, also when he has none (-1). The game removes a repeating alarm that ends with an error, and the fight never starts it again (docs/8901)",
+    "fix": "ts3fixes WinterGames.cs: snowtargetwait (default on, EA bug fix), docs/8901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player targets a Sim who still waits to join, or whose turn ended another way than by quitting. From then on nobody throws; the arena stays dead until a reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76063 up). on: 'verdict: FIXED' (fixed 76064 up). errors 76065 = 0.",
+    "switches": [
+      "snowtargetwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtargetwait": false
+        },
+        "mustMatch": "\"snowtargetwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three NPCs and a snowball fight with two of them"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: targets the third one, who has no place, and lets one minute of the fight run"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowtargetwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtargetwait": true
+        },
+        "mustMatch": "\"snowtargetwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three NPCs and a snowball fight with two of them"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: targets the third one, who has no place, and lets one minute of the fight run"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowtargetwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtargetwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtargetwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snowtargetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snowtargetwait force (switch off): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snowtargetwait force (switch on): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snowtargetwait force (switch off): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snowtargetwait force (switch on): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snowtargetwait force (switch off): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snowtargetwait force (switch on): the minute of the fight ended with the error IndexOutOfRangeException, which stops the fight; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snowtargetwait\":false": {
+        "match": [
+          "{\"snowtargetwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snowtargetwait\":true}"
+        ]
+      },
+      "\"snowtargetwait\":true": {
+        "match": [
+          "{\"snowtargetwait\":true}"
+        ],
+        "noMatch": [
+          "{\"snowtargetwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0"
+        ],
+        "noMatch": [
+          "snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0",
+          "snowtargetwait result (switch off): would 76063=0, fixed 76064=0, errors 76065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=0"
+        ],
+        "noMatch": [
+          "snowtargetwait result (switch off): would 76063=1, fixed 76064=0, errors 76065=0",
+          "snowtargetwait result (switch on): would 76063=1, fixed 76064=1, errors 76065=2",
+          "snowtargetwait result (switch on): would 76063=1, fixed 76064=0, errors 76065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snowangelorder-force",
+    "bug": "the game runs the cleanup of every order that leaves the queue, also of one that never began, and this one melts the angel into a puddle, or in deep snow starts its melting (docs/8901)",
+    "fix": "ts3fixes WinterGames.cs: snowangelorder (default on, EA bug fix), docs/8901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queue \"Destroy\", cancel it: the angel turns into a puddle. The same when the Sim cannot reach it, or somebody else was faster. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76066 up). on: 'verdict: FIXED' (fixed 76067 up). errors 76068 = 0.",
+    "switches": [
+      "snowangelorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowangelorder": false
+        },
+        "mustMatch": "\"snowangelorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a snow angel"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: cancels a waiting order to destroy it"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowangelorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowangelorder": true
+        },
+        "mustMatch": "\"snowangelorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a snow angel"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: cancels a waiting order to destroy it"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowangelorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowangelorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snowangelorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snowangelorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snowangelorder force (switch off): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snowangelorder force (switch on): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snowangelorder force (switch off): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snowangelorder force (switch on): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snowangelorder force (switch off): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snowangelorder force (switch on): after a cancelled order to destroy it the angel is gone True, begins to melt False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snowangelorder\":false": {
+        "match": [
+          "{\"snowangelorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snowangelorder\":true}"
+        ]
+      },
+      "\"snowangelorder\":true": {
+        "match": [
+          "{\"snowangelorder\":true}"
+        ],
+        "noMatch": [
+          "{\"snowangelorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0"
+        ],
+        "noMatch": [
+          "snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0",
+          "snowangelorder result (switch off): would 76066=0, fixed 76067=0, errors 76068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0"
+        ],
+        "noMatch": [
+          "snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0",
+          "snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=2",
+          "snowangelorder result (switch on): would 76066=1, fixed 76067=0, errors 76068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "couplespinboth-force",
+    "bug": "only the Sim who leads the spin runs the loop that gives skating skill, fun and social. The partner only waits for its end, while the friendship and the event go to both (docs/8901)",
+    "fix": "ts3fixes WinterGames.cs: couplespinboth (default on, EA bug fix), docs/8901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims spin together, one of them learns and has fun. While he skates alone the partner would gain too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76069 up). on: 'verdict: FIXED' (fixed 76070 up). errors 76071 = 0.",
+    "switches": [
+      "couplespinboth"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplespinboth": false
+        },
+        "mustMatch": "\"couplespinboth\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs on a rink, spinning together"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one step of the spin"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouplespinbothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplespinboth": true
+        },
+        "mustMatch": "\"couplespinboth\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs on a rink, spinning together"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one step of the spin"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouplespinbothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplespinboth": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "couplespinboth": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "couplespinboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"couplespinboth force (switch off): from the couple spin the one who asked got skill True, the partner False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couplespinboth force (switch on): from the couple spin the one who asked got skill True, the partner False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"couplespinboth force (switch off): from the couple spin the one who asked got skill True, the partner False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"couplespinboth force (switch on): from the couple spin the one who asked got skill True, the partner False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couplespinboth force (switch off): from the couple spin the one who asked got skill True, the partner False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"couplespinboth force (switch on): from the couple spin the one who asked got skill True, the partner False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"couplespinboth\":false": {
+        "match": [
+          "{\"couplespinboth\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"couplespinboth\":true}"
+        ]
+      },
+      "\"couplespinboth\":true": {
+        "match": [
+          "{\"couplespinboth\":true}"
+        ],
+        "noMatch": [
+          "{\"couplespinboth\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "couplespinboth result (switch off): would 76069=1, fixed 76070=0, errors 76071=0"
+        ],
+        "noMatch": [
+          "couplespinboth result (switch on): would 76069=1, fixed 76070=1, errors 76071=0",
+          "couplespinboth result (switch off): would 76069=0, fixed 76070=0, errors 76071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couplespinboth result (switch on): would 76069=1, fixed 76070=1, errors 76071=0"
+        ],
+        "noMatch": [
+          "couplespinboth result (switch off): would 76069=1, fixed 76070=0, errors 76071=0",
+          "couplespinboth result (switch on): would 76069=1, fixed 76070=1, errors 76071=2",
+          "couplespinboth result (switch on): would 76069=1, fixed 76070=0, errors 76071=0"
+        ]
+      }
+    }
   }
 ]

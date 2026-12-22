@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro snowangelorder-force (2026-12-22): snowangelorder off then on (runtime switch, default on): cancels a waiting order to destroy it; off = BROKEN (would 76066), on = FIXED (fixed 76067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-snowangelorder",
+      "note": "[est 8 min] snowangelorder off then on (runtime switch, default on): cancels a waiting order to destroy it; off = BROKEN (would 76066), on = FIXED (fixed 76067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snowangelorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnowangelorder(, |$)": 1,
+        "^ts3fixes: snowangelorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snowangelorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snowangelorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnowangelorder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnowangelorder, kZzz",
+            "ts3fixes: settings on: kSnowangelorder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnowangelorderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snowangelorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowangelorder result (switch off): would 76066=0, fixed 76067=0, errors 76068=0",
+            "ts3fixes: snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0",
+            "snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0"
+          ]
+        },
+        "^ts3fixes: snowangelorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowangelorder result (switch on): would 76066=1, fixed 76067=0, errors 76068=0",
+            "ts3fixes: snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0",
+            "snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0"
+          ]
+        },
+        "^ts3fixes: snowangelorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snowangelorder result (switch on): would 76066=1, fixed 76067=1, errors 76068=0",
+            "ts3fixes: snowangelorder result (switch off): would 76066=1, fixed 76067=0, errors 76068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
