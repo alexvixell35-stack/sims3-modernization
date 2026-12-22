@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Alchemy;
+using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.RouteDestinations;
+using Sims3.UI.Hud;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/6100 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    //   wolfpackend_force:     two NPCs made werewolves; trigger queues EA's follower hunt on one (EA's instance, Leader set, in the
+    //                          leader hunt's follower list) and op end runs the leader hunt's Cleanup, as a leader that is cancelled
+    //                          before it chose a lot does. BROKEN = the follower still hunts (would up); FIXED = it stopped (fixed up).
+    //   topdogloser_force:     a werewolf NPC and an NPC that is none; trigger calls EA's SocialCallback.AfterFight with the other
+    //                          Sim as the winning actor. BROKEN = the beaten werewolf has Top Dog.
+    //   dyingbite_force:       two NPCs without an occult get the werewolf bite and the vampire bite; trigger sets their death style
+    //                          and removes the buff, in KillSim's order. BROKEN = both turn. The death style is cleared at once.
+    //   hunterstormtest_force: a werewolf NPC given a Pregnancy object for the test and a Weather Stone (the repro buys it);
+    //                          trigger runs EA's SummonWeather Test. BROKEN = it passes; FIXED = refused with EA's text.
+    //   gathererhunt_force:    an NPC with Gatherer (added for the test); trigger asks EA's GetIndexFromWeights with every weight
+    //                          on the lowest band. BROKEN = band 0; FIXED = a higher band.
+    //   exwolfmotive_force:    an NPC that is no werewolf with a maxed Lycanthropy skill (added for the test), as after a cure;
+    //                          trigger calls EA's Motives.SimIsAWereWolf. BROKEN = true.
+    // undo takes back every occult, trait, skill, buff and field changed for the test and cancels the Sims' queues.
+    public static partial class Handlers
+    {
+        static readonly string[] kWwfSwitch = { "wolfpackend", "topdogloser", "dyingbite", "hunterstormtest", "gathererhunt", "exwolfmotive" };
+        const int kWwfFirst = 50200;  // would / fixed / errors, three slots a switch
+        const BindingFlags kWwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        static void RegisterForceWerewolf()
+        {
+            Dispatcher.Register("wolfpackend_force", delegate (Args a) { return ForceWwf(a, 0); });
+            Dispatcher.Register("topdogloser_force", delegate (Args a) { return ForceWwf(a, 1); });
+            Dispatcher.Register("dyingbite_force", delegate (Args a) { return ForceWwf(a, 2); });
+            Dispatcher.Register("hunterstormtest_force", delegate (Args a) { return ForceWwf(a, 3); });
+            Dispatcher.Register("gathererhunt_force", delegate (Args a) { return ForceWwf(a, 4); });
+            Dispatcher.Register("exwolfmotive_force", delegate (Args a) { return ForceWwf(a, 5); });
+        }
+
+        static Sim sWwfA, sWwfB;
+        static OccultTypes sWwfOccA, sWwfOccB;
+        static bool sWwfTraitA, sWwfTraitB, sWwfGatherer, sWwfSkill, sWwfPreg, sWwfHeld, sWwfDone;
+        static Terrain.WerewolfHuntTerrain sWwfLead, sWwfFollow;
+        static WeatherStone sWwfStone;
+        static WeatherStone.WeatherStoneState sWwfStoneOld;
+        static readonly FieldInfo sWwfStoneState = typeof(WeatherStone).GetField("mWeatherStoneState", kWwfAll);
+        static string sWwfDetail;
+        static bool sWwfBroken, sWwfOk;
+        static int[] sWwfBase;
+
+        static int[] WwfCounters()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 50217) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            return c;
+        }
+
+        // An NPC adult without any occult, alive, on a lot.
+        static Sim WwfPick(Sim not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
+                    && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
+                    && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.BuffManager.HasElement(BuffNames.OnceBittenTwiceShy) && !s.BuffManager.HasElement(BuffNames.VampireBite)) return s;
+            return null;
+        }
+
+        static void WwfWolf(Sim s)
+        {
+            if (!s.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false)) throw new McpException("force: could not make " + s.FullName + " a werewolf for the test");
+        }
+
+        static object ForceWwf(Args a, int part)
+        {
+            RequireLive();
+            string sw = kWwfSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { r["undone"] = sWwfA != null; WwfUndo(); return r; }
+            if (op == "setup")
+            {
+                WwfUndo();
+                sWwfA = WwfPick(null);
+                if (sWwfA != null && part <= 2) sWwfB = WwfPick(sWwfA);
+                if (sWwfA == null || (part <= 2 && sWwfB == null)) { sWwfA = null; throw new McpException(sw + "_force: not enough adult NPCs without an occult on a lot"); }
+                sWwfA.InteractionQueue.CancelAllInteractions();
+                if (sWwfB != null) sWwfB.InteractionQueue.CancelAllInteractions();
+                if (part == 0)
+                {
+                    WwfWolf(sWwfA); sWwfOccA = OccultTypes.Werewolf; WwfWolf(sWwfB); sWwfOccB = OccultTypes.Werewolf;
+                    // the hunt's Test wants the wolf form's hidden trait
+                    sWwfTraitA = sWwfA.TraitManager.AddHiddenElement(TraitNames.LycanthropyWerewolf);
+                    sWwfTraitB = sWwfB.TraitManager.AddHiddenElement(TraitNames.LycanthropyWerewolf);
+                    sWwfA.Autonomy.IncrementAutonomyDisabled(); sWwfHeld = true;  // the leader only stands there: no exit reasons of its own
+                }
+                else if (part == 1) { WwfWolf(sWwfB); sWwfOccB = OccultTypes.Werewolf; sWwfB.BuffManager.RemoveElement(BuffNames.TopDog); }
+                else if (part == 2)
+                {
+                    sWwfA.BuffManager.AddElement(BuffNames.OnceBittenTwiceShy, Origin.None);
+                    sWwfB.BuffManager.AddElement(BuffNames.VampireBite, Origin.None);
+                    if (!sWwfA.BuffManager.HasElement(BuffNames.OnceBittenTwiceShy) || !sWwfB.BuffManager.HasElement(BuffNames.VampireBite))
+                    { WwfUndo(); throw new McpException("dyingbite_force: a bite buff was refused"); }
+                }
+                else if (part == 3)
+                {
+                    foreach (WeatherStone w in Sims3.Gameplay.Queries.GetObjects<WeatherStone>())
+                        if (w != null && w.InWorld) { sWwfStone = w; break; }
+                    if (sWwfStone == null) { sWwfA = null; throw new McpException("hunterstormtest_force: no Weather Stone (the repro's buy_object step buys one)"); }
+                    if (sWwfStoneState == null) { sWwfA = null; throw new McpException("hunterstormtest_force: WeatherStone.mWeatherStoneState not found"); }
+                    sWwfStoneOld = sWwfStone.CurrentWeatherStoneState;  // a stone just bought may still be rising
+                    sWwfStoneState.SetValue(sWwfStone, WeatherStone.WeatherStoneState.ReadyForSummoning);
+                    WwfWolf(sWwfA); sWwfOccA = OccultTypes.Werewolf;
+                    sWwfA.SimDescription.Pregnancy = new Pregnancy(); sWwfPreg = true;  // never started: no alarms, no outfits
+                }
+                else if (part == 4)
+                {
+                    if (!sWwfA.HasTrait(TraitNames.GathererTrait)) sWwfGatherer = sWwfA.TraitManager.AddHiddenElement(TraitNames.GathererTrait);
+                    if (!sWwfA.HasTrait(TraitNames.GathererTrait)) { WwfUndo(); throw new McpException("gathererhunt_force: could not add Gatherer for the test"); }
+                }
+                else
+                {
+                    if (sWwfA.SkillManager.GetElement(SkillNames.Lycanthropy) == null) { sWwfA.SkillManager.AddElement(SkillNames.Lycanthropy); sWwfSkill = true; }
+                    Skill k = sWwfA.SkillManager.GetElement(SkillNames.Lycanthropy);
+                    if (k == null) { WwfUndo(); throw new McpException("exwolfmotive_force: could not add the Lycanthropy skill for the test"); }
+                    k.ForceSkillLevelUp(k.MaxSkillLevel);
+                }
+                r["sim"] = sWwfA.FullName; r["sim2"] = sWwfB != null ? sWwfB.FullName : null;
+                return r;
+            }
+            if (sWwfA == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "trigger")
+            {
+                sWwfBase = (int[])WwfCounters().Clone();
+                sWwfDone = true;
+                if (part == 0)
+                {
+                    FieldInfo ff = typeof(Terrain.WerewolfHuntTerrain).GetField("mFollowerInteractions", kWwfAll);
+                    if (ff == null) throw new McpException("wolfpackend_force: WerewolfHuntTerrain.mFollowerInteractions not found");
+                    InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+                    sWwfLead = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfA, p, false, true) as Terrain.WerewolfHuntTerrain;
+                    sWwfFollow = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfB, p, false, true) as Terrain.WerewolfHuntTerrain;
+                    sWwfLead.Leader = sWwfA; sWwfFollow.Leader = sWwfA;  // as the leader's Run does
+                    ((List<Terrain.WerewolfHuntTerrain>)ff.GetValue(sWwfLead)).Add(sWwfFollow);
+                    sWwfA.ClearExitReasons();
+                    r["queued"] = sWwfB.InteractionQueue.AddNext(sWwfFollow);
+                }
+                else if (part == 1)
+                {
+                    SocialInteractionA sia = new SocialInteractionA();
+                    sia.ActorWinsFight = true;
+                    SocialCallback.AfterFight(sWwfA, sWwfB, "Fight!", null, sia);
+                    bool top = sWwfB.BuffManager.HasElement(BuffNames.TopDog);
+                    sWwfBroken = top; sWwfOk = !top;
+                    sWwfDetail = "winner " + sWwfA.FullName + ", beaten werewolf " + sWwfB.FullName + " Top Dog " + top;
+                }
+                else if (part == 2)
+                {
+                    bool wolf = WwfDie(sWwfA, BuffNames.OnceBittenTwiceShy), vamp = WwfDie(sWwfB, BuffNames.VampireBite);
+                    if (wolf) sWwfOccA = OccultTypes.Werewolf;
+                    if (vamp) sWwfOccB = OccultTypes.Vampire;
+                    sWwfBroken = wolf && vamp; sWwfOk = !wolf && !vamp;
+                    sWwfDetail = "bitten Sims dying: werewolf " + wolf + ", vampire change queued " + vamp;
+                }
+                else if (part == 3)
+                {
+                    Type st = typeof(WeatherStone).GetNestedType("SummonWeather", BindingFlags.Public | BindingFlags.NonPublic);
+                    Type dt = st != null ? st.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic) : null;
+                    MethodInfo test = dt != null ? dt.GetMethod("Test", kWwfAll, null, new Type[] { typeof(Sim), typeof(WeatherStone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null) : null;
+                    if (test == null) throw new McpException("hunterstormtest_force: SummonWeather.Definition.Test not found");
+                    object[] args = { sWwfA, sWwfStone, false, null };
+                    bool pass = (bool)test.Invoke(st.GetField("Singleton", kWwfAll).GetValue(null), args);
+                    sWwfBroken = pass; sWwfOk = !pass && args[3] != null;
+                    sWwfDetail = "pregnant werewolf summon test passes " + pass + ", greyed-out text " + (args[3] != null);
+                }
+                else if (part == 4)
+                {
+                    MethodInfo ix = typeof(Terrain.WerewolfHuntTerrain).GetMethod("GetIndexFromWeights", kWwfAll);
+                    if (ix == null) throw new McpException("gathererhunt_force: GetIndexFromWeights not found");
+                    InteractionInstance h = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    int band = (int)ix.Invoke(h, new object[] { new int[] { 100000, 0, 0 } });
+                    sWwfBroken = band == 0; sWwfOk = band > 0;
+                    sWwfDetail = "band of a find with every weight on band 0: " + band;
+                }
+                else
+                {
+                    bool slow = sWwfA.Motives.SimIsAWereWolf();
+                    sWwfBroken = slow; sWwfOk = !slow;
+                    sWwfDetail = "no werewolf, Lycanthropy maxed, werewolf motives " + slow;
+                }
+                return r;
+            }
+            if (sWwfBase == null || !sWwfDone) throw new McpException(sw + "_force: run op trigger first");
+            if (op == "end")
+            {
+                if (part != 0) throw new McpException(sw + "_force: op end is for wolfpackend_force");
+                r["followerRunning"] = sWwfB.InteractionQueue.IsRunning(sWwfFollow, false);
+                sWwfA.ClearExitReasons();  // as the leader's next interaction does
+                sWwfLead.Cleanup();  // the leader's hunt is over before it chose a lot
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|end|read|undo");
+            if (part == 0)
+            {
+                bool hunts = sWwfB.InteractionQueue.HasInteraction(sWwfFollow) || sWwfB.InteractionQueue.IsRunning(sWwfFollow, true);
+                sWwfBroken = hunts; sWwfOk = !hunts;
+                sWwfDetail = "leader's hunt over, follower " + sWwfB.FullName + " still hunts " + hunts;
+            }
+            int[] c = WwfCounters();
+            int ws = kWwfFirst + part * 3;
+            int would = c[ws] - sWwfBase[ws], fixd = c[ws + 1] - sWwfBase[ws + 1], err = c[ws + 2] - sWwfBase[ws + 2];
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sWwfBroken ? "BROKEN" : fixd > 0 && would == 0 && sWwfOk ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sWwfDetail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        // KillSim's order: the death style first, then the buff goes. True = EA turned the Sim (or queued the change).
+        static bool WwfDie(Sim s, BuffNames bite)
+        {
+            SimDescription d = s.SimDescription;
+            d.SetDeathStyle(SimDescription.DeathType.OldAge, false);
+            try { s.BuffManager.RemoveElement(bite); }
+            finally { d.SetDeathStyle(SimDescription.DeathType.None, false); }
+            return d.IsWerewolf || d.IsVampire || s.InteractionQueue.HasInteractionOfType(OccultVampire.TurnIntoVampire.Singleton);
+        }
+
+        static void WwfRestore(Sim s, OccultTypes occ, bool trait)
+        {
+            if (s == null || s.HasBeenDestroyed) return;
+            s.InteractionQueue.CancelAllInteractions();
+            s.BuffManager.RemoveElement(BuffNames.TopDog);
+            if (trait) s.TraitManager.RemoveElement(TraitNames.LycanthropyWerewolf);
+            // a cancelled TurnIntoVampire turns the Sim in its Cleanup: take it back whatever the count said
+            if (occ != OccultTypes.None && s.OccultManager.HasOccultType(occ)) s.OccultManager.RemoveOccultType(occ);
+        }
+
+        static void WwfUndo()
+        {
+            if (sWwfFollow != null && sWwfB != null && !sWwfB.HasBeenDestroyed && sWwfB.InteractionQueue.IsRunning(sWwfFollow, true) && sWwfFollow.RouteLot == null)
+            {
+                // the off arm's follower sits in EA's wait, which only a lot ends: give it one next to the Sim, then the leader's finish
+                RadialRangeDestination here = new RadialRangeDestination();
+                here.mCenterPoint = sWwfB.Position; here.mfMaxRadius = 3f;
+                sWwfFollow.CurrentHuntLocation = here;
+                sWwfFollow.RouteLot = sWwfB.LotCurrent;
+                sWwfFollow.LeaderComplete = true;
+            }
+            if (sWwfStone != null && sWwfPreg && sWwfStoneState != null) sWwfStoneState.SetValue(sWwfStone, sWwfStoneOld);
+            if (sWwfPreg && sWwfA != null) sWwfA.SimDescription.Pregnancy = null;
+            WwfRestore(sWwfA, sWwfOccA, sWwfTraitA);
+            WwfRestore(sWwfB, sWwfOccB, sWwfTraitB);
+            if (sWwfA != null && !sWwfA.HasBeenDestroyed)
+            {
+                if (sWwfHeld) sWwfA.Autonomy.DecrementAutonomyDisabled();
+                if (sWwfGatherer) sWwfA.TraitManager.RemoveElement(TraitNames.GathererTrait);
+                if (sWwfSkill) sWwfA.SkillManager.RemoveElement(SkillNames.Lycanthropy);
+                sWwfA.BuffManager.RemoveElement(BuffNames.OnceBittenTwiceShy);
+            }
+            sWwfA = null; sWwfB = null; sWwfOccA = OccultTypes.None; sWwfOccB = OccultTypes.None; sWwfTraitA = false; sWwfTraitB = false;
+            sWwfGatherer = false; sWwfSkill = false; sWwfPreg = false; sWwfHeld = false; sWwfDone = false; sWwfLead = null; sWwfFollow = null; sWwfStone = null;
+            sWwfDetail = null; sWwfBroken = false; sWwfOk = false; sWwfBase = null;
+        }
+    }
+}

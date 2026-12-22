@@ -273863,5 +273863,1266 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wolfpackend-force",
+    "bug": "Terrain.WerewolfHuntTerrain followers end only on LeaderComplete (set only when the leader's time runs out) or while the leader still has an exit reason, and a follower without a lot spins in RouteToSelectedLocation without testing its own exit reasons (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: wolfpackend (default on, EA bug fix), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the hunt instances have no LinkedInteractionInstance, so InteractionQueue.CleanupInteraction ends nothing; mTimeToWanderUntil is tested for the leader only; the wait ends only on RouteLot, the leader's exit reason or LeaderComplete. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50200 up). on: 'verdict: FIXED' (fixed 50201 up). errors 50202 = 0.",
+    "switches": [
+      "wolfpackend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfpackend": false
+        },
+        "mustMatch": "\"wolfpackend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs made werewolves for the test, the leader's autonomy held"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"followerRunning\":\\s*true",
+        "waitS": 20,
+        "note": "off arm: the leader's hunt ends before it chose a lot (its own Cleanup)"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfPackEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfpackend": true
+        },
+        "mustMatch": "\"wolfpackend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs made werewolves for the test, the leader's autonomy held"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"followerRunning\":\\s*true",
+        "waitS": 20,
+        "note": "on arm: the leader's hunt ends before it chose a lot (its own Cleanup)"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfPackEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfpackend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfpackend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wolfpackend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wolfpackend force (switch off): leader's hunt over, follower Ann Lee still hunts true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wolfpackend force (switch on): leader's hunt over, follower Ann Lee still hunts true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wolfpackend force (switch off): leader's hunt over, follower Ann Lee still hunts true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wolfpackend force (switch on): leader's hunt over, follower Ann Lee still hunts true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wolfpackend force (switch off): leader's hunt over, follower Ann Lee still hunts true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wolfpackend force (switch on): leader's hunt over, follower Ann Lee still hunts true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wolfpackend\":false": {
+        "match": [
+          "{\"wolfpackend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wolfpackend\":true}"
+        ]
+      },
+      "\"wolfpackend\":true": {
+        "match": [
+          "{\"wolfpackend\":true}"
+        ],
+        "noMatch": [
+          "{\"wolfpackend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0"
+        ],
+        "noMatch": [
+          "wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0",
+          "wolfpackend result (switch off): would 50200=0, fixed 50201=0, errors 50202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0"
+        ],
+        "noMatch": [
+          "wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0",
+          "wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=2",
+          "wolfpackend result (switch on): would 50200=1, fixed 50201=0, errors 50202=0"
+        ]
+      },
+      "\"followerRunning\":\\s*true": {
+        "match": [
+          "{\"followerRunning\": true}"
+        ],
+        "noMatch": [
+          "{\"followerRunning\": false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "topdogloser-force",
+    "bug": "SocialCallback.AfterFight gives Top Dog in 'else if (target is a werewolf)' without testing that the target won (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: topdogloser (default on, EA bug fix), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ActorWinsFight true and an actor that is no werewolf reach the else branch; TopDog has no custom class, so Buff.ShouldAdd is its only gate. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50203 up). on: 'verdict: FIXED' (fixed 50204 up). errors 50205 = 0.",
+    "switches": [
+      "topdogloser"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topdogloser": false
+        },
+        "mustMatch": "\"topdogloser\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a second NPC made a werewolf for the test"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's SocialCallback.AfterFight with the first NPC as the winner"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopDogLoserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topdogloser": true
+        },
+        "mustMatch": "\"topdogloser\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a second NPC made a werewolf for the test"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's SocialCallback.AfterFight with the first NPC as the winner"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopDogLoserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topdogloser": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "topdogloser": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "topdogloser_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"topdogloser force (switch off): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"topdogloser force (switch on): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"topdogloser force (switch off): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"topdogloser force (switch on): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"topdogloser force (switch off): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"topdogloser force (switch on): winner Bob Ray, beaten werewolf Ann Lee Top Dog true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"topdogloser\":false": {
+        "match": [
+          "{\"topdogloser\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"topdogloser\":true}"
+        ]
+      },
+      "\"topdogloser\":true": {
+        "match": [
+          "{\"topdogloser\":true}"
+        ],
+        "noMatch": [
+          "{\"topdogloser\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "topdogloser result (switch off): would 50203=1, fixed 50204=0, errors 50205=0"
+        ],
+        "noMatch": [
+          "topdogloser result (switch on): would 50203=1, fixed 50204=1, errors 50205=0",
+          "topdogloser result (switch off): would 50203=0, fixed 50204=0, errors 50205=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "topdogloser result (switch on): would 50203=1, fixed 50204=1, errors 50205=0"
+        ],
+        "noMatch": [
+          "topdogloser result (switch off): would 50203=1, fixed 50204=0, errors 50205=0",
+          "topdogloser result (switch on): would 50203=1, fixed 50204=1, errors 50205=2",
+          "topdogloser result (switch on): would 50203=1, fixed 50204=0, errors 50205=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dyingbite-force",
+    "bug": "BuffOnceBittenTwiceShy.OnRemoval and BuffVampireBite.OnRemoval turn the Sim whatever ended the buff, also when Urnstone.KillSim.Run clears the buffs of a dying Sim (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: dyingbite (default on, EA bug fix), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: KillSim.Run calls SetDeathStyle, then RemoveElement on every buff; IsGhost is set later. AddOccultType runs at once for the werewolf; OccultVampire.TurnIntoVampire adds the vampire in its Cleanup even when it is cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50206 up). on: 'verdict: FIXED' (fixed 50207 up). errors 50208 = 0.",
+    "switches": [
+      "dyingbite"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dyingbite": false
+        },
+        "mustMatch": "\"dyingbite\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs without an occult get the werewolf bite and the vampire bite"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets the death style and removes the bite, in KillSim's order, on both"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DyingBiteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dyingbite": true
+        },
+        "mustMatch": "\"dyingbite\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs without an occult get the werewolf bite and the vampire bite"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets the death style and removes the bite, in KillSim's order, on both"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DyingBiteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dyingbite": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dyingbite": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dyingbite_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dyingbite force (switch off): bitten Sims dying: werewolf true, vampire change queued true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dyingbite force (switch on): bitten Sims dying: werewolf true, vampire change queued true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dyingbite force (switch off): bitten Sims dying: werewolf true, vampire change queued true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dyingbite force (switch on): bitten Sims dying: werewolf true, vampire change queued true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dyingbite force (switch off): bitten Sims dying: werewolf true, vampire change queued true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dyingbite force (switch on): bitten Sims dying: werewolf true, vampire change queued true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dyingbite\":false": {
+        "match": [
+          "{\"dyingbite\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dyingbite\":true}"
+        ]
+      },
+      "\"dyingbite\":true": {
+        "match": [
+          "{\"dyingbite\":true}"
+        ],
+        "noMatch": [
+          "{\"dyingbite\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dyingbite result (switch off): would 50206=1, fixed 50207=0, errors 50208=0"
+        ],
+        "noMatch": [
+          "dyingbite result (switch on): would 50206=1, fixed 50207=1, errors 50208=0",
+          "dyingbite result (switch off): would 50206=0, fixed 50207=0, errors 50208=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dyingbite result (switch on): would 50206=1, fixed 50207=1, errors 50208=0"
+        ],
+        "noMatch": [
+          "dyingbite result (switch off): would 50206=1, fixed 50207=0, errors 50208=0",
+          "dyingbite result (switch on): would 50206=1, fixed 50207=1, errors 50208=2",
+          "dyingbite result (switch on): would 50206=1, fixed 50207=0, errors 50208=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hunterstormtest-force",
+    "bug": "WeatherStone.SummonWeather.Run runs TransformationToWerewolf with RunInteraction and no Test, so a pregnant werewolf changes form there and nowhere else (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: hunterstormtest (default on, EA bug fix), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RunInteraction calls Run directly (no Test); ForceTransformation, PracticeFight, the pie menu and the Voodoo Doll all test pregnancy first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50209 up). on: 'verdict: FIXED' (fixed 50210 up). errors 50211 = 0.",
+    "switches": [
+      "hunterstormtest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WeatherStone",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a Weather Stone on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunterstormtest": false
+        },
+        "mustMatch": "\"hunterstormtest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a werewolf and given a Pregnancy object for the test"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's SummonWeather Test for her"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HunterStormTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunterstormtest": true
+        },
+        "mustMatch": "\"hunterstormtest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a werewolf and given a Pregnancy object for the test"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's SummonWeather Test for her"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HunterStormTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunterstormtest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hunterstormtest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hunterstormtest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hunterstormtest force (switch off): pregnant werewolf summon test passes true, greyed-out text false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hunterstormtest force (switch on): pregnant werewolf summon test passes true, greyed-out text false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hunterstormtest force (switch off): pregnant werewolf summon test passes true, greyed-out text false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hunterstormtest force (switch on): pregnant werewolf summon test passes true, greyed-out text false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hunterstormtest force (switch off): pregnant werewolf summon test passes true, greyed-out text false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hunterstormtest force (switch on): pregnant werewolf summon test passes true, greyed-out text false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hunterstormtest\":false": {
+        "match": [
+          "{\"hunterstormtest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hunterstormtest\":true}"
+        ]
+      },
+      "\"hunterstormtest\":true": {
+        "match": [
+          "{\"hunterstormtest\":true}"
+        ],
+        "noMatch": [
+          "{\"hunterstormtest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hunterstormtest result (switch off): would 50209=1, fixed 50210=0, errors 50211=0"
+        ],
+        "noMatch": [
+          "hunterstormtest result (switch on): would 50209=1, fixed 50210=1, errors 50211=0",
+          "hunterstormtest result (switch off): would 50209=0, fixed 50210=0, errors 50211=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hunterstormtest result (switch on): would 50209=1, fixed 50210=1, errors 50211=0"
+        ],
+        "noMatch": [
+          "hunterstormtest result (switch off): would 50209=1, fixed 50210=0, errors 50211=0",
+          "hunterstormtest result (switch on): would 50209=1, fixed 50210=1, errors 50211=2",
+          "hunterstormtest result (switch on): would 50209=1, fixed 50210=0, errors 50211=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gathererhunt-force",
+    "bug": "WerewolfHuntTerrain.DetermineCollectiblesFound adds GathererTraitWerewolfHuntObjectQualityModifier to a local that nothing reads afterwards (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: gathererhunt (default off), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: num2 is last read by its own clamp; the finds were already made in FoundMetal, FoundGem and FoundInsect. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50212 up). on: 'verdict: FIXED' (fixed 50213 up). errors 50214 = 0.",
+    "switches": [
+      "gathererhunt"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererhunt": false
+        },
+        "mustMatch": "\"gathererhunt\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with Gatherer (added for the test)"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's GetIndexFromWeights with every weight on the lowest band"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GathererHuntCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererhunt": true
+        },
+        "mustMatch": "\"gathererhunt\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with Gatherer (added for the test)"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's GetIndexFromWeights with every weight on the lowest band"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GathererHuntCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererhunt": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gathererhunt": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gathererhunt_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gathererhunt force (switch off): band of a find with every weight on band 0: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gathererhunt force (switch on): band of a find with every weight on band 0: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gathererhunt force (switch off): band of a find with every weight on band 0: 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gathererhunt force (switch on): band of a find with every weight on band 0: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gathererhunt force (switch off): band of a find with every weight on band 0: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gathererhunt force (switch on): band of a find with every weight on band 0: 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gathererhunt\":false": {
+        "match": [
+          "{\"gathererhunt\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gathererhunt\":true}"
+        ]
+      },
+      "\"gathererhunt\":true": {
+        "match": [
+          "{\"gathererhunt\":true}"
+        ],
+        "noMatch": [
+          "{\"gathererhunt\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gathererhunt result (switch off): would 50212=1, fixed 50213=0, errors 50214=0"
+        ],
+        "noMatch": [
+          "gathererhunt result (switch on): would 50212=1, fixed 50213=1, errors 50214=0",
+          "gathererhunt result (switch off): would 50212=0, fixed 50213=0, errors 50214=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gathererhunt result (switch on): would 50212=1, fixed 50213=1, errors 50214=0"
+        ],
+        "noMatch": [
+          "gathererhunt result (switch off): would 50212=1, fixed 50213=0, errors 50214=0",
+          "gathererhunt result (switch on): would 50212=1, fixed 50213=1, errors 50214=2",
+          "gathererhunt result (switch on): would 50212=1, fixed 50213=0, errors 50214=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "exwolfmotive-force",
+    "bug": "Motives.SimIsAWereWolf says yes for a maxed Lycanthropy skill without testing that the Sim is a werewolf, and OccultWerewolf.OnRemoval keeps the skill (docs/6100)",
+    "fix": "ts3fixes WerewolfLogic.cs: exwolfmotive (default on, EA bug fix), docs/6100",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Motive.UpdateMotiveWithDecay (Bladder, Fun, Energy) and InteractionInstance.AddMotiveDelta use the answer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50215 up). on: 'verdict: FIXED' (fixed 50216 up). errors 50217 = 0.",
+    "switches": [
+      "exwolfmotive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exwolfmotive": false
+        },
+        "mustMatch": "\"exwolfmotive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC that is no werewolf gets a maxed Lycanthropy skill for the test, as after a cure"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's Motives.SimIsAWereWolf"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExWolfMotiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exwolfmotive": true
+        },
+        "mustMatch": "\"exwolfmotive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC that is no werewolf gets a maxed Lycanthropy skill for the test, as after a cure"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's Motives.SimIsAWereWolf"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExWolfMotiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exwolfmotive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exwolfmotive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "exwolfmotive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"exwolfmotive force (switch off): no werewolf, Lycanthropy maxed, werewolf motives true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exwolfmotive force (switch on): no werewolf, Lycanthropy maxed, werewolf motives true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"exwolfmotive force (switch off): no werewolf, Lycanthropy maxed, werewolf motives true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"exwolfmotive force (switch on): no werewolf, Lycanthropy maxed, werewolf motives true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exwolfmotive force (switch off): no werewolf, Lycanthropy maxed, werewolf motives true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"exwolfmotive force (switch on): no werewolf, Lycanthropy maxed, werewolf motives true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"exwolfmotive\":false": {
+        "match": [
+          "{\"exwolfmotive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"exwolfmotive\":true}"
+        ]
+      },
+      "\"exwolfmotive\":true": {
+        "match": [
+          "{\"exwolfmotive\":true}"
+        ],
+        "noMatch": [
+          "{\"exwolfmotive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "exwolfmotive result (switch off): would 50215=1, fixed 50216=0, errors 50217=0"
+        ],
+        "noMatch": [
+          "exwolfmotive result (switch on): would 50215=1, fixed 50216=1, errors 50217=0",
+          "exwolfmotive result (switch off): would 50215=0, fixed 50216=0, errors 50217=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "exwolfmotive result (switch on): would 50215=1, fixed 50216=1, errors 50217=0"
+        ],
+        "noMatch": [
+          "exwolfmotive result (switch off): would 50215=1, fixed 50216=0, errors 50217=0",
+          "exwolfmotive result (switch on): would 50215=1, fixed 50216=1, errors 50217=2",
+          "exwolfmotive result (switch on): would 50215=1, fixed 50216=0, errors 50217=0"
+        ]
+      }
+    }
   }
 ]

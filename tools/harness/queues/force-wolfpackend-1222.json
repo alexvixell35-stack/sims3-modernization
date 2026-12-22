@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro wolfpackend-force (2026-12-22): wolfpackend off then on (runtime switch, default on): queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does; off = BROKEN (would 50200), on = FIXED (fixed 50201). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wolfpackend",
+      "note": "[est 8 min] wolfpackend off then on (runtime switch, default on): queues EA's follower hunt on the second NPC, linked to the leader hunt as the leader's Run does; off = BROKEN (would 50200), on = FIXED (fixed 50201).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wolfpackend-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWolfPackEnd(, |$)": 1,
+        "^ts3fixes: wolfpackend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wolfpackend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wolfpackend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWolfPackEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWolfPackEnd, kZzz",
+            "ts3fixes: settings on: kWolfPackEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWolfPackEndX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wolfpackend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wolfpackend result (switch off): would 50200=0, fixed 50201=0, errors 50202=0",
+            "ts3fixes: wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0",
+            "wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0"
+          ]
+        },
+        "^ts3fixes: wolfpackend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wolfpackend result (switch on): would 50200=1, fixed 50201=0, errors 50202=0",
+            "ts3fixes: wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0",
+            "wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0"
+          ]
+        },
+        "^ts3fixes: wolfpackend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wolfpackend result (switch on): would 50200=1, fixed 50201=1, errors 50202=0",
+            "ts3fixes: wolfpackend result (switch off): would 50200=1, fixed 50201=0, errors 50202=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
