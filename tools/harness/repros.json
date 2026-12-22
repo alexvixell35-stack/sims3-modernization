@@ -273863,5 +273863,208 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hiddendoorfind-force",
+    "bug": "Hidden rotating walls (World Adventures tombs, docs/4602): a successful Inspect sends kFoundHiddenDoor for the finder, then UnHide() -> OnUnhideBehavior(null) sends it again for 'sim ?? PlumbBob.SelectedActor' when the selected Sim stands in a room the door connects (double credit for find-a-hidden-door wishes and opportunities, or credit to a Sim who found nothing); with no selected Sim the same line throws",
+    "fix": "ts3fixes HiddenDoorFind.cs: hiddendoorfind (default on), docs/4602",
+    "save": "Baseline-BP + profile.travel egypt (Al Simhara: tomb lots with hidden rotating walls)",
+    "note": "Case trace: RotatingWallDoor.Inspect.Run on success calls EventTracker.SendEvent(kFoundHiddenDoor, Actor, Target) then Target.UnHide(), which is OnUnhideBehavior(null): base sets mIsDiscovered, then 'if ConnectsToRoom((sim ?? SelectedActor).RoomId) SendEvent(kFoundHiddenDoor, sim ?? SelectedActor, this)'. The force step moves the selected Sim next to the nearest undiscovered rotating wall with EA's teleport (into a connected room), then on a gameplay task calls Fixes.HdfInspectFind(selected, door), which does exactly what Inspect.Run does on success with the door marked as inside that Inspect (Run itself is skipped: its success is a Logic-skill roll after a route into the tomb). A kFoundHiddenDoor listener counts events for the door: EA 2, fixed 1. Undo hides the door again (flag off, EA's SetVisibilityStates(false), UpdateTombMusic) and moves the Sim back.",
+    "expect": "off: 'verdict: BROKEN' (events 2). on: 'verdict: FIXED' (events 1, door uncovered). errors 0.",
+    "switches": [
+      "hiddendoorfind"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddendoorfind": false
+        },
+        "mustMatch": "\"hiddendoorfind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nearest undiscovered rotating wall, selected Sim moved into a room it connects"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: what a successful Inspect does (event for the finder, UnHide), on a gameplay task; the door fades in"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenDoorFindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hiddendoorfind result \\(switch off\\): would 41251=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddendoorfind": true
+        },
+        "mustMatch": "\"hiddendoorfind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nearest undiscovered rotating wall, selected Sim moved into a room it connects"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: what a successful Inspect does (event for the finder, UnHide), on a gameplay task; the door fades in"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenDoorFindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hiddendoorfind result \\(switch on\\): would 41251=\\d+, fixed 41250=[1-9].*errors 41254=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddendoorfind": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddendoorfind": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "hiddendoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the world back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hiddendoorfind force (switch off): door 123, selected Sim in a connected room yes, events 2 (one per find expected), would 1 fixed 0, door uncovered; errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddendoorfind force (switch on): door 123, selected Sim in a connected room yes, events 1 (one per find expected), would 0 fixed 1, door uncovered; errors 0; verdict: FIXED\"}",
+          "{\"line\": \"hiddendoorfind force (switch off): door 123, selected Sim in a connected room yes, events 2 (one per find expected), would 1 fixed 0, door uncovered; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hiddendoorfind force (switch on): door 123, selected Sim in a connected room yes, events 1 (one per find expected), would 0 fixed 1, door uncovered; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddendoorfind force (switch off): door 123, selected Sim in a connected room yes, events 2 (one per find expected), would 1 fixed 0, door uncovered; errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"hiddendoorfind force (switch on): door 123, selected Sim in a connected room yes, events 1 (one per find expected), would 0 fixed 1, door uncovered; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"hiddendoorfind\":false": {
+        "match": [
+          "{\"hiddendoorfind\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddendoorfind\":true}"
+        ]
+      },
+      "\"hiddendoorfind\":true": {
+        "match": [
+          "{\"hiddendoorfind\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddendoorfind\":false}"
+        ]
+      },
+      "hiddendoorfind result \\(switch off\\): would 41251=[1-9]": {
+        "match": [
+          "hiddendoorfind result (switch off): would 41251=1, fixed 41250=0, no-selected would 41253=0, fixed 41252=0, errors 41254=0"
+        ],
+        "noMatch": [
+          "hiddendoorfind result (switch on): would 41251=1, fixed 41250=1, no-selected would 41253=0, fixed 41252=0, errors 41254=0",
+          "hiddendoorfind result (switch off): would 41251=0, fixed 41250=0, no-selected would 41253=0, fixed 41252=0, errors 41254=0"
+        ]
+      },
+      "hiddendoorfind result \\(switch on\\): would 41251=\\d+, fixed 41250=[1-9].*errors 41254=0$": {
+        "match": [
+          "hiddendoorfind result (switch on): would 41251=1, fixed 41250=1, no-selected would 41253=0, fixed 41252=0, errors 41254=0"
+        ],
+        "noMatch": [
+          "hiddendoorfind result (switch off): would 41251=1, fixed 41250=0, no-selected would 41253=0, fixed 41252=0, errors 41254=0",
+          "hiddendoorfind result (switch on): would 41251=1, fixed 41250=1, no-selected would 41253=0, fixed 41252=0, errors 41254=2"
+        ]
+      }
+    }
   }
 ]
