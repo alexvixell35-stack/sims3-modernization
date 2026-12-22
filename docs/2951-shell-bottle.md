@@ -1,4 +1,4 @@
-# 2901. A message in a bottle counts as a seashell for the collect challenge (shellbottle, 2026-12-22)
+# 2951. A message in a bottle counts as a seashell for the collect challenge (shellbottle, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `shellbottle` (tuning `kShellBottle`), default ON because it restores
 EA's intended behavior. Source `mods/ts3fixes/src/ShellBottle.cs`, check `Fixes.ShellBottleCheck force|result`
@@ -50,7 +50,7 @@ No EA tuning value changes. All Sims, household included: this is the player's o
 | 31012 | errors |
 | 31013-31019 | spare |
 
-The numbers (doc 2901, slots 31010-31019) were picked by hand: the contributor ranges are full.
+The numbers (doc 2951, slots 31010-31019) were picked by hand: the contributor ranges are full.
 
 ## Proof
 

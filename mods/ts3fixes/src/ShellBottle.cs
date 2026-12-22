@@ -8,7 +8,7 @@ using Sims3.Gameplay.Objects.ChallengeDelegates;
 
 namespace Ts3Fixes
 {
-    // shellbottle (tuning kShellBottle, ON by default, restores EA intent; docs/2901). A message in a bottle no longer
+    // shellbottle (tuning kShellBottle, ON by default, restores EA intent; docs/2951). A message in a bottle no longer
     // counts as a seashell for the "Collect a $SeashellType" challenge circumstance (Island Paradise, 25 completions).
     //
     // [verified, decompiled ChallengeDelegateFunctions.ForcedMatchSeashellTypeIfNotBottle] The start function is meant to

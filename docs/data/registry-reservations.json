@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-2901",
+      "id": "doc-2951",
       "kind": "doc",
-      "from": 2901,
-      "to": 2901,
+      "from": 2951,
+      "to": 2951,
       "by": "life-1222",
       "what": "shellbottle: a bottle is not a seashell for the collect challenge (fix/shellbottle); by hand, the contributor range is full",
       "at": "2026-12-22T07:00:00.000Z",

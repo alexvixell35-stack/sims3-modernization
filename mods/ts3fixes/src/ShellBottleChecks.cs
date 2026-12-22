@@ -8,7 +8,7 @@ using Sims3.Gameplay.Objects.ChallengeDelegates;
 
 namespace Ts3Fixes
 {
-    // shellbottle harness check (docs/2901). Read-only: the events are built here and never sent, no challenge changes.
+    // shellbottle harness check (docs/2951). Read-only: the events are built here and never sent, no challenge changes.
     public static partial class Fixes
     {
         // ShellBottleCheck force: binds a delegate to the start function (the same static method EA's
