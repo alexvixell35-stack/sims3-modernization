@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-1056",
+      "kind": "doc",
+      "from": 1056,
+      "to": 1056,
+      "by": "save-transit-1222",
+      "what": "tripimportguard (fix/tripimportguard)",
+      "at": "2026-12-22T02:16:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-28728",
+      "kind": "fixes",
+      "from": 28728,
+      "to": 28735,
+      "by": "save-transit-1222",
+      "what": "tripimportguard (fix/tripimportguard, docs/1056): 28728 would (switch off: a per-Sim import step threw, or a returned traveller left on the dead list), 28729 fixed (throw contained, or returned traveller taken off the dead list), 28730 errors, 28731 per-Sim step throws seen, 28732 returned travellers found on the dead list, 28733 trip-home imports with no household (left to EA); 28734-28735 spare; written by hand under the registry lock",
+      "at": "2026-12-22T02:16:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
