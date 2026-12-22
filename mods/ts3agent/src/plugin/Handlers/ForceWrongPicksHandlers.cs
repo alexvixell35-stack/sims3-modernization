@@ -54,7 +54,9 @@ namespace Ts3Agent
             SimDescription sd = spec.Instantiate();
             h.Add(sd);
             SpawnedSims().Add(sd.SimDescriptionId);
-            Sim s = sd.Instantiate(lot.GetRandomPosition(false, true));
+            Vector3 at;
+            if (!RrSpot(lot, null, false, out at)) throw new McpException("wrongpicks_force: no free ground on the lot of the active Sim");
+            Sim s = sd.Instantiate(at);
             if (s == null) throw new McpException("wrongpicks_force: a new Sim was not instantiated");
             return s;
         }
