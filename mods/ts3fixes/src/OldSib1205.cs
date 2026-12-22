@@ -107,7 +107,7 @@ namespace Ts3Fixes
                 if (a == null || a.HasBeenDestroyed) return false;
                 Sim.WalkStyle[] styles = (Sim.WalkStyle[])st[0];
                 int[] before = (int[])st[1];
-                bool acts = OldSib1205Core.Acts(ShortcutOn(sw), ShortcutOn("oldsibhh"), IsPlayerSim(a));
+                bool acts = OldSib1205Core.Acts(ShortcutOn(sw), ShortcutOn("oldsibhh"), false);  // docs/1024: EA leak fix for every Sim
                 for (int i = 0; i < styles.Length; i++)
                 {
                     int left = OldSib1205Core.Leftover(before[i], WsCount(a, styles[i]));
@@ -146,7 +146,7 @@ namespace Ts3Fixes
         {
             if (me == null || !sOsBefore.ContainsKey(me)) return;
             Sim a = me.InstanceActor;
-            bool acts = a != null && OldSib1205Core.Acts(ShortcutOn("snoopleak"), ShortcutOn("oldsibhh"), IsPlayerSim(a));
+            bool acts = a != null && OldSib1205Core.Acts(ShortcutOn("snoopleak"), ShortcutOn("oldsibhh"), false);
             OsEnd(me, "snoopleak", 7443);
             OsSnoopAlarms(me, acts);
         }

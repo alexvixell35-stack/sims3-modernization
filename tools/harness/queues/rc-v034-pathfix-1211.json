@@ -204,8 +204,8 @@
     },
     "[\\\\/]Users[\\\\/][^<]": {
      "match": [
-      "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
-      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+      "cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\someone\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
      ],
      "noMatch": [
       "ts3native 0.36.236 2026-11-10 01:30:00",
@@ -397,8 +397,8 @@
     },
     "[\\\\/]Users[\\\\/][^<]": {
      "match": [
-      "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
-      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+      "cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\someone\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
      ],
      "noMatch": [
       "ts3native 0.36.236 2026-11-10 01:30:00",
@@ -500,8 +500,8 @@
     },
     "[\\\\/]Users[\\\\/][^<]": {
      "match": [
-      "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
-      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+      "cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+      "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\someone\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
      ],
      "noMatch": [
       "ts3native 0.36.237 2026-11-09 21:00:00",
