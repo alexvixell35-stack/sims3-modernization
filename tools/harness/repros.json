@@ -273863,5 +273863,194 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lockeymemo-force",
+    "bug": "InteractionDefinitionUtilities.GetInteractionLocalizationKey rebuilds a tuned interaction's name key with a StringBuilder and asks the native string table once per base type on every call: twice per pie item, per HUD queue entry and per menu telemetry (docs/4407)",
+    "fix": "ts3fixes LocKeyMemo.cs: lockeymemo (default on, performance), docs/4407",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: PieMenu.InitInteractionMenuItems -> GetInteractionName and CreateInteractionMenuItem -> GetInteractionNameForUI -> GetInteractionName -> InteractionDefinition.GetInteractionName -> GetInteractionLocalizationKey, which depends only on the target type, the tuning's readonly name fields, the definition type and the loaded string tables. The step asks each tuned pair's key twice and compares both with EA's fresh answer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (repeat keys built again). on: 'verdict: FIXED' (repeats from the memo, no mismatches). errors 0. Counters: off would 40073 up; on fixed 40070 up; errors 40072 = 0.",
+    "switches": [
+      "lockeymemo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeymemo": false
+        },
+        "mustMatch": "\"lockeymemo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and an object with interactions on its lot"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: each tuned pair's localization key asked twice (as the pie menu's two name calls), then EA's fresh answer with the memo bypassed"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocKeyMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeymemo": true
+        },
+        "mustMatch": "\"lockeymemo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and an object with interactions on its lot"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: each tuned pair's localization key asked twice (as the pie menu's two name calls), then EA's fresh answer with the memo bypassed"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocKeyMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeymemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeymemo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lockeymemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lockeymemo force (switch off): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lockeymemo force (switch on): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"lockeymemo force (switch off): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lockeymemo force (switch on): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lockeymemo force (switch off): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"lockeymemo force (switch on): Ann Lee -> Fridge, pairs 14, tuned 12, mismatches 0; repeat keys built again 12, from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"lockeymemo\":false": {
+        "match": [
+          "{\"lockeymemo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lockeymemo\":true}"
+        ]
+      },
+      "\"lockeymemo\":true": {
+        "match": [
+          "{\"lockeymemo\":true}"
+        ],
+        "noMatch": [
+          "{\"lockeymemo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lockeymemo result (switch off): would 40073=1, fixed 40070=0, fixed hh 40071=0, errors 40072=0"
+        ],
+        "noMatch": [
+          "lockeymemo result (switch on): would 40073=1, fixed 40070=1, fixed hh 40071=0, errors 40072=0",
+          "lockeymemo result (switch off): would 40073=0, fixed 40070=0, fixed hh 40071=0, errors 40072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lockeymemo result (switch on): would 40073=1, fixed 40070=1, fixed hh 40071=0, errors 40072=0",
+          "lockeymemo result (switch on): would 40073=0, fixed 40070=0, fixed hh 40071=2, errors 40072=0"
+        ],
+        "noMatch": [
+          "lockeymemo result (switch off): would 40073=1, fixed 40070=0, fixed hh 40071=0, errors 40072=0",
+          "lockeymemo result (switch on): would 40073=1, fixed 40070=1, fixed hh 40071=0, errors 40072=2",
+          "lockeymemo result (switch on): would 40073=1, fixed 40070=0, fixed hh 40071=0, errors 40072=0"
+        ]
+      }
+    }
   }
 ]
