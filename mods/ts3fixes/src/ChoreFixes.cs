@@ -32,7 +32,6 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kHfxFresh = 83150, kHfxBin = 83153, kHfxTrip = 83156, kHfxLaundry = 83159, kHfxToy = 83162, kHfxBill = 83165;
-        const int kHfxWaitMinutes = 5;  // how long a Sim stands next to a busy bin at most, our own cap
         const BindingFlags kHfxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). HfxDone counts fixed, or an error when the changed state
@@ -143,9 +142,10 @@ namespace Ts3Fixes
                 if (r || sim == null || can == null || !HfxWait(r, checkInUse, can.InUse, sim.GetObjectInRightHand() is TrashPile, can is TrashcanOutside || sHfxOutBin != null && sHfxOutBin.IsInstanceOfType(can) || can is WasteChute, sim.HasExitReason(ExitReason.Canceled))
                     || !HfxTry("binwait", kHfxBin)) return r;
                 sim.RemoveExitReason(ExitReason.RouteFailed | ExitReason.ObjectInUse | ExitReason.ObjectStateChanged);
+                // as long as EA lets a Sim with dirty dishes in his hands wait for a busy dishwasher (20 game minutes in the shipped tuning)
                 DateAndTime since = SimClock.CurrentTime();
                 sim.LoopIdle();
-                while (can.InUse && !sim.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < kHfxWaitMinutes) Simulator.Sleep(10u);
+                while (can.InUse && !sim.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < Dishwasher.kTimeToWaitInLine) Simulator.Sleep(10u);
                 if (can.InUse || sim.HasExitReason(ExitReason.Default)) return false;  // EA goes on as without the wait
                 r = RouteOrig(sim, can, checkInUse);
                 if (r) PatchCounters()[kHfxBin + 1]++;

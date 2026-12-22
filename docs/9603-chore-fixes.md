@@ -25,7 +25,7 @@ otherwise.
 
 - Cause: a bag that has to go outside is dropped after one failed try, also when another Sim, a dog or a raccoon uses the can just then.
 - When: A bag lies next to the can, somebody has to be told to pick it up, and it may go back into the indoor bin. Same for the outdoor recycling bin and the waste chute.
-- Fix: when an outdoor can, the outdoor recycling bin or the waste chute is busy and the Sim holds a rubbish bag, he waits next to it until it is free, five game minutes at most, and then tries once more. A cancel or a new order ends the wait at once. After that EA's own code goes on. The five minutes are a cap of this fix, not a tuning value of EA. Indoor bins are left as they are, because EA tries the next bin there.
+- Fix: when an outdoor can, the outdoor recycling bin or the waste chute is busy and the Sim holds a rubbish bag, he waits next to it until it is free, at most as long as EA lets a Sim wait in line for a busy dishwasher (`Dishwasher.kTimeToWaitInLine`, 20 game minutes in the shipped tuning, read at run time), and then tries once more. A cancel or a new order ends the wait at once. After that EA's own code goes on. Bins have no waiting time of their own in EA's data; the dishwasher is the closest case, a Sim with things in his hands in front of a busy place to put them, and the sink, the fridge and the microwave have the same 20 minutes. Indoor bins are left as they are, because EA tries the next bin there.
 
 ## secondtrip
 
