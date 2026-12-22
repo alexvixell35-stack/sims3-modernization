@@ -273863,5 +273863,223 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "meteortimer-force",
+    "bug": "MeteorShower.RandomMeteorShowerAlarmHandler and mIsActivelyFalling are plain statics while the roll alarm is AlwaysPersisted: after a game restart every stop path (Dispose, TemporaryDisable) removes nothing, and TemporaryDisable's one-shot later adds a second repeating roll",
+    "fix": "ts3fixes MeteorTimer.cs (switch meteortimer, default on, docs/2124): at world load the statics are put in step with the live alarms (one kept, extras removed), at world quit they are reset; counters 28800 would, 28801 fixed, 28804 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartRandomMeteorShowerTimer adds the repeating roll (AlwaysPersisted, global manager) and keeps its handle in a static. The step clears the handle and the flag by hand (what a restart does), runs the fix's load step as in a dystopia, then EA's TemporaryDisableMeteorShower: with the handle invalid EA's RemoveAlarm is skipped, so the roll stays next to the new pause one-shot (off). On, the load step found the roll and stored its handle, so EA's pause removes it. Run on a home world (refused in the future world); the alarms are removed again at read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28800 >= 1. on: fixed 28801 >= 1. off: roll alarms 1 next to pause alarms 1. on: roll alarms 0, pause alarms 1.",
+    "switches": [
+      "meteortimer"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteortimer": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"meteortimer\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: EA's StartRandomMeteorShowerTimer, then handle and flag cleared (as after a restart)",
+        "mustMatch": "meteortimer force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: the load step, then EA's TemporaryDisableMeteorShower",
+        "mustMatch": "meteortimer force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteortimer": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"meteortimer\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: EA's StartRandomMeteorShowerTimer, then handle and flag cleared (as after a restart)",
+        "mustMatch": "meteortimer force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: the load step, then EA's TemporaryDisableMeteorShower",
+        "mustMatch": "meteortimer force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorTimerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteortimer": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"meteortimer\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meteortimer": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"meteortimer\":false": {
+        "match": [
+          "{\"meteortimer\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"meteortimer\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"meteortimer\":true": {
+        "match": [
+          "{\"meteortimer\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"meteortimer\":false,\"savestackmap\":true}"
+        ]
+      },
+      "meteortimer force setup, switch (on|off): ": {
+        "match": [
+          "meteortimer force setup, switch off: 1 roll alarm live, handle and flag cleared (as after a game restart)",
+          "meteortimer force setup, switch on: 1 roll alarm live, handle and flag cleared (as after a game restart)"
+        ],
+        "noMatch": [
+          "meteortimer force setup refused: future world (its own meteor alarms may be live)",
+          "meteortimer setup error NullReferenceException: x"
+        ]
+      },
+      "meteortimer force trigger, switch (on|off): ": {
+        "match": [
+          "meteortimer force trigger, switch off: load step: out of step, left (rolls 1, pauses 0, handle unset, falling False, dystopia True); EA's TemporaryDisableMeteorShower ran"
+        ],
+        "noMatch": [
+          "meteortimer force trigger refused: run setup first",
+          "meteortimer trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "meteortimer force (switch off): after the defense grid pause: roll alarms 1, pause alarms 1; deltas would 28800=1, fixed 28801=0, errors 28804=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "meteortimer force (switch on): after the defense grid pause: roll alarms 0, pause alarms 1; deltas would 28800=0, fixed 28801=1, errors 28804=0; verdict: FIXED",
+          "meteortimer force (switch off): after the defense grid pause: roll alarms 1, pause alarms 1; deltas would 28800=1, fixed 28801=0, errors 28804=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "meteortimer force (switch on): after the defense grid pause: roll alarms 0, pause alarms 1; deltas would 28800=0, fixed 28801=1, errors 28804=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "meteortimer force (switch off): after the defense grid pause: roll alarms 1, pause alarms 1; deltas would 28800=1, fixed 28801=0, errors 28804=0; verdict: BROKEN",
+          "meteortimer force (switch on): after the defense grid pause: roll alarms 0, pause alarms 1; deltas would 28800=0, fixed 28801=1, errors 28804=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meteortimer result (switch off): would 28800=1, fixed 28801=0, removed 28802=0, quit 28803=0, errors 28804=0"
+        ],
+        "noMatch": [
+          "meteortimer result (switch off): would 28800=0, fixed 28801=0, removed 28802=0, quit 28803=0, errors 28804=0",
+          "meteortimer result (switch on): would 28800=1, fixed 28801=1, removed 28802=0, quit 28803=0, errors 28804=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "meteortimer result (switch on): would 28800=1, fixed 28801=1, removed 28802=0, quit 28803=0, errors 28804=0"
+        ],
+        "noMatch": [
+          "meteortimer result (switch on): would 28800=1, fixed 28801=0, removed 28802=0, quit 28803=0, errors 28804=0",
+          "meteortimer result (switch on): would 28800=1, fixed 28801=1, removed 28802=0, quit 28803=0, errors 28804=2",
+          "meteortimer result (switch off): would 28800=1, fixed 28801=0, removed 28802=0, quit 28803=0, errors 28804=0"
+        ]
+      }
+    }
   }
 ]
