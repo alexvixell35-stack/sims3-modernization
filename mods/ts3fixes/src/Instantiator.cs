@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDaycaresitterreuse = true;  // ON by default (EA bug fix); daycaresitterreuse (docs/11302): a babysitter made for one ride of the day care is used again for the next
+        [Tunable] public static bool kDaycaresitterclean = false;  // off by default; daycaresitterclean (docs/11302): at a load, babysitters of the day care whom nobody needs any more are deleted
+        [Tunable] public static bool kDaycareweekendnull = true;  // ON by default (EA bug fix); daycareweekendnull (docs/11302): a child who has died or moved away no longer stops every weekend of the day care
+        [Tunable] public static bool kDaycarehugnull = true;  // ON by default (EA bug fix); daycarehugnull (docs/11302): a problem child who is cured while he is not in the world does not stop the pay-out of the day
+        [Tunable] public static bool kDaycarehistory = true;  // ON by default (EA bug fix); daycarehistory (docs/11302): the day care remembers five days, as tuned, not six
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

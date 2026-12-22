@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro daycarehistory-force (2026-12-22): daycarehistory off then on (runtime switch, default on): adds nine good days; off = BROKEN (would 100032), on = FIXED (fixed 100033). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-daycarehistory",
+      "note": "[est 8 min] daycarehistory off then on (runtime switch, default on): adds nine good days; off = BROKEN (would 100032), on = FIXED (fixed 100033).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "daycarehistory-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDaycarehistory(, |$)": 1,
+        "^ts3fixes: daycarehistory result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: daycarehistory result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: daycarehistory result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDaycarehistory(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDaycarehistory, kZzz",
+            "ts3fixes: settings on: kDaycarehistory"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDaycarehistoryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: daycarehistory result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarehistory result (switch off): would 100032=0, fixed 100033=0, errors 100034=0",
+            "ts3fixes: daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0",
+            "daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0"
+          ]
+        },
+        "^ts3fixes: daycarehistory result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarehistory result (switch on): would 100032=1, fixed 100033=0, errors 100034=0",
+            "ts3fixes: daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0",
+            "daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0"
+          ]
+        },
+        "^ts3fixes: daycarehistory result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=2"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0",
+            "ts3fixes: daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

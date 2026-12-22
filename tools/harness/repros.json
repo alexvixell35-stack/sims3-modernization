@@ -273863,5 +273863,1167 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "daycaresitterreuse-force",
+    "bug": "EA keeps a list \"babysitter, has a ride yes or no\" to use them again, but the branch that does so is switched off by a constant in the compiled code (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycaresitterreuse (default on, EA bug fix), docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Whenever a toddler is brought or fetched and no driver of his own family is in the world, which is common for the families EA makes for the day care. Each ride can leave one full Sim in the hidden household of the services, until the job is quit: a bigger save, and every search over all Sims takes longer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100020 up). on: 'verdict: FIXED' (fixed 100021 up). errors 100022 = 0.",
+    "switches": [
+      "daycaresitterreuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterreuse": false
+        },
+        "mustMatch": "\"daycaresitterreuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an NPC and one babysitter whose ride is over"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for a babysitter for the next ride"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycaresitterreuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterreuse": true
+        },
+        "mustMatch": "\"daycaresitterreuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an NPC and one babysitter whose ride is over"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for a babysitter for the next ride"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycaresitterreuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterreuse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterreuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycaresitterreuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycaresitterreuse force (switch off): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycaresitterreuse force (switch on): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daycaresitterreuse force (switch off): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycaresitterreuse force (switch on): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycaresitterreuse force (switch off): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daycaresitterreuse force (switch on): a free babysitter is there True, the next ride gets a new one True, babysitters on the list 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daycaresitterreuse\":false": {
+        "match": [
+          "{\"daycaresitterreuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycaresitterreuse\":true}"
+        ]
+      },
+      "\"daycaresitterreuse\":true": {
+        "match": [
+          "{\"daycaresitterreuse\":true}"
+        ],
+        "noMatch": [
+          "{\"daycaresitterreuse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycaresitterreuse result (switch off): would 100020=1, fixed 100021=0, errors 100022=0"
+        ],
+        "noMatch": [
+          "daycaresitterreuse result (switch on): would 100020=1, fixed 100021=1, errors 100022=0",
+          "daycaresitterreuse result (switch off): would 100020=0, fixed 100021=0, errors 100022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daycaresitterreuse result (switch on): would 100020=1, fixed 100021=1, errors 100022=0"
+        ],
+        "noMatch": [
+          "daycaresitterreuse result (switch off): would 100020=1, fixed 100021=0, errors 100022=0",
+          "daycaresitterreuse result (switch on): would 100020=1, fixed 100021=1, errors 100022=2",
+          "daycaresitterreuse result (switch on): would 100020=1, fixed 100021=0, errors 100022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycaresitterclean-force",
+    "bug": "the babysitters earlier rides left behind stay in the save until the job is quit (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycaresitterclean (default off), docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A save with a day care that has run for a few weeks before `daycaresitterreuse`. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100023 up). on: 'verdict: FIXED' (fixed 100024 up). errors 100025 = 0.",
+    "switches": [
+      "daycaresitterclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": false
+        },
+        "mustMatch": "\"daycaresitterclean\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: two babysitters whose rides are over, a day care without children"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what the game does at a load"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycaresittercleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": true
+        },
+        "mustMatch": "\"daycaresitterclean\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: two babysitters whose rides are over, a day care without children"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what the game does at a load"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycaresittercleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycaresitterclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycaresitterclean force (switch off): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycaresitterclean force (switch on): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daycaresitterclean force (switch off): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycaresitterclean force (switch on): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycaresitterclean force (switch off): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daycaresitterclean force (switch on): babysitters without a ride before the load 2, children 0, babysitters after it 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daycaresitterclean\":false": {
+        "match": [
+          "{\"daycaresitterclean\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycaresitterclean\":true}"
+        ]
+      },
+      "\"daycaresitterclean\":true": {
+        "match": [
+          "{\"daycaresitterclean\":true}"
+        ],
+        "noMatch": [
+          "{\"daycaresitterclean\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycaresitterclean result (switch off): would 100023=1, fixed 100024=0, errors 100025=0"
+        ],
+        "noMatch": [
+          "daycaresitterclean result (switch on): would 100023=1, fixed 100024=1, errors 100025=0",
+          "daycaresitterclean result (switch off): would 100023=0, fixed 100024=0, errors 100025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daycaresitterclean result (switch on): would 100023=1, fixed 100024=1, errors 100025=0"
+        ],
+        "noMatch": [
+          "daycaresitterclean result (switch off): would 100023=1, fixed 100024=0, errors 100025=0",
+          "daycaresitterclean result (switch on): would 100023=1, fixed 100024=1, errors 100025=2",
+          "daycaresitterclean result (switch on): would 100023=1, fixed 100024=0, errors 100025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycareweekendnull-force",
+    "bug": "at the start of a weekend day the game asks whether each child on the weekend list is still a customer. The test reads the age of the child two lines before it asks whether there is one (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycareweekendnull (default on, EA bug fix), docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Level 4 (`kCareerLevelForAfterschoolChildren`) or higher, a child was accepted for the weekend and is gone since. The work day does not start, and because the list is not emptied the same happens every Saturday and Sunday. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100026 up). on: 'verdict: FIXED' (fixed 100027 up). errors 100028 = 0.",
+    "switches": [
+      "daycareweekendnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareweekendnull": false
+        },
+        "mustMatch": "\"daycareweekendnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a day care of level 1"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks about a child who is gone"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareweekendnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareweekendnull": true
+        },
+        "mustMatch": "\"daycareweekendnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a day care of level 1"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks about a child who is gone"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareweekendnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareweekendnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareweekendnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycareweekendnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycareweekendnull force (switch off): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycareweekendnull force (switch on): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daycareweekendnull force (switch off): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycareweekendnull force (switch on): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycareweekendnull force (switch off): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daycareweekendnull force (switch on): the weekend list has a child who is gone True, the start of the day ends with an error True, answer False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daycareweekendnull\":false": {
+        "match": [
+          "{\"daycareweekendnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycareweekendnull\":true}"
+        ]
+      },
+      "\"daycareweekendnull\":true": {
+        "match": [
+          "{\"daycareweekendnull\":true}"
+        ],
+        "noMatch": [
+          "{\"daycareweekendnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycareweekendnull result (switch off): would 100026=1, fixed 100027=0, errors 100028=0"
+        ],
+        "noMatch": [
+          "daycareweekendnull result (switch on): would 100026=1, fixed 100027=1, errors 100028=0",
+          "daycareweekendnull result (switch off): would 100026=0, fixed 100027=0, errors 100028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daycareweekendnull result (switch on): would 100026=1, fixed 100027=1, errors 100028=0"
+        ],
+        "noMatch": [
+          "daycareweekendnull result (switch off): would 100026=1, fixed 100027=0, errors 100028=0",
+          "daycareweekendnull result (switch on): would 100026=1, fixed 100027=1, errors 100028=2",
+          "daycareweekendnull result (switch on): would 100026=1, fixed 100027=0, errors 100028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycarehugnull-force",
+    "bug": "the points of a good day can complete the cure. The hug is then ordered from the child without asking whether he is in the world (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycarehugnull (default on, EA bug fix), docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A late parent keeps the day open for one to three hours. By then the problem child is home and out of the world. The error ends the closing half way: no report, the children after him are not paid, and the job shows overtime. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100029 up). on: 'verdict: FIXED' (fixed 100030 up). errors 100031 = 0.",
+    "switches": [
+      "daycarehugnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehugnull": false
+        },
+        "mustMatch": "\"daycarehugnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a day care and a problem child who is at home, five points before the cure"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the points of a good day"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycarehugnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehugnull": true
+        },
+        "mustMatch": "\"daycarehugnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a day care and a problem child who is at home, five points before the cure"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the points of a good day"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycarehugnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehugnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehugnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycarehugnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycarehugnull force (switch off): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarehugnull force (switch on): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daycarehugnull force (switch off): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycarehugnull force (switch on): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarehugnull force (switch off): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daycarehugnull force (switch on): the problem child is at home and cured True, the pay-out ends with an error True, still marked as a problem True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daycarehugnull\":false": {
+        "match": [
+          "{\"daycarehugnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarehugnull\":true}"
+        ]
+      },
+      "\"daycarehugnull\":true": {
+        "match": [
+          "{\"daycarehugnull\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarehugnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycarehugnull result (switch off): would 100029=1, fixed 100030=0, errors 100031=0"
+        ],
+        "noMatch": [
+          "daycarehugnull result (switch on): would 100029=1, fixed 100030=1, errors 100031=0",
+          "daycarehugnull result (switch off): would 100029=0, fixed 100030=0, errors 100031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daycarehugnull result (switch on): would 100029=1, fixed 100030=1, errors 100031=0"
+        ],
+        "noMatch": [
+          "daycarehugnull result (switch off): would 100029=1, fixed 100030=0, errors 100031=0",
+          "daycarehugnull result (switch on): would 100029=1, fixed 100030=1, errors 100031=2",
+          "daycarehugnull result (switch on): would 100029=1, fixed 100030=0, errors 100031=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycarehistory-force",
+    "bug": "the oldest day is dropped only when the list is longer than the limit, and then the new one is added. Scores of a child and missed appointments both keep six days (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycarehistory (default on, EA bug fix), docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped: `kNumScoringRecordsHistory` 5 (\"The number of days that we track daily scores for a child\"), `kNumBadRatingsToFail` 2. Two bad days that lie five days apart lose the child, though the first one should be forgotten. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100032 up). on: 'verdict: FIXED' (fixed 100033 up). errors 100034 = 0.",
+    "switches": [
+      "daycarehistory"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehistory": false
+        },
+        "mustMatch": "\"daycarehistory\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a day care customer"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds nine good days"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycarehistoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehistory": true
+        },
+        "mustMatch": "\"daycarehistory\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a day care customer"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds nine good days"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycarehistoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehistory": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarehistory": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycarehistory_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycarehistory force (switch off): days to remember 5, days remembered 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarehistory force (switch on): days to remember 5, days remembered 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daycarehistory force (switch off): days to remember 5, days remembered 6; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycarehistory force (switch on): days to remember 5, days remembered 6; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarehistory force (switch off): days to remember 5, days remembered 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daycarehistory force (switch on): days to remember 5, days remembered 6; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daycarehistory\":false": {
+        "match": [
+          "{\"daycarehistory\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarehistory\":true}"
+        ]
+      },
+      "\"daycarehistory\":true": {
+        "match": [
+          "{\"daycarehistory\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarehistory\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0"
+        ],
+        "noMatch": [
+          "daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0",
+          "daycarehistory result (switch off): would 100032=0, fixed 100033=0, errors 100034=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=0"
+        ],
+        "noMatch": [
+          "daycarehistory result (switch off): would 100032=1, fixed 100033=0, errors 100034=0",
+          "daycarehistory result (switch on): would 100032=1, fixed 100033=1, errors 100034=2",
+          "daycarehistory result (switch on): would 100032=1, fixed 100033=0, errors 100034=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycaresitterclean-save",
+    "bug": "the babysitters earlier rides left behind stay in the save until the job is quit (docs/11302)",
+    "fix": "ts3fixes DaycareCare.cs: daycaresitterclean, docs/11302",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test of daycaresitterclean: nothing the player owns may be missing after a save and a load. Everything happens in a save of its own (SaveTest-daycaresitterclean). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "'verdict: KEPT' after the load, no script errors",
+    "switches": [
+      "daycaresitterclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": true
+        },
+        "mustMatch": "\"daycaresitterclean\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "daycaresitterclean_save",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "timeoutS": 60,
+        "note": "a Sim of the household takes the day care job; twelve babysitters without a ride, one of them known to the household"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveTest-daycaresitterclean"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "a save of its own"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SaveTest-daycaresitterclean.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SaveTest-daycaresitterclean.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "loads it"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "max": 300,
+        "until": {
+          "cmd": "patches",
+          "all": [
+            {
+              "path": "daycaresitterclean",
+              "equals": true
+            }
+          ],
+          "show": "daycaresitterclean",
+          "everyS": 2,
+          "maxS": 10
+        },
+        "note": "the switch is still on after the load"
+      },
+      {
+        "cmd": "daycaresitterclean_save",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "save test: .*verdict: KEPT",
+        "waitS": 1,
+        "note": "household, job and the known babysitter are there, the others are gone"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycaresitterclean": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"daycaresitterclean\":true": {
+        "match": [
+          "{\"daycaresitterclean\":true}"
+        ],
+        "noMatch": [
+          "{\"daycaresitterclean\":false}"
+        ]
+      },
+      "save test: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"daycaresitterclean save test: household had 3 Sims, has 3, sitter who is known 1, others left 2 of 11, children 2; verdict: KEPT\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycaresitterclean save test: household had 3 Sims, has 3, sitter who is known 1, others left 2 of 11, children 2; verdict: LOST\", \"x\": 1}"
+        ]
+      }
+    }
   }
 ]
