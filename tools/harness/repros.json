@@ -273863,5 +273863,233 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "powercellcount-force",
+    "bug": "the power cell count of 'Helping the Time Traveler' is a plain static, reset only on return to the main menu: after a game restart it is 0 while the collected cells are in the inventory, and after a cancel and retake in one session it keeps the old pick-ups",
+    "fix": "ts3fixes PowerCellCount.cs (switch powercellcount, default on, docs/2130): the count is raised to the number of power cells held in inventories at world load, and zeroed before EA's OnAdded; counters 28840 would, 28841 fixed, 28843 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CollectPowerCell.Run does sPowerCellsCollected++ and sends kCollectedPowerCells at kNumPowerCellsToFixTimePortal; ProgressText prints the static; only TimePortal.ClearStatics zeroes it. The step creates two power cells with EA's CreateObjectOutOfWorld, adds them to the active Sim's inventory with TryToAdd and sets the count to 0, then runs the load step. The cells are destroyed and the count put back at read. Needs Into the Future. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28840 >= 1. on: fixed 28841 >= 1. off: count 0 with 2 cells held. on: count 2.",
+    "switches": [
+      "powercellcount"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellcount": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"powercellcount\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: two power cells in the active Sim's inventory, count 0",
+        "mustMatch": "powercellcount force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: the load step",
+        "mustMatch": "powercellcount force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellcount": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"powercellcount\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: two power cells in the active Sim's inventory, count 0",
+        "mustMatch": "powercellcount force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: the load step",
+        "mustMatch": "powercellcount force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellcount": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"powercellcount\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellcount": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellCountCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "note": "undo the forced state"
+      }
+    ],
+    "regexCases": {
+      "\"powercellcount\":false": {
+        "match": [
+          "{\"powercellcount\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"powercellcount\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"powercellcount\":true": {
+        "match": [
+          "{\"powercellcount\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"powercellcount\":false,\"savestackmap\":true}"
+        ]
+      },
+      "powercellcount force setup, switch (on|off): ": {
+        "match": [
+          "powercellcount force setup, switch off: 2 power cells in the active Sim's inventory, count 0 (as after a restart)",
+          "powercellcount force setup, switch on: 2 power cells in the active Sim's inventory, count 0 (as after a restart)"
+        ],
+        "noMatch": [
+          "powercellcount force setup refused: no power cell object (Into the Future not installed)",
+          "powercellcount setup error NullReferenceException: x"
+        ]
+      },
+      "powercellcount force trigger, switch (on|off): ": {
+        "match": [
+          "powercellcount force trigger, switch off: load step: count 0 left"
+        ],
+        "noMatch": [
+          "powercellcount force trigger refused: run setup first",
+          "powercellcount trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: FIXED",
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "powercellcount force (switch off): count 0 with 2 cells held; deltas would 28840=1, fixed 28841=0, errors 28843=0; verdict: BROKEN",
+          "powercellcount force (switch on): count 2 with 2 cells held; deltas would 28840=0, fixed 28841=1, errors 28843=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+        ],
+        "noMatch": [
+          "powercellcount result (switch off): would 28840=0, fixed 28841=0, zeroed 28842=0, errors 28843=0",
+          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=0"
+        ],
+        "noMatch": [
+          "powercellcount result (switch on): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0",
+          "powercellcount result (switch on): would 28840=1, fixed 28841=1, zeroed 28842=0, errors 28843=2",
+          "powercellcount result (switch off): would 28840=1, fixed 28841=0, zeroed 28842=0, errors 28843=0"
+        ]
+      }
+    }
   }
 ]
