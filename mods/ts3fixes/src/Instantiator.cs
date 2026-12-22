@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMartialFightSkill = true;  // ON by default (EA bug fix); martialfightskill (docs/7600): the martial arts level counts in a fight of two trained Sims
+        [Tunable] public static bool kFireGasLeak = true;  // ON by default (EA bug fix); firegasleak (docs/7600): fires of firefighter jobs spread faster only when a gas stove on the lot leaks
+        [Tunable] public static bool kChildToyScore = true;  // ON by default (EA bug fix); childtoyscore (docs/7600): toys and toy boxes raise the room score only for children and Childish Sims
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
