@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kProprietorjuice = true;  // ON by default (restores EA's intent); proprietorjuice (docs/8605): juice from the proprietor fulfils its wishes, and tipping protects from a bad glass
+        [Tunable] public static bool kGrouptickets = true;  // ON by default (EA bug fix); grouptickets (docs/8605): everybody in a group pays the ticket price that is their own
+        [Tunable] public static bool kSimfestcrowd = true;  // ON by default (EA bug fix); simfestcrowd (docs/8605): a SimFest gets an audience of the tuned size
+        [Tunable] public static bool kPerformerjobs = true;  // ON by default (logic improvement); performerjobs (docs/8605): townies do not lose their job when an NPC performer is needed
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
