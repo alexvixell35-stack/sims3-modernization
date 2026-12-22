@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "fixes-29600",
+      "kind": "fixes",
+      "from": 29600,
+      "to": 29679,
+      "by": "sib2-1222",
+      "what": "sib2-1222 block, 8 slots each: storecalltomeal ext 29600, venuemotivelock 29608, horsecompfreeze 29616, enemiescount 29624, mushroomcount 29632, spacesimexit 29640, voodoosleepwait 29648, storeslowdance 29656, botcopyrules 29664, wrongpicks 29672; registry.ts reserve refuses (contributor blocks full), entered by hand under the registry lock",
+      "at": "2026-12-22T02:31:16.067Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2203",
+      "kind": "doc",
+      "from": 2203,
+      "to": 2203,
+      "by": "sib2-1222",
+      "what": "botcopyrules (fix/botcopyrules-1222)",
+      "at": "2026-12-22T02:31:19.646Z",
+      "worktree": "<worktree>"
     }
   ]
 }

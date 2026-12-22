@@ -273863,5 +273863,194 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "botcopyrules-force",
+    "bug": "Two EA copies miss the Plumbot rule of their original: the store sauna's cuddle test lets a human cuddle a Plumbot without the Capacity To Love chip (the sofa / hot tub original refuses), and the computer's Leave University picker leaves out a non-graduating Plumbot the phone's picker lists, so a Plumbot at university can be sent home by phone only.",
+    "fix": "ts3fixes BotCopyRules.cs: botcopyrules (default on, restores EA intent), docs/2203",
+    "save": "Baseline-BP-Spring (any save whose active household has two humans)",
+    "note": "Case trace: StartSaunaSeatedCuddleA.Definition.CanCuddle has no Plumbot clause, so the hook's decision is reached for any chipless Plumbot target; the step calls EA's method directly (no sauna needed; A is not seated, so EA's copy answers false through its posture test and the repro proves the decision and counters, not a visible cuddle). Computer.LeaveUniversity.Definition.PopulatePieMenuPicker reads Household.ActiveHousehold.AllActors and needs no university world; with A and B Plumbots and no student, EA's computer list is empty (no picker) and the phone's rule lists both (picker of 2). The Robot bit is set only inside the one synchronous trigger call and put back in finally.",
+    "expect": "off: 'verdict: BROKEN' (picker lists no Plumbot, sauna would up). on: 'verdict: FIXED' (sauna refused, picker lists both). errors 0. Counters: off would 29664 and 29667 up; on 29665 and 29668 up; errors 29670 = 0.",
+    "switches": [
+      "botcopyrules"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botcopyrules": false
+        },
+        "mustMatch": "\"botcopyrules\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim (A) and one more human household Sim (B), neither a Plumbot nor a student"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: A and B marked Plumbots for one synchronous call; EA's sauna CanCuddle(A, B) and EA's computer Leave University picker for A; bits put back"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotCopyRulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): sauna would \\d+=[1-9].*picker would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botcopyrules": true
+        },
+        "mustMatch": "\"botcopyrules\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim (A) and one more human household Sim (B), neither a Plumbot nor a student"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: A and B marked Plumbots for one synchronous call; EA's sauna CanCuddle(A, B) and EA's computer Leave University picker for A; bits put back"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotCopyRulesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*refused \\d+=[1-9].*rebuilt \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botcopyrules": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botcopyrules": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botcopyrules_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the Robot bits back if a trigger was cut off"
+      }
+    ],
+    "regexCases": {
+      "\"botcopyrules\":false": {
+        "match": [
+          "{\"botcopyrules\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"botcopyrules\":true,\"counters\":{}}",
+          "{\"botcopyruleshh\":false}"
+        ]
+      },
+      "\"botcopyrules\":true": {
+        "match": [
+          "{\"botcopyrules\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"botcopyrules\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"botcopyrules force (switch off): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 1, refused 0); computer Leave University picker rows 0, Plumbots listed 0 (would 2, rebuilt 0); errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botcopyrules force (switch on): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 0, refused 1); computer Leave University picker rows 2, Plumbots listed 2 (would 0, rebuilt 1); errors 0; verdict: FIXED\"}",
+          "{\"line\":\"botcopyrules force (switch on): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 0, refused 0); computer Leave University picker rows 0, Plumbots listed 0 (would 0, rebuilt 0); errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"botcopyrules force (switch on): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 0, refused 1); computer Leave University picker rows 2, Plumbots listed 2 (would 0, rebuilt 1); errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botcopyrules force (switch off): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 1, refused 0); computer Leave University picker rows 0, Plumbots listed 0 (would 2, rebuilt 0); errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"botcopyrules force (switch on): Ann Lee and Bob Lee marked Plumbots; sauna CanCuddle False (would 0, refused 0); computer Leave University picker rows 0, Plumbots listed 0 (would 0, rebuilt 0); errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): sauna would \\d+=[1-9].*picker would \\d+=[1-9]": {
+        "match": [
+          "botcopyrules result (switch off): sauna would 29664=1, refused 29665=0, ea yes 29666=0, picker would 29667=2, rebuilt 29668=0, added 29669=0, errors 29670=0"
+        ],
+        "noMatch": [
+          "botcopyrules result (switch off): sauna would 29664=0, refused 29665=0, ea yes 29666=0, picker would 29667=0, rebuilt 29668=0, added 29669=0, errors 29670=0",
+          "botcopyrules result (switch on): sauna would 29664=1, refused 29665=1, ea yes 29666=0, picker would 29667=2, rebuilt 29668=1, added 29669=2, errors 29670=0"
+        ]
+      },
+      "\\(switch on\\): .*refused \\d+=[1-9].*rebuilt \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botcopyrules result (switch on): sauna would 29664=1, refused 29665=1, ea yes 29666=0, picker would 29667=2, rebuilt 29668=1, added 29669=2, errors 29670=0"
+        ],
+        "noMatch": [
+          "botcopyrules result (switch on): sauna would 29664=1, refused 29665=1, ea yes 29666=0, picker would 29667=2, rebuilt 29668=1, added 29669=2, errors 29670=3",
+          "botcopyrules result (switch on): sauna would 29664=1, refused 29665=0, ea yes 29666=0, picker would 29667=2, rebuilt 29668=0, added 29669=0, errors 29670=0",
+          "botcopyrules result (switch off): sauna would 29664=1, refused 29665=1, ea yes 29666=0, picker would 29667=2, rebuilt 29668=1, added 29669=2, errors 29670=0"
+        ]
+      }
+    }
   }
 ]
