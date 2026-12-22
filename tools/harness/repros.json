@@ -273869,7 +273869,7 @@
     "bug": "While a prom exists, Phone.FindCallParticipants (kAskToProm) calls Sim.IsRelated(callerDescription.CreatedSim), which throws for every teen caller who is not instantiated; about 3 in 4 random chat attempts lose their call (docs/3601, root cause of docs/573 §3)",
     "fix": "ts3fixes PromRelated.cs: promrelated (default on, EA bug fix), docs/3601",
     "save": "Baseline-BP-Spring (any world with instantiated Sims)",
-    "note": "Case trace: ConsiderGeneratingPhoneCall -> FindCallParticipants(kLTRThresholdForSimToBeCalledChatMin, kAskToProm) -> for each household Sim, GetAppropriateCallers -> IsGoingToProm(sim) && IsGoingToProm(desc) -> sim.IsRelated(desc.CreatedSim) -> NullReferenceException for an uninstantiated caller. The force step needs a teen in the active household (VacationCheck maketeen ages a child up if there is none), puts a bare prom record in PromSituation.sInstance when no prom exists (no alarms, no notice), raises an uninstantiated outside teen's liking with the household teen to 50, and calls EA's FindCallParticipants(-25, kAskToProm) by reflection. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: ConsiderGeneratingPhoneCall -> FindCallParticipants(kLTRThresholdForSimToBeCalledChatMin, kAskToProm) -> for each household Sim, GetAppropriateCallers -> IsGoingToProm(sim) && IsGoingToProm(desc) -> sim.IsRelated(desc.CreatedSim) -> NullReferenceException for an uninstantiated caller. The force step needs a teen in the active household (it makes one when there is none and removes it at the end), puts a bare prom record in PromSituation.sInstance when no prom exists (no alarms, no notice), raises an uninstantiated outside teen's liking with the household teen to 50, and calls EA's FindCallParticipants(-25, kAskToProm) by reflection. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35210 up (EA threw); on fixed 35211 up (the uninstantiated teen tested, no throw); errors 35213 = 0.",
     "switches": [
       "promrelated"
@@ -273883,18 +273883,6 @@
         "setup": true,
         "waitS": 1,
         "note": "after school, Sims instantiated"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VacationCheck",
-          "args": [
-            "maketeen"
-          ]
-        },
-        "setup": true,
-        "waitS": 45,
-        "note": "precondition: a teen in the active household (a child is aged up if there is none)"
       },
       {
         "cmd": "patches",

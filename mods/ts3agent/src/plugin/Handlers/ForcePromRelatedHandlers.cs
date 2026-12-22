@@ -8,12 +8,15 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
     // promrelated_force (repro promrelated-force, docs/3601): the ask-to-prom branch of Phone.FindCallParticipants throws on
     // a teen caller who is not instantiated (Sim.IsRelated(null)).
-    //   {op: "setup"}   needs a teen in the active household (the repro's maketeen step makes one). If no prom exists, a bare
+    //   {op: "setup"}   takes a teen of the active household; none there: one is made (EA's Genetics.MakeSim) and put in the
+    //                   household beside the active Sim ("undo" removes it again). If no prom exists, a bare
     //                   prom record is put in PromSituation.sInstance (no alarms, no notice; only its date list, which
     //                   IsGoingToProm and HasPromDate read; "undo" takes it out). Picks a teen who is not instantiated, outside
     //                   the active household, and raises the liking with the household teen to 50 so EA's
@@ -53,7 +56,7 @@ namespace Ts3Agent
                 Sim active = Sim.ActiveActor;
                 if (active == null || active.Household == null) throw new McpException("promrelated_force: no active household");
                 foreach (Sim s in active.Household.Sims) if (s != null && s.SimDescription != null && s.SimDescription.Teen) { sPrfTeen = s; break; }
-                if (sPrfTeen == null) throw new McpException("promrelated_force: the active household has no instantiated teen (run VacationCheck maketeen first)");
+                if (sPrfTeen == null) sPrfTeen = PrfMakeTeen(active);
                 FieldInfo inst = typeof(PromSituation).GetField("sInstance", kPrfAll);
                 if (inst == null) throw new McpException("promrelated_force: PromSituation.sInstance not found");
                 if (inst.GetValue(null) == null)
@@ -79,10 +82,10 @@ namespace Ts3Agent
                 if (r.LTR.Liking < 50f) r.LTR.SetLiking(50f);
                 sPrfBase = null; sPrfAfter = null;
                 Dictionary<string, object> res = Util.Obj();
-                res["teen"] = sPrfTeen.FullName; res["caller"] = sPrfCaller.FullName; res["fake_prom"] = sPrfFakeProm;
+                res["teen"] = sPrfTeen.FullName; res["caller"] = sPrfCaller.FullName; res["fake_prom"] = sPrfFakeProm; res["teen_made"] = sPrfMade != null;
                 return res;
             }
-            if (op == "undo") { PrfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = true; return u; }
+            if (op == "undo") { PrfUndo(); PrfDropTeen(); Dictionary<string, object> u = Util.Obj(); u["undone"] = true; return u; }
             if (sPrfTeen == null || sPrfCaller == null) throw new McpException("promrelated_force: run op setup first");
             if (op == "trigger")
             {
@@ -115,6 +118,31 @@ namespace Ts3Agent
                 + ", errors " + err + "; verdict: " + verdict;
             rr["would_35210"] = would; rr["fixed_35211"] = fix; rr["errors_35213"] = err; rr["runs_35212"] = c[kPrfRuns] - sPrfBase[kPrfRuns];
             return rr;
+        }
+
+        static SimDescription sPrfMade;  // the household teen setup made; kept over both arms, removed by "undo"
+
+        static Sim PrfMakeTeen(Sim active)
+        {
+            if (!active.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("promrelated_force: no teen in the active household and no room to add one");
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.Teen, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("promrelated_force: EA's Genetics.MakeSim made no teen");
+            d.FirstName = "Prom"; d.LastName = active.SimDescription.LastName;
+            active.Household.Add(d);
+            sPrfMade = d;
+            Sim s = d.Instantiate(active.Position);
+            if (s == null) { PrfDropTeen(); throw new McpException("promrelated_force: the made teen could not be placed beside " + active.FullName); }
+            return s;
+        }
+
+        static void PrfDropTeen()
+        {
+            SimDescription d = sPrfMade;
+            sPrfMade = null;
+            if (d == null) return;
+            if (d.CreatedSim != null && d.CreatedSim == Sim.ActiveActor) return;  // never the Sim being played
+            if (d.Household != null) d.Household.Remove(d);
+            d.Dispose(true, false, true);  // as remove_sims
         }
 
         static void PrfUndo()

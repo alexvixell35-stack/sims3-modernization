@@ -26,7 +26,7 @@ Switch `promrelated` (tuning `kPromRelated`), **default ON**: an EA bug fix, eve
 | 35213 | errors |
 
 ## Proof status
-Not run in game yet. Forced repro `promrelated-force`, queue `tools/harness/queues/force-promrelated-1222.json`: a teen in the active household (aged up from a child by `VacationCheck maketeen` if needed), a bare prom record if no prom exists, an uninstantiated outside teen with liking 50; then EA's `FindCallParticipants(-25, kAskToProm)`. Off: it throws, would 35210 up (BROKEN). On: no throw, 35211 up (FIXED). Errors 0.
+No verdict from the game yet (2026-12-22 load: the household had no teen, so no arm ran). Forced repro `promrelated-force`, queue `tools/harness/queues/force-promrelated-1222.json`: a teen in the active household (made by the step when there is none, removed at the end), a bare prom record if no prom exists, an uninstantiated outside teen with liking 50; then EA's `FindCallParticipants(-25, kAskToProm)`. Off: it throws, would 35210 up (BROKEN). On: no throw, 35211 up (FIXED). Errors 0.
 
 ## Overlap
 - `phonecallrearm` (docs/573 §3) hooks `ConsiderGeneratingPhoneCall`, this fix hooks `FindCallParticipants`; they chain cleanly and both stay on.
