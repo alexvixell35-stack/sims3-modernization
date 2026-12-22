@@ -128,6 +128,7 @@
  "OutfitFirst": ["thumbstall.cpp"],
  "ThumbCallers": ["thumbstall.cpp"],
  "SwarmGuard": ["swarmguard.cpp"],
+ "SwarmStep": ["swarmstep.cpp"],
  "Rewind": ["dxdiagcache.cpp", "ts3native.cpp"],
  "Startup": ["dxdiagcache.cpp"],
  "Experimental": ["ts3native.cpp"],

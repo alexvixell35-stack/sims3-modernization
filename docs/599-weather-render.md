@@ -107,3 +107,28 @@ Ghidra: `tools/ghidra/run-headless-linux.sh DecompileTo.java / XrefsTo.java / Sc
 | clear, snow on ground | 16.7 / 20.0 / 23.3 | 16 | 33.3 / 37 | snow 0.30 |
 
 Weather costs no sim time (ticks stay frame-paced at 30/s, 33.3 ms) and only ~2-3 ms at the frame p95/p99; 60 fps holds in every segment. Rain, snow particles and ground snow are not a performance problem on this setup; nothing to build. The 21:05 crash (forced rain at 15 MB free address space with 73 needy Sims) did not repeat at normal load.
+
+## Effects at high game speed: particle substeps (2026-12-22, `[SwarmStep]`)
+
+- [verified] `0x8FC1E0` (particle, dt, description, effect) moves one particle and cuts dt into steps of 0.01 s (`0x106D6CC`).
+  Each step runs the attractor force `0x921DF0`, its curve `0x8C4130`, damping and collision. dt is game time, so at ultra
+  speed (about 11 times real time in this world) one frame is many steps per particle.
+- [verified] EA takes one whole-dt step itself when damping * dt <= 0.05 (`0x106C770`, the callers' check).
+- Fix: a dt over `MaxSteps` * 10 ms runs in `MaxSteps` (4) equal steps, or in more when damping needs it (damping * step stays
+  <= 0.5), never in more than EA's count. A dt up to 40 ms of game time runs EA's steps unchanged.
+- Limit: a particle at ultra speed follows a coarser path (up to 100 ms of game time per step at the 400 ms maximum seen).
+  Not compared by eye.
+
+Icopolis (custom world, populated), ultra speed, one load, in-load ABBA of 12 slices of 2 min, game window not focused [verified]:
+
+| | off | on |
+|---|---|---|
+| rendered frames/s | 30.5 (28.8-34.5) | 45.5 (42.6-48.1) |
+| effects and other services, ms per frame (`svcMs`) | 16.3 | 5.8 |
+| rendered frames >= 50 ms per min | 83 | 33 |
+| rendered frames >= 75 ms per min | 15.2 | 2.2 |
+| sim-thread iterations >= 100 ms per min | 13.5 | 18.1 (p = 0.06, without the last slice) |
+
+The game simulated the same amount of time in both arms (about 9.8 game minutes per second). Sim-thread iterations were about
+10 % longer with the switch on, spread over all kinds of work; the cause is not shown [inferred: the render thread runs more
+frames beside it].

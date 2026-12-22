@@ -796,6 +796,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x008A65EB, 0x00000000},
     {0x008A79B0, 0x008A6DC0},
     {0x008CE574, 0x00000000},
+    {0x008FC212, 0x00000000},  // swarmstep.cpp (docs/599): unresolved, [SwarmStep] is skipped on this build
+    {0x008FC224, 0x00000000},  // swarmstep.cpp (docs/599): unresolved, [SwarmStep] is skipped on this build
+    {0x008FC44D, 0x00000000},  // swarmstep.cpp (docs/599): unresolved, [SwarmStep] is skipped on this build
+    {0x008FC45A, 0x00000000},  // swarmstep.cpp (docs/599): unresolved, [SwarmStep] is skipped on this build
     {0x009158AB, 0x00000000},
     {0x0091A8CC, 0x00000000},
     {0x0091BC0A, 0x00000000},
@@ -1753,7 +1757,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
+constexpr int ts3addr_count = 1729;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
