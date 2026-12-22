@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cribstorytest-force (2026-12-22): cribstorytest off then on (runtime switch, default on): asks the crib whether the NPC may read to the toddler; off = BROKEN (would 100050), on = FIXED (fixed 100051). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cribstorytest",
+      "note": "[est 8 min] cribstorytest off then on (runtime switch, default on): asks the crib whether the NPC may read to the toddler; off = BROKEN (would 100050), on = FIXED (fixed 100051).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cribstorytest-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCribstorytest(, |$)": 1,
+        "^ts3fixes: cribstorytest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cribstorytest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cribstorytest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCribstorytest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCribstorytest, kZzz",
+            "ts3fixes: settings on: kCribstorytest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCribstorytestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cribstorytest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cribstorytest result (switch off): would 100050=0, fixed 100051=0, errors 100052=0",
+            "ts3fixes: cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0",
+            "cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0"
+          ]
+        },
+        "^ts3fixes: cribstorytest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cribstorytest result (switch on): would 100050=1, fixed 100051=0, errors 100052=0",
+            "ts3fixes: cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0",
+            "cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0"
+          ]
+        },
+        "^ts3fixes: cribstorytest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0",
+            "ts3fixes: cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

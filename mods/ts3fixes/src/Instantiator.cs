@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCribstorytest = true;  // ON by default (EA bug fix); cribstorytest (docs/11303): a tired toddler who is in his crib already can be read to
+        [Tunable] public static bool kGhoststorylights = true;  // ON by default (EA bug fix); ghoststorylights (docs/11303): after a ghost story the lamps are as before it: on, and automatic again
+        [Tunable] public static bool kBagowner = true;  // ON by default (EA bug fix); bagowner (docs/11303): a sleeping bag still has its owner after a load
+        [Tunable] public static bool kSeesawcallover = true;  // ON by default (EA bug fix); seesawcallover (docs/11303): "Call over" given a moment too late no longer leaves a child standing at the seesaw for ever
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

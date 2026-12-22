@@ -273863,5 +273863,851 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cribstorytest-force",
+    "bug": "for a toddler who lies in this crib the test asks \"may he sleep now?\" and answers the opposite. Tired toddlers are refused; those who are too hungry to fall asleep pass (docs/11303)",
+    "fix": "ts3fixes StoryAndSleep.cs: cribstorytest (default on, EA bug fix), docs/11303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Put the tired toddler to bed first, then look for \"Read to sleep\": it is missing. For a very hungry one it is there: the parent reads for an hour (`kMaximumMinutesToReadBeforeGivingUp`), the toddler cannot sleep, and the parent gives up annoyed. A second, empty crib in the house hides the fault. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100050 up). on: 'verdict: FIXED' (fixed 100051 up). errors 100052 = 0.",
+    "switches": [
+      "cribstorytest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "CribCheap",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribstorytest": false
+        },
+        "mustMatch": "\"cribstorytest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a crib, an NPC and a tired toddler"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the crib whether the NPC may read to the toddler"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribstorytestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribstorytest": true
+        },
+        "mustMatch": "\"cribstorytest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a crib, an NPC and a tired toddler"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the crib whether the NPC may read to the toddler"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribstorytestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribstorytest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cribstorytest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cribstorytest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cribstorytest force (switch off): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribstorytest force (switch on): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cribstorytest force (switch off): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cribstorytest force (switch on): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribstorytest force (switch off): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cribstorytest force (switch on): a tired toddler in his crib can be read to False, one who is too hungry to sleep True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cribstorytest\":false": {
+        "match": [
+          "{\"cribstorytest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cribstorytest\":true}"
+        ]
+      },
+      "\"cribstorytest\":true": {
+        "match": [
+          "{\"cribstorytest\":true}"
+        ],
+        "noMatch": [
+          "{\"cribstorytest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0"
+        ],
+        "noMatch": [
+          "cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0",
+          "cribstorytest result (switch off): would 100050=0, fixed 100051=0, errors 100052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=0"
+        ],
+        "noMatch": [
+          "cribstorytest result (switch off): would 100050=1, fixed 100051=0, errors 100052=0",
+          "cribstorytest result (switch on): would 100050=1, fixed 100051=1, errors 100052=2",
+          "cribstorytest result (switch on): would 100050=1, fixed 100051=0, errors 100052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghoststorylights-force",
+    "bug": "for the story the lamps of the room are turned off by hand. At the end the old \"by hand\" mark is given to a method that can set the mark but never clears it. When the teller is reset or deleted in the middle, nothing turns the lamps on at all (docs/11303)",
+    "fix": "ts3fixes StoryAndSleep.cs: ghoststorylights (default on, EA bug fix), docs/11303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After every ghost story the lamps of that room no longer follow the daylight or the people in the room; after a broken-off one the room also stays dark. The player has to set each lamp to automatic again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100053 up). on: 'verdict: FIXED' (fixed 100054 up). errors 100055 = 0.",
+    "switches": [
+      "ghoststorylights"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststorylights": false
+        },
+        "mustMatch": "\"ghoststorylights\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a lamp in a room and an NPC who tells stories there"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the lights go out and come back, once with a normal end and once broken off"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststorylightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststorylights": true
+        },
+        "mustMatch": "\"ghoststorylights\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a lamp in a room and an NPC who tells stories there"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the lights go out and come back, once with a normal end and once broken off"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststorylightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststorylights": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststorylights": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghoststorylights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghoststorylights force (switch off): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststorylights force (switch on): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghoststorylights force (switch off): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghoststorylights force (switch on): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststorylights force (switch off): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghoststorylights force (switch on): after a story the lamp is dark False and no longer automatic True, after a broken-off story dark True and no longer automatic True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghoststorylights\":false": {
+        "match": [
+          "{\"ghoststorylights\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghoststorylights\":true}"
+        ]
+      },
+      "\"ghoststorylights\":true": {
+        "match": [
+          "{\"ghoststorylights\":true}"
+        ],
+        "noMatch": [
+          "{\"ghoststorylights\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghoststorylights result (switch off): would 100053=1, fixed 100054=0, errors 100055=0"
+        ],
+        "noMatch": [
+          "ghoststorylights result (switch on): would 100053=1, fixed 100054=1, errors 100055=0",
+          "ghoststorylights result (switch off): would 100053=0, fixed 100054=0, errors 100055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghoststorylights result (switch on): would 100053=1, fixed 100054=1, errors 100055=0"
+        ],
+        "noMatch": [
+          "ghoststorylights result (switch off): would 100053=1, fixed 100054=0, errors 100055=0",
+          "ghoststorylights result (switch on): would 100053=1, fixed 100054=1, errors 100055=2",
+          "ghoststorylights result (switch on): would 100053=1, fixed 100054=0, errors 100055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bagowner-force",
+    "bug": "at every load an owner is dropped when one of two records about him is missing. The second record exists only for Sims who have travelled or moved away, so nearly everybody loses his bag. \"Both missing\" was meant (docs/11303)",
+    "fix": "ts3fixes StoryAndSleep.cs: bagowner (default on, EA bug fix), docs/11303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a load a Sim no longer prefers his own bag (shipped `kSleepMultiplerForOwnedSleepingBag` 1.5). At a slumber party the game does not find the bag a guest has, makes a new one and puts it into his pocket: one more bag per guest, party and load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100056 up). on: 'verdict: FIXED' (fixed 100057 up). errors 100058 = 0.",
+    "switches": [
+      "bagowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bagowner": false
+        },
+        "mustMatch": "\"bagowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a sleeping bag"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: does what the game does at a load"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BagownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bagowner": true
+        },
+        "mustMatch": "\"bagowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a sleeping bag"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: does what the game does at a load"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BagownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bagowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bagowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bagowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bagowner force (switch off): the bag has its owner before the load True, after it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bagowner force (switch on): the bag has its owner before the load True, after it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bagowner force (switch off): the bag has its owner before the load True, after it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bagowner force (switch on): the bag has its owner before the load True, after it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bagowner force (switch off): the bag has its owner before the load True, after it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bagowner force (switch on): the bag has its owner before the load True, after it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bagowner\":false": {
+        "match": [
+          "{\"bagowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bagowner\":true}"
+        ]
+      },
+      "\"bagowner\":true": {
+        "match": [
+          "{\"bagowner\":true}"
+        ],
+        "noMatch": [
+          "{\"bagowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bagowner result (switch off): would 100056=1, fixed 100057=0, errors 100058=0"
+        ],
+        "noMatch": [
+          "bagowner result (switch on): would 100056=1, fixed 100057=1, errors 100058=0",
+          "bagowner result (switch off): would 100056=0, fixed 100057=0, errors 100058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bagowner result (switch on): would 100056=1, fixed 100057=1, errors 100058=0"
+        ],
+        "noMatch": [
+          "bagowner result (switch off): would 100056=1, fixed 100057=0, errors 100058=0",
+          "bagowner result (switch on): would 100056=1, fixed 100057=1, errors 100058=2",
+          "bagowner result (switch on): would 100056=1, fixed 100057=0, errors 100058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seesawcallover-force",
+    "bug": "the child who sits down second waits until no \"call over\" order is open. Only the child who sat alone reads such an order, and he has stopped waiting by then (docs/11303)",
+    "fix": "ts3fixes StoryAndSleep.cs: seesawcallover (default on, EA bug fix), docs/11303",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child is about to join another one on the seesaw, and in that minute the player has a third one called over. The second child stands at the seesaw and cannot be cancelled, only reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100059 up). on: 'verdict: FIXED' (fixed 100060 up). errors 100061 = 0.",
+    "switches": [
+      "seesawcallover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SeesawClassic",
+          "name": "seesaw",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a seesaw on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallover": false
+        },
+        "mustMatch": "\"seesawcallover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a seesaw and two NPCs"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the order after the first child has started to teeter"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeesawcalloverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallover": true
+        },
+        "mustMatch": "\"seesawcallover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a seesaw and two NPCs"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the order after the first child has started to teeter"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeesawcalloverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seesawcallover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"seesawcallover force (switch off): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seesawcallover force (switch on): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"seesawcallover force (switch off): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"seesawcallover force (switch on): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seesawcallover force (switch off): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"seesawcallover force (switch on): called over after the first child has started to teeter True, the second child waits for that order for ever True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"seesawcallover\":false": {
+        "match": [
+          "{\"seesawcallover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seesawcallover\":true}"
+        ]
+      },
+      "\"seesawcallover\":true": {
+        "match": [
+          "{\"seesawcallover\":true}"
+        ],
+        "noMatch": [
+          "{\"seesawcallover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seesawcallover result (switch off): would 100059=1, fixed 100060=0, errors 100061=0"
+        ],
+        "noMatch": [
+          "seesawcallover result (switch on): would 100059=1, fixed 100060=1, errors 100061=0",
+          "seesawcallover result (switch off): would 100059=0, fixed 100060=0, errors 100061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seesawcallover result (switch on): would 100059=1, fixed 100060=1, errors 100061=0"
+        ],
+        "noMatch": [
+          "seesawcallover result (switch off): would 100059=1, fixed 100060=0, errors 100061=0",
+          "seesawcallover result (switch on): would 100059=1, fixed 100060=1, errors 100061=2",
+          "seesawcallover result (switch on): would 100059=1, fixed 100060=0, errors 100061=0"
+        ]
+      }
+    }
   }
 ]
