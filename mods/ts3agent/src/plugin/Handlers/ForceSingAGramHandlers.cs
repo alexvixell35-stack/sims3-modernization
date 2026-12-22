@@ -28,6 +28,7 @@ namespace Ts3Agent
     //   {op: "read"}    BROKEN = no refund and would counted; FIXED = EA's price refunded once and fixed counted.
     public static partial class Handlers
     {
+        delegate void SgfPopFn(ref InteractionInstanceParameters parameters, out List<ObjectPicker.TabInfo> listObjs, out List<ObjectPicker.HeaderInfo> headers, out int numSelectableRows);
         static void RegisterForceSingAGram()
         {
             Dispatcher.Register("singagrampick_force", ForceSingAGramPick);
@@ -87,12 +88,12 @@ namespace Ts3Agent
                     InteractionDefinition d = (InteractionDefinition)def.GetConstructor(kSgfAll, null, new Type[] { typeof(string), typeof(SingerCareer.SingAGrams) }, null)
                         .Invoke(new object[] { "Celebration", SingerCareer.SingAGrams.Celebration });
                     InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, phone), active, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    object[] args = new object[] { p, null, null, 0 };
+                    List<ObjectPicker.TabInfo> tabs; List<ObjectPicker.HeaderInfo> heads; int nrows;
                     sSgfBase = (int[])SgfCounters().Clone();
-                    def.GetMethod("PopulatePieMenuPicker", kSgfAll).Invoke(d, args);
+                    ((SgfPopFn)Delegate.CreateDelegate(typeof(SgfPopFn), d, def.GetMethod("PopulatePieMenuPicker", kSgfAll)))(ref p, out tabs, out heads, out nrows);  // bind-ok: EA's concrete PopulatePieMenuPicker (hooked: Invoke threw TargetException in the 12-22 load)
                     sSgfAfter = (int[])SgfCounters().Clone();
                     sSgfRows = 0;
-                    List<ObjectPicker.TabInfo> tabs = args[1] as List<ObjectPicker.TabInfo>;
+                    
                     if (tabs != null) foreach (ObjectPicker.TabInfo t in tabs) if (t != null && t.RowInfo != null) foreach (ObjectPicker.RowInfo row in t.RowInfo) if (row != null && row.Item == sSgfTarget) sSgfRows++;
                 }
                 finally { sSgfTarget.SimDescription.ShowSocialsOnSim = true; }
