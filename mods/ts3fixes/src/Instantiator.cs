@@ -10,6 +10,14 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBotShutdownClean = true;  // ON by default (EA bug fix); botshutdownclean (docs/7400): a Plumbot that was reset while shut down can be talked to again, also in old saves
+        [Tunable] public static bool kBotLoveChipBoth = true;  // ON by default (EA bug fix); botlovechipboth (docs/7400): two Plumbots flirt only when both have the Capacity to Love chip
+        [Tunable] public static bool kBotChargeKeep = true;  // ON by default (EA bug fix); botchargekeep (docs/7400): a battery that runs out does not cancel the bot's trip to the charger or the charging
+        [Tunable] public static bool kVacationBotNull = true;  // ON by default (EA bug fix); vacationbotnull (docs/7400): a Plumbot parent that dies at the free vacation pickup, or was never picked up, throws no more
+        [Tunable] public static bool kBotStationInUse = true;  // ON by default (EA bug fix); botstationinuse (docs/7400): one Plumbot per charging station and one Sim per bot pedestal, with EA's own in-use check
+        [Tunable] public static bool kNewBotCredit = true;  // ON by default (EA bug fix); newbotcredit (docs/7400): a new Plumbot that starts slowly is paid for, gets its chip slots and counts for the builder
+        [Tunable] public static bool kSoldBotGone = true;  // ON by default (EA bug fix); soldbotgone (docs/7400): a sold Plumbot also leaves its job, its partner and its chips
+        [Tunable] public static bool kArenaHorseNews = true;  // ON by default (EA bug fix); arenahorsenews (docs/7400): the bot arena no longer puts horse races in the newspaper
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

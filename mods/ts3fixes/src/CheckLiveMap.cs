@@ -26,6 +26,7 @@ namespace Ts3Fixes
                 case "angleentryhh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
+                case "arenahorsenews": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbNewsHook), 0, "sPlbShow", sPlbShow, null, "sPlbWon", sPlbWon, typeof(bool), "sPlbComp", sPlbComp, typeof(bool), "sPlbWon", sPlbWon, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
@@ -84,6 +85,10 @@ namespace Ts3Fixes
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
+                case "botchargekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbEmptyHook), 0), EpLive(typeof(PlbForcedHook), 0)), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
+                case "botlovechipboth": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbLoveHook), 0)), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
+                case "botshutdownclean": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbSetupHook), 0, "sPlbShut", sPlbShut, null)), EpLive(typeof(PlbTripHook), 0));
+                case "botstationinuse": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPedestalHook), 0)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -574,6 +579,7 @@ namespace Ts3Fixes
                 case "nemesispartner": return EpLive(typeof(DfNemesisHook), 1);
                 case "newbornparentltr": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newbornparentltrhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "newbotcredit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
@@ -846,6 +852,7 @@ namespace Ts3Fixes
                 case "socialruletieshh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
                 case "socialworkerpromise": return EpLive(typeof(W86MgrHook), 3);
+                case "soldbotgone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbSoldHook), 0)), EpLive(typeof(PlbTripHook), 0));
                 case "spacesimpartner": return EpJoin(EpLive(typeof(SsHook), 1), EpLive(typeof(SsSimHook), 1));
                 case "spatialcache": return EpLive(typeof(SpatialCacheHook), 0);
                 case "spawncapcount": return EpLive(typeof(SpawnCapHook), 2);
@@ -992,6 +999,7 @@ namespace Ts3Fixes
                 case "unseentraffic": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DisposeSaveHook), 1), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(ParkingSpotHook), 0)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "upgradefailalarm": return EpLive(typeof(UfaHook), 2);
                 case "vacationalarms": return EpLive(typeof(B12VaHook), 1, "sVaSingle", sVaSingle, null, "sVaSingle", sVaSingle, "static", "sVaMake", sVaMake, 0, "sVaHour", sVaHour, typeof(float), "sVaHour", sVaHour, "static");
+                case "vacationbotnull": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PlbForcedHook), 0), EpLive(typeof(PlbNewHook), 0, "sPlbLink", sPlbLink, null)), EpLive(typeof(PlbPowerHook), 0)), EpLive(typeof(PlbQuickHook), 0)), EpLive(typeof(PlbRechargeHook), 0)), EpLive(typeof(PlbTripHook), 0));
                 case "vaccinationfill": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacHook), 1)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "vacexitreturn": return EpJoin(EpLive(typeof(VacListenerHook), 4), EpLive(typeof(VacTripHook), 1));
                 case "vacexport": return EpJoin(EpJoin(EpLive(typeof(VacListenerHook), 4), EpLive(typeof(VacPickupHook), 1)), EpLive(typeof(VacSelectHook), 1));
