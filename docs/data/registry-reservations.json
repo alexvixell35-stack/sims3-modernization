@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3804",
+      "kind": "doc",
+      "from": 3804,
+      "to": 3804,
+      "by": "household-1222",
+      "what": "fundsnochange: family funds clamped before the no-change test",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-36440",
+      "kind": "fixes",
+      "from": 36440,
+      "to": 36449,
+      "by": "household-1222",
+      "what": "fundsnochange 36440 would (an out-of-range SetFamilyFunds, switch off), 36441 no-op set skipped, 36442 errors, 36443 out-of-range set passed on clamped; 36444-36449 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
