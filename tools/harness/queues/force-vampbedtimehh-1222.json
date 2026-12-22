@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro vampbedtimehh-force (2026-12-22): vampbedtimehh off then on (runtime switch, default on): asks EA when he has to get up; off = BROKEN (would 95033), on = FIXED (fixed 95034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vampbedtimehh",
+      "note": "[est 8 min] vampbedtimehh off then on (runtime switch, default on): asks EA when he has to get up; off = BROKEN (would 95033), on = FIXED (fixed 95034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vampbedtimehh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVampbedtimehh(, |$)": 1,
+        "^ts3fixes: vampbedtimehh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vampbedtimehh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vampbedtimehh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVampbedtimehh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVampbedtimehh, kZzz",
+            "ts3fixes: settings on: kVampbedtimehh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVampbedtimehhX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vampbedtimehh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampbedtimehh result (switch off): would 95033=1, fixed 95034=0, errors 95035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampbedtimehh result (switch off): would 95033=0, fixed 95034=0, errors 95035=0",
+            "ts3fixes: vampbedtimehh result (switch on): would 95033=1, fixed 95034=1, errors 95035=0",
+            "vampbedtimehh result (switch off): would 95033=1, fixed 95034=0, errors 95035=0"
+          ]
+        },
+        "^ts3fixes: vampbedtimehh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampbedtimehh result (switch on): would 95033=1, fixed 95034=1, errors 95035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampbedtimehh result (switch on): would 95033=1, fixed 95034=0, errors 95035=0",
+            "ts3fixes: vampbedtimehh result (switch off): would 95033=1, fixed 95034=0, errors 95035=0",
+            "vampbedtimehh result (switch on): would 95033=1, fixed 95034=1, errors 95035=0"
+          ]
+        },
+        "^ts3fixes: vampbedtimehh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampbedtimehh result (switch on): would 95033=1, fixed 95034=1, errors 95035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vampbedtimehh result (switch on): would 95033=1, fixed 95034=1, errors 95035=0",
+            "ts3fixes: vampbedtimehh result (switch off): would 95033=1, fixed 95034=0, errors 95035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

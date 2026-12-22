@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kVampbedtime = true;  // ON by default (logic improvement); vampbedtime (docs/10801): a grown vampire of the town without fixed hours gets up at sunset, so he sleeps by day
+        [Tunable] public static bool kVampbedtimehh = true;  // ON by default (logic improvement); vampbedtimehh (docs/10801): a grown vampire of the household without fixed hours gets up at sunset, for what he does by free will
+        [Tunable] public static bool kVampgoinsidehh = true;  // ON by default (logic improvement); vampgoinsidehh (docs/10801): an idle vampire of the household who heats up in the sun goes inside, with free will on
+        [Tunable] public static bool kVampthirststop = true;  // ON by default (EA bug fix); vampthirststop (docs/10801): thirst ends what a vampire chose himself, at the limit EA has for hunger
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
