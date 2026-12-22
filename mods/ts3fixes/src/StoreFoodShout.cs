@@ -126,6 +126,8 @@ namespace Ts3Fixes
         // Harness probe (repro storefoodshout-force): the dish's Test for sim, run as if inside cook's shout on dish.
         // The lot is the cook's (the dish may be a bare instance that is in no world). Returns the Test's answer; the counters
         // move as for a real shout push. EA's Test may throw on a bare dish (only reached when the push is let through).
+        delegate bool SfsIceTestFn(Sim a, IceCreamMaker target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool SfsFountainTestFn(Sim a, ChocolateFountain target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         public static bool StoreFoodShoutProbe(object dish, Sim cook, Sim sim)
         {
             if (!(dish is GameObject)) throw new ArgumentException("storefoodshout probe: no dish");
@@ -134,8 +136,13 @@ namespace Ts3Fixes
             object single = def.DeclaringType.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
             MethodInfo test = def.GetMethod("Test", kSfsAll);
             SfsScope s = SfsEnter(dish, cook, cook != null ? cook.LotCurrent : null);
-            try { return (bool)test.Invoke(single, new object[] { sim, dish, false, null }); }
-            catch (TargetInvocationException e) { throw e.InnerException ?? e; }
+            try
+            {
+                // bind-ok: the hooked EA Test; MethodInfo.Invoke on a swapped body throws TargetException
+                GreyedOutTooltipCallback cb = null;
+                if (dish is IceCreamMaker) return ((SfsIceTestFn)Delegate.CreateDelegate(typeof(SfsIceTestFn), single, test))(sim, (IceCreamMaker)dish, false, ref cb);
+                return ((SfsFountainTestFn)Delegate.CreateDelegate(typeof(SfsFountainTestFn), single, test))(sim, (ChocolateFountain)dish, false, ref cb);
+            }
             finally { sSfsScopes.Remove(s); }
         }
 

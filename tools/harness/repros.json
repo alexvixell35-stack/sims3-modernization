@@ -271042,7 +271042,7 @@
         "args": {
           "weddingcakecall": false
         },
-        "mustMatch": "\"storecalltomeal\":false",
+        "mustMatch": "\"weddingcakecall\":false",
         "waitS": 1,
         "note": "arm off"
       },
@@ -271087,7 +271087,7 @@
         "args": {
           "weddingcakecall": true
         },
-        "mustMatch": "\"storecalltomeal\":true",
+        "mustMatch": "\"weddingcakecall\":true",
         "waitS": 1,
         "note": "arm on"
       },
@@ -271152,21 +271152,21 @@
       }
     ],
     "regexCases": {
-      "\"storecalltomeal\":false": {
+      "\"weddingcakecall\":false": {
         "match": [
-          "{\"storecalltomeal\":false,\"counters\":{}}"
+          "{\"weddingcakecall\":false,\"counters\":{}}"
         ],
         "noMatch": [
-          "{\"storecalltomeal\":true,\"counters\":{}}",
+          "{\"weddingcakecall\":true,\"counters\":{}}",
           "{\"weddingcakecallx\":false}"
         ]
       },
-      "\"storecalltomeal\":true": {
+      "\"weddingcakecall\":true": {
         "match": [
-          "{\"storecalltomeal\":true,\"counters\":{}}"
+          "{\"weddingcakecall\":true,\"counters\":{}}"
         ],
         "noMatch": [
-          "{\"storecalltomeal\":false,\"counters\":{}}"
+          "{\"weddingcakecall\":false,\"counters\":{}}"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
