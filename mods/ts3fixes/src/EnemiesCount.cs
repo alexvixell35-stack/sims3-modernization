@@ -23,7 +23,10 @@ namespace Ts3Fixes
     // Relationship) for every id in the owner's MiniSimDescription with no live pair: a Sim met in another world. So after
     // any trip the count throws InvalidCastException at home. The sibling HaveNEnemiesCheckFunction in both classes walks
     // the same list as IMiniRelationship, and only reads CurrentLTR, which IMiniRelationship has.
-    // Fix: a swap of each count function (installed only when the switch is on at load). When the owner's list holds an
+    // Install time (docs/2902): EA binds every wish and challenge function to a delegate when it parses the tables at start-up, and Patch
+    // refuses a bound method ("already compiled"). So both swaps go in from Apply, always, and only pass through until
+    // ApplyEnemiesCount arms them when the switch is on at load.
+    // Fix: a swap of each count function. When the owner's list holds an
     // entry that is not a Relationship, the hook counts Enemy / OldEnemies over IMiniRelationship (the check function's
     // rule) and returns EA's own progress text; any other call runs EA's body unchanged.
     //
@@ -36,9 +39,13 @@ namespace Ts3Fixes
         const string kEcDnpText = "Gameplay/Objects/DreamsAndPromises/DreamsAndPromisesDelegateFunctions:GeneralProgressText";
         const string kEcChText = "Gameplay/Objects/Challenge/ChallengeDelegateFunctions:GeneralProgressText";
 
-        static void ApplyEnemiesCount()
+        static bool sEcArmed;  // the switch was on at load
+
+        static void ApplyEnemiesCount() { sEcArmed = ShortcutOn("enemiescount"); }
+
+        // From Apply (the tuning is not read yet, so no switch test here).
+        static void ApplyEnemiesCountHooks()
         {
-            if (!ShortcutOn("enemiescount")) return;
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveNEnemiesCountFunction", new Type[] { typeof(ActiveDreamNode) }, typeof(EnCntHook), "DnpHook", "DnpOrig");
             Patch(typeof(ChallengeDelegateFunctions), "HaveNEnemiesCountFunction", new Type[] { typeof(ChallengeNode), typeof(Sim) }, typeof(EnCntHook), "ChHook", "ChOrig");
         }
@@ -69,6 +76,7 @@ namespace Ts3Fixes
         static bool EcTry(Sim owner, int input, string key, int fixedSlot, out string text)
         {
             text = null;
+            if (!sEcArmed) return false;
             try
             {
                 SimDescription sd = owner == null ? null : owner.SimDescription;

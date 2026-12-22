@@ -24,7 +24,11 @@ still complete, because their check functions read the list correctly.
 
 ## Fix
 
-Two method-body swaps (each count function, with an original stub), installed only when the switch is on at load.
+Two method-body swaps (each count function, with an original stub). They always go in from `Apply` and only pass through
+when the switch is off at load. `Apply` is early enough; `ApplyTuned`, where they went in at first, is not: EA binds every
+wish and challenge function to a delegate when it parses the tables at start-up, and `Patch` refuses a bound method.
+[verified, applied log of a 2026-12-22 load] two wish functions of the same class were refused from `ApplyTuned`, `already
+compiled`, and others installed from `Apply` were `ok` (docs/2902). So this fix probably never ran before [inferred].
 When the owner is at home and the list holds an entry that is not a `Relationship` (exactly the case EA's cast cannot
 take), the hook counts `Enemy` and `OldEnemies` over `IMiniRelationship`, the check function's rule, and returns EA's
 own progress text (same string key, same arguments). Every other call (no such entry, not at home, no owner) runs EA's
@@ -52,6 +56,7 @@ count functions by reflection on bare nodes owned by the active Sim (input numbe
 
 - off arm (runtime switch off): `verdict: BROKEN`, both calls throw `InvalidCastException`, would 29624 +2.
 - on arm: `verdict: FIXED`, both calls return EA's progress text, wish 29625 +1 and challenge 29626 +1.
+- both lines end with `hooks in`; `hooks REFUSED` means nothing was tested.
 - errors 29627 stay 0. The queue also requires the `settings on` line to name `kEnemiesCount`.
 
 Not covered: a real trip (the step builds the MiniRelationship a trip would leave), and the UI that shows the text.

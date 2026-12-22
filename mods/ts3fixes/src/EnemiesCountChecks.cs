@@ -20,7 +20,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = "enemiescount result (switch " + (on ? "on" : "off") + "): would 29624=" + c[kEcWould] + ", wish 29625=" + c[kEcFixedDnp]
-                    + ", challenge 29626=" + c[kEcFixedCh] + ", errors 29627=" + c[kEcErrors];
+                    + ", challenge 29626=" + c[kEcFixedCh] + ", errors 29627=" + c[kEcErrors] + ", hooks " + (EpSwapCount(typeof(EnCntHook)) == 2 ? "in" : "REFUSED");
                 DiagLine(line);
                 return line;
             }

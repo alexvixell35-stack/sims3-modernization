@@ -68,6 +68,16 @@ namespace Ts3Agent
             catch (Exception e) { return "threw " + e.GetType().Name; }
         }
 
+        // Both swaps in? Patch refuses a method that is already compiled or bound to a delegate; the off arm then shows no "would".
+        static string EncHooks()
+        {
+            const BindingFlags all = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            Type f = FindType("Ts3Fixes.Fixes");
+            MethodInfo n = f == null ? null : f.GetMethod("EpSwapCount", all);
+            Type h = f == null ? null : f.GetNestedType("EnCntHook", all);
+            return n == null || h == null ? "?" : (int)n.Invoke(null, new object[] { h }) == 2 ? "in" : "REFUSED";
+        }
+
         static object ForceEnemiesCount(Args a)
         {
             RequireLive();
@@ -131,7 +141,7 @@ namespace Ts3Agent
             string verdict = err > 0 ? "NOBUG" : threw && would == 2 && dnp == 0 && ch == 0 ? "BROKEN" : texts && dnp == 1 && ch == 1 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "enemiescount force (switch " + (on == true ? "on" : "off") + "): Sim " + sEncSim.FullName + ", wish " + sEncDnp + ", challenge " + sEncCh
-                + "; would " + would + ", wish " + dnp + ", challenge " + ch + ", errors " + err + "; verdict: " + verdict;
+                + "; would " + would + ", wish " + dnp + ", challenge " + ch + ", errors " + err + ", hooks " + EncHooks() + "; verdict: " + verdict;
             res["would_29624"] = would; res["wish_29625"] = dnp; res["challenge_29626"] = ch; res["errors_29627"] = err;
             return res;
         }
