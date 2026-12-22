@@ -12,6 +12,11 @@ namespace Ts3Fixes
 
         // Household rule (docs/580 §15): a live Sim of the player (household, selected, selectable or unknown scope) keeps
         // EA's per-tick loop; only an NPC's wait, or a wait whose Sim is gone (issue #40), is read once per sim-minute.
+        // v0.3.6 regression (docs/1024): the wait's end is EA's instant outfit switch, a faked result, so a live household, selected or
+        // unknown-scope Sim is exempt from it; the minute poll (PollAllowed) stays for everyone
+        // mutant: ["player Sim switched","simLive && !playerSim","simLive"]
+        public static bool MayEnd(bool simLive, bool playerSim) { return simLive && !playerSim; }
+
         public static bool PollAllowed(bool simLive, bool playerSim)
         {
             return !simLive || !playerSim;
