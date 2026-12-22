@@ -74,6 +74,13 @@ namespace Ts3Fixes
         {
             public bool WaitHook(Sim driver)
             {
+                long w = SaveHold.Put(HbwBegin(this, driver));  // token in the sleeping frame (SaveHold, docs/1016 §20); lost to a load: the alarm's HbwCheck still ends it
+                try { return WaitOrig(driver); }
+                finally { HbwEnd(SaveHold.Get<HbwWait>(w)); SaveHold.Drop(w); }
+            }
+            // WaitHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool WaitHook_v035(Sim driver)
+            {
                 HbwWait w = HbwBegin(this, driver);
                 try { return WaitOrig(driver); }
                 finally { HbwEnd(w); }

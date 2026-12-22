@@ -128,6 +128,54 @@ records are not saved; EA keeps `mPregoSim` in memory only too. NPCs with `ferti
 (Sim already had it), 6433 (errors), 6434 (records dropped, description gone). Proof status: built from code, not yet run in
 game; self-check covers the rules and named cases (a Sim who already had it, then another Sim; another Sim's baby).
 
+### 6.1 Household Sims back to EA's body (2026-12-20, branch `duet/sibhits-household-trait-1220`, NOT RUN in game)
+
+Report (Alienware, PR #3 comment 7886366390): with `buffstate` off, the per-Sim path above also ran for household Sims (the
+12-17 audit passed `false` for the scope, docs/1024 class3 row SibHits.cs:258). It adds the Fertility Treatment trait and removes
+it only at the Sim's own next `kNewOffspring`; after a load the record is gone (not saved), so the trait stays. That changes
+household save data, which docs/1024 §1 keeps exempt.
+
+Change (SibHits.cs `ShFbHook.AddHook`, `ShFbOffspring`):
+- `buffstate` on (shipped default): unchanged, `SibHitsCore.Free` is false, `AddOrig` runs (BsFertHook, then EA's body) for
+  every Sim; nothing of ours is read or counted.
+- `buffstate` off, `fertilitybuff` on: a household, selected or unknown-scope Sim (`IsPlayerSim`: null, destroyed, no
+  description, no household, no active household, the active household, selected, selectable) runs EA's own `OnAddition`
+  through `AddOrig` and is never recorded; counted [6435]. An NPC takes the per-Sim path as before.
+- `[Experimental] HouseholdToo`: not honoured here. `HouseholdExempt` = `IsPlayerSim && !HouseholdLift`, so it would lift with
+  the flag on; a trait in save data is a save change, which CLAUDE.md says HouseholdToo never lifts, so the site uses
+  `IsPlayerSim` (the HorseshoeSolo / FightOrphan form). `fertilitybuffhh` is no longer read (dead, like the docs/1024 list).
+- At a recorded Sim's own offspring: a Sim that is in player scope by then (an NPC who joined the household) keeps the trait
+  and loses the record (counted [6435]); EA's own listener decides for it as for any Sim EA's body saw.
+
+After a load (NPCs on this path) [inferred from the code; EA side read in §6, not run]: the records are memory only and are
+dropped at the first grant in the new world (`ShFbListen`, new `EventTracker`); the old world's listener is gone with its
+tracker. An NPC saved with a granted trait therefore keeps it for good. Vanilla does the same (its `mPregoSim` and listener are
+not saved either), so this is no regression, but it is not fixed. A fix needs either saved state (nothing of ours may go in the
+save) or a way to tell a granted trait from a bought Fertility Treatment reward (the same trait), which the Sim does not carry;
+removing an unrecorded trait could take a bought reward from an NPC that was once a played Sim. Open item; not changed.
+The buff readded after a load (or after travel) finds the trait and counts [6432] "had it", no record (same outcome).
+
+Pre-mortem:
+- A household Sim now gets EA's shared-state bugs (another Sim's buff steals `mPregoSim`, any baby in town removes the trait,
+  `mAlreadyHadTrait` sticks) when `buffstate` is off. That is vanilla for household Sims, the stated aim; with the shipped
+  `buffstate` on, BsFertHook fixes it for every Sim as before.
+- A recorded NPC who joins the household keeps the trait for good unless EA's listener removes it: vanilla-possible outcome,
+  counted [6435].
+- `ShFbHook.AddHook` changed again: it was already changed since v0.3.5 (allow.txt, docs/1024), so a Sim asleep in it (weak yield
+  path through `TraitManager.AddElement`, [inferred: probably never sleeps], docs/data/household-sleep-hooks.csv) restarts once at
+  most, as already accepted; an rc5d tester's save with a Sim asleep in the rc5d body restarts once. `ShFbOffspring` is a
+  listener, not a hook; the same weak path through `RemoveElement`.
+- `IsPlayerSim` throws: it catches and answers true, so EA's body runs (safe side).
+
+Static review: with `buffstate` on, the `&&` chain stops at `Free(...)` before the new `ShortcutOn("fertilitybuff")` and
+`IsPlayerSim` reads, so the shipped path is the same call sequence (`AddOrig` once, no counter). With it off, the only new
+branch is `IsPlayerSim(a)` → counter, `ours` stays false → `AddOrig` (EA). No new wait, no new collection, no LINQ/HashSet,
+nothing saved; one counter slot from the file's own block (6435). Self-check `tools/selftest/sibhits/run.ts` (second part
+sibhitssrc: ShFbHook, ShFbListen, ShFbOffspring and PlayerSims.cs scope tests from the source, game stand-ins): buffstate on →
+AddOrig for 7 scopes x 16 switch/HouseholdToo/trait combinations; buffstate off → EA's body for household, selected, selectable,
+unknown, description-less and destroyed Sims (fertilitybuffhh and HouseholdToo on or off), our path for NPCs; own-offspring
+removal; the after-load case; 14 mutants killed. [not compiled against EA DLLs]
+
 ## 7. Leads (not built)
 
 - docs/914 placement leads (`GardenGnome.RouteToGnome`, `Terrarium`, `TombTrap`, use-time jigs): extend `dooradjport` on
