@@ -1,0 +1,229 @@
+{
+  "note": "Forced repros for docs/5403 (2026-12-22): firefighterownjob, chefnoticenohh, careerdialogowner, each off then on (runtime switches, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firefighterownjob",
+      "note": "[est 6 min] firefighterownjob off then on: a bare emergency's last firefighter leaves; off = the static decoy job's timeout restarts (would 46030), on = the situation's own (fixed 46031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firefighterownjob-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirefighterOwnJob(, |$)": 1,
+        "^ts3fixes: firefighterownjob result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firefighterownjob result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firefighterownjob result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirefighterOwnJob(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirefighterOwnJob, kZzz",
+            "ts3fixes: settings on: kFirefighterOwnJob"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirefighterOwnJobX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firefighterownjob result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firefighterownjob result (switch off): would 46030=0, fixed 46031=0, null 46033=0, errors 46032=0",
+            "ts3fixes: firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0",
+            "firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
+          ]
+        },
+        "^ts3fixes: firefighterownjob result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firefighterownjob result (switch on): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0",
+            "ts3fixes: firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0",
+            "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0"
+          ]
+        },
+        "^ts3fixes: firefighterownjob result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0",
+            "ts3fixes: firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-chefnoticenohh",
+      "note": "[est 8 min] chefnoticenohh off then on: the deep fryer placement handler on a community lot; off = throws, flag unset (would 46040), on = bonus to all, flag set (fixed 46041).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "chefnoticenohh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChefNoticeNoHh(, |$)": 1,
+        "^ts3fixes: chefnoticenohh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chefnoticenohh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chefnoticenohh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChefNoticeNoHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChefNoticeNoHh, kZzz",
+            "ts3fixes: settings on: kChefNoticeNoHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChefNoticeNoHhX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: chefnoticenohh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chefnoticenohh result (switch off): would 46040=0, fixed 46041=0, sims 46043=0, errors 46042=0",
+            "ts3fixes: chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0",
+            "chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
+          ]
+        },
+        "^ts3fixes: chefnoticenohh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chefnoticenohh result (switch on): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0",
+            "ts3fixes: chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0",
+            "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0"
+          ]
+        },
+        "^ts3fixes: chefnoticenohh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=2"
+          ],
+          "noMatch": [
+            "ts3fixes: chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0",
+            "ts3fixes: chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-careerdialogowner",
+      "note": "[est 5 min] careerdialogowner off then on: the static Business career cloned as the dialog does; off = the Sim stays owner of the prototype (would 46050), on = cleared (fixed 46051).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "careerdialogowner-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCareerDialogOwner(, |$)": 1,
+        "^ts3fixes: careerdialogowner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: careerdialogowner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: careerdialogowner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCareerDialogOwner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCareerDialogOwner, kZzz",
+            "ts3fixes: settings on: kCareerDialogOwner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCareerDialogOwnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: careerdialogowner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerdialogowner result (switch off): would 46050=0, fixed 46051=0, errors 46052=0",
+            "ts3fixes: careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0",
+            "careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0"
+          ]
+        },
+        "^ts3fixes: careerdialogowner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: careerdialogowner result (switch on): would 46050=1, fixed 46051=0, errors 46052=0",
+            "ts3fixes: careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0",
+            "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0"
+          ]
+        },
+        "^ts3fixes: careerdialogowner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=2"
+          ],
+          "noMatch": [
+            "ts3fixes: careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0",
+            "ts3fixes: careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
