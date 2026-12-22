@@ -194,7 +194,7 @@ namespace Ts3Fixes
         // Is this Sim's switch on? (reachuse: not player-controlled, reachusehh: household and selected)
         static bool RuOnFor(Sim sim)
         {
-            return BlockedUseCore.Decide(true, false, ShortcutOn("reachuse"), ShortcutOn("reachusehh")) == BlockedUseCore.kGo;
+            return BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh")) == BlockedUseCore.kGo;
         }
 
         // A failed plan with no slot destination. Null = the game's behaviour. Reads, counts and plans; moves nothing.
@@ -214,7 +214,7 @@ namespace Ts3Fixes
             bool known = BuValid(goal);
             if (!ReachUseCore.GoalAtTarget(terrain, known, known && !terrain && target != null ? BuFlat(goal, target.Position) : 0f, kRuGoalSlack)) { c[kRuOther]++; return null; }
             c[kRuTries]++;
-            int d = BlockedUseCore.Decide(true, false, ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
+            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
             if (d == BlockedUseCore.kWould) { c[kRuWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kRuExempt]++; return null; }
             long last;
@@ -267,7 +267,7 @@ namespace Ts3Fixes
             RoutePlanResult pr = failed.PlanResult;
             if (!ReachUseCore.PlanKind((int)pr.mType) || !BuSimOk(sim)) { c[kRuOther]++; return null; }
             c[kRuTries]++;
-            int d = BlockedUseCore.Decide(true, false, ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
+            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
             if (d == BlockedUseCore.kWould) { c[kRuWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kRuExempt]++; return null; }
             Vector3 goal = fire.Position;
