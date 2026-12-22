@@ -29,6 +29,8 @@ const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse',
 const worktreeRoots = () => { const d = join(mainRoot, '.claude', 'worktrees'); return existsSync(d) ? readdirSync(d).map(x => join(d, x)).filter(x => existsSync(join(x, 'probe-out', 'queue'))) : []; };
 const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...worktreeRoots()].filter((x): x is string => !!x).map(x => resolve(x)))];
 
+// real hollow verdicts of the repro runners ("FAIL: hollow repro: ...", also inside SOFT FAIL / soft failures), HOLLOW-PRE, a HOLLOW line, a failed precondition "else HOLLOW"
+export const HOLLOW_LINE = /\bhollow repro: |\bHOLLOW-PRE\b|^HOLLOW\b|\[precondition: [^\]]*else HOLLOW/;
 export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
 export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
 export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[] };
@@ -161,8 +163,13 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   // a crash, a timeout or a real FAIL line always wins, also over a noise / cancel / void line in the same row
   const failLines = lines.filter(l => BAD_LINE.test(l) && !NOT_A_FAIL.test(l));
   if (row.crashed || row.timedOut || (row.pass === true && failLines.length)) return mk('FAIL', [row.crashed && `crash${row.crash ? `: ${String(row.crash).split('\n')[0].slice(0, 120)}` : ''}`, row.timedOut && 'timed out', ...failLines].filter(Boolean).join('; '));
+  // a forbidden line that appeared (queue.ts logForbid / apexLogForbid) is a wrong result seen, not a missing one: FAIL even in a hollow
+  // run (queue.ts eventsLine turns only the "events not fired" miss of a hollow run into HOLLOW)
+  // mutant: ["a hollow run hides a forbidden line", "if (forbidden.length) return mk('FAIL'", "if (false) return mk('FAIL'"]
+  const forbidden = failLines.filter(l => /^FAIL: forbidden (apex )?log lines: /.test(l));
+  if (forbidden.length) return mk('FAIL', forbidden.join('; '));
   const base = classify(row);
-  const hollowLine = lines.find(l => /hollow/i.test(l));
+  const hollowLine = lines.find(l => HOLLOW_LINE.test(l) && !/^(\S+: )?PASS\b/.test(l));  // a real hollow verdict, not advice text such as "(HOLLOW if ...)"
   if (hollowLine) return mk('HOLLOW', hollowLine);
   if (base.v === 'VOID') {
     const noise = lines.some(quiet), real = failLines.filter(l => !EXPLAINED.test(l));
@@ -309,6 +316,17 @@ function selfTest() {
   assert.equal(judge('q', undefined, { id: 'z' }).kind, 'VOID');
   assert.equal(J({ na: true, verdict: ['N/A: vanilla'] }).kind, 'VOID');
   assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: the P4 internal calls were never registered'] }).kind, 'HOLLOW');
+  // queue.ts eventsLine: a hollow run's logRequire miss is HOLLOW; a real miss and a forbidden line stay FAIL, hollow or not
+  assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: no Sim left the lot; x until [] not met in 60 s', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: FAIL: hollow repro: no Sim left the lot)'] }).kind, 'HOLLOW');
+  assert.equal(J({ pass: false, na: true, verdict: ['N/A: repro step x: none spawned', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: N/A: repro step x: none spawned)'] }).kind, 'HOLLOW', 'N/A precheck + miss: HOLLOW, not FAIL');
+  assert.equal(J({ pass: false, verdict: ['PASS: profile 10 min', 'FAIL: events not fired: log /^a/ 0 lines (want >= 1)'] }).kind, 'FAIL', 'a real miss stays FAIL');
+  const fh = J({ pass: false, verdict: ['FAIL: hollow repro: h; x until [] not met in 60 s', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: FAIL: hollow repro: h)', 'FAIL: forbidden log lines: log /^HOUSEHOLD CHECK MISSED/ 2 lines (max 0)'] });
+  assert.deepEqual([fh.kind, fh.why], ['FAIL', 'FAIL: forbidden log lines: log /^HOUSEHOLD CHECK MISSED/ 2 lines (max 0)'], 'a forbidden line is FAIL even in a hollow run');
+  assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: h', 'FAIL: forbidden apex log lines: apex log /x/ 1 lines (max 0)'] }).kind, 'FAIL');
+  assert.equal(J({ pass: true, verdict: ['PASS: failed as expected (expectFail): FAIL: forbidden log lines: x', '(failed as expected) FAIL: forbidden log lines: x'] }, { id: 'a', expectFail: true }).kind, 'PASS', 'an expectFail arm keeps its PASS');
+  assert.equal(J({ pass: true, verdict: ['marriage-move-off: PASS: steps done (expected: OFF ... FAIL/HOLLOW if the flag was never clear)'] }).kind, 'PASS', 'advice text with HOLLOW is not a hollow verdict');
+  assert.equal(J({ pass: false, verdict: ['SOFT FAIL step 18 reflect_call: 16:49:28 FAIL: hollow repro: no lot'] }).kind, 'HOLLOW');
+  assert.equal(J({ pass: false, verdict: ['repro x step list_sims [precondition: the Sims must exist, else HOLLOW (not a fix result)]'] }).kind, 'HOLLOW');
   const prof = (p: any) => ({ id: 'a', run: { profile: { minutes: 5, ...p } } });
   const zero = { fixActivity: { counters: { doormirror_builds: { before: 0, after: 0 }, other_x: { before: 0, after: 9 } } }, verdict: ['PASS: profile'] };
   assert.equal(J(zero, prof({ fixesRequire: 'doormirror_builds>=1' })).kind, 'HOLLOW');
