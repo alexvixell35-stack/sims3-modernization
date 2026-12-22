@@ -50,7 +50,7 @@ namespace Ts3Agent
         static readonly FieldInfo sEmfTuning = typeof(RepairableComponent).GetField("mTuning", kEmfAll);
         static Sim sEmfSim;
         static GameObject sEmfObj, sEmfObj2;
-        static TraitNames sEmfTrait = TraitNames.Unknown;
+        static TraitNames sEmfTrait = TraitNames.Unknown, sEmfOut = TraitNames.Unknown;
         static string sEmfLastOld, sEmfPlayingOld;
         static int sEmfRankA = -1, sEmfRankB = -1, sEmfMin = -1, sEmfMax = -1, sEmfR1, sEmfR2, sEmfShocks0;
         static RepairableComponent.Tuning sEmfTun;
@@ -77,7 +77,17 @@ namespace Ts3Agent
         static void EmfAddTrait(TraitNames t)
         {
             if (sEmfSim.HasTrait(t)) return;
-            if (!sEmfSim.TraitManager.AddElement(t, true)) throw new McpException("force: could not add trait " + t + " for the test");
+            // hidden: false - EA refuses a normal trait as hidden (12-22 load). A Sim with full or conflicting traits lends one until undo.
+            bool ok = sEmfSim.TraitManager.AddElement(t, false);
+            if (!ok)
+                foreach (Trait o in new List<Trait>(sEmfSim.TraitManager.List))
+                {
+                    if (o == null || !o.IsVisible || o.IsReward) continue;
+                    sEmfSim.TraitManager.RemoveElement(o.Guid);
+                    if (sEmfSim.TraitManager.AddElement(t, false)) { sEmfOut = o.Guid; ok = true; break; }
+                    sEmfSim.TraitManager.AddElement(o.Guid, false);
+                }
+            if (!ok) throw new McpException("force: could not add trait " + t + " for the test");
             sEmfTrait = t;
         }
 
@@ -253,10 +263,11 @@ namespace Ts3Agent
             {
                 sEmfSim.InteractionQueue.CancelAllInteractions();
                 if (sEmfTrait != TraitNames.Unknown) sEmfSim.TraitManager.RemoveElement(sEmfTrait);
+                if (sEmfOut != TraitNames.Unknown) sEmfSim.TraitManager.AddElement(sEmfOut, false);
             }
             if (sEmfObj != null && !sEmfObj.HasBeenDestroyed && sEmfObj.Repairable != null && sEmfObj.Repairable.Broken && (sEmfTun != null || sEmfBroke))
                 sEmfObj.Repairable.ForceRepaired(sEmfSim);
-            sEmfSim = null; sEmfObj = null; sEmfObj2 = null; sEmfTrait = TraitNames.Unknown; sEmfLastOld = null; sEmfPlayingOld = null;
+            sEmfSim = null; sEmfObj = null; sEmfObj2 = null; sEmfTrait = TraitNames.Unknown; sEmfOut = TraitNames.Unknown; sEmfLastOld = null; sEmfPlayingOld = null;
             sEmfRankA = -1; sEmfRankB = -1; sEmfTun = null; sEmfMin = -1; sEmfMax = -1; sEmfIi = null; sEmfBroke = false; sEmfBase = null;
         }
     }
