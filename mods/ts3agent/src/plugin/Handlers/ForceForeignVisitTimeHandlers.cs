@@ -24,6 +24,7 @@ namespace Ts3Agent
     //                   The situation is then ended (Exit).
     public static partial class Handlers
     {
+        delegate Phone.Call.ConversationBehavior FvfConnFn();
         static void RegisterForceForeignVisitTime() { Dispatcher.Register("foreignvisittime_force", ForceForeignVisitTime); }
 
         static Sim sFvfSim;
@@ -74,7 +75,8 @@ namespace Ts3Agent
                 InteractionInstance call = sFvfCall;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { m.Invoke(call, null); } catch (Exception e) { sFvfErr = (e.InnerException ?? e).GetType().Name; }
+                    // bind-ok: EA's concrete OnCallConnected; Invoke on the hooked method threw TargetException (12-22 load)
+                    try { ((FvfConnFn)Delegate.CreateDelegate(typeof(FvfConnFn), call, m))(); } catch (Exception e) { sFvfErr = (e.InnerException ?? e).GetType().Name; }
                     sFvfDone = true;
                 }));
                 Dictionary<string, object> t = Util.Obj(); t["started"] = true; t["hour"] = SimClock.HoursPassedOfDay; return t;
