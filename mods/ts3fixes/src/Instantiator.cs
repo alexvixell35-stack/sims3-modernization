@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMermaidWash = true;  // ON by default (EA bug fix); mermaidwash (docs/7000): mermaids shower and bathe on their own when their skin is dry, and the sponge bath, outdoor shower and all-in-one bathroom last until they are wet
+        [Tunable] public static bool kMermaidSeaPlay = true;  // ON by default (improvement); mermaidseaplay (docs/7000): playing in the sea gives a mermaid hydration at EA's rate for being in water
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
