@@ -553,6 +553,12 @@ namespace Ts3Agent
                 rs["room_tiles"] = sRfTiles.Count;
                 rs["room_full"] = sRfLot == lot.LotId && sRfTiles.Count > 0 && RfTilesBurning(fm, sRfTiles) == sRfTiles.Count;
                 rs["put_out_by_sims"] = sRfPutOut;
+                { // docs/1055: fire positions (x, z, at most 24) so the fire watch can measure a Sim's distance to the fire
+                    List<object> fp = new List<object>();
+                    foreach (Fire f in lot.GetObjects<Fire>())
+                        if (f != null && !f.HasBeenDestroyed && fp.Count < 24) { Vector3 q = f.Position; fp.Add(new object[] { Math.Round(q.x, 2), Math.Round(q.z, 2) }); }
+                    rs["fire_pos"] = fp;
+                }
                 rs["burned_out_or_other"] = Math.Max(0, sRfMade - inRoom - sRfPutOut);
                 return rs;
             }

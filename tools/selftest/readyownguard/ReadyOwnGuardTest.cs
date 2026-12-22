@@ -21,8 +21,11 @@ static class ReadyOwnGuardTest
         int miss = 0, at = -1;
         for (int i = 0; i < 1000 && at < 0; i++) if (ReadyOwnGuardCore.GiveUp(miss = ReadyOwnGuardCore.Misses(miss, true, false))) at = i;
         Check(at == ReadyOwnGuardCore.kMissMax - 1, "12-19 shape: op 0 from poll " + at);
-        // restart: op 3 "idle" (a native that has op 3) sets the count back, so races spread over a session never give up
-        Check(ReadyOwnGuardCore.Misses(2, false, false) == 0 && ReadyOwnGuardCore.Misses(2, false, true) == 0, "op 3 idle restarts the count");
+        // op 3 "idle" = a native that has op 3: it is never given up, not even after many races in a row
+        int known = ReadyOwnGuardCore.Misses(2, false, false);
+        Check(known == ReadyOwnGuardCore.kKnown && ReadyOwnGuardCore.Misses(2, false, true) == known, "op 3 idle: this native has it");
+        for (int i = 0; i < 100; i++) known = ReadyOwnGuardCore.Misses(known, true, false);
+        Check(!ReadyOwnGuardCore.GiveUp(known), "op 3 native: 100 races in a row never give up");
         Check(ReadyOwnGuardCore.Misses(2, true, true) == 2, "both busy keeps the count");
         Check(ReadyOwnGuardCore.Misses(2, true, false) == 3, "a contradiction adds one");
         miss = 0; bool gave = false;

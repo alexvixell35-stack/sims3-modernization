@@ -1,6 +1,6 @@
 # 2237. readyownguard: READY gate on a ts3native without JOBBUSY op 3 (2026-12-20)
 
-Switch `readyownguard` (ts3fixes, default off, needs `readyowndone`). Counters [12360] op 3 answers contradicted by op 0,
+Switch `readyownguard` (ts3fixes, default on since 2026-12-22, needs `readyowndone`). Counters [12360] op 3 answers contradicted by op 0,
 [12361] sessions switched to op 0. Run in game 2026-12-20 on a native without op 3 (§4): fixes the caps there.
 
 ## 1. Problem (from logs, 2026-12-19)
@@ -29,10 +29,10 @@ decompiled here; why it answers true is the open point.
 In ReadyOwnBusy, when op 3 says busy and the switch is on, ask op 0 on the probe route (the same ask jobyieldready
 already makes every poll without readyowndone). On a native with op 3, busy needs a running job, so op 0 is busy too.
 "op 3 busy, op 0 idle" means the ask was passed on to EA, or a job ended between the two asks. That poll goes to READY,
-and after `ReadyOwnGuardCore.kMissMax` (3) such answers in a row the session gives up on op 3 and polls as jobyieldready alone
-(the pre-v0.3.5 behaviour). An op 3 "idle" answer restarts the count (`ReadyOwnGuardCore.Misses`): a native with op 3
-answers idle at the end of every wait, so races between the two asks spread over a long session never switch it off; the
-native without op 3 never answered idle in the runs (§4). Each wait reads the switches once when it starts. One
+and after `ReadyOwnGuardCore.kMissMax` (3) such answers the session gives up on op 3 and polls as jobyieldready alone
+(the pre-v0.3.5 behaviour). After the first op 3 "idle" it never does (`ReadyOwnGuardCore.kKnown`): a native with op 3
+answers idle at the end of every wait, the native without it never did in the runs (§4). Until 2026-12-22 "idle" only
+restarted the count, so three short jobs that each ended between the two asks could have cost a good native its op 3. Each wait reads the switches once when it starts. One
 `readyownguard:` line marks the switch. Rule and self-check: `ReadyOwnGuardCore`,
 `tools/selftest/readyownguard`.
 
@@ -57,6 +57,10 @@ every 140 s. Capped = `ufplan: kind 0` lines of 30 s or more.
   `readyowndone=false` step ran (a wait keeps the switch value it started with, up to the 1000-poll cap). After the
   flip: one plan of 30 s or more out of about 79 (a 59.6 s unseen-fallback cut plan, no poll cap).
 - Not covered: a native with op 3 (none on the test machine); there the guard only adds an op 0 ask on op 3 "busy".
+
+Why it is on (2026-12-22): a player who updates the package and keeps an older `.asi` has the 35-60 s waits without it, and nothing
+tells him. On a native with op 3 the guard costs one more ask per poll while the answer is busy, the same ask every poll made
+before v0.3.5. A wrong contradiction only sends one poll to READY, which is EA's own way. Not run in game on a native with op 3.
 
 Leads (not changed here): other GetOption2 messages with non-zero low bits that rely on "an older native answers false"
 should be checked the same way.

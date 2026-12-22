@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // readyownguard (docs/2237, default off): AsyncWait's READY gate on a ts3native without JOBBUSY op 3. readyowndone
+    // readyownguard (docs/2237, default on): AsyncWait's READY gate on a ts3native without JOBBUSY op 3. readyowndone
     // (docs/664) asks op 3 on the plan's own route and skips the READY poll while it answers "busy". A ts3native built
     // before op 3 (JyBusy takes op 0-2 only) passes the ask on to EA's GetOption, and that answer kept every async wait
     // skipping READY until the 1000-poll cap (~33 s a plan; 12-19 runs). On a ts3native with op 3, "busy" needs a running
@@ -20,11 +20,12 @@ namespace Ts3Fixes
         // mutant: ["never","misses >= kMissMax","false"]
         public static bool GiveUp(int misses) { return misses >= kMissMax; }
 
-        // The count after one answer pair. Op 3 "idle" comes only from a ts3native that has op 3 (it is how every wait there
-        // ends), so the count restarts: races between the asks on such a native never add up to kMissMax over a long session.
-        // A native without op 3 answers busy (12-20 runs), so its contradictions still reach kMissMax.
-        // mutant: ["no restart","!op3Busy ? 0 :","!op3Busy ? misses :"]
+        // The count after one answer pair. Op 3 "idle" comes only from a ts3native that has op 3 (it is how every wait there ends;
+        // one without it answered busy each time, 12-20 runs). After it the count stands at kKnown for the session: short jobs back to
+        // back can end between the two asks several times in a row, and that must not cost a good native its op 3.
+        // mutant: ["no known","!op3Busy || misses == kKnown ? kKnown :","!op3Busy ? 0 :"]
         // mutant: ["counts agreements","Contradicts(op3Busy, op0Busy) ? misses + 1","op3Busy ? misses + 1"]
-        public static int Misses(int misses, bool op3Busy, bool op0Busy) { return !op3Busy ? 0 : Contradicts(op3Busy, op0Busy) ? misses + 1 : misses; }
+        public const int kKnown = -1;
+        public static int Misses(int misses, bool op3Busy, bool op0Busy) { return !op3Busy || misses == kKnown ? kKnown : Contradicts(op3Busy, op0Busy) ? misses + 1 : misses; }
     }
 }

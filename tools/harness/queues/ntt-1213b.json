@@ -1,0 +1,29 @@
+{
+  "note": "ntt-1213a: notraittips-check (docs/2013): EA trait tip off/on in one Baseline-SV load, branch post/notraittips-1213.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ntt-1213a/ts3agent.package",
+  "jobs": [
+    {
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/ntt-1213a/ts3fixes.package",
+      "pinReason": "ts3fixes post/notraittips-1213, ntt-1213a",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bp-notraittips",
+      "save": "Baseline-BP",
+      "note": "[est 4 min] notraittips-check",
+      "scriptErrorsMax": 20,
+      "timeoutMin": 30,
+      "run": {
+        "repro": "notraittips-check"
+      }
+    }
+  ]
+}
