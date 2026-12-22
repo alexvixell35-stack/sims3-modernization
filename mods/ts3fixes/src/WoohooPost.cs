@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -26,12 +27,18 @@ namespace Ts3Fixes
     // Fix: after EA's Run, EA's RunPostWoohoo once per WooHoo with EA's own pair and object:
     //  - cave: on the master's instance (mMaster) when Run returned true (the only true return is after the WooHoo);
     //  - train: under EA's own condition for the WooHoo block (mIsWooHoo, the train did not stop at the start station,
-    //    exactly one follower), with the actor and that follower.
+    //    exactly one follower), with the actor and that follower, and only when the trip succeeded.
+    // The trip [verified, decompiled]: TravelToWith.Run keeps the result of RouteOutside but tests it nowhere, so a trip that was
+    // cancelled or found no way still gave both Sims Missed My Stop and rolled for a baby. Now EA's WooHoo block is left out for
+    // such a trip (its flag in the order is off until Run has ended), and the after-WooHoo step does not run either.
     // Counters: [43650] after-WooHoo step run (on), [43651] would (runtime switch off), [43652] errors, [43653] of 43650 in a
-    // cave, [43654] of 43650 on the train. Check: WoohooPostChecks.cs.
+    // cave, [43654] of 43650 on the train, [43655] failed train trips without a WooHoo (on), [43656] the same seen with the
+    // switch off. Check: WoohooPostChecks.cs.
     public static partial class Fixes
     {
-        const int kWpFixed = 43650, kWpWould = 43651, kWpErrors = 43652, kWpCave = 43653, kWpTrain = 43654;
+        const int kWpFixed = 43650, kWpWould = 43651, kWpErrors = 43652, kWpCave = 43653, kWpTrain = 43654, kWpNoTrip = 43655, kWpNoTripOff = 43656;
+        static Type sWpTrip;
+        static readonly List<InteractionDefinition> sWpHeld = new List<InteractionDefinition>();  // orders whose WooHoo flag is off until their Run has ended
         static FieldInfo sWpMaster, sWpWooer, sWpWooee, sWpIsWoo, sWpDest;
 
         static void ApplyWoohooPost()
@@ -48,7 +55,12 @@ namespace Ts3Fixes
             sWpIsWoo = item != null ? item.GetField("mIsWooHoo", kInstAll) : null;
             sWpDest = item != null ? item.GetField("mDestination", kInstAll) : null;
             if (train == null || sWpIsWoo == null || sWpDest == null) AppliedLog().Add("woohoopost: HoverTrainStation.TravelToWith not found, train not patched");
-            else Patch(train, "Run", Type.EmptyTypes, typeof(WpTrainHook), "RunHook", "RunOrig");
+            else
+            {
+                sWpTrip = train;
+                Patch(train, "Run", Type.EmptyTypes, typeof(WpTrainHook), "RunHook", "RunOrig");
+                Patch(typeof(RabbitHole), "RouteOutside", new Type[] { typeof(Sim), typeof(List<Sim>) }, typeof(WpRouteHook), "RouteHook", "RouteOrig");
+            }
         }
 
         // Pure (also used by the check): 0 nothing, 1 would (off), 2 run EA's after-WooHoo step.
@@ -57,6 +69,9 @@ namespace Ts3Fixes
             if (!wooHooDone || !pairOk) return 0;
             return on ? 2 : 1;
         }
+
+        // Pure (also used by the check): leave EA's WooHoo block out? The trip failed and the order is a WooHoo on the train.
+        internal static bool WpNoTrip(bool arrived, bool wooHooOrder) { return !arrived && wooHooOrder; }
 
         // also the harness entry (repro woohoopost-force): kind 0 cave, 1 train
         internal static int WpAfter(Sim a, Sim b, IGameObject obj, bool wooHooDone, int kind)
@@ -102,11 +117,14 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                bool r = RunOrig();
+                InteractionInstance ii = (InteractionInstance)(object)this;
+                InteractionDefinition d = ii.InteractionDefinition;
+                bool r;
+                try { r = RunOrig(); }
+                finally { if (d != null && sWpHeld.Remove(d)) sWpIsWoo.SetValue(d, true); }
+                if (!r) return false;  // no trip, no WooHoo
                 try
                 {
-                    InteractionInstance ii = (InteractionInstance)(object)this;
-                    InteractionDefinition d = ii.InteractionDefinition;
                     Sim a = ii.InstanceActor as Sim;
                     bool woo = d != null && sWpIsWoo.DeclaringType.IsInstanceOfType(d) && (bool)sWpIsWoo.GetValue(d);
                     object dest = woo ? sWpDest.GetValue(d) : null;
@@ -121,6 +139,30 @@ namespace Ts3Fixes
                 return r;
             }
             public bool RunOrig() { return false; } // HoverTrainStation+TravelToWith.Run
+        }
+
+        // The end of the trip, called from EA's TravelToWith.Run right before its WooHoo block.
+        public class WpRouteHook
+        {
+            public bool RouteHook(Sim s, List<Sim> followers)
+            {
+                bool r = RouteOrig(s, followers);
+                try
+                {
+                    InteractionInstance ii = r || s == null ? null : s.CurrentInteraction;
+                    if (ii == null || sWpTrip == null || !sWpTrip.IsInstanceOfType(ii)) return r;
+                    InteractionDefinition d = ii.InteractionDefinition;
+                    if (d == null || !sWpIsWoo.DeclaringType.IsInstanceOfType(d) || !WpNoTrip(r, (bool)sWpIsWoo.GetValue(d))) return r;
+                    if (!ShortcutOn("woohoopost")) { PatchCounters()[kWpNoTripOff]++; return r; }
+                    sWpHeld.Add(d);
+                    sWpIsWoo.SetValue(d, false);
+                    PatchCounters()[kWpNoTrip]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kWpErrors]++; }
+                return r;
+            }
+            public bool RouteOrig(Sim s, List<Sim> followers) { return false; } // RabbitHole.RouteOutside(Sim, List<Sim>)
         }
     }
 }

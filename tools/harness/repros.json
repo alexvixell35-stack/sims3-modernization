@@ -274028,21 +274028,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0"
         ],
         "noMatch": [
-          "woohoopost result (switch on): would 43651=2, fixed 43650=1, errors 43652=0, cave 43653=1, train 43654=0",
-          "woohoopost result (switch off): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+          "woohoopost result (switch on): would 43651=2, fixed 43650=1, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0",
+          "woohoopost result (switch off): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=0, cave 43653=1, train 43654=0"
+          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0"
         ],
         "noMatch": [
-          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0",
-          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=2, cave 43653=1, train 43654=0",
-          "woohoopost result (switch on): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0"
+          "woohoopost result (switch off): would 43651=2, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0",
+          "woohoopost result (switch on): would 43651=0, fixed 43650=3, errors 43652=2, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0",
+          "woohoopost result (switch on): would 43651=0, fixed 43650=0, errors 43652=0, cave 43653=1, train 43654=0, failed trips 43655=0, seen off 43656=0"
         ]
       }
     }

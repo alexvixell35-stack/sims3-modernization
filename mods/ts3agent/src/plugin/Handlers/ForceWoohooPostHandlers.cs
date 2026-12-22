@@ -37,7 +37,8 @@ namespace Ts3Agent
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.IsFemale == female && (s.SimDescription.YoungAdult || s.SimDescription.Adult) && s.Household != null
-                && s.Household != Household.ActiveHousehold;
+                && s.Household != Household.ActiveHousehold && s.Service == null && s.LotHome != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                && !s.SimDescription.IsPregnant;  // a resident: a service Sim can be taken away between two steps
         }
 
         static LongTermRelationship WpfLtr()
