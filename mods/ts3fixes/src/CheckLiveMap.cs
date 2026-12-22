@@ -659,6 +659,7 @@ namespace Ts3Fixes
                 case "pondclearscan": return EpLive(typeof(PcsHook), 1);
                 case "poolfailmemo": return EpLive(typeof(PoolFailMemoHook), 1);
                 case "poolnolane": return EpLive(typeof(PoolNoLaneHook), 0);
+                case "poolswimtired": return EpLive(typeof(FgpSnorkelHook), 1);
                 case "portaladaptorleak": return EpLive(typeof(PortalAdaptorHook), 1);
                 case "portalask": return EpLive(typeof(PaPlanHook), 0);
                 case "portalaskhh": return EpLive(typeof(PaPlanHook), 0);

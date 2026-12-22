@@ -273863,5 +273863,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "poolswimtired-force",
+    "bug": "GetInPool.Definition.Test refuses an autonomous Sim with Fatigued / Exhausted / ExhaustedPet, but DivingBoard.Dive and WaterSlide.Slide test only Hydrophobic (no ExcludingBuff in their ITUN), Snorkeling.Definition.Test returns true and PoolLadder.GetInPool's ITUN excludes Fatigued only: a tired Sim walks into the same water autonomously, goes Fatigued and can drown (docs/2167)",
+    "fix": "ts3fixes PoolSwimTired.cs: poolswimtired (default ON), docs/2167",
+    "save": "Baseline-BP-Spring (any save; objects the world lacks come from the Buy catalogue and stay out of the world)",
+    "note": "Case trace: the three object tests read only the Sim (Hydrophobic when autonomous, the SkinnyDippingTowel outfit), never the target, and Snorkeling's returns true, so with the active Sim Exhausted and not Hydrophobic every one passes in EA; there is no later fallback inside Test. The step calls each Definition's own Test(sim, target, autonomous: true) through a bind-ok delegate, the bodies autonomy runs. Off: all pass, would 28724 up once per test. On: all refused, 28720-28723 up. The ITUN ExcludingBuff of the ladder is applied by EA's tuning layer before Test and is not part of this call, so the ladder row shows the code-level gap (Exhausted), as the fix targets.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28724 up; on fixed 28720-28723 up; errors 28725 = 0.",
+    "switches": [
+      "poolswimtired"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolswimtired": false
+        },
+        "mustMatch": "\"poolswimtired\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim with EA's Exhausted buff; a diving board, water slide and pool ladder (in the world, else from the catalogue)"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: each Definition.Test(sim, target, autonomous) once"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolSwimTiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: buff removed, created objects destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolswimtired": true
+        },
+        "mustMatch": "\"poolswimtired\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim with EA's Exhausted buff; a diving board, water slide and pool ladder (in the world, else from the catalogue)"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: each Definition.Test(sim, target, autonomous) once"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolSwimTiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*snorkel \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: buff removed, created objects destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolswimtired": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolswimtired": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "poolswimtired_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"poolswimtired force (switch off): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive True, slide True, ladder True, snorkel True); passed 4, would refuse 4, refused 0, errors 0; verdict: BROKEN\",\"would_28724\":4}"
+        ],
+        "noMatch": [
+          "{\"line\":\"poolswimtired force (switch on): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive False, slide False, ladder False, snorkel False); passed 0, would refuse 0, refused 4, errors 0; verdict: FIXED\",\"would_28724\":0}",
+          "{\"line\":\"poolswimtired force (switch off): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive True, slide True, ladder True, snorkel True); passed 4, would refuse 0, refused 0, errors 0; verdict: NOBUG\",\"would_28724\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"poolswimtired force (switch on): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive False, slide False, ladder False, snorkel False); passed 0, would refuse 0, refused 4, errors 0; verdict: FIXED\",\"would_28724\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"poolswimtired force (switch off): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive True, slide True, ladder True, snorkel True); passed 4, would refuse 4, refused 0, errors 0; verdict: BROKEN\",\"would_28724\":4}",
+          "{\"line\":\"poolswimtired force (switch on): Ann Lee, DivingBoard from the catalogue (divingBoard), WaterSlide from the catalogue (waterSlide), PoolLadder in the world, Exhausted added; autonomous tests 4 (dive True, slide True, ladder True, snorkel True); passed 4, would refuse 0, refused 0, errors 0; verdict: NOBUG\",\"would_28724\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+        ],
+        "noMatch": [
+          "poolswimtired result (switch off): would 28724=0, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0",
+          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+        ]
+      },
+      "\\(switch on\\): .*snorkel \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+        ],
+        "noMatch": [
+          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=0, ladder 28723=1, errors 28725=0",
+          "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=2",
+          "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=1, ladder 28723=0, errors 28725=0"
+        ]
+      },
+      "\"poolswimtired\":false": {
+        "match": [
+          "{\"poolswimtired\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"poolswimtired\":true}",
+          "{\"poolswimtiredx\":false}"
+        ]
+      },
+      "\"poolswimtired\":true": {
+        "match": [
+          "{\"poolswimtired\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"poolswimtired\":false}",
+          "{\"poolswimtiredx\":true}"
+        ]
+      }
+    }
   }
 ]

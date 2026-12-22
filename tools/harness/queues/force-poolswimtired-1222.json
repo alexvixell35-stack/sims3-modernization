@@ -1,0 +1,70 @@
+{
+  "note": "Forced repro of poolswimtired (2026-12-22, docs/2167): the autonomous tests of Dive, Slide, pool ladder GetInPool and Snorkeling for an Exhausted active Sim; switch off (all pass), then on (all refused). Counters logged by PoolSwimTiredCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolswimtired",
+      "note": "[est 8 min] poolswimtired off then on: EA's four autonomous water tests for an Exhausted Sim",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolswimtired-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: poolswimtired result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolswimtired result \\(switch on\\): .*snorkel \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolswimtired result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: poolswimtired result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolswimtired result (switch off): would 28724=0, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0",
+            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0",
+            "poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+          ]
+        },
+        "^ts3fixes: poolswimtired result \\(switch on\\): .*snorkel \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=0, ladder 28723=1, errors 28725=0",
+            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=1, ladder 28723=0, errors 28725=0",
+            "poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0"
+          ]
+        },
+        "^ts3fixes: poolswimtired result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolswimtired result (switch on): would 28724=4, fixed dive 28720=1, slide 28721=1, snorkel 28722=1, ladder 28723=1, errors 28725=0",
+            "ts3fixes: poolswimtired result (switch off): would 28724=4, fixed dive 28720=0, slide 28721=0, snorkel 28722=0, ladder 28723=0, errors 28725=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

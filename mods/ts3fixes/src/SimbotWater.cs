@@ -380,19 +380,19 @@ namespace Ts3Fixes
 
         public class XwgDiveHook
         {
-            public bool TestHook(Sim a, DivingBoard target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false); }
+            public bool TestHook(Sim a, DivingBoard target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false) && !FgpRefuse(a, isAutonomous, kFgpDive); } // + poolswimtired (PoolSwimTired.cs, docs/2167)
             public bool TestOrig(Sim a, DivingBoard target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives DivingBoard.Dive.Definition.Test's original header
         }
 
         public class XwgWaterSlideHook
         {
-            public bool TestHook(Sim a, WaterSlide target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false); }
+            public bool TestHook(Sim a, WaterSlide target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false) && !FgpRefuse(a, isAutonomous, kFgpSlide); } // + poolswimtired (PoolSwimTired.cs, docs/2167)
             public bool TestOrig(Sim a, WaterSlide target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives WaterSlide.Slide.Definition.Test's original header
         }
 
         public class XwgLadderHook
         {
-            public bool TestHook(Sim a, PoolLadder target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false); }
+            public bool TestHook(Sim a, PoolLadder target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !XwgRefuse(a, isAutonomous, false) && !FgpRefuse(a, isAutonomous, kFgpLadder); } // + poolswimtired (PoolSwimTired.cs, docs/2167)
             public bool TestOrig(Sim a, PoolLadder target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives PoolLadder.GetInPool.Definition.Test's original header
         }
 
