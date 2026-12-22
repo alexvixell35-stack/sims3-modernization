@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWingShapeInherit = true;  // ON by default (EA bug fix); wingshapeinherit (docs/6402): a fairy baby's wing shape comes from its own roll, not from the relative that gave the colour
+        [Tunable] public static bool kHoverAlarmOnce = true;  // ON by default (EA bug fix); hoveralarmonce (docs/6402): a Fairy Queen or King keeps one swarm alarm, also after an interrupted Pester
+        [Tunable] public static bool kWingsWhileHidden = true;  // ON by default (EA bug fix); wingswhilehidden (docs/6402): picking wings or loading a save inside a fairy house no longer shows wings at the house
+        [Tunable] public static bool kTrapLaughLot = true;  // ON by default (EA bug fix); traplaughlot (docs/6402): a fairy laughs at the victim of her trap only on the same lot
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

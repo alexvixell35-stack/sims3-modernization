@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wingshapeinherit-force",
+    "bug": "Genetics.InheritWings picks a second relative for the wing shape and then reads the shape from the first one (docs/6402)",
+    "fix": "ts3fixes FairyWings.cs: wingshapeinherit (default on, EA bug fix), docs/6402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: cASFairyData is set once, from the colour pick; the second pick only assigns simDescription, which is not read again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53050 up). on: 'verdict: FIXED' (fixed 53051 up). errors 53052 = 0.",
+    "switches": [
+      "wingshapeinherit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingshapeinherit": false
+        },
+        "mustMatch": "\"wingshapeinherit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs made fairies for the test"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the two different wings and rolls EA's Genetics.InheritWings 200 times"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingShapeInheritCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingshapeinherit": true
+        },
+        "mustMatch": "\"wingshapeinherit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs made fairies for the test"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the two different wings and rolls EA's Genetics.InheritWings 200 times"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingShapeInheritCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingshapeinherit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wingshapeinherit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wingshapeinherit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wingshapeinherit force (switch off): Ann Lee mixed babies 0 of 181 that inherited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingshapeinherit force (switch on): Ann Lee mixed babies 0 of 181 that inherited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wingshapeinherit force (switch off): Ann Lee mixed babies 0 of 181 that inherited; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wingshapeinherit force (switch on): Ann Lee mixed babies 0 of 181 that inherited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingshapeinherit force (switch off): Ann Lee mixed babies 0 of 181 that inherited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wingshapeinherit force (switch on): Ann Lee mixed babies 0 of 181 that inherited; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wingshapeinherit\":false": {
+        "match": [
+          "{\"wingshapeinherit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wingshapeinherit\":true}"
+        ]
+      },
+      "\"wingshapeinherit\":true": {
+        "match": [
+          "{\"wingshapeinherit\":true}"
+        ],
+        "noMatch": [
+          "{\"wingshapeinherit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wingshapeinherit result (switch off): would 53050=1, fixed 53051=0, errors 53052=0"
+        ],
+        "noMatch": [
+          "wingshapeinherit result (switch on): would 53050=1, fixed 53051=1, errors 53052=0",
+          "wingshapeinherit result (switch off): would 53050=0, fixed 53051=0, errors 53052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wingshapeinherit result (switch on): would 53050=1, fixed 53051=1, errors 53052=0"
+        ],
+        "noMatch": [
+          "wingshapeinherit result (switch off): would 53050=1, fixed 53051=0, errors 53052=0",
+          "wingshapeinherit result (switch on): would 53050=1, fixed 53051=1, errors 53052=2",
+          "wingshapeinherit result (switch on): would 53050=1, fixed 53051=0, errors 53052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hoveralarmonce-force",
+    "bug": "OccultFairy.AddHoveringFairies overwrites the handle of its AlwaysPersisted alarm (docs/6402)",
+    "fix": "ts3fixes FairyWings.cs: hoveralarmonce (default on, EA bug fix), docs/6402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: FairyPester.Cleanup calls ShowHumanAndHideTrueForm whenever ShowActor has not run, also before HideActor removed the swarm; that calls AddHoveringFairies. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53053 up). on: 'verdict: FIXED' (fixed 53054 up). errors 53055 = 0.",
+    "switches": [
+      "hoveralarmonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoveralarmonce": false
+        },
+        "mustMatch": "\"hoveralarmonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy with the Fairy Queen trait for the test"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's AddHoveringFairies twice, as an early Pester end does"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoverAlarmOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoveralarmonce": true
+        },
+        "mustMatch": "\"hoveralarmonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy with the Fairy Queen trait for the test"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's AddHoveringFairies twice, as an early Pester end does"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoverAlarmOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoveralarmonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hoveralarmonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hoveralarmonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hoveralarmonce force (switch off): Ann Lee first swarm alarm gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoveralarmonce force (switch on): Ann Lee first swarm alarm gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hoveralarmonce force (switch off): Ann Lee first swarm alarm gone False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hoveralarmonce force (switch on): Ann Lee first swarm alarm gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoveralarmonce force (switch off): Ann Lee first swarm alarm gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hoveralarmonce force (switch on): Ann Lee first swarm alarm gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hoveralarmonce\":false": {
+        "match": [
+          "{\"hoveralarmonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hoveralarmonce\":true}"
+        ]
+      },
+      "\"hoveralarmonce\":true": {
+        "match": [
+          "{\"hoveralarmonce\":true}"
+        ],
+        "noMatch": [
+          "{\"hoveralarmonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hoveralarmonce result (switch off): would 53053=1, fixed 53054=0, errors 53055=0"
+        ],
+        "noMatch": [
+          "hoveralarmonce result (switch on): would 53053=1, fixed 53054=1, errors 53055=0",
+          "hoveralarmonce result (switch off): would 53053=0, fixed 53054=0, errors 53055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hoveralarmonce result (switch on): would 53053=1, fixed 53054=1, errors 53055=0"
+        ],
+        "noMatch": [
+          "hoveralarmonce result (switch off): would 53053=1, fixed 53054=0, errors 53055=0",
+          "hoveralarmonce result (switch on): would 53053=1, fixed 53054=1, errors 53055=2",
+          "hoveralarmonce result (switch on): would 53053=1, fixed 53054=0, errors 53055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wingswhilehidden-force",
+    "bug": "OccultFairy.GrantWings starts the new wing effect although the fairy is hidden (docs/6402)",
+    "fix": "ts3fixes FairyWings.cs: wingswhilehidden (default on, EA bug fix), docs/6402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PickNewWings and SetWingColor test only for the pool; HideHumanAndShowTrueForm stopped the old effect, GrantWings makes and starts a new one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53056 up). on: 'verdict: FIXED' (fixed 53057 up). errors 53058 = 0.",
+    "switches": [
+      "wingswhilehidden"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingswhilehidden": false
+        },
+        "mustMatch": "\"wingswhilehidden\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: shrinks the NPC to the true form with EA's method and grants new wings"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingsWhileHiddenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingswhilehidden": true
+        },
+        "mustMatch": "\"wingswhilehidden\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: shrinks the NPC to the true form with EA's method and grants new wings"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingsWhileHiddenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingswhilehidden": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wingswhilehidden": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wingswhilehidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wingswhilehidden force (switch off): Ann Lee wings on the hidden Sim running True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingswhilehidden force (switch on): Ann Lee wings on the hidden Sim running True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wingswhilehidden force (switch off): Ann Lee wings on the hidden Sim running True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wingswhilehidden force (switch on): Ann Lee wings on the hidden Sim running True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingswhilehidden force (switch off): Ann Lee wings on the hidden Sim running True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wingswhilehidden force (switch on): Ann Lee wings on the hidden Sim running True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wingswhilehidden\":false": {
+        "match": [
+          "{\"wingswhilehidden\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wingswhilehidden\":true}"
+        ]
+      },
+      "\"wingswhilehidden\":true": {
+        "match": [
+          "{\"wingswhilehidden\":true}"
+        ],
+        "noMatch": [
+          "{\"wingswhilehidden\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wingswhilehidden result (switch off): would 53056=1, fixed 53057=0, errors 53058=0"
+        ],
+        "noMatch": [
+          "wingswhilehidden result (switch on): would 53056=1, fixed 53057=1, errors 53058=0",
+          "wingswhilehidden result (switch off): would 53056=0, fixed 53057=0, errors 53058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wingswhilehidden result (switch on): would 53056=1, fixed 53057=1, errors 53058=0"
+        ],
+        "noMatch": [
+          "wingswhilehidden result (switch off): would 53056=1, fixed 53057=0, errors 53058=0",
+          "wingswhilehidden result (switch on): would 53056=1, fixed 53057=1, errors 53058=2",
+          "wingswhilehidden result (switch on): would 53056=1, fixed 53057=0, errors 53058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traplaughlot-force",
+    "bug": "BoobyTrapComponent.OnTrapTriggered compares only room ids, and outdoors is room 0 on every lot (docs/6402)",
+    "fix": "ts3fixes FairyWings.cs: traplaughlot (default on, EA bug fix), docs/6402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetRoomId(LightBlocking) has no lot in it; PlayReaction with ReactionSpeed.Immediate then stops what the fairy does. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 53059 up). on: 'verdict: FIXED' (fixed 53060 up). errors 53061 = 0.",
+    "switches": [
+      "traplaughlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traplaughlot": false
+        },
+        "mustMatch": "\"traplaughlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy and an NPC on another lot with the same room id"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: triggers the fairy's trap with the other NPC"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrapLaughLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traplaughlot": true
+        },
+        "mustMatch": "\"traplaughlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy and an NPC on another lot with the same room id"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: triggers the fairy's trap with the other NPC"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrapLaughLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traplaughlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traplaughlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traplaughlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traplaughlot force (switch off): Ann Lee trap spent True, EA's laugh skipped False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traplaughlot force (switch on): Ann Lee trap spent True, EA's laugh skipped False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traplaughlot force (switch off): Ann Lee trap spent True, EA's laugh skipped False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traplaughlot force (switch on): Ann Lee trap spent True, EA's laugh skipped False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traplaughlot force (switch off): Ann Lee trap spent True, EA's laugh skipped False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traplaughlot force (switch on): Ann Lee trap spent True, EA's laugh skipped False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traplaughlot\":false": {
+        "match": [
+          "{\"traplaughlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traplaughlot\":true}"
+        ]
+      },
+      "\"traplaughlot\":true": {
+        "match": [
+          "{\"traplaughlot\":true}"
+        ],
+        "noMatch": [
+          "{\"traplaughlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0"
+        ],
+        "noMatch": [
+          "traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0",
+          "traplaughlot result (switch off): would 53059=0, fixed 53060=0, errors 53061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0"
+        ],
+        "noMatch": [
+          "traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0",
+          "traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=2",
+          "traplaughlot result (switch on): would 53059=1, fixed 53060=0, errors 53061=0"
+        ]
+      }
+    }
   }
 ]
