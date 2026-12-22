@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3112",
+      "kind": "doc",
+      "from": 3112,
+      "to": 3112,
+      "by": "events-1222",
+      "what": "antitvorder (fix/antitvorder-1222)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-32296",
+      "kind": "fixes",
+      "from": 32296,
+      "to": 32303,
+      "by": "events-1222",
+      "what": "antitvorder (AntiTvOrder.cs, docs/3112): 32296 would, 32297 skipped, 32298 errors, 32299-32303 spare; registry.ts reserve refuses (contributor blocks full), entered by hand",
+      "at": "2026-12-22T08:00:05.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
