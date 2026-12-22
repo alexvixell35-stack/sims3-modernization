@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro worktonekeep-force (2026-12-22): worktonekeep off then on (runtime switch, default on): chooses the tone, runs the step of a load and starts the next work day; off = BROKEN (would 84000), on = FIXED (fixed 84001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-worktonekeep",
+      "note": "[est 8 min] worktonekeep off then on (runtime switch, default on): chooses the tone, runs the step of a load and starts the next work day; off = BROKEN (would 84000), on = FIXED (fixed 84001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "worktonekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWorktonekeep(, |$)": 1,
+        "^ts3fixes: worktonekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: worktonekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: worktonekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWorktonekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWorktonekeep, kZzz",
+            "ts3fixes: settings on: kWorktonekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWorktonekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: worktonekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worktonekeep result (switch off): would 84000=1, fixed 84001=0, errors 84002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: worktonekeep result (switch off): would 84000=0, fixed 84001=0, errors 84002=0",
+            "ts3fixes: worktonekeep result (switch on): would 84000=1, fixed 84001=1, errors 84002=0",
+            "worktonekeep result (switch off): would 84000=1, fixed 84001=0, errors 84002=0"
+          ]
+        },
+        "^ts3fixes: worktonekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worktonekeep result (switch on): would 84000=1, fixed 84001=1, errors 84002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: worktonekeep result (switch on): would 84000=1, fixed 84001=0, errors 84002=0",
+            "ts3fixes: worktonekeep result (switch off): would 84000=1, fixed 84001=0, errors 84002=0",
+            "worktonekeep result (switch on): would 84000=1, fixed 84001=1, errors 84002=0"
+          ]
+        },
+        "^ts3fixes: worktonekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worktonekeep result (switch on): would 84000=1, fixed 84001=1, errors 84002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: worktonekeep result (switch on): would 84000=1, fixed 84001=1, errors 84002=0",
+            "ts3fixes: worktonekeep result (switch off): would 84000=1, fixed 84001=0, errors 84002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

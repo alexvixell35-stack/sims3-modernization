@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro classtonekeep-force (2026-12-22): classtonekeep off then on (runtime switch, default on): starts the next class; off = BROKEN (would 84003), on = FIXED (fixed 84004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-classtonekeep",
+      "note": "[est 8 min] classtonekeep off then on (runtime switch, default on): starts the next class; off = BROKEN (would 84003), on = FIXED (fixed 84004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "classtonekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClasstonekeep(, |$)": 1,
+        "^ts3fixes: classtonekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: classtonekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: classtonekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kClasstonekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClasstonekeep, kZzz",
+            "ts3fixes: settings on: kClasstonekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kClasstonekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: classtonekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classtonekeep result (switch off): would 84003=1, fixed 84004=0, errors 84005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: classtonekeep result (switch off): would 84003=0, fixed 84004=0, errors 84005=0",
+            "ts3fixes: classtonekeep result (switch on): would 84003=1, fixed 84004=1, errors 84005=0",
+            "classtonekeep result (switch off): would 84003=1, fixed 84004=0, errors 84005=0"
+          ]
+        },
+        "^ts3fixes: classtonekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classtonekeep result (switch on): would 84003=1, fixed 84004=1, errors 84005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: classtonekeep result (switch on): would 84003=1, fixed 84004=0, errors 84005=0",
+            "ts3fixes: classtonekeep result (switch off): would 84003=1, fixed 84004=0, errors 84005=0",
+            "classtonekeep result (switch on): would 84003=1, fixed 84004=1, errors 84005=0"
+          ]
+        },
+        "^ts3fixes: classtonekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classtonekeep result (switch on): would 84003=1, fixed 84004=1, errors 84005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: classtonekeep result (switch on): would 84003=1, fixed 84004=1, errors 84005=0",
+            "ts3fixes: classtonekeep result (switch off): would 84003=1, fixed 84004=0, errors 84005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

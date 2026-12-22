@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWorktonekeep = true;  // ON by default (EA bug fix); worktonekeep (docs/9700): the work or school tone the player chose stays until the player changes it
+        [Tunable] public static bool kClasstonekeep = true;  // ON by default (EA bug fix); classtonekeep (docs/9700): the tone the player chose for university classes is kept over a load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
