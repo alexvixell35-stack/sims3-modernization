@@ -270682,8 +270682,8 @@
     "id": "worldgate-force",
     "bug": "TombRoomManager's tomb/fog room checks and ScubaLotTests run for every interaction test and autonomy pair and do native lot reads only to find that the world has no tomb room or diving lot (docs/97 §3: 125 + 63 samples of scoring); docs/3201",
     "fix": "ts3fixes WorldGate.cs + WorldContentFlags.cs: tombfogskip, scubalotskip (both default on, exact performance skips), docs/3201",
-    "save": "Baseline-BP-Spring (any save in a world with no tomb room and no diving lot)",
-    "note": "Case trace: the save's world has no lot with a tomb or hidden room table and no diving lot, so in live mode EA's four tomb/fog statics return false and ScubaLotTests returns Pass for every object; the step asks them for the active Sim and up to 64 objects of its lot, n rounds, the way CheckAvailability / CommonTests do, and times both arms. Same answers in both arms; the off arm runs EA's path (would counters), the on arm answers at once (skipped counters). The us figures compare the two arms directly.",
+    "save": "Baseline-SV-Spring (any save in a world with no tomb or hidden room and no diving lot; not Bridgeport)",
+    "note": "Not Bridgeport: its apartment buildings have hidden rooms, so the tomb gate must stay out there (2026-12-22 load: tomb would 0, scuba would 1300). Case trace: the save's world has no lot with a tomb or hidden room table and no diving lot, so in live mode EA's four tomb/fog statics return false and ScubaLotTests returns Pass for every object; the step asks them for the active Sim and up to 64 objects of its lot, n rounds, the way CheckAvailability / CommonTests do, and times both arms. Same answers in both arms; the off arm runs EA's path (would counters), the on arm answers at once (skipped counters). The us figures compare the two arms directly.",
     "expect": "off: 'verdict: BROKEN' (tomb would 32811 and scuba would 32814 rise, EA's path). on: 'verdict: FIXED' (tomb skipped 32810, scuba skipped 32813 rise), the same answers, lower us. errors 32812, 32815, 32816 = 0.",
     "switches": [
       "tombfogskip",

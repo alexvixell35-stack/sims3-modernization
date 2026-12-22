@@ -12,7 +12,7 @@
         "-disablestoryprogression"
       ],
       "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
+      "save": "Baseline-SV-Spring",
       "run": {
         "repro": "worldgate-force"
       },

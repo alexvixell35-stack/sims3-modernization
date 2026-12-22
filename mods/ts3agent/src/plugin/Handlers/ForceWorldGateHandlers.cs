@@ -18,6 +18,8 @@ namespace Ts3Agent
     //       answers <tomb true>/<fog true>/<scuba refusals>, tomb skipped +<a>, would +<b>, scuba skipped +<c>, would +<d>,
     //       errors +<e>; verdict: BROKEN|FIXED|NOBUG". BROKEN (off) = would counters rose and every call ran EA's path;
     //       FIXED (on) = skipped counters rose by the call count. The answers must be the same in both arms.
+    //       NOCASE = the world has a tomb or hidden room (Bridgeport's apartment buildings do) or a diving lot, so that gate must
+    //       stay out and counts nothing: run it in a world without them (Sunset Valley).
     public static partial class Handlers
     {
         static void RegisterForceWorldGate() { Dispatcher.Register("worldgate_force", ForceWorldGate); }
@@ -70,12 +72,13 @@ namespace Ts3Agent
             int err = c1[32812] - c0[32812] + c1[32815] - c0[32815] + c1[32816] - c0[32816];
             bool? tf = ModOn("tombfogskip"), sl = ModOn("scubalotskip");
             bool on = tf == true && sl == true;
-            string v = err > 0 ? "NOBUG" : !on && tWould > 0 && sWould > 0 && tSkip == 0 && sSkip == 0 ? "BROKEN"
+            int content = c1[32809];  // the last scan's bits: 1 tomb or hidden rooms, 2 diving lots
+            string v = err == 0 && content != 0 ? "NOCASE" : err > 0 ? "NOBUG" : !on && tWould > 0 && sWould > 0 && tSkip == 0 && sSkip == 0 ? "BROKEN"
                 : on && tSkip > 0 && sSkip > 0 && tWould == 0 && sWould == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "worldgate force (switches " + (tf == true ? "on" : "off") + ", " + (sl == true ? "on" : "off") + "): objects " + objs.Count + ", calls " + calls
                 + ", tomb/fog us " + tombUs.ToString("F0") + ", scuba us " + scubaUs.ToString("F0") + ", answers " + tombs + "/" + fogs + "/" + refusals
-                + ", tomb skipped +" + tSkip + ", would +" + tWould + ", scuba skipped +" + sSkip + ", would +" + sWould + ", errors +" + err + "; verdict: " + v;
+                + ", tomb skipped +" + tSkip + ", would +" + tWould + ", scuba skipped +" + sSkip + ", would +" + sWould + ", errors +" + err + ", world content " + content + "; verdict: " + v;
             res["tomb_us"] = tombUs; res["scuba_us"] = scubaUs; res["answers"] = tombs + "/" + fogs + "/" + refusals;
             return res;
         }

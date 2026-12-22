@@ -1,6 +1,6 @@
 # 3201: world content gates (tombfogskip, scubalotskip)
 
-2026-12-22. Decompiled code plus the docs/97 profile samples. Built, NOT RUN in game. Both switches default ON: they
+2026-12-22. Decompiled code plus the docs/97 profile samples. Built; one off arm in game. Both switches default ON: they
 are exact performance skips. Counters 32808-32816 (block `fixes-32808`, 32817-32823 spare).
 
 | part | file |
@@ -122,4 +122,4 @@ statics and `ScubaLotTests` for the active Sim and up to 64 objects of its lot, 
 | off | `BROKEN`: EA's path | would 32811 and 32814 rise |
 | on | `FIXED`: answered at once | skipped 32810 and 32813 rise |
 
-Both arms must give the same answers, and the errors must stay 0. Not run in game yet.
+Both arms must give the same answers, and the errors must stay 0. One load so far (2026-12-22, Bridgeport, off arm): scuba would 1300, tomb would 0. Bridgeport is the wrong world for the tomb half: its apartment buildings have hidden rooms (docs/4601), so `tombfogskip` stands aside there and EA's path runs, as designed. It saves time only in worlds with no tomb and no hidden room. The step now prints the content bits and answers `NOCASE` in such a world; run it in Sunset Valley.
