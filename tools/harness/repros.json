@@ -274339,8 +274339,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 10,
-        "note": "off arm: an NPC with broom skill 3 starts a stunt ride for tips"
+        "note": "off arm: an NPC with broom skill 3 starts a stunt ride for tips",
+        "until": {
+          "cmd": "arenatipowner_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "arenatipowner_force",
@@ -274391,8 +274404,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 10,
-        "note": "on arm: an NPC with broom skill 3 starts a stunt ride for tips"
+        "note": "on arm: an NPC with broom skill 3 starts a stunt ride for tips",
+        "until": {
+          "cmd": "arenatipowner_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "arenatipowner_force",
@@ -274554,8 +274580,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 10,
-        "note": "off arm: an NPC with broom skill 3 starts a Joy Ride"
+        "note": "off arm: an NPC with broom skill 3 starts a Joy Ride",
+        "until": {
+          "cmd": "arenaswitchwatch_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "arenaswitchwatch_force",
@@ -274606,8 +274645,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 10,
-        "note": "on arm: an NPC with broom skill 3 starts a Joy Ride"
+        "note": "on arm: an NPC with broom skill 3 starts a Joy Ride",
+        "until": {
+          "cmd": "arenaswitchwatch_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "arenaswitchwatch_force",

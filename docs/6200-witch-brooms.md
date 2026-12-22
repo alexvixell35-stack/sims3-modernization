@@ -92,3 +92,8 @@ destroys the items), and only a witch is given a new hidden broom.
 ## Repros
 
 `<switch>-force` with queue `force-<switch>-1222` and agent step `<switch>_force` (ops setup, trigger, read, undo).
+
+Run r22-q4 (2026-12-22): `arenatipowner-force` and `arenaswitchwatch-force` stopped because nobody rode. For tips EA wants broom level 5 in the shipped tuning
+(`kMinLevelForTips`; the code says 2), and the step gave 3, so EA refused that ride [verified, decompiled]. The joy ride was put behind whatever the NPC was
+doing, with a fixed wait of 10 s [inferred]. The steps now take an NPC who is in no rabbit hole, order the ride once he is free, tell EA's reason when it is
+refused, and wait up to 120 s for the rider. Not run since.

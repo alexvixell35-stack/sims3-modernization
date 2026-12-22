@@ -27,10 +27,13 @@ namespace Ts3Agent
     //                          Sim without a broom. BROKEN = it returns the reserved broom.
     //   arenatipowner_force:   a Sim performs at the arena for tips; trigger runs the Cleanup of a second Sim's ride that never
     //                          started, as the queue does when it is cancelled. BROKEN = the tip jar is gone.
+    //                          EA wants level 5 for tips in the shipped tuning (kMinLevelForTips; 2 stands in the code): the step had 3.
     //   arenaswitchwatch_force: a Sim rides (Joy Ride); trigger runs EA's switch to Stunt Ride. BROKEN = the arena has no performer.
     //   broomlotcount_force:   trigger ends a broom flight with routeSuccess false. BROKEN = the skill counts one more lot.
     //   witchcureclean_force:  an NPC made a witch for the test with the Animal Familiar moodlet; trigger cures it.
     //                          BROKEN = the moodlet stays and the hidden broom object still exists.
+    // The rides are ordered by op ready, once the Sim is free; it answers ready when he sits on the broom and orders again when the ride was
+    // dropped. Before (run r22-q4) the ride was put behind what the Sim was doing, and a refusal went unseen.
     // undo destroys what the test made and gives back reservations, occults and skills.
     public static partial class Handlers
     {
@@ -58,7 +61,8 @@ namespace Ts3Agent
         static MagicBroom sWbfB1, sWbfB2, sWbfHidden, sWbfGot;
         static BroomStand sWbfStand;
         static MagicBroomArena sWbfArena;
-        static bool sWbfSkill, sWbfWitch, sWbfReserved;
+        static bool sWbfSkill, sWbfWitch, sWbfReserved, sWbfHeld;
+        static InteractionInstance sWbfRiding;
         static int sWbfLotsBefore;
 
         static bool WbfHas<T>(Sim s) where T : class, IGameObject { return s.Inventory != null && s.Inventory.AmountIn<T>() > 0; }
@@ -67,10 +71,10 @@ namespace Ts3Agent
         static Sim WbfNpc(Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
+                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && !s.IsSleeping && !s.SimInRabbitHolePosture && s.Parent == null && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null && s.OccultManager.CurrentOccultTypes == OccultTypes.None
                     && s.GetReservedVehicle() == null && !WbfHas<MagicBroom>(s) && !WbfHas<MagicWand>(s) && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) return s;
-            throw new McpException("force: no adult NPC without an occult, a broom and a reserved vehicle on a lot");
+            throw new McpException("no adult NPC without an occult, a broom and a reserved vehicle on a lot");
         }
 
         static MagicBroom WbfBroom()
@@ -95,8 +99,9 @@ namespace Ts3Agent
             if (!sWbfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 51017) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "ready") { r["ready"] = part != 2 && part != 3 || WbfRides(part); r["doing"] = "" + sWbfA.CurrentInteraction; return r; }
             if (op == "trigger") { sWbfBase = (int[])c.Clone(); WbfTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|read|undo");
             if (sWbfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kWbfWould[part];
             int would = c[ws] - sWbfBase[ws], fixd = c[ws + 1] - sWbfBase[ws + 1], err = c[ws + 2] - sWbfBase[ws + 2];
@@ -160,12 +165,31 @@ namespace Ts3Agent
                 sWbfLotsBefore = k.GetNumLotsVisited();
                 return;
             }
-            sWbfA.SkillManager.GetElement(SkillNames.BroomRiding).ForceSkillLevelUp(3);
+            sWbfA.SkillManager.GetElement(SkillNames.BroomRiding).ForceSkillLevelUp(Math.Max(MagicBroomArena.kMinLevelForStunts, MagicBroomArena.kMinLevelForTips));
             if (!sWbfA.Inventory.TryToAdd(sWbfB1)) throw new McpException(sw + "_force: the broom does not fit in the inventory");
             if (part == 2) sWbfB = WbfNpc(sWbfA);
-            sWbfA.InteractionQueue.CancelAllInteractions();
+            sWbfA.Autonomy.IncrementAutonomyDisabled(); sWbfHeld = true;
+            sWbfA.InteractionQueue.CancelAllInteractions();  // op ready orders the ride when he is free
+        }
+
+        // AddNext answers no without a word: ask EA's test first and tell its reason
+        static void WbfPush(Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i)) throw new McpException("force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why);
+        }
+
+        // the ride has begun; ordered when the Sim is free, and again when it was dropped
+        static bool WbfRides(int part)
+        {
+            if (sWbfRider.GetValue(sWbfArena) == (object)sWbfA) return true;
+            if (sWbfA.InteractionQueue.Count > 0) return false;
             sWbfA.SetPosition(sWbfArena.GetPositionOfSlot(Slot.RoutingSlot_1));
-            sWbfA.InteractionQueue.AddNext(WbfRide(part == 2 ? sWbfArena.TipRideDef() : sWbfArena.JoyRideDef(), sWbfA));
+            sWbfRiding = WbfRide(part == 2 ? sWbfArena.TipRideDef() : sWbfArena.JoyRideDef(), sWbfA);
+            WbfPush(sWbfA, sWbfRiding);
+            return false;
         }
 
         static void WbfTrigger(int part, Dictionary<string, object> r)
@@ -239,7 +263,8 @@ namespace Ts3Agent
         {
             if (sWbfA != null && !sWbfA.HasBeenDestroyed)
             {
-                if (sWbfArena != null && sWbfRider.GetValue(sWbfArena) == (object)sWbfA) sWbfA.InteractionQueue.CancelAllInteractions();
+                if (sWbfHeld) sWbfA.Autonomy.DecrementAutonomyDisabled();
+                if (sWbfRiding != null) sWbfA.InteractionQueue.CancelAllInteractions();
                 if (sWbfWitch) sWbfA.OccultManager.RemoveOccultType(OccultTypes.Witch);
                 if (sWbfHidden != null)
                 {
@@ -260,7 +285,7 @@ namespace Ts3Agent
                     b.Destroy();
                 }
             sWbfA = sWbfB = null; sWbfB1 = sWbfB2 = sWbfHidden = sWbfGot = null; sWbfStand = null; sWbfArena = null;
-            sWbfSkill = sWbfWitch = sWbfReserved = false;
+            sWbfSkill = sWbfWitch = sWbfReserved = sWbfHeld = false; sWbfRiding = null;
             sWbfSet = false; sWbfBase = null;
         }
     }
