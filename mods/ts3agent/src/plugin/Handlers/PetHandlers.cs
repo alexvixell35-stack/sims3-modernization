@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -213,7 +214,23 @@ namespace Ts3Agent
             if (pool != null)
                 foreach (SimDescription d in pool)
                     if (d != null && !d.IsPuppy && !d.IsKitten && home.CanAddSpeciesToHousehold(d.Species)) { pet = d; break; }
-            if (pet == null) throw new McpException("no grown " + sp + " in " + t + " the household has room for");
+            if (pet == null && !home.CanAddSpeciesToHousehold(sp == "dog" ? CASAgeGenderFlags.Dog : CASAgeGenderFlags.Cat))
+                throw new McpException("the active household has no room for a " + sp);
+            if (pet == null)
+            {
+                // a new game starts with empty pools (EA's alarm fills them over hours): EA's own pool creator
+                // (PetPoolManager.CreatePetByType, the alarm's path) makes one and EA's AddPet puts it in the pool
+                MethodInfo mk = typeof(PetPoolManager).GetMethod("CreatePetByType", BindingFlags.NonPublic | BindingFlags.Static);
+                if (mk == null) throw new McpException("no grown " + sp + " in " + t + " and PetPoolManager.CreatePetByType not found");
+                for (int i = 0; i < 4 && pet == null; i++)
+                {
+                    SimDescription d = mk.Invoke(null, new object[] { t }) as SimDescription;
+                    if (d == null) continue;
+                    if (d.IsPuppy || d.IsKitten || !PetPoolManager.AddPet(t, d)) { d.Dispose(); continue; }
+                    pet = d;
+                }
+                if (pet == null) throw new McpException("no grown " + sp + " in " + t + ", and EA's pool creator made none");
+            }
             Sim adult = a.Has("near") ? FindTarget(a, "near") as Sim : null;
             Vector3 at = a.Has("near") ? FindTarget(a, "near").Position : Util.ActiveSim().Position;
             if (adult == null) adult = Util.ActiveSim();

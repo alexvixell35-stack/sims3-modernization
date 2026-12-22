@@ -118,9 +118,11 @@ namespace Ts3Agent
                 return r;
             }
             if (st == null) throw new McpException(sw + "_force: run op setup first");
-            if (!SrfUsable(st.A) || !SrfUsable(st.B)) throw new McpException(sw + "_force: a Sim of the setup is gone; run setup again");
             if (op == "trigger")
             {
+                // only the trigger needs the pair live: read uses the counters taken around it (the 12-21b loads lost an
+                // NPC to its car between trigger and read)
+                if (!SrfUsable(st.A) || !SrfUsable(st.B)) throw new McpException(sw + "_force: a Sim of the setup is gone; run setup again");
                 st.Base = (int[])SrfCounters().Clone();
                 string facts = SrfTrigger(sw, st);
                 st.After = (int[])SrfCounters().Clone();
@@ -251,11 +253,12 @@ namespace Ts3Agent
                     if (r0 == null || r0.LTR.Liking < 20f) { st.B = k; break; }
                 }
                 if (st.B == null) throw new McpException("dislikeschildrenvisit_force: no NPC child of another home with liking under 20");
-                ConstructorInfo ci = typeof(VisitSituation).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null);
-                if (ci == null) throw new McpException("dislikeschildrenvisit_force: VisitSituation(Sim, Lot, Sim) not found");
-                st.Visit = (VisitSituation)ci.Invoke(new object[] { st.A, lot, home.Sims[0] });  // EA's visit: the adult is a guest on the active lot
-                if (!VisitSituation.IsVisiting(st.A)) throw new McpException("dislikeschildrenvisit_force: the adult is not visiting after EA's VisitSituation");
-                st.Facts = "visiting " + lot.Name;
+                if (typeof(VisitSituation).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null) == null)
+                    throw new McpException("dislikeschildrenvisit_force: VisitSituation(Sim, Lot, Sim) not found");
+                // the visit itself is made in the trigger, right before EA's method: an adult who is not on the lot leaves
+                // it at once (VisitSituation.GuestLeftLot exits on the next kEventSimMovedToLot), which made the 12-21b
+                // off arm read 0 with no visit (NOBUG)
+                st.Facts = "visit to " + lot.Name + " made at trigger";
                 return;
             }
             throw new McpException("unknown switch " + sw);
@@ -316,8 +319,20 @@ namespace Ts3Agent
             }
             if (sw == "dislikeschildrenvisit")
             {
-                float m = st.A.SocialComponent.SocializeWithMultiplier(st.B, Relationship.Get(st.A, st.B, false));
-                return "SocializeWithMultiplier(child of another home) = " + m;
+                Household home = Household.ActiveHousehold;
+                Lot lot = home == null ? null : home.LotHome;
+                if (lot == null || home.Sims.Count == 0) throw new McpException("dislikeschildrenvisit_force: no active household with a home lot to visit");
+                if (st.Visit != null) { try { st.Visit.Exit(); } catch (Exception) { } st.Visit = null; }
+                ConstructorInfo ci = typeof(VisitSituation).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null);
+                st.Visit = (VisitSituation)ci.Invoke(new object[] { st.A, lot, home.Sims[0] });  // EA's visit: the adult is a guest on the active lot
+                float m;
+                try
+                {
+                    if (!VisitSituation.IsVisiting(st.A)) throw new McpException("dislikeschildrenvisit_force: the adult is not visiting after EA's VisitSituation");
+                    m = st.A.SocialComponent.SocializeWithMultiplier(st.B, Relationship.Get(st.A, st.B, false));
+                }
+                finally { try { st.Visit.Exit(); } catch (Exception) { } st.Visit = null; }  // same call: the visit never runs
+                return "visiting, SocializeWithMultiplier(child of another home) = " + m;
             }
             throw new McpException("unknown switch " + sw);
         }
