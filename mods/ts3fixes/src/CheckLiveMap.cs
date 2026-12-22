@@ -366,6 +366,7 @@ namespace Ts3Fixes
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
+                case "groupieclear": return EpLive(typeof(GcHook), 1, "sGcGroupie", sGcGroupie, typeof(ulong), "sGcGroupie", sGcGroupie, null);
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");

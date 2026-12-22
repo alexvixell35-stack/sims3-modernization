@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "groupieclear-force",
+    "bug": "GroupingSituation.mExcellentGroupieId is set once and never cleared, so after the Excellent Groupie leaves the group keeps the trait's exit-mood bonus and the final message credits a Sim who left (docs/5006)",
+    "fix": "ts3fixes GroupieClear.cs: groupieclear (default on), docs/5006",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the group check sets mExcellentGroupieId once (only while 0) and no removal path clears it; GetLeavingHappiness and the end-of-group message read it. The force step builds a real group with EA's StartGroupingSituation, sets the id the check sets for an ExcellentGroupie Sim, and has that Sim leave with EA's LeaveGroup while the other NPC stays.",
+    "expect": "off: 'verdict: BROKEN' (the gone Sim still named, would 43661 +1). on: 'verdict: FIXED' (id 0, fixed 43660 +1). errors 43662 = 0.",
+    "switches": [
+      "groupieclear"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupieclear": false
+        },
+        "mustMatch": "\"groupieclear\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a group of the selected Sim and two NPCs, the first as Excellent Groupie"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the groupie leaves"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupieClearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupieclear": true
+        },
+        "mustMatch": "\"groupieclear\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a group of the selected Sim and two NPCs, the first as Excellent Groupie"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the groupie leaves"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupieClearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupieclear": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupieclear_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "end the group"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "groupieclear force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "groupieclear force (switch on): x; verdict: BROKEN",
+          "groupieclear force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "groupieclear force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "groupieclear force (switch off): x; verdict: FIXED",
+          "groupieclear force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"groupieclear\":false": {
+        "match": [
+          "{\"groupieclear\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupieclear\":true}"
+        ]
+      },
+      "\"groupieclear\":true": {
+        "match": [
+          "{\"groupieclear\":true}"
+        ],
+        "noMatch": [
+          "{\"groupieclear\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupieclear result (switch off): would 43661=2, fixed 43660=0, errors 43662=0"
+        ],
+        "noMatch": [
+          "groupieclear result (switch on): would 43661=2, fixed 43660=1, errors 43662=0",
+          "groupieclear result (switch off): would 43661=0, fixed 43660=0, errors 43662=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupieclear result (switch on): would 43661=0, fixed 43660=3, errors 43662=0"
+        ],
+        "noMatch": [
+          "groupieclear result (switch off): would 43661=2, fixed 43660=0, errors 43662=0",
+          "groupieclear result (switch on): would 43661=0, fixed 43660=3, errors 43662=2",
+          "groupieclear result (switch on): would 43661=0, fixed 43660=0, errors 43662=0"
+        ]
+      }
+    }
   }
 ]
