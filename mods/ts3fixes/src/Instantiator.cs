@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNpcgrouphome = true;  // ON by default (EA bug fix); npcgrouphome (docs/11501): a group of townies ends when its visit is over (EA's visit length for the place, closing time, members on different lots, everybody at home), so each can go home
+        [Tunable] public static bool kNightlifestay = true;  // ON by default (EA's own numbers of guests are met); nightlifestay (docs/11501): from bed time on an open bar or club keeps the guests EA's table wants there at that hour; the others go home, with or without a home lot, and nobody is called out for a visit he would leave at once
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

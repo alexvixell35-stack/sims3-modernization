@@ -1,0 +1,105 @@
+{
+  "note": "Evening soak (docs/11501): the same evening twice from the same save, first with npcgrouphome, nightlifestay off, then on. Compare the hourly lines. Best on a package with all town fixes in it. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "town-evening-before",
+      "note": "[est 25 min] one evening in Bridgeport, 18:00 to 04:00, arm before: guests, staff, idle Sims and lost groups per hour and venue.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "town-evening-before"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: town evening \\(before\\) \\w+ hour \\d+: all: guests ": 10
+      },
+      "logForbid": {
+        "^ts3fixes: town evening error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: town evening \\(before\\) \\w+ hour \\d+: all: guests ": {
+          "match": [
+            "ts3fixes: town evening (before) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ],
+          "noMatch": [
+            "ts3fixes: town evening (after) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1",
+            "ts3fixes: town evening (before) Saturday hour 23: DanceClubRave \"The Grind\": guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ]
+        },
+        "^ts3fixes: town evening error": {
+          "match": [
+            "ts3fixes: town evening error: NullReferenceException x"
+          ],
+          "noMatch": [
+            "ts3fixes: town evening (before) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "town-evening-after",
+      "note": "[est 25 min] one evening in Bridgeport, 18:00 to 04:00, arm after: guests, staff, idle Sims and lost groups per hour and venue.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "town-evening-after"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: town evening \\(after\\) \\w+ hour \\d+: all: guests ": 10
+      },
+      "logForbid": {
+        "^ts3fixes: town evening error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: town evening \\(after\\) \\w+ hour \\d+: all: guests ": {
+          "match": [
+            "ts3fixes: town evening (after) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ],
+          "noMatch": [
+            "ts3fixes: town evening (before) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1",
+            "ts3fixes: town evening (after) Saturday hour 23: DanceClubRave \"The Grind\": guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ]
+        },
+        "^ts3fixes: town evening error": {
+          "match": [
+            "ts3fixes: town evening error: NullReferenceException x"
+          ],
+          "noMatch": [
+            "ts3fixes: town evening (after) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}
