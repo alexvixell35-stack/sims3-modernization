@@ -70,13 +70,19 @@ namespace Ts3Agent
 
         static bool MgfProgressOpen() { return MgfField(typeof(ProgressDialog), "sDialog").GetValue(null) != null; }
 
+        // an NPC Sim with a queue; one on its own home lot first: a walker on a community lot or the street can leave the
+        // world (and lose its queue) between two steps (p1221h on arm: picked at setup, no queue 1 s later at the trigger)
         static Sim MgfNpc(bool needHousehold)
         {
+            Sim away = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                     && s.InteractionQueue != null && s.Household != Household.ActiveHousehold && (!needHousehold || s.Household != null))
-                    return s;
-            return null;
+                {
+                    if (s.LotHome != null && s.LotCurrent == s.LotHome) return s;
+                    if (away == null) away = s;
+                }
+            return away;
         }
 
         static Dictionary<string, object> MgfRead(string sw, int w)
@@ -163,7 +169,13 @@ namespace Ts3Agent
                 FieldInfo q = MgfField(typeof(Sim), "mInteractionQueue");
                 FieldInfo depth = MgfField(MgfFixes(), "sMagDepth");
                 object queue = q.GetValue(sMgfSim);
-                if (queue == null) throw new McpException("moveoutfitskip_force: the Sim has no queue already");
+                if (queue == null || sMgfSim.HasBeenDestroyed || !sMgfSim.InWorld)
+                {
+                    // the setup's Sim left the world (or was reset) since: another one (the counters are taken around EA's call)
+                    sMgfSim = MgfNpc(false);
+                    queue = sMgfSim == null ? null : q.GetValue(sMgfSim);
+                    if (queue == null) throw new McpException("moveoutfitskip_force: no NPC Sim with an interaction queue left in the world");
+                }
                 int d0 = (int)depth.GetValue(null);
                 string threw = null;
                 sMgfB = (int[])MgfC().Clone();
