@@ -175137,6 +175137,7 @@
         "args": {
           "household": "Bunch"
         },
+        "soft": true,
         "note": "Edit Town: Change Active Household to the Bunches (a furnished house: counters, tables, three toilets)",
         "waitS": 30
       },
