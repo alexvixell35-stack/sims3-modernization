@@ -7,6 +7,8 @@
       "id": "force-mermaidleaveboat",
       "note": "[est 8 min] mermaidleaveboat off then on (runtime switch, default off, turned on at load for the job): plans her way to the nearest community lot on land and orders the visit; off = BROKEN (would 98030), on = FIXED (fixed 98031).",
       "asi": "tested",
+      "fixesPackage": "game-copy/ts3fixes.package.mermaidleaveboat",
+      "pinReason": "mermaidleaveboat is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kMermaidleaveboat",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"
