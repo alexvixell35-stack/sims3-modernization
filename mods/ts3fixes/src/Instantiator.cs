@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWandAttemptKeep = true;  // ON by default (EA bug fix); wandattemptkeep (docs/6202): an Attempt to Cast that never took the wand leaves it where it is instead of moving it into the Sim's inventory
+        [Tunable] public static bool kDuelTopic = true;  // ON by default (EA bug fix); dueltopic (docs/6202): a witch whose Sim was rebuilt (trip, respawn) gets the topic for Challenge to Spellcasting Duel again
+        [Tunable] public static bool kFireplaceWand = true;  // ON by default (EA bug fix); fireplacewand (docs/6202): a witch reset while she lights or puts out a fireplace by magic gets her wand back
+        [Tunable] public static bool kFavWandKeep = true;  // ON by default (EA bug fix); favwandkeep (docs/6202): the favourite wand is still the favourite after a trip (same kind of wand in the inventory)
+        [Tunable] public static bool kBeanLuck = true;  // ON by default (EA bug fix); beanluck (docs/6202): a jelly bean's Feeling Lucky and Feeling Unlucky results are no longer refused
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

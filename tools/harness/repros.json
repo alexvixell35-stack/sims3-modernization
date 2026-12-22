@@ -273863,5 +273863,1036 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wandattemptkeep-force",
+    "bug": "MagicWand.AttemptToCastSpell.Cleanup always unparents the wand and forces it into the actor's inventory, also when the action never reached it (docs/6202)",
+    "fix": "ts3fixes WitchWands.cs: wandattemptkeep (default on, EA bug fix), docs/6202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: InteractionQueue runs Cleanup for a removed instance; Cleanup has no flag for 'picked up', and Inventory.ForceAdd takes any object. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51040 up). on: 'verdict: FIXED' (fixed 51041 up). errors 51042 = 0.",
+    "switches": [
+      "wandattemptkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wandattemptkeep": false
+        },
+        "mustMatch": "\"wandattemptkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a wand made for the test lies next to an NPC that is no witch"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the Cleanup of an Attempt to Cast that never started, as the queue does when it is cancelled"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WandAttemptKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wandattemptkeep": true
+        },
+        "mustMatch": "\"wandattemptkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a wand made for the test lies next to an NPC that is no witch"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the Cleanup of an Attempt to Cast that never started, as the queue does when it is cancelled"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WandAttemptKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wandattemptkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wandattemptkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wandattemptkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wandattemptkeep force (switch off): Ann Lee, wand after a cancelled attempt in the inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wandattemptkeep force (switch on): Ann Lee, wand after a cancelled attempt in the inventory; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wandattemptkeep force (switch off): Ann Lee, wand after a cancelled attempt in the inventory; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wandattemptkeep force (switch on): Ann Lee, wand after a cancelled attempt in the inventory; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wandattemptkeep force (switch off): Ann Lee, wand after a cancelled attempt in the inventory; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wandattemptkeep force (switch on): Ann Lee, wand after a cancelled attempt in the inventory; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wandattemptkeep\":false": {
+        "match": [
+          "{\"wandattemptkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wandattemptkeep\":true}"
+        ]
+      },
+      "\"wandattemptkeep\":true": {
+        "match": [
+          "{\"wandattemptkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"wandattemptkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0"
+        ],
+        "noMatch": [
+          "wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0",
+          "wandattemptkeep result (switch off): would 51040=0, fixed 51041=0, errors 51042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0"
+        ],
+        "noMatch": [
+          "wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0",
+          "wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=2",
+          "wandattemptkeep result (switch on): would 51040=1, fixed 51041=0, errors 51042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dueltopic-force",
+    "bug": "the duel topic is added only in Sim.GrantMagicWand, which does nothing for a Sim that already owns a wand, and topics belong to the Sim object (docs/6202)",
+    "fix": "ts3fixes WitchWands.cs: dueltopic (default on, EA bug fix), docs/6202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SetupInstantiatedSim calls GrantMagicWand (skipped: AmountIn<MagicWand> is 1) and re-adds only the Witch Topic; no other code adds the duel topic. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51043 up). on: 'verdict: FIXED' (fixed 51044 up). errors 51045 = 0.",
+    "switches": [
+      "dueltopic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dueltopic": false
+        },
+        "mustMatch": "\"dueltopic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a witch for the test, with a wand and without the duel topic, as a rebuilt Sim is"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's OccultWitch.SetupInstantiatedSim"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelTopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dueltopic": true
+        },
+        "mustMatch": "\"dueltopic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a witch for the test, with a wand and without the duel topic, as a rebuilt Sim is"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's OccultWitch.SetupInstantiatedSim"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelTopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dueltopic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dueltopic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dueltopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dueltopic force (switch off): Ann Lee with a wand, set up again, duel topic missing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dueltopic force (switch on): Ann Lee with a wand, set up again, duel topic missing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dueltopic force (switch off): Ann Lee with a wand, set up again, duel topic missing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dueltopic force (switch on): Ann Lee with a wand, set up again, duel topic missing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dueltopic force (switch off): Ann Lee with a wand, set up again, duel topic missing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dueltopic force (switch on): Ann Lee with a wand, set up again, duel topic missing; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dueltopic\":false": {
+        "match": [
+          "{\"dueltopic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dueltopic\":true}"
+        ]
+      },
+      "\"dueltopic\":true": {
+        "match": [
+          "{\"dueltopic\":true}"
+        ],
+        "noMatch": [
+          "{\"dueltopic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dueltopic result (switch off): would 51043=1, fixed 51044=0, errors 51045=0"
+        ],
+        "noMatch": [
+          "dueltopic result (switch on): would 51043=1, fixed 51044=1, errors 51045=0",
+          "dueltopic result (switch off): would 51043=0, fixed 51044=0, errors 51045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dueltopic result (switch on): would 51043=1, fixed 51044=1, errors 51045=0"
+        ],
+        "noMatch": [
+          "dueltopic result (switch off): would 51043=1, fixed 51044=0, errors 51045=0",
+          "dueltopic result (switch on): would 51043=1, fixed 51044=1, errors 51045=2",
+          "dueltopic result (switch on): would 51043=1, fixed 51044=0, errors 51045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireplacewand-force",
+    "bug": "Fireplace.LightFire and PutOutFireInteraction call MagicWand.FinishUsing only at the end of the animation, not in Cleanup (docs/6202)",
+    "fix": "ts3fixes WitchWands.cs: fireplacewand (default on, EA bug fix), docs/6202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PrepareForUse removes the wand from the inventory and sets IsCastingSpell; the two Cleanup methods only dispose effects, and the base Cleanup knows nothing of the wand. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51046 up). on: 'verdict: FIXED' (fixed 51047 up). errors 51048 = 0.",
+    "switches": [
+      "fireplacewand"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacewand": false
+        },
+        "mustMatch": "\"fireplacewand\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a witch takes her wand out for a fireplace, as LightFire.Run does"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the interaction's Cleanup, as a reset does"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireplaceWandCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacewand": true
+        },
+        "mustMatch": "\"fireplacewand\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a witch takes her wand out for a fireplace, as LightFire.Run does"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the interaction's Cleanup, as a reset does"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireplaceWandCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacewand": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacewand": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireplacewand_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireplacewand force (switch off): Ann Lee, reset at the fireplace, wand lost, casting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireplacewand force (switch on): Ann Lee, reset at the fireplace, wand lost, casting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireplacewand force (switch off): Ann Lee, reset at the fireplace, wand lost, casting True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireplacewand force (switch on): Ann Lee, reset at the fireplace, wand lost, casting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireplacewand force (switch off): Ann Lee, reset at the fireplace, wand lost, casting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireplacewand force (switch on): Ann Lee, reset at the fireplace, wand lost, casting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireplacewand\":false": {
+        "match": [
+          "{\"fireplacewand\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireplacewand\":true}"
+        ]
+      },
+      "\"fireplacewand\":true": {
+        "match": [
+          "{\"fireplacewand\":true}"
+        ],
+        "noMatch": [
+          "{\"fireplacewand\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireplacewand result (switch off): would 51046=1, fixed 51047=0, errors 51048=0"
+        ],
+        "noMatch": [
+          "fireplacewand result (switch on): would 51046=1, fixed 51047=1, errors 51048=0",
+          "fireplacewand result (switch off): would 51046=0, fixed 51047=0, errors 51048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireplacewand result (switch on): would 51046=1, fixed 51047=1, errors 51048=0"
+        ],
+        "noMatch": [
+          "fireplacewand result (switch off): would 51046=1, fixed 51047=0, errors 51048=0",
+          "fireplacewand result (switch on): would 51046=1, fixed 51047=1, errors 51048=2",
+          "fireplacewand result (switch on): would 51046=1, fixed 51047=0, errors 51048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "favwandkeep-force",
+    "bug": "SpellcastingSkill.FavoriteWand is an object reference that ExportContent, ImportContent and MergeTravelData do not carry (docs/6202)",
+    "fix": "ts3fixes WitchWands.cs: favwandkeep (default on, EA bug fix), docs/6202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetWandToUse falls through to the most expensive wand and never sets FavoriteWand; only the player's Set as Favorite does. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51049 up). on: 'verdict: FIXED' (fixed 51050 up). errors 51051 = 0.",
+    "switches": [
+      "favwandkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "favwandkeep": false
+        },
+        "mustMatch": "\"favwandkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a witch with a favourite wand"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports the skill, clears the favourite as an import does, and asks EA's GetWandToUse"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FavWandKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "favwandkeep": true
+        },
+        "mustMatch": "\"favwandkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a witch with a favourite wand"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports the skill, clears the favourite as an import does, and asks EA's GetWandToUse"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FavWandKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "favwandkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "favwandkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "favwandkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"favwandkeep force (switch off): Ann Lee, favourite wand after an export and import none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"favwandkeep force (switch on): Ann Lee, favourite wand after an export and import none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"favwandkeep force (switch off): Ann Lee, favourite wand after an export and import none; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"favwandkeep force (switch on): Ann Lee, favourite wand after an export and import none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"favwandkeep force (switch off): Ann Lee, favourite wand after an export and import none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"favwandkeep force (switch on): Ann Lee, favourite wand after an export and import none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"favwandkeep\":false": {
+        "match": [
+          "{\"favwandkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"favwandkeep\":true}"
+        ]
+      },
+      "\"favwandkeep\":true": {
+        "match": [
+          "{\"favwandkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"favwandkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "favwandkeep result (switch off): would 51049=1, fixed 51050=0, errors 51051=0"
+        ],
+        "noMatch": [
+          "favwandkeep result (switch on): would 51049=1, fixed 51050=1, errors 51051=0",
+          "favwandkeep result (switch off): would 51049=0, fixed 51050=0, errors 51051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "favwandkeep result (switch on): would 51049=1, fixed 51050=1, errors 51051=0"
+        ],
+        "noMatch": [
+          "favwandkeep result (switch off): would 51049=1, fixed 51050=0, errors 51051=0",
+          "favwandkeep result (switch on): would 51049=1, fixed 51050=1, errors 51051=2",
+          "favwandkeep result (switch on): would 51049=1, fixed 51050=0, errors 51051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "beanluck-force",
+    "bug": "BuffFeelingLucky and BuffFeelingUnlucky.ShouldAdd accept only an interaction with IAllowLuckyBuff / IAllowUnluckyBuff; EatJellyBeanAutonomously has neither and EatJellyBean only the first, though both moodlets are in the bean's result lists (docs/6202)",
+    "fix": "ts3fixes WitchWands.cs: beanluck (default on, EA bug fix), docs/6202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the NPC has neither trait, no Lucky Lime and does not ride, so every other way through ShouldAdd is closed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 51052 up). on: 'verdict: FIXED' (fixed 51053 up). errors 51054 = 0.",
+    "switches": [
+      "beanluck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "JellyBeanBush",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a Magic Jelly Bean Bush on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beanluck": false
+        },
+        "mustMatch": "\"beanluck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an NPC goes to eat a jelly bean by itself"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds both moodlets as the bean's result does, while that interaction is the current one"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BeanLuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beanluck": true
+        },
+        "mustMatch": "\"beanluck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an NPC goes to eat a jelly bean by itself"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds both moodlets as the bean's result does, while that interaction is the current one"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BeanLuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beanluck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "beanluck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "beanluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"beanluck force (switch off): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"beanluck force (switch on): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"beanluck force (switch off): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"beanluck force (switch on): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"beanluck force (switch off): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"beanluck force (switch on): Ann Lee eats a jelly bean, Feeling Lucky refused, Feeling Unlucky refused; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"beanluck\":false": {
+        "match": [
+          "{\"beanluck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"beanluck\":true}"
+        ]
+      },
+      "\"beanluck\":true": {
+        "match": [
+          "{\"beanluck\":true}"
+        ],
+        "noMatch": [
+          "{\"beanluck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "beanluck result (switch off): would 51052=1, fixed 51053=0, errors 51054=0"
+        ],
+        "noMatch": [
+          "beanluck result (switch on): would 51052=1, fixed 51053=1, errors 51054=0",
+          "beanluck result (switch off): would 51052=0, fixed 51053=0, errors 51054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "beanluck result (switch on): would 51052=1, fixed 51053=1, errors 51054=0"
+        ],
+        "noMatch": [
+          "beanluck result (switch off): would 51052=1, fixed 51053=0, errors 51054=0",
+          "beanluck result (switch on): would 51052=1, fixed 51053=1, errors 51054=2",
+          "beanluck result (switch on): would 51052=1, fixed 51053=0, errors 51054=0"
+        ]
+      }
+    }
   }
 ]

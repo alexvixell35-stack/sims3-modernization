@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro wandattemptkeep-force (2026-12-22): wandattemptkeep off then on (runtime switch, default on): runs the Cleanup of an Attempt to Cast that never started, as the queue does when it is cancelled; off = BROKEN (would 51040), on = FIXED (fixed 51041). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wandattemptkeep",
+      "note": "[est 8 min] wandattemptkeep off then on (runtime switch, default on): runs the Cleanup of an Attempt to Cast that never started, as the queue does when it is cancelled; off = BROKEN (would 51040), on = FIXED (fixed 51041).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wandattemptkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWandAttemptKeep(, |$)": 1,
+        "^ts3fixes: wandattemptkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wandattemptkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wandattemptkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWandAttemptKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWandAttemptKeep, kZzz",
+            "ts3fixes: settings on: kWandAttemptKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWandAttemptKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wandattemptkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wandattemptkeep result (switch off): would 51040=0, fixed 51041=0, errors 51042=0",
+            "ts3fixes: wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0",
+            "wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0"
+          ]
+        },
+        "^ts3fixes: wandattemptkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wandattemptkeep result (switch on): would 51040=1, fixed 51041=0, errors 51042=0",
+            "ts3fixes: wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0",
+            "wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0"
+          ]
+        },
+        "^ts3fixes: wandattemptkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wandattemptkeep result (switch on): would 51040=1, fixed 51041=1, errors 51042=0",
+            "ts3fixes: wandattemptkeep result (switch off): would 51040=1, fixed 51041=0, errors 51042=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
