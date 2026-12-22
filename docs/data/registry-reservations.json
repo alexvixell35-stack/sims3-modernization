@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2904",
+      "kind": "doc",
+      "from": 2904,
+      "to": 2904,
+      "by": "wishes-1222",
+      "what": "wishmgrswap: replacing a wish manager leaves the old one listening",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishmgrswap"
+    },
+    {
+      "id": "fixes-30510",
+      "kind": "fixes",
+      "from": 30510,
+      "to": 30519,
+      "by": "wishes-1222",
+      "what": "wishmgrswap (fix/wishmgrswap, docs/2904): dropped / load dups / orphans / would / errors, 30515-30519 spare; written by hand (wave range 30400-30799, reserve --contributor full)",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishmgrswap"
     }
   ]
 }
