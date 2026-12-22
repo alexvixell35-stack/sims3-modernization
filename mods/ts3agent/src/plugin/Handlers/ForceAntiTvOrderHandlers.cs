@@ -41,8 +41,9 @@ namespace Ts3Agent
         {
             MethodInfo m = typeof(TraitListener).GetMethod("OnObjectDeletedForAntiTV", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(Event) }, null);
             if (m == null) throw new McpException("antitvorder_force: TraitListener.OnObjectDeletedForAntiTV not found");
-            try { return "answer " + m.Invoke(sAtvfListener, new object[] { new Event(EventTypeId.kEventObjectDisposed, null, target) }); }
-            catch (TargetInvocationException e) { Exception i = e.InnerException ?? e; return "threw " + i.GetType().Name; }
+            ProcessEventDelegate call = (ProcessEventDelegate)Delegate.CreateDelegate(typeof(ProcessEventDelegate), sAtvfListener, m);  // bind-ok: concrete; hooked, so Invoke would throw
+            try { return "answer " + call(new Event(EventTypeId.kEventObjectDisposed, null, target)); }
+            catch (Exception e) { return "threw " + e.GetType().Name; }
         }
 
         static object ForceAntiTvOrder(Args a)
