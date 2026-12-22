@@ -10,9 +10,9 @@ namespace Ts3Fixes
     // streakpets (tuning kStreakPets, ON by default, restores EA intent; docs/2131).
     //
     // [verified, decompiled Sim+Streak] Streak.Run starts with a world query for every Sim object within
-    // kRadiusToCheckForTeens (30 m) and, at the first one whose description is teen or below, plays the Inappropriate
+    // kRadiusToCheckForTeens (40 m) and, at the first one whose description is teen or below, plays the Inappropriate
     // reaction at it and ends (returns true: no streak, no feedback). The query returns animals too, and a puppy, kitten
-    // or foal has the Child age, so a baby animal anywhere within 30 m (the household's own, a neighbour's, a stray) stops
+    // or foal has the Child age, so a baby animal anywhere within 40 m (the household's own, a neighbour's, a stray) stops
     // every streak. EA's other kid checks of the same interaction are human-only: the Test and the loop use
     // Lot.IsTeenOrYoungerOnLot (the lot's human Sim list) and the CheckForChild broadcaster is human by default.
     // [verified, decompiled SocialTest] FindATeenOrBelowWithinRadius (nude sketch model checks) has the same hole for

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro streakpets-force (2026-12-22): streakpets off then on (runtime switch, default on): a grown Sim with only a baby animal within 30 m queues EA's Streak; off = EA's Run refuses for the animal (would 28600), on = the streak runs (fixed 28601). Built from code, not yet run in game.",
+  "note": "Forced repro streakpets-force (2026-12-22): streakpets off then on (runtime switch, default on): a grown Sim with only a baby animal within 40 m queues EA's Streak; off = EA's Run refuses for the animal (would 28600), on = the streak runs (fixed 28601). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-streakpets",
-      "note": "[est 8 min] streakpets off then on (runtime switch, default on): a grown Sim with only a baby animal within 30 m queues EA's Streak; off = EA's Run refuses for the animal (would 28600), on = the streak runs (fixed 28601).",
+      "note": "[est 8 min] streakpets off then on (runtime switch, default on): a grown Sim with only a baby animal within 40 m queues EA's Streak; off = EA's Run refuses for the animal (would 28600), on = the streak runs (fixed 28601).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

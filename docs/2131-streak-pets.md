@@ -10,7 +10,7 @@ child or teen within the radius still stops the streak, exactly as EA wrote it.
 ## What EA's code does
 
 - [verified, decompiled `Sims3.Gameplay.Actors.Sim+Streak`] `Run` starts with a world query for every Sim object within
-  `kRadiusToCheckForTeens` (tunable, 30 m) around the actor. At the first one whose description is teen or below, the actor
+  `kRadiusToCheckForTeens` (tunable, shipped 40 m) around the actor. At the first one whose description is teen or below, the actor
   plays the Inappropriate reaction at it and `Run` returns true: no outfit change, no Streaker moodlet, no message.
 - [verified] That world query returns animals, and a puppy, kitten or foal has the Child age, so it is "teen or below".
 - [verified] The other kid checks of the same interaction are human-only: the Definition's Test and the streak loop use
@@ -20,7 +20,7 @@ child or teen within the radius still stops the streak, exactly as EA wrote it.
   its same-lot part reads the lot's human Sim list, its "outside, other lot" part uses the world query, so an animal that
   is outside and not on the asked lot counts as a kid.
 
-In play: a household with a puppy, kitten or foal (or a neighbour's, or a stray within 30 m) can never streak; the Sim
+In play: a household with a puppy, kitten or foal (or a neighbour's, or a stray within 40 m) can never streak; the Sim
 just plays a disapproving reaction at the animal.
 
 ## Fix
@@ -49,8 +49,8 @@ just plays a disapproving reaction at the animal.
 ## Forced repro
 
 `streakpets-force` (agent step `streakpets_force`, `mods/ts3agent/src/plugin/Handlers/ForceStreakPetsHandlers.cs`):
-setup picks a grown human Sim on a normal lot with no human kid on the lot or within 30 m and makes sure a baby animal is
-within 30 m (a puppy made with EA's `GeneticsPet.MakeRandomPet` in a townie household if none is there); trigger queues
+setup picks a grown human Sim on a normal lot with no human kid on the lot or within EA's radius (read from the tunable; the first version used 30 m, so a
+kid at 35 m would have voided the arm) and makes sure a baby animal is within it (a puppy made with EA's `GeneticsPet.MakeRandomPet` in a townie household if none is there); trigger queues
 EA's own `Sim.Streak` on that Sim; read reports the counter deltas. Off arm: would 28600 up, verdict BROKEN. On arm: fixed
 28601 up, verdict FIXED. Errors 0. Not run yet.
 

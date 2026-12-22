@@ -11,9 +11,9 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Agent
 {
     // streakpets_force (repro streakpets-force, docs/2131): EA's Streak.Run ends at once (Inappropriate reaction, no streak)
-    // when any Sim object within 30 m is teen or below, and a puppy, kitten or foal counts.
-    //   {op: "setup"}   picks a grown human Sim on a normal lot with no human kid within 30 m and none on the lot (an NPC at
-    //                   home first), and a baby animal within 30 m of it: one that is there, else a new puppy (EA's
+    // when any Sim object within kRadiusToCheckForTeens (shipped 40 m) is teen or below, and a puppy, kitten or foal counts.
+    //   {op: "setup"}   picks a grown human Sim on a normal lot with no human kid in that radius and none on the lot (an NPC at
+    //                   home first), and a baby animal in it: one that is there, else a new puppy (EA's
     //                   GeneticsPet.MakeRandomPet, added to a townie household with room, never the active one; "undo"
     //                   removes it). Remembers the counters.
     //   {op: "trigger"} cancels the Sim's queue and queues EA's own Sim.Streak (not autonomous), so EA's Test and Run run
@@ -30,7 +30,16 @@ namespace Ts3Agent
         static SimDescription sSkfMade;
         static int[] sSkfBase;
         const int kSkfWould = 28600, kSkfFixed = 28601, kSkfErr = 28602;
-        const float kSkfRadius = 30f;  // EA's kRadiusToCheckForTeens default; the handler only needs the animal well inside it
+        static float sSkfRadius;  // EA's kRadiusToCheckForTeens, read at setup: a human kid anywhere in it voids the arm
+
+        static void SkfReadRadius()
+        {
+            System.Reflection.FieldInfo f = typeof(Sim.Streak).GetField("kRadiusToCheckForTeens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (f == null) throw new McpException("streakpets_force: Sim+Streak.kRadiusToCheckForTeens not found");
+            float r = (float)f.GetValue(null);
+            if (r > 1f) sSkfRadius = r;  // the fix shrinks it to 0.01 only while a streak runs
+            if (sSkfRadius <= 0f) throw new McpException("streakpets_force: a streak is running, its radius is not EA's");
+        }
 
         static int[] SkfCounters()
         {
@@ -44,7 +53,7 @@ namespace Ts3Agent
         // a baby animal / a human kid among the Sims EA's query at Run would see
         static Sim SkfNear(Sim at, bool human)
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(at.Position, kSkfRadius))
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(at.Position, sSkfRadius))
                 if (SkfKid(s) && s.SimDescription.IsHuman == human) return s;
             return null;
         }
@@ -66,6 +75,7 @@ namespace Ts3Agent
             if (op == "undo") { bool had = sSkfMade != null; SkfUndo(); Dictionary<string, object> u = Util.Obj(); u["puppy_removed"] = had; return u; }
             if (op == "setup")
             {
+                SkfReadRadius();
                 if (sSkfSim == null || !SkfCanStreak(sSkfSim))
                 {
                     Sim pick = null, spare = null;
@@ -78,7 +88,7 @@ namespace Ts3Agent
                     }
                     sSkfSim = pick ?? spare;
                 }
-                if (sSkfSim == null) throw new McpException("streakpets_force: no grown human Sim on a normal lot without a human kid on the lot or within 30 m");
+                if (sSkfSim == null) throw new McpException("streakpets_force: no grown human Sim on a normal lot without a human kid on the lot or within " + sSkfRadius + " m");
                 sSkfPet = SkfNear(sSkfSim, false);
                 if (sSkfPet == null)
                 {
@@ -96,7 +106,7 @@ namespace Ts3Agent
                     Sim ps = pup.Instantiate(new Vector3(p.x + 1.5f, p.y, p.z));
                     if (ps == null) { SkfUndo(); throw new McpException("streakpets_force: the puppy did not instantiate"); }
                     sSkfPet = SkfNear(sSkfSim, false);
-                    if (sSkfPet == null) { SkfUndo(); throw new McpException("streakpets_force: the new puppy is not within 30 m of " + sSkfSim.FullName); }
+                    if (sSkfPet == null) { SkfUndo(); throw new McpException("streakpets_force: the new puppy is not within " + sSkfRadius + " m of " + sSkfSim.FullName); }
                 }
                 sSkfBase = (int[])SkfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
@@ -126,7 +136,7 @@ namespace Ts3Agent
             string verdict = err > 0 ? "NOBUG" : would > 0 && fix == 0 ? "BROKEN" : fix > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "streakpets force (switch " + (on == true ? "on" : "off") + "): " + sSkfSim.FullName + " queued Streak with a baby animal ("
-                + (sSkfPet != null && !sSkfPet.HasBeenDestroyed ? sSkfPet.FullName : "gone") + ") and no human kid within 30 m; refused for the animal " + would
+                + (sSkfPet != null && !sSkfPet.HasBeenDestroyed ? sSkfPet.FullName : "gone") + ") and no human kid within " + sSkfRadius + " m; refused for the animal " + would
                 + ", streak let through " + fix + ", Streaker moodlet " + (buff ? "yes" : "no") + ", errors " + err + "; verdict: " + verdict;
             res["would_28600"] = would; res["fixed_28601"] = fix; res["errors_28602"] = err; res["streaker_moodlet"] = buff;
             return res;
