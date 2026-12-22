@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "startupalarmdup-force",
+    "bug": "Stadium.OnStartupRabbitHole (7 day alarms) and SolarPanel.OnStartup (TurnOn / TurnOff) add saved alarms at every load without a handle and never remove the saved copies: each save and load adds one more copy of every callback (N+1 concert rolls, score resets and sandwich board updates a day after N loads) (docs/2179)",
+    "fix": "ts3fixes StartupAlarmDup.cs: startupalarmdup (default on, restores EA intent), docs/2179",
+    "save": "Baseline-BP-Spring (any world; the solar panel needs its pack in the catalog)",
+    "note": "Case trace: SolarPanel.OnStartup calls AddAlarmDay(sunrise, TurnOn, AlwaysPersisted) and AddAlarmDay(sunset, TurnOff, AlwaysPersisted) with no stored handle and no test; AlarmManager.Write saves every timer below NeverPersisted and Read adds them back, so the load's OnStartup stacks a second pair. The force step builds that state without a save and load: a panel created out of the world holds its first pair on the world alarm manager (what a saved panel holds), then EA's SolarPanel.OnStartup runs on it again (the load-time call). The step counts the panel's alarms per callback with its own read of AlarmManager's maps. A real save and reload step is not used: it would add two full loads per arm, and a panel placed for it would keep its extra alarms in the test save. Stadium goes through the same code with its 7 callbacks but is not forced: running its startup a second time in one session also adds its career locations twice, which a load does not. The off arm needs the hook installed, so the game must load with the default (on) and the arm turns the runtime switch off.",
+    "expect": "off: 'verdict: BROKEN' (2 TurnOn + 2 TurnOff, would 29371 up by 2). on: 'verdict: FIXED' (1 + 1, removed 29370 up by 2). errors 29372 = 0.",
+    "switches": [
+      "startupalarmdup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startupalarmdup": false
+        },
+        "mustMatch": "\"startupalarmdup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a solar panel is created out of the world (EA's CreateObjectOutOfWorld); it holds one TurnOn and one TurnOff day alarm, as a saved panel does"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SolarPanel.OnStartup on that panel (the load-time call, with the saved pair still in the alarm manager)"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StartupAlarmDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startupalarmdup": true
+        },
+        "mustMatch": "\"startupalarmdup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a solar panel is created out of the world (EA's CreateObjectOutOfWorld); it holds one TurnOn and one TurnOff day alarm, as a saved panel does"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SolarPanel.OnStartup on that panel (the load-time call, with the saved pair still in the alarm manager)"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StartupAlarmDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "startupalarmdup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "startupalarmdup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "startupalarmdup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the panel"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"startupalarmdup force (switch off): solar panel after a second EA SolarPanel.OnStartup: 2 TurnOn + 2 TurnOff alarms; older copies left 2, removed 0, errors 0; verdict: BROKEN\",\"would_29371\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"startupalarmdup force (switch on): solar panel after a second EA SolarPanel.OnStartup: 1 TurnOn + 1 TurnOff alarms; older copies left 0, removed 2, errors 0; verdict: FIXED\",\"would_29371\":1}",
+          "{\"line\": \"startupalarmdup force (switch off): solar panel after a second EA SolarPanel.OnStartup: 2 TurnOn + 2 TurnOff alarms; older copies left 2, removed 0, errors 0; verdict: UNEXPECTED\",\"would_29371\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"startupalarmdup force (switch on): solar panel after a second EA SolarPanel.OnStartup: 1 TurnOn + 1 TurnOff alarms; older copies left 0, removed 2, errors 0; verdict: FIXED\",\"would_29371\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"startupalarmdup force (switch off): solar panel after a second EA SolarPanel.OnStartup: 2 TurnOn + 2 TurnOff alarms; older copies left 2, removed 0, errors 0; verdict: BROKEN\",\"would_29371\":1}",
+          "{\"line\": \"startupalarmdup force (switch on): solar panel after a second EA SolarPanel.OnStartup: 1 TurnOn + 1 TurnOff alarms; older copies left 0, removed 2, errors 0; verdict: UNEXPECTED\",\"would_29371\":1}"
+        ]
+      },
+      "\"startupalarmdup\":false": {
+        "match": [
+          "{\"startupalarmdup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"startupalarmdup\":true}"
+        ]
+      },
+      "\"startupalarmdup\":true": {
+        "match": [
+          "{\"startupalarmdup\":true}"
+        ],
+        "noMatch": [
+          "{\"startupalarmdup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "startupalarmdup result (switch off): would 29371=2, fixed 29370=0, errors 29372=0"
+        ],
+        "noMatch": [
+          "startupalarmdup result (switch on): would 29371=2, fixed 29370=2, errors 29372=0",
+          "startupalarmdup result (switch off): would 29371=0, fixed 29370=0, errors 29372=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "startupalarmdup result (switch on): would 29371=2, fixed 29370=2, errors 29372=0"
+        ],
+        "noMatch": [
+          "startupalarmdup result (switch off): would 29371=2, fixed 29370=0, errors 29372=0",
+          "startupalarmdup result (switch on): would 29371=2, fixed 29370=2, errors 29372=3",
+          "startupalarmdup result (switch on): would 29371=2, fixed 29370=0, errors 29372=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

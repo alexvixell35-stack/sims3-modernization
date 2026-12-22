@@ -880,6 +880,7 @@ namespace Ts3Fixes
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
+                case "startupalarmdup": return EpJoin(EpLive(typeof(SadSolarHook), 1), EpLive(typeof(SadStadiumHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
                 case "statueline": return EpLive(typeof(SlHook), 0);
                 case "stcdecayoffender": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
