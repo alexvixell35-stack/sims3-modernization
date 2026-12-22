@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-10200",
+      "kind": "doc",
+      "from": 10200,
+      "to": 10200,
+      "by": "events-build-1222",
+      "what": "djsocialgain, airguitargain, tabletworkgain, socialgainstop",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-89000",
+      "kind": "fixes",
+      "from": 89000,
+      "to": 89029,
+      "by": "events-build-1222",
+      "what": "djsocialgain 89000-89002, airguitargain 89003-89005, tabletworkgain 89006-89008, socialgainstop 89009-89011, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

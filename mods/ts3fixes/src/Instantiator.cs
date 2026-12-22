@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDjsocialgain = true;  // ON by default (EA bug fix); djsocialgain (docs/10200): the three DJ socials give their skill points once instead of every minute from then on
+        [Tunable] public static bool kAirguitargain = true;  // ON by default (EA bug fix); airguitargain (docs/10200): the air guitar gain ends with the song
+        [Tunable] public static bool kTabletworkgain = true;  // ON by default (EA bug fix); tabletworkgain (docs/10200): the homework gain ends with the homework on a tablet
+        [Tunable] public static bool kSocialgainstop = true;  // ON by default (EA bug fix); socialgainstop (docs/10200): a tune-up or a talk about a sprite that is broken off ends its skill gain too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

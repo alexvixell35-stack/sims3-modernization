@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "djsocialgain-force",
+    "bug": "Give Track Mix, Sell Remix Album and Talk About DJ Skill start a gain per minute when the social is over, and nothing ends it; EA describes the numbers as the points awarded for the social (docs/10200)",
+    "fix": "ts3fixes SocialGains.cs: djsocialgain (default on, EA bug fix), docs/10200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One such talk goes on training the hidden DJ skill until the Sim leaves a DJ booth, is reset or has learned everything. Undisturbed, one sold album is enough for level 5 in about a day and a half, and the album price and unlocks jump with it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89000 up). on: 'verdict: FIXED' (fixed 89001 up). errors 89002 = 0.",
+    "switches": [
+      "djsocialgain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialgain": false
+        },
+        "mustMatch": "\"djsocialgain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends one talk about DJ skills"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjsocialgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialgain": true
+        },
+        "mustMatch": "\"djsocialgain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends one talk about DJ skills"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjsocialgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialgain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialgain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djsocialgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djsocialgain force (switch off): one talk about DJ skills is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djsocialgain force (switch on): one talk about DJ skills is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"djsocialgain force (switch off): one talk about DJ skills is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djsocialgain force (switch on): one talk about DJ skills is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djsocialgain force (switch off): one talk about DJ skills is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"djsocialgain force (switch on): one talk about DJ skills is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"djsocialgain\":false": {
+        "match": [
+          "{\"djsocialgain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djsocialgain\":true}"
+        ]
+      },
+      "\"djsocialgain\":true": {
+        "match": [
+          "{\"djsocialgain\":true}"
+        ],
+        "noMatch": [
+          "{\"djsocialgain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "djsocialgain result (switch off): would 89000=1, fixed 89001=0, errors 89002=0"
+        ],
+        "noMatch": [
+          "djsocialgain result (switch on): would 89000=1, fixed 89001=1, errors 89002=0",
+          "djsocialgain result (switch off): would 89000=0, fixed 89001=0, errors 89002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "djsocialgain result (switch on): would 89000=1, fixed 89001=1, errors 89002=0"
+        ],
+        "noMatch": [
+          "djsocialgain result (switch off): would 89000=1, fixed 89001=0, errors 89002=0",
+          "djsocialgain result (switch on): would 89000=1, fixed 89001=1, errors 89002=2",
+          "djsocialgain result (switch on): would 89000=1, fixed 89001=0, errors 89002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "airguitargain-force",
+    "bug": "the song starts a gain of the hidden Air Guitar skill and never ends it (docs/10200)",
+    "fix": "ts3fixes SocialGains.cs: airguitargain (default on, EA bug fix), docs/10200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After one song the skill is full within a few days, and the game reports the Sim as practising it all the time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89003 up). on: 'verdict: FIXED' (fixed 89004 up). errors 89005 = 0.",
+    "switches": [
+      "airguitargain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "airguitargain": false
+        },
+        "mustMatch": "\"airguitargain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a song on the air guitar"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AirguitargainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "airguitargain": true
+        },
+        "mustMatch": "\"airguitargain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a song on the air guitar"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AirguitargainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "airguitargain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "airguitargain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "airguitargain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"airguitargain force (switch off): a song on the air guitar is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"airguitargain force (switch on): a song on the air guitar is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"airguitargain force (switch off): a song on the air guitar is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"airguitargain force (switch on): a song on the air guitar is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"airguitargain force (switch off): a song on the air guitar is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"airguitargain force (switch on): a song on the air guitar is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"airguitargain\":false": {
+        "match": [
+          "{\"airguitargain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"airguitargain\":true}"
+        ]
+      },
+      "\"airguitargain\":true": {
+        "match": [
+          "{\"airguitargain\":true}"
+        ],
+        "noMatch": [
+          "{\"airguitargain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "airguitargain result (switch off): would 89003=1, fixed 89004=0, errors 89005=0"
+        ],
+        "noMatch": [
+          "airguitargain result (switch on): would 89003=1, fixed 89004=1, errors 89005=0",
+          "airguitargain result (switch off): would 89003=0, fixed 89004=0, errors 89005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "airguitargain result (switch on): would 89003=1, fixed 89004=1, errors 89005=0"
+        ],
+        "noMatch": [
+          "airguitargain result (switch off): would 89003=1, fixed 89004=0, errors 89005=0",
+          "airguitargain result (switch on): would 89003=1, fixed 89004=1, errors 89005=2",
+          "airguitargain result (switch on): would 89003=1, fixed 89004=0, errors 89005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tabletworkgain-force",
+    "bug": "homework on the store tablet starts a gain of the hidden Homework skill and never ends it; all four ways to do homework on paper end theirs (docs/10200)",
+    "fix": "ts3fixes SocialGains.cs: tabletworkgain (default on, EA bug fix), docs/10200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After homework on a tablet the child gets faster at homework day and night. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89006 up). on: 'verdict: FIXED' (fixed 89007 up). errors 89008 = 0.",
+    "switches": [
+      "tabletworkgain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tabletworkgain": false
+        },
+        "mustMatch": "\"tabletworkgain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC, a tablet and homework"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends homework on a tablet"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TabletworkgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tabletworkgain": true
+        },
+        "mustMatch": "\"tabletworkgain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC, a tablet and homework"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends homework on a tablet"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TabletworkgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tabletworkgain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tabletworkgain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tabletworkgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tabletworkgain force (switch off): homework on a tablet is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tabletworkgain force (switch on): homework on a tablet is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tabletworkgain force (switch off): homework on a tablet is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tabletworkgain force (switch on): homework on a tablet is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tabletworkgain force (switch off): homework on a tablet is over, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tabletworkgain force (switch on): homework on a tablet is over, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tabletworkgain\":false": {
+        "match": [
+          "{\"tabletworkgain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tabletworkgain\":true}"
+        ]
+      },
+      "\"tabletworkgain\":true": {
+        "match": [
+          "{\"tabletworkgain\":true}"
+        ],
+        "noMatch": [
+          "{\"tabletworkgain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tabletworkgain result (switch off): would 89006=1, fixed 89007=0, errors 89008=0"
+        ],
+        "noMatch": [
+          "tabletworkgain result (switch on): would 89006=1, fixed 89007=1, errors 89008=0",
+          "tabletworkgain result (switch off): would 89006=0, fixed 89007=0, errors 89008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tabletworkgain result (switch on): would 89006=1, fixed 89007=1, errors 89008=0"
+        ],
+        "noMatch": [
+          "tabletworkgain result (switch off): would 89006=1, fixed 89007=0, errors 89008=0",
+          "tabletworkgain result (switch on): would 89006=1, fixed 89007=1, errors 89008=2",
+          "tabletworkgain result (switch on): would 89006=1, fixed 89007=0, errors 89008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "socialgainstop-force",
+    "bug": "Tune Up, Pro Tune Up and Get To Know a sprite start a gain when the social begins and end it in the callback for the end, which the game skips when the social is broken off before its first loop (docs/10200)",
+    "fix": "ts3fixes SocialGains.cs: socialgainstop (default on, EA bug fix), docs/10200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cancelled tune-up trains Bot Building, a cancelled talk about a sprite trains Advanced Technology of both Sims, until something else ends a gain of the same skill. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89009 up). on: 'verdict: FIXED' (fixed 89010 up). errors 89011 = 0.",
+    "switches": [
+      "socialgainstop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialgainstop": false
+        },
+        "mustMatch": "\"socialgainstop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks off a talk about a holographic sprite"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialgainstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialgainstop": true
+        },
+        "mustMatch": "\"socialgainstop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks off a talk about a holographic sprite"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialgainstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialgainstop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialgainstop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialgainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialgainstop force (switch off): a talk about a sprite was broken off, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialgainstop force (switch on): a talk about a sprite was broken off, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"socialgainstop force (switch off): a talk about a sprite was broken off, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialgainstop force (switch on): a talk about a sprite was broken off, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialgainstop force (switch off): a talk about a sprite was broken off, the skill still rises by itself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"socialgainstop force (switch on): a talk about a sprite was broken off, the skill still rises by itself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"socialgainstop\":false": {
+        "match": [
+          "{\"socialgainstop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialgainstop\":true}"
+        ]
+      },
+      "\"socialgainstop\":true": {
+        "match": [
+          "{\"socialgainstop\":true}"
+        ],
+        "noMatch": [
+          "{\"socialgainstop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0"
+        ],
+        "noMatch": [
+          "socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0",
+          "socialgainstop result (switch off): would 89009=0, fixed 89010=0, errors 89011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0"
+        ],
+        "noMatch": [
+          "socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0",
+          "socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=2",
+          "socialgainstop result (switch on): would 89009=1, fixed 89010=0, errors 89011=0"
+        ]
+      }
+    }
   }
 ]

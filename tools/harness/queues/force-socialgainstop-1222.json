@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro socialgainstop-force (2026-12-22): socialgainstop off then on (runtime switch, default on): breaks off a talk about a holographic sprite; off = BROKEN (would 89009), on = FIXED (fixed 89010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-socialgainstop",
+      "note": "[est 8 min] socialgainstop off then on (runtime switch, default on): breaks off a talk about a holographic sprite; off = BROKEN (would 89009), on = FIXED (fixed 89010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "socialgainstop-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSocialgainstop(, |$)": 1,
+        "^ts3fixes: socialgainstop result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: socialgainstop result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: socialgainstop result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSocialgainstop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSocialgainstop, kZzz",
+            "ts3fixes: settings on: kSocialgainstop"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSocialgainstopX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: socialgainstop result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: socialgainstop result (switch off): would 89009=0, fixed 89010=0, errors 89011=0",
+            "ts3fixes: socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0",
+            "socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0"
+          ]
+        },
+        "^ts3fixes: socialgainstop result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: socialgainstop result (switch on): would 89009=1, fixed 89010=0, errors 89011=0",
+            "ts3fixes: socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0",
+            "socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0"
+          ]
+        },
+        "^ts3fixes: socialgainstop result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: socialgainstop result (switch on): would 89009=1, fixed 89010=1, errors 89011=0",
+            "ts3fixes: socialgainstop result (switch off): would 89009=1, fixed 89010=0, errors 89011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -16,6 +16,7 @@ namespace Ts3Fixes
                 case "ageupkeepoutfits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AgeUpOutfitHook), 1, "sSbtFailed", sSbtFailed, typeof(bool), "sSbtNew", sSbtNew, null, "sSbtDesc", sSbtDesc, null, "sSbtFailure", sSbtFailure, null), EpLive(typeof(BoatParkGoneHook), 1)), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "ageupswap": return EpLive(typeof(AgeUpSwapHook), 1);
                 case "agingalarmcancel": return EpLive(typeof(BAcHook), 1, "sAcGrad", sAcGrad, null);
+                case "airguitargain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SgnAirHook), 0), EpLive(typeof(SgnAlbumHook), 0)), EpLive(typeof(SgnEndHook), 0)), EpLive(typeof(SgnMixHook), 0)), EpLive(typeof(SgnProHook), 0)), EpLive(typeof(SgnSpriteHook), 0)), EpLive(typeof(SgnTabletHook), 0, "sSgnWork", sSgnWork, null)), EpLive(typeof(SgnTalkHook), 0)), EpLive(typeof(SgnTuneHook), 0));
                 case "akttfix": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "akttfixhh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "alarmkilllog": return EpLive(typeof(AkHook), 1, "sAkCallBack", sAkCallBack, null);
@@ -226,6 +227,7 @@ namespace Ts3Fixes
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
+                case "djsocialgain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SgnAirHook), 0), EpLive(typeof(SgnAlbumHook), 0)), EpLive(typeof(SgnEndHook), 0)), EpLive(typeof(SgnMixHook), 0)), EpLive(typeof(SgnProHook), 0)), EpLive(typeof(SgnSpriteHook), 0)), EpLive(typeof(SgnTabletHook), 0, "sSgnWork", sSgnWork, null)), EpLive(typeof(SgnTalkHook), 0)), EpLive(typeof(SgnTuneHook), 0));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
@@ -841,6 +843,7 @@ namespace Ts3Fixes
                 case "socialdesiretarget": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialdesiretargethh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialfinish": return EpLive(typeof(SfHook), 1);
+                case "socialgainstop": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SgnAirHook), 0), EpLive(typeof(SgnAlbumHook), 0)), EpLive(typeof(SgnEndHook), 0)), EpLive(typeof(SgnMixHook), 0)), EpLive(typeof(SgnProHook), 0)), EpLive(typeof(SgnSpriteHook), 0)), EpLive(typeof(SgnTabletHook), 0, "sSgnWork", sSgnWork, null)), EpLive(typeof(SgnTalkHook), 0)), EpLive(typeof(SgnTuneHook), 0));
                 case "socialnoeffect": return EpJoin(EpLive(typeof(BSnHook), 1, "sSnEffect", sSnEffect, null), EpLive(typeof(SocialNoEffectHook), 1, "sSnEffect", sSnEffect, null));
                 case "socialruleties": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialruletieshh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
@@ -903,6 +906,7 @@ namespace Ts3Fixes
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
+                case "tabletworkgain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SgnAirHook), 0), EpLive(typeof(SgnAlbumHook), 0)), EpLive(typeof(SgnEndHook), 0)), EpLive(typeof(SgnMixHook), 0)), EpLive(typeof(SgnProHook), 0)), EpLive(typeof(SgnSpriteHook), 0)), EpLive(typeof(SgnTabletHook), 0, "sSgnWork", sSgnWork, null)), EpLive(typeof(SgnTalkHook), 0)), EpLive(typeof(SgnTuneHook), 0));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
