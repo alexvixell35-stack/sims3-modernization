@@ -76,7 +76,7 @@ export const EXEMPT: Record<string, string> = {
   weatherstonestuck: 'docs/967 §5: weather stone stuck after a summon when a second forced weather request replaces the pending one; needs a Supernatural stone, a summon and a weather machine request before the weather changes; judged by counter 6427; rule WsStuck in tools/selftest/sibhits',
   weatherstonestuckhh: 'household gate of weatherstonestuck (docs/967 §5); rule SibHitsCore.WsAct in tools/selftest/sibhits',
   fertilitybuff: 'docs/967 §6: store massage table high-fertility buff state on the shared Buff object; store content not in the repro saves; judged by counters 6430-6431; rules FbGrant / FbRemove in tools/selftest/sibhits',
-  fertilitybuffhh: 'household gate of fertilitybuff (docs/967 §6); rule SibHitsCore.Gate in tools/selftest/sibhits',
+  fertilitybuffhh: 'former household gate of fertilitybuff, not read since 2026-12-20 (docs/967 §6.1: household, selected and unknown-scope Sims keep EA\'s body, IsPlayerSim); checked in tools/selftest/sibhits (sibhitssrc)',
   lineswitchaio: 'docs/967 §4: lineswitch for Into the Future all-in-one bathroom / sonic shower lines; needs two of them on one lot and a line; judged by counters 6426 and 4615 (lineswitch switched) in a spool job; rules SwitchFor / TrackFuture in tools/selftest/sibhits',
   fglcensus: DIAG + ' (docs/931: FindGoodLocationNearby / PlaceAtGoodLocation caller census, read in a storm)',
   fglnmemo: 'docs/931: perf, a repeated FindGoodLocationNearby from the same start tile is answered from a verified spot or a 10 sim-minute failure memo; judged by a storm off/on with fglcensus, no forced repro',
@@ -385,6 +385,7 @@ export const EXEMPT: Record<string, string> = {
   beeperendhh: 'household gate of beeperend (docs/978), same rule and check',
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
+  moveapplyguard: 'docs/2022: acts only when EA\'s GameplayMovingModel.Apply throws; the throwing statement is not known and no harness step can inject an exception into EA\'s method. move_active_household reports state threw when the guard caught one; format self-test and swap check by MoveApplyGuardCheck; repro move-apartment-bp runs with it on (no change for a move that works)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

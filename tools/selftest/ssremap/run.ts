@@ -1,7 +1,7 @@
 // savedstacks' remap (SavedStacks.cs SsRemap, pure core SsRemapCore.cs): a saved frame of a hook body that a release changed lands on
 // the released body kept unused as <Method>_v<release> (docs/1021-old-hook-bodies.md).
 //   node tools/selftest/ssremap/run.ts                          compile and run the core; fixture builds give real IL checksums
-//   node tools/selftest/ssremap/run.ts --dll <new Ts3Fixes.dll> --old <old Ts3Fixes.dll>   also the built mods: every kept
+//   node tools/selftest/ssremap/run.ts --dll <new Ts3Fixes.dll> --old <old Ts3Fixes.dll> [--tag v035]   also the built mods: every kept
 //        <M>_v<tag> of the new DLL has the checksum the old DLL's <M> has, and no other method of the new DLL has it
 // Needs a C# compiler (Windows csc, or TS3_CSC with DOTNET_ROOT on Linux: tools/selftest/csc-shim.ts).
 import { execFileSync, CSC } from '../csc-shim.ts';
@@ -80,18 +80,24 @@ console.log(`ssremap: source ok (${MUT.length} mutants caught), kept body PlanHo
 
 // 4. built mods (Windows, or any machine with both DLLs): every kept <M>_v<tag> matches the old <M> and is unique in the new DLL
 const list = (k: string) => { const a = process.argv.slice(2), i = a.indexOf(k); return i < 0 ? undefined : a[i + 1]; };
-const nd = list('--dll'), od = list('--old');
+const nd = list('--dll'), od = list('--old'), tag = list('--tag');  // --tag v035: only the _v035 bodies against the v0.3.5 DLL; other tags are checked by their own --old run
+assert(!tag || /^v\d+$/.test(tag), '--tag is v<digits>');
 if (nd || od) {
   assert(nd && od, '--dll and --old go together');
   const n = methodSums(nd, 'Ts3Fixes'), o = methodSums(od, 'Ts3Fixes');
-  const kept = n.filter(m => /_v\d+$/.test(m.method));
-  assert(kept.length > 0, `${nd}: no kept <Method>_v<release> body`);
+  const kept = n.filter(m => (tag ? m.method.endsWith('_' + tag) : /_v\d+$/.test(m.method)));
+  assert(kept.length > 0, `${nd}: no kept <Method>_${tag ?? 'v<release>'} body`);
+  const bad: string[] = [];  // every failing body is listed, not only the first
   for (const k of kept) {
+   try {
     const was = o.filter(m => m.type === k.type && m.method === k.method.replace(/_v\d+$/, '') && m.id.slice(m.id.indexOf('(')) === k.id.slice(k.id.indexOf('(')));
     assert.equal(was.length, 1, `${k.id}: no single released method in ${od}`);
     assert.equal(k.sum, was[0].sum, `${k.id}: checksum 0x${hex(k.sum)}, ${od} wrote 0x${hex(was[0].sum)}`);
     const dup = n.filter(m => m.sum === k.sum);
     assert.equal(dup.length, 1, `${k.id}: checksum shared by ${dup.map(m => m.id).join(', ')} (SsRemap refuses it)`);
+   } catch (e) { bad.push((e as Error).message); }
   }
+  for (const b of bad) console.error(b.length > 260 ? b.slice(0, 260) + " ..." : b);
+  assert.equal(bad.length, 0, `${bad.length} of ${kept.length} kept bodies fail`);
   console.log(`ssremap: ${kept.length} kept bodies in ${nd} match ${od} and are unique`);
 }
