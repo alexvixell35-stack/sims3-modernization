@@ -242,7 +242,7 @@
     },
     "[/]Users[/][^<]": {
       "match": [
-        "path C:/Users/<user>/x"
+        "path C:/Users/someone/x"
       ],
       "noMatch": [
         "no path here"

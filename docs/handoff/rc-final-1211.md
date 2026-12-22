@@ -1,0 +1,23 @@
+# Handoff: rc-final-1211 (v0.3.4 RC on-switch proofs), 2026-12-11 ~12:45 PHT
+
+Branch `bugfix/rc-final-1211` (from `bugfix/rc-v034-steam-1211`, has 191e212bf + Lenovo fireclip/vhomefade merges), worktree `.claude/worktrees/rc-final-1211` (game-copy junction made).
+
+## Armed (done)
+- `probe-out/queue/backlog/07-rc-final.sh` RUNNING (bash pid 72776): waits for " chain rc-fixes END", then for `probe-out/queue/rc-final.ready`; gives up at 06:50Z (14:50 PHT) and writes END without a run. busy() = game job or a `*.ts pid` chain.ts run only.
+- `probe-out/queue/chain-clouded-1208x-resume2.sh` RUNNING (pid 63804), old resume killed (taskkill /F, no END written). Adds the rc-final END wait; busy() fixed: the old one counted backlog waiters 20/25/26/28 (listed by track.ts since 34a1a5a28) and would have deadlocked forever.
+- `backlog/05-rc-rerun.sh` renamed `.done` (it had ended; the idle watchdog listed it "ready" and would rerun it). Same will apply to 07 and 06 after they end: rename them.
+
+## Findings
+- Common root cause of the HOLLOW verdicts: harness/agent gap. `mods/ts3agent/src/plugin/Handlers/PatchHandlers.cs` `patches` dict exports no counters for reachuse2 (8000-8019, ReachAssist.cs consts), vhomefadewalk (8500-8506), stairstop (7880-7894), stairchain (7800-7807), stairflow (4692-4699), stairnear (7760-7779). verdict.ts reads families from `mark ... fixes:` lines built from that dict.
+- reachuse2 (sv-onsw-reachuse2-force-rc1211): path FIRED in arm on1 (repro jsonl seq 22: `hand-overs 1`, `clip walks 1`, `food 1; slot routes 1`). Arms on2/off2 hollow: `FridgeBusyCheck push` -> `refused FruitPunch (?)` (random recipe fails Test). Fix: retry the push until `^queued` (needs a small profile-world step retry, or 2-3 optional push steps) + mustMatch on on-arm 45 s results (`hand-overs [1-9]`, on2 cumulative `hand-overs ([2-9]|\d\d)`), fixesReport `reachuse2`, fixesRequire `reachuse2_handover>=2` after export.
+- vhomefadewalk (rc1211c-fixes): REAL PASS: on arm `walked 8500=1 ... errors 8504=0` (seq 16), the mustMatch gate held. HOLLOW only by the export gap. `vhomenodest` (8505 nodest plans = 0) is NOT exercised by this repro: drop it from fixesReport or give it its own repro.
+- fire-clip (rc1211c-fixes): queue used Lenovo's fixes (worktree HEAD 191e212bf, agent earc-fire1211b). On arm: fireclip_cases 1->2, fireclip_react_repaired 0->1, put_out 0, clip/near walks 0, errors 0. The on-arm until `fireclip_put_out>=1` in 240 s is too strict: the case was resolved by the ReactToFire plan repair (real fireclip work), not by the fallback. Repro fix: on-arm until on `fireclip_cases atLeast 2`, fixesRequire `fireclip_cases>=2,fireclip_react_repaired>=1` OR keep put_out (the `until` supports only `all`, fixes-require only AND). Decide with docs/629 which outcome proves the ON switch.
+- rc-v034-1211c-steam re-judge: smoke, s3ss-travel, lptrim PASS. dfguard: real PASS for release (DanceTogetherA ran, guarded path dancefloorguard_calls 22; the list-change race itself = changes 0, unproven, stress job's case). stairstop: REAL PASS (on: events 1, passed 1). stairchain: stairchain TRULY HOLLOW (all 0, records 0; stairflow real: uses 3, no-stop 2). stairnear: TRULY HOLLOW (every 7760-7779 counter 0). Lenovo EA said both PASS (comment on dev PR #3), same agent, so likely the same hollow.
+- Lenovo EA reachuse2: dev PR #3 only says "ON-switch checks 20/22 PASS"; no per-job result file on any dev branch. No non-hollow reachuse2 PASS found.
+- wdasync (item 3): NOT investigated.
+
+## Remaining steps
+1. PatchHandlers.cs: add `r["reachuse2_*"]`, `r["vhomefadewalk_*"]`, `r["stairstop_*"]`, `r["stairchain_*"]`, `r["stairflow_*"]`, `r["stairadj_*"]` (7760-7767), `r["stairobjpass_*"]` (7768-7771), `r["stairreset_*"]` (7772-7776), errors/lines/checks 7777-7779 under prefix `stairnear_` (not a reported family; lines/checks are not work). Build `game-copy/ts3agent.package.rc-final-1211` and register in builds.json (07 checks it with `builds.ts check`).
+2. Repros: reachuse2-force push retry + mustMatch; fire-clip on-arm until; stairchain-check / stairnear-check need a forced case (chained flights within 3 m / blocked stair lane).
+3. Queue `tools/harness/queues/rc-v034-1211c-final.json` (copy job shapes from rc-v034-1211c-fixes.json, pins rc-v034-1211c, logRequire `^ts3native 0\.36\.338-rc1211b `, agentPackage the new agent, `independentJobs: true`), `node tools/harness/queue.ts <file> --dry-run`, selftest-all, commit, then `touch probe-out/queue/rc-final.ready` (before 14:50 PHT).
+4. Item 3 wdasync: read the 12-03 results (`docs/data/results/2026-12-03-*` + ea-laptop v033-final-suite) for bp-wdasync-stuck-repro-rc1119.

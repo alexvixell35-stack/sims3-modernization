@@ -89,9 +89,14 @@ namespace Ts3Fixes
         }
 
         // docs/208 §10 autoffunseen: scope of one Sim from its UfWhy code (UnseenFallbackCore.k*; -1 = UfWhy threw).
-        // Apply only for 0 (unseen, not household, not selected, not on the camera lot); household and selected Sims are
-        // household; not-live, gone and failed reads are unknown (the game's own path, as household); the rest is seen.
+        // Apply only for 0 (unseen, not on the camera lot); callers pass UfWhyCut (docs/1024 §1), so kHousehold no longer arrives
+        // from them (kept for a UfWhy caller); not-live, gone and failed reads are unknown (the game's own path); the rest is seen.
         public const int kScopeApply = 0, kScopeHousehold = 1, kScopeSeen = 2, kScopeUnknown = 3;
+        // mutant: ["seen not apply","why == UnseenFallbackCore.kSeen) return kScopeApply","why == UnseenFallbackCore.kHousehold) return kScopeApply"]
+        // mutant: ["hh not household","why == UnseenFallbackCore.kHousehold || why == UnseenFallbackCore.kGoalHousehold","why == UnseenFallbackCore.kGoalHousehold"]
+        // mutant: ["goal hh dropped","why == UnseenFallbackCore.kHousehold || why == UnseenFallbackCore.kGoalHousehold","why == UnseenFallbackCore.kHousehold"]
+        // mutant: ["negative seen","why < 0 || why == UnseenFallbackCore.kNotLive","why == UnseenFallbackCore.kNotLive"]
+        // mutant: ["gone seen","|| why == UnseenFallbackCore.kGone) return kScopeUnknown","|| false) return kScopeUnknown"]
         public static int Scope(int why)
         {
             if (why == UnseenFallbackCore.kSeen) return kScopeApply;
