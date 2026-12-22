@@ -34,6 +34,7 @@ namespace Ts3Agent
             return c;
         }
 
+        delegate bool HkfTestFn(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceHeckledStuck(Args a)
         {
             RequireLive();
@@ -68,8 +69,13 @@ namespace Ts3Agent
                     new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 if (test == null) throw new McpException("heckledstuck_force: Sim+Heckle+Definition.Test not found");
                 sHkfBase = (int[])HkfCounters().Clone(); // deltas of this one synchronous call only
-                try { sHkfTest = "Test returned " + test.Invoke(Sim.Heckle.Singleton, new object[] { sHkfActor, sHkfTarget, false, null }); }
-                catch (TargetInvocationException e) { sHkfTest = "Test threw " + (e.InnerException != null ? e.InnerException.GetType().Name : "?"); }
+                try
+                {
+                    GreyedOutTooltipCallback cb = null;
+                    HkfTestFn fn = (HkfTestFn)Delegate.CreateDelegate(typeof(HkfTestFn), Sim.Heckle.Singleton, test);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                    sHkfTest = "Test returned " + fn(sHkfActor, sHkfTarget, false, ref cb);
+                }
+                catch (Exception e) { sHkfTest = "Test threw " + e.GetType().Name; }
                 sHkfAfter = (int[])HkfCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["test"] = sHkfTest;
