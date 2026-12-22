@@ -359,7 +359,10 @@ namespace Ts3Fixes
             public Vehicle GetHook(Lot lot, bool allowUFO)
             {
                 uint t0 = sCtAny ? SrcNowUs() : 0u;  // cartrip(log) spawn timing (CarTrip.cs, docs/693)
-                Vehicle v = GetOrig(lot, allowUFO);
+                // carrydrive (CarryDrive.cs, docs/2744): a household Sim that carries an object is given its own car first
+                Vehicle v;
+                int cyd = CydBefore((Sim)(object)this, lot, allowUFO, out v);
+                if (cyd != 2) { v = GetOrig(lot, allowUFO); if (cyd == 1) CydWould(v); }
                 try
                 {
                     if (t0 != 0u && ((Sim)(object)this).IsNPC) CtSpawnTimed(unchecked(SrcNowUs() - t0));
