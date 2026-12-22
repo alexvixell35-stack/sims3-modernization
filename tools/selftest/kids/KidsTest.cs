@@ -94,6 +94,21 @@ static class KidsTest
         Check(FlagWaitCore.PingPongWaiter(true, false), "ping pong B (has a master, not it) is the waiter");
         Check(!FlagWaitCore.PingPongWaiter(true, true) && !FlagWaitCore.PingPongWaiter(false, false), "person A, or B before its master is known: not watched");
 
+        // ---- flagwait watcher flag at world quit (Duet PR #3): a killed task never clears it, Quit must
+        // mutant: Quit without Running = false: the next world never starts a watcher
+        // mutant: Quit without Gen++: an old task's End clears the new task's flag
+        // mutant: End without the generation test: same
+        // mutant: Start returns true while Running: two watchers
+        var fw = new FlagWaitCore.Watcher(); int g1, g2, g3;
+        Check(fw.Start(out g1) && !fw.Start(out g2) && g1 == g2, "one watcher at a time");
+        fw.Quit();  // the world quit killed task g1 without its finally
+        Check(!fw.Running && !fw.Live(g1), "quit clears the start flag and retires the old task");
+        Check(fw.Start(out g3) && g3 != g1, "next world: a new watcher starts");
+        fw.End(g1);  // the old task did wake: its finally
+        Check(fw.Running && fw.Live(g3), "an old task's end does not clear the new task's flag");
+        fw.End(g3);
+        Check(!fw.Running && fw.Start(out g3), "the live task's end clears the flag");
+
         if (sFails > 0) { Console.WriteLine("kids selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("kids selftest: ok");
     }
