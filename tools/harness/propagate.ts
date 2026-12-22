@@ -25,6 +25,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readd
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { QUEUE_DIR, readOwners } from './hold.ts';
+import { readUsageFile } from '../usage-latest.ts';
 import { makeSig, type FailSig } from './skip-fixed.ts';
 import { dryRunWhy, launchFlags } from './repin.ts';
 import { asiVersion, loadDb, packageTuning, saveDb, sha256, tuningMap, tuningXmlOf, type Build } from '../builds.ts';
@@ -128,7 +129,8 @@ export function autoResolve(cwd: string, log: (m: string) => void): string[] {
 }
 
 function usagePct(): number | undefined {
-  try { const u = JSON.parse(readFileSync(join(homedir(), '.claude', 'usage-latest.json'), 'utf8')); return Math.max(...['five_hour', 'seven_day'].map(k => u.rate_limits?.[k]?.used_percentage ?? 0)); } catch { return undefined; }
+  const { u } = readUsageFile(); // tools/usage-latest.ts, shared reader
+  return u ? Math.max(u.percent, u.fiveHour ?? 0) : undefined;
 }
 
 // base drag (docs/377): a fix branched off master carries all of master in a merge. The fix's own commits are base..commit, where base is

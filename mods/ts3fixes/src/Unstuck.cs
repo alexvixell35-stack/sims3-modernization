@@ -32,8 +32,8 @@ namespace Ts3Fixes
     // Never a Sim that sits or lies in something, swims, rides or is ridden, is carried, a baby, a Sim with an exit
     // reason (cancelled). A Sim that was looked at is not looked at again for 30 sim-minutes.
     //
-    // Scope: unstuck = Sims and pets the player does not control, unstuckhh = household and selected ones; each
-    // stands alone. Off = compare mode: the signal is counted, no probe is made. unstucklog writes one line per act.
+    // Scope: unstuck = every Sim and pet, household and selected ones too (docs/1024; unstuckhh no longer read).
+    // Off = compare mode: the signal is counted, no probe is made. unstucklog writes one line per act.
     // Counters 4538-4549. Check: UnstuckCheck. No swap of its own.
     public static partial class Fixes
     {
@@ -186,7 +186,7 @@ namespace Ts3Fixes
             sUnCool[sim.ObjectId.Value] = now;
             c[kUnDue]++;
             if (!UnSimOk(sim)) { c[kUnStill]++; return null; }
-            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("unstuck"), ShortcutOn("unstuckhh"));
+            int d = BlockedUseCore.Decide(true, false, ShortcutOn("unstuck"), false);  // docs/1024: a real walk, every Sim (unstuckhh unused)
             if (d == BlockedUseCore.kWould) { c[kUnWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kUnExempt]++; return null; }
             UnCase k = new UnCase();
