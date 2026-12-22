@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4814",
+      "kind": "doc",
+      "from": 4814,
+      "to": 4814,
+      "by": "ambitions-1222b",
+      "what": "nectarcredit: a sold nectar bottle credits its maker's Nectar Maker career (INectarBottle.Creator, as inventions credit their inventor) instead of every nectar maker in the seller's household; no valid maker keeps EA's loop",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-42540",
+      "kind": "fixes",
+      "from": 42540,
+      "to": 42549,
+      "by": "ambitions-1222b",
+      "what": "nectarcredit 42540-42549 (42540 would (switch off: a bottle sale whose credited Sims differ from its maker), 42541 fixed (sales credited to the maker), 42542 errors, 42543-42549 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

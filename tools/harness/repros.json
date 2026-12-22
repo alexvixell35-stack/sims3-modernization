@@ -273863,5 +273863,177 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "nectarcredit-force",
+    "bug": "GameObject.NotifySellBase(Sim, int) credits a nectar bottle's sale (NectarSkill.UpdateXpForEarningMoney: skill-based career money and XP) to every Sim in the seller's household with the Nectar skill, not to the bottle's maker (docs/4814)",
+    "fix": "ts3fixes NectarCredit.cs (switch nectarcredit, tuning kNectarCredit, default on): a bottle with a valid Creator credits only the Creator (the invention rule), else EA's loop; the rest of the sale is EA's; counters 42540 would, 42541 fixed, 42542 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: it needs a made nectar bottle and Nectar Maker careers in the household; a real sale moves money and career progress, which a repro should not change). Fixes.NectarCreditCheck(\"probe\") takes the active household as the seller and an instantiated NPC as the bottle's maker, treats every Sim as having the Nectar skill, and runs the credit rule the hook uses (NbcCredited): EA credits the household Sims and not the maker; the fixed rule credits only the maker. No skill, career or money is touched. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm nectarcredit_would (42540) +1; on arm nectarcredit_fixed (42541) +1.",
+    "switches": [
+      "nectarcredit"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarcredit": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"nectarcredit\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarCreditCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (a household selling a bottle an NPC made): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarcredit": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"nectarcredit\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarCreditCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (a household selling a bottle an NPC made): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarcredit": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarcredit": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"nectarcredit\":false": {
+        "match": [
+          "{\"nectarcredit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarcredit\":true,\"x\":false}"
+        ]
+      },
+      "\"nectarcredit\":true": {
+        "match": [
+          "{\"nectarcredit\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"nectarcredit\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"nectarcredit probe (switch off): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"nectarcredit probe (switch on): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: FIXED\"",
+          "\"nectarcredit probe (switch off): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"nectarcredit probe (switch on): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"nectarcredit probe (switch off): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: BROKEN\"",
+          "\"nectarcredit probe (switch on): household of 2 sells a bottle made by an NPC; EA credits 2 household Sims (maker False), fixed credits 1 (maker True); verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarcredit result (switch off): would 42540=1, fixed 42541=0, errors 42542=0",
+          "\"nectarcredit result (switch off): would 42540=1, fixed 42541=0, errors 42542=0\""
+        ],
+        "noMatch": [
+          "nectarcredit result (switch off): would 42540=0, fixed 42541=0, errors 42542=0",
+          "nectarcredit result (switch on): would 42540=1, fixed 42541=2, errors 42542=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarcredit result (switch on): would 42540=1, fixed 42541=2, errors 42542=0",
+          "\"nectarcredit result (switch on): would 42540=1, fixed 42541=2, errors 42542=0\""
+        ],
+        "noMatch": [
+          "nectarcredit result (switch on): would 42540=1, fixed 42541=0, errors 42542=0",
+          "nectarcredit result (switch on): would 42540=1, fixed 42541=2, errors 42542=1",
+          "nectarcredit result (switch off): would 42540=1, fixed 42541=0, errors 42542=0"
+        ]
+      }
+    }
   }
 ]
