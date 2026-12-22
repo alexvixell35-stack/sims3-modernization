@@ -193,6 +193,10 @@ namespace Ts3Fixes
             return true;
         }
 
+        // The plant itself, its soil, a plant on the same spot (was a closure: a class of ours on the frame while CcPlan sleeps in its grace
+        // fails the Sim's save, docs/handoff/unsavable-frames-rc4-1220.md).
+        static bool CcIsTarget(GameObject o, GameObject target) { return o == target || o is Soil || o is Plant && BuFlat(o.Position, target.Position) < 0.05f; }
+
         // The whole plant route for a Sim in tendclip's scope; DoPlantRouteAndCheckInUse's answer.
         static bool TcRoute(Sim sim, IGameObject plantObj)
         {
@@ -224,7 +228,7 @@ namespace Ts3Fixes
                 Vector3 end;
                 string why;
                 int step = CcPlan(sim, r, saved, plant.Position, plant.LotCurrent,
-                    delegate(GameObject o) { return o == plant || o == plantObj || o is Soil || o is Plant && BuFlat(o.Position, plant.Position) < 0.05f; },
+                    plant,
                     kTcNear, TendClipCore.kEndMax, ignored, doors, k18 == TendClipCore.kLaneEnd, out end, out why);
                 if (step == TendClipCore.kGrace)
                 {
