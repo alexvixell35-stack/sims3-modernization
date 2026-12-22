@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fireretnobusy-force (2026-12-22): fireretnobusy off then on (runtime switch, default on): lets the alarm of the job before run out; off = BROKEN (would 78006), on = FIXED (fixed 78007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireretnobusy",
+      "note": "[est 8 min] fireretnobusy off then on (runtime switch, default on): lets the alarm of the job before run out; off = BROKEN (would 78006), on = FIXED (fixed 78007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireretnobusy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireretnobusy(, |$)": 1,
+        "^ts3fixes: fireretnobusy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireretnobusy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireretnobusy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireretnobusy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireretnobusy, kZzz",
+            "ts3fixes: settings on: kFireretnobusy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireretnobusyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireretnobusy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireretnobusy result (switch off): would 78006=1, fixed 78007=0, errors 78008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireretnobusy result (switch off): would 78006=0, fixed 78007=0, errors 78008=0",
+            "ts3fixes: fireretnobusy result (switch on): would 78006=1, fixed 78007=1, errors 78008=0",
+            "fireretnobusy result (switch off): would 78006=1, fixed 78007=0, errors 78008=0"
+          ]
+        },
+        "^ts3fixes: fireretnobusy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireretnobusy result (switch on): would 78006=1, fixed 78007=1, errors 78008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireretnobusy result (switch on): would 78006=1, fixed 78007=0, errors 78008=0",
+            "ts3fixes: fireretnobusy result (switch off): would 78006=1, fixed 78007=0, errors 78008=0",
+            "fireretnobusy result (switch on): would 78006=1, fixed 78007=1, errors 78008=0"
+          ]
+        },
+        "^ts3fixes: fireretnobusy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireretnobusy result (switch on): would 78006=1, fixed 78007=1, errors 78008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireretnobusy result (switch on): would 78006=1, fixed 78007=1, errors 78008=0",
+            "ts3fixes: fireretnobusy result (switch off): would 78006=1, fixed 78007=0, errors 78008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

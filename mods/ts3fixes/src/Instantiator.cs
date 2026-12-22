@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOwnenginedone = true;  // ON by default (EA bug fix; vehicles); ownenginedone (docs/9100): after an emergency in the family's own fire engine the Sim uses the usual car again
+        [Tunable] public static bool kFirewalkcrew = true;  // ON by default (EA bug fix; vehicles); firewalkcrew (docs/9100): when the emergency is near enough to walk, the whole crew goes
+        [Tunable] public static bool kFireretnobusy = true;  // ON by default (EA bug fix; vehicles); fireretnobusy (docs/9100): the way back to the station does not pull the crew off the next emergency
+        [Tunable] public static bool kFireresend = true;  // ON by default (EA bug fix); fireresend (docs/9100): a firefighter can still be sent to a job whose fires are out
+        [Tunable] public static bool kQuakereturn = true;  // ON by default (EA bug fix); quakereturn (docs/9100): after the last earthquake job the crew goes back to the station
+        [Tunable] public static bool kFirecrewalarms = true;  // ON by default (EA bug fix); firecrewalarms (docs/9100): the way back, the thank-you call and the automatic answer survive a new Sim object
+        [Tunable] public static bool kFireretry = true;  // ON by default (less clicking, EA's own action and waiting time); fireretry (docs/9100): the automatic answer to a call tries again while nobody has answered
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
