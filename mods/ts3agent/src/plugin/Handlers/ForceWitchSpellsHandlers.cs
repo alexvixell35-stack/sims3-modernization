@@ -186,7 +186,8 @@ namespace Ts3Agent
                     if (n < fewest) { fewest = n; best = l; }
                 }
                 if (best == null) throw new McpException("unbreakablespell_force: no nearly empty lot without a household");
-                Vector3 at = best.GetRandomPosition(false, true);
+                Vector3 at;
+                if (!RrSpot(best, a, false, out at)) throw new McpException("unbreakablespell_force: no free ground on the lot");
                 sWsfThing = GlobalFunctions.CreateObject(model.GetResourceKey(), at, 0, Vector3.UnitZ) as GameObject;
                 if (sWsfThing == null || sWsfThing.Upgradable == null || sWsfThing.Repairable == null) throw new McpException("unbreakablespell_force: could not copy " + model.GetType().Name);
                 sWsfThing.Upgradable.CurrentUpgrade = Upgrade.Unbreakable;
