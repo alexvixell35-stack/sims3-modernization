@@ -273863,5 +273863,194 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cursormemo-force",
+    "bug": "SceneMgrWindow.OnTick asks HudModel.CurrentSimHasValidInteractionsOn every third UI tick even with the mouse at rest, and IGameObject.HasAnyInteraction asks every opportunity and tests the object's pairs each time (docs/4406)",
+    "fix": "ts3fixes CursorMemo.cs: cursormemo (default on, performance), docs/4406",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: SceneMgrWindow.OnTick (mPickUpdateFrequency 3) -> ChangeCursorIfNeeded -> HudModel.CurrentSimHasValidInteractionsOn -> IGameObject.HasAnyInteraction (opportunities, then each pair's Test until one passes). The step asks twice for the same object and pixel, as two cursor checks with the mouse at rest, and then compares the answer with a fresh EA answer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (the repeat ran EA's Tests again). on: 'verdict: FIXED' (answered from the memo, no mismatch). errors 0. Counters: off would 40063 up; on fixed 40061 up; errors 40062 = 0.",
+    "switches": [
+      "cursormemo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursormemo": false
+        },
+        "mustMatch": "\"cursormemo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and an object with interactions on its lot"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: two hover cursor checks back to back on that object (HudModel.CurrentSimHasValidInteractionsOn), then EA's answer worked out fresh"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CursorMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursormemo": true
+        },
+        "mustMatch": "\"cursormemo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and an object with interactions on its lot"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: two hover cursor checks back to back on that object (HudModel.CurrentSimHasValidInteractionsOn), then EA's answer worked out fresh"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CursorMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursormemo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cursormemo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cursormemo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"cursormemo force (switch off): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cursormemo force (switch on): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"cursormemo force (switch off): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"cursormemo force (switch on): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cursormemo force (switch off): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"cursormemo force (switch on): Ann Lee hovering Fridge, answer True, fresh True, mismatches 0; repeat cursor checks run again 1, answered from the memo 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"cursormemo\":false": {
+        "match": [
+          "{\"cursormemo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cursormemo\":true}"
+        ]
+      },
+      "\"cursormemo\":true": {
+        "match": [
+          "{\"cursormemo\":true}"
+        ],
+        "noMatch": [
+          "{\"cursormemo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+        ],
+        "noMatch": [
+          "cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0",
+          "cursormemo result (switch off): would 40063=0, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0",
+          "cursormemo result (switch on): would 40063=0, fixed 40060=0, fixed hh 40061=2, errors 40062=0"
+        ],
+        "noMatch": [
+          "cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0",
+          "cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=2",
+          "cursormemo result (switch on): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+        ]
+      }
+    }
   }
 ]

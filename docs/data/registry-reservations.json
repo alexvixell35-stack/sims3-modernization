@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4406",
+      "kind": "doc",
+      "from": 4406,
+      "to": 4406,
+      "by": "interactions-1222",
+      "what": "cursormemo: hover cursor retests the object's interactions every 3 UI ticks",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-40060",
+      "kind": "fixes",
+      "from": 40060,
+      "to": 40069,
+      "by": "interactions-1222",
+      "what": "cursormemo 40060-40063 (answer from the memo (NPC active Sim, never in play) / answer from the memo (household or selected active Sim) / errors (also probe mismatches) / would (switch off: a repeat with the same key within 100 ms)), 40064-40069 spare",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

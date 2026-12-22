@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro cursormemo-force (2026-12-22): cursormemo off then on (runtime switch, default on): two hover cursor checks on the same object back to back; off = EA's Tests run again (would 40063), on = answered from the 100 ms memo (fixed 40061), mismatches 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cursormemo",
+      "note": "[est 8 min] cursormemo off then on (runtime switch, default on): two hover cursor checks on the same object back to back; off = EA's Tests run again (would 40063), on = answered from the 100 ms memo (fixed 40061), mismatches 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cursormemo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCursorMemo(, |$)": 1,
+        "^ts3fixes: cursormemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cursormemo result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cursormemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCursorMemo(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCursorMemo, kZzz",
+            "ts3fixes: settings on: kCursorMemo"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCursorMemoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cursormemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursormemo result (switch off): would 40063=0, fixed 40060=0, fixed hh 40061=0, errors 40062=0",
+            "ts3fixes: cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0",
+            "cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+          ]
+        },
+        "^ts3fixes: cursormemo result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0",
+            "ts3fixes: cursormemo result (switch on): would 40063=0, fixed 40060=0, fixed hh 40061=3, errors 40062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursormemo result (switch on): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0",
+            "ts3fixes: cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0",
+            "cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0"
+          ]
+        },
+        "^ts3fixes: cursormemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cursormemo result (switch on): would 40063=1, fixed 40060=1, fixed hh 40061=0, errors 40062=0",
+            "ts3fixes: cursormemo result (switch off): would 40063=1, fixed 40060=0, fixed hh 40061=0, errors 40062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
