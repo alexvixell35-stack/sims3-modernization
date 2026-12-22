@@ -276762,5 +276762,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "ropesresume-force",
+    "bug": "the velvet ropes cancel the order that led a Sim to the club, and after a bribe or a pass he only steps through and stands behind the door (docs/9000)",
+    "fix": "ts3fixes QueueOrders.cs: ropesresume (default on, EA drops the order, logic), docs/9000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders a dance or a drink, the bouncer stops the Sim, the player pays the bribe, and then has to give the same order again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 77042 up). on: 'verdict: FIXED' (fixed 77043 up). errors 77044 = 0.",
+    "switches": [
+      "ropesresume"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesresume": false
+        },
+        "mustMatch": "\"ropesresume\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot and velvet ropes out of a book model"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: stops an NPC with an order at the ropes and lets him in, with the steps of the hooks"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesresumeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesresume": true
+        },
+        "mustMatch": "\"ropesresume\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot and velvet ropes out of a book model"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: stops an NPC with an order at the ropes and lets him in, with the steps of the hooks"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesresumeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesresume": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesresume": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ropesresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ropesresume force (switch off): stopped at the ropes, then let in: he goes on with the order False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesresume force (switch on): stopped at the ropes, then let in: he goes on with the order False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ropesresume force (switch off): stopped at the ropes, then let in: he goes on with the order False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ropesresume force (switch on): stopped at the ropes, then let in: he goes on with the order False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesresume force (switch off): stopped at the ropes, then let in: he goes on with the order False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ropesresume force (switch on): stopped at the ropes, then let in: he goes on with the order False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ropesresume\":false": {
+        "match": [
+          "{\"ropesresume\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesresume\":true}"
+        ]
+      },
+      "\"ropesresume\":true": {
+        "match": [
+          "{\"ropesresume\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesresume\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0"
+        ],
+        "noMatch": [
+          "ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0",
+          "ropesresume result (switch off): would 77042=0, fixed 77043=0, errors 77044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0"
+        ],
+        "noMatch": [
+          "ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0",
+          "ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=2",
+          "ropesresume result (switch on): would 77042=1, fixed 77043=0, errors 77044=0"
+        ]
+      }
+    }
   }
 ]

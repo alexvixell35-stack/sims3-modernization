@@ -20,6 +20,8 @@ namespace Ts3Fixes
         public static object ExperimentstationCheck(string what) { return OrdCheck("experimentstation", what, kOrdStation); }
         public static object CapturephoneCheck(string what) { return OrdCheck("capturephone", what, kOrdPhone); }
 
+        public static object RopesresumeCheck(string what) { return OrdCheck("ropesresume", what, kOrdRopes); }
+
         // would / fixed / errors are three slots in a row
         static object OrdCheck(string sw, string what, int would)
         {

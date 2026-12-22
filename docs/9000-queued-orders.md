@@ -35,8 +35,9 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 | `emergencyorders` | on | 77033 / 77034 / 77035 | the end of a fire or earthquake call keeps the orders the player gave |
 | `experimentstation` | on | 77036 / 77037 / 77038 | an insect, herb, plant or seed is taken to a research station that works and is free |
 | `capturephone` | on | 77039 / 77040 / 77041 | the smartphone of a Sim who is reset while he takes a picture is removed |
+| `ropesresume` | on | 77042 / 77043 / 77044 | a Sim who was stopped at the velvet ropes does what he was told as soon as he is inside |
 
-77042-77059 are spare.
+77045-77059 are spare.
 
 ## ordersfirst
 
@@ -55,6 +56,13 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 - Cause: the closing of a venue (VenueFlowUtility and BartendingVenueHelper) and the way back out through the velvet ropes cancel every action of every Sim inside.
 - When: It is closing time and the Sim has "go home, then sleep" or a visit elsewhere queued: the orders are gone and he stands in the street.
 - Fix: orders whose target is on that lot are cancelled, also a running one; orders for elsewhere, for the Sim himself or for something in his pocket stay. EA's reminder still sends him outside first (with `ordersfirst` off, that reminder clears the queue as before).
+- At the velvet ropes (one rule with `ropesresume`, added 2026-12-22): orders for elsewhere stay in the queue. Orders for the place inside leave the queue, since they would only lead to the ropes again, but they are not dropped any more: `ropesresume` gives them again when the Sim is in.
+
+## ropesresume
+
+- Cause: `OnApproachingPortalObject` of the ropes cancels the order that led the Sim there, and `EmergencyExit.Run` the rest of the queue. After a bribe, a pass or sneaking in, `GoThroughRopes` only takes him one step past the door.
+- When: The player orders a dance or a drink, the bouncer stops the Sim, the player pays the bribe, and then has to give the same order again.
+- Fix: these orders are put aside for this Sim and these ropes, also through the bouncer's refusal, and are given again when he stands behind the ropes. When one member of a group gets in, the others may enter (EA's rule), so theirs are given again too. EA's Test decides for each order; "visit this lot" is done by then. A new order of the player that is not for the bouncer or the ropes forgets them, and so do two hours without getting in (EA's own `kTimeToWaitForInstructions`, shipped 2). They are not in the visible queue and not kept in a save.
 
 ## guestorders
 

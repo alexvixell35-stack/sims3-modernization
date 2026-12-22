@@ -33,7 +33,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // An event cancels its own and the Sim's autonomous actions; what the player queued stays and runs afterwards (docs/9000).
-    // Fourteen switches, all ON by default. No tuning value changes, NPCs are unchanged. [verified, decompiled].
+    // Fifteen switches, all ON by default. No tuning value changes, NPCs are unchanged. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     // The rule is in one place:
@@ -42,12 +42,14 @@ namespace Ts3Fixes
     //   OrdCancel  InteractionQueue.CancelAllInteractions inside a frame leaves the waiting orders alone
     //   OrdPlace   InteractionQueue.AddInteraction puts an event in front of the waiting orders, where EA's
     //              RemoveLowerPriorityInteractions would throw them out
+    //   OrdPark    the velvet ropes: orders for the place inside are put aside until the Sim is in (ropesresume), orders for
+    //              elsewhere stay in the queue (venueorders)
     //   OrdWaits   a show runs whatever is next in the performer's queue; it does not see the orders that wait behind it
     // Every other caller of CancelAllInteractions (death, arrest, abduction, travel, age-up, fire, resets, NPC roles) has no
     // frame and clears the queue as before.
     public static partial class Fixes
     {
-        const int kOrdFirst = 77000, kOrdProtest = 77003, kOrdVenue = 77006, kOrdGuest = 77009, kOrdShow = 77012, kOrdBand = 77015, kOrdThief = 77018, kOrdMishap = 77021, kOrdPet = 77024, kOrdJet = 77027, kOrdFilm = 77030, kOrdEmerg = 77033, kOrdStation = 77036, kOrdPhone = 77039;
+        const int kOrdFirst = 77000, kOrdProtest = 77003, kOrdVenue = 77006, kOrdGuest = 77009, kOrdShow = 77012, kOrdBand = 77015, kOrdThief = 77018, kOrdMishap = 77021, kOrdPet = 77024, kOrdJet = 77027, kOrdFilm = 77030, kOrdEmerg = 77033, kOrdStation = 77036, kOrdPhone = 77039, kOrdRopes = 77042;
         const int kOrdNFirst = 0, kOrdNProtest = 1, kOrdNVenue = 2, kOrdNGuest = 3, kOrdNShow = 4, kOrdNBand = 5, kOrdNThief = 6, kOrdNMishap = 7, kOrdNPet = 8, kOrdNJet = 9, kOrdNFilm = 10, kOrdNEmerg = 11, kOrdNStation = 12, kOrdNPhone = 13;
         static readonly string[] sOrdNames = { "ordersfirst", "protestorders", "venueorders", "guestorders", "showorders", "bandorders", "thieforders", "mishaporders", "petcallorders", "jetpackorders", "filmorders", "emergencyorders", "experimentstation", "capturephone" };
 
@@ -86,6 +88,7 @@ namespace Ts3Fixes
         {
             bool any = false;
             for (int i = 0; i <= kOrdNEmerg; i++) any |= ShortcutOn(sOrdNames[i]);
+            any |= ShortcutOn("ropesresume");
             if (any && OrdHave("ordersfirst", sOrdInsert, "InteractionQueue.InsertInteraction"))
             {
                 Patch(typeof(InteractionQueue), "AddInteraction", new Type[] { typeof(InteractionInstance), typeof(bool) }, typeof(OrdQueueHook), "AddHook", "AddOrig");  // for ordersfirst
@@ -104,7 +107,16 @@ namespace Ts3Fixes
             {
                 Patch(typeof(VenueFlowUtility), "Close", new Type[] { typeof(Lot), typeof(bool), typeof(string) }, typeof(OrdVenClose), "Hook", "Orig");
                 Patch(typeof(Bartending.BartendingVenueHelper), "Close", new Type[] { typeof(Lot), typeof(bool), typeof(string) }, typeof(OrdVenBar), "Hook", "Orig");
-                Patch(typeof(VelvetRopes.EmergencyExit), "Run", Type.EmptyTypes, typeof(OrdVenRopes), "Hook", "Orig");
+            }
+            if (ShortcutOn("venueorders") || ShortcutOn("ropesresume"))
+                Patch(typeof(VelvetRopes.EmergencyExit), "Run", Type.EmptyTypes, typeof(OrdVenRopes), "Hook", "Orig");  // for venueorders
+            if (ShortcutOn("ropesresume") && OrdHave("ropesresume", sOrdPortal1, "VelvetRopes1x1PortalComponent") && OrdHave("ropesresume", sOrdPortal2, "VelvetRopes2x1PortalComponent"))
+            {
+                Patch(sOrdPortal1, "OnApproachingPortalObject", new Type[] { typeof(Sim) }, typeof(OrdRope1Hook), "StopHook", "StopOrig");
+                Patch(sOrdPortal2, "OnApproachingPortalObject", new Type[] { typeof(Sim) }, typeof(OrdRope2Hook), "StopHook", "StopOrig");
+                Patch(typeof(VelvetRopes.GoThroughRopes), "Run", Type.EmptyTypes, typeof(OrdRopeInHook), "InHook", "InOrig");
+                World.OnWorldQuitEventHandler -= OrdRopesClear;
+                World.OnWorldQuitEventHandler += OrdRopesClear;
             }
             if (ShortcutOn("guestorders"))
             {
@@ -191,6 +203,7 @@ namespace Ts3Fixes
             public Lot Lot;
             public Type Own;
             public List<Sim> Kept;
+            public VelvetRopes Ropes;  // the way back out through these ropes
         }
 
         static readonly List<OrdFrame> sOrdFrames = new List<OrdFrame>();
@@ -253,6 +266,7 @@ namespace Ts3Fixes
             if (l == null || l.Count == 0 || l[0] == null) return false;
             Sim s = l[0].InstanceActor;
             if (!OrdPlayer(s)) return false;
+            if (f.Ropes != null) foreach (InteractionInstance i in l) if (OrdIs(i) && OrdPart(f, i, s)) OrdPark(f.Ropes, s, i);
             bool runs = q.IsRunning(l[0], true);
             ulong group = l[0].GroupId;
             bool headStays = runs && OrdKeep(f.Mode, OrdIs(l[0]), OrdPart(f, l[0], s), true);
@@ -308,6 +322,7 @@ namespace Ts3Fixes
                 bool on = false, scoped = false;
                 try
                 {
+                    if (sOrdParked.Count > 0) OrdForget(entry);
                     if (!ForceNext && (at = OrdShowPlace(q, entry)) >= 0) on = scoped = true;  // an act of the show, or its end
                     else
                     at = OrdPlace(q, entry, ForceNext, out saved, out scoped);
@@ -567,10 +582,144 @@ namespace Ts3Fixes
             public bool Hook()
             {
                 OrdFrame f = OrdIn(kOrdNVenue, kOrdModeEnded, ((InteractionInstance)(object)this).InstanceActor.LotCurrent, null);
+                f.Ropes = ((InteractionInstance)(object)this).Target as VelvetRopes;
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
             public bool Orig() { return false; }
+        }
+
+        // ---- the velvet ropes (ropesresume) --------------------------------------------------------------------------------
+        // The ropes stop a Sim who is not on the list and cancel the order that led him there; the way back out cancels the rest.
+        // Left in the queue, these orders would only lead to the ropes again. So they are put aside, for this Sim and this venue,
+        // and given again as soon as he is inside: after a bribe, a pass, sneaking in, or when somebody of his group got in (then
+        // the group may enter). A new order of the player, or EA's own two hours without one (Lot.kTimeToWaitForInstructions),
+        // forgets them. Not kept in a save.
+
+        public sealed class OrdParked { public Sim Sim; public VelvetRopes Ropes; public DateAndTime Since; public List<InteractionInstance> Orders = new List<InteractionInstance>(); }
+        static readonly List<OrdParked> sOrdParked = new List<OrdParked>();
+
+        static readonly Type sOrdPortal1 = OrdNested(typeof(VelvetRopes1x1), "VelvetRopes1x1PortalComponent"), sOrdPortal2 = OrdNested(typeof(VelvetRopes2x1), "VelvetRopes2x1PortalComponent");
+
+        static void OrdRopesClear(object sender, EventArgs e) { sOrdParked.Clear(); }
+
+        // Asking, bribing, sneaking in, going through: these belong to the way in.
+        static bool OrdDoor(InteractionInstance i)
+        {
+            if (OrdOuter(i) == typeof(VelvetRopes)) return true;
+            Sim t = i.Target as Sim;
+            return t != null && t.SimDescription != null && t.SimDescription.HasActiveRole && t.SimDescription.AssignedRole.Type == Sims3.Gameplay.Roles.Role.RoleType.Bouncer;
+        }
+
+        static OrdParked OrdParkedOf(Sim s)
+        {
+            foreach (OrdParked p in sOrdParked) if (p.Sim == s) return p;
+            return null;
+        }
+
+        // i: an order that is about to be cancelled. The cancelled one cannot run again, so a new one of the same kind is kept.
+        public static void OrdPark(VelvetRopes ropes, Sim s, InteractionInstance i)
+        {
+            if (!OrdPlayer(s) || OrdDoor(i)) return;
+            OrdParked p = OrdParkedOf(s);
+            if (p != null && p.Ropes != ropes) { sOrdParked.Remove(p); p = null; }
+            if (p == null) { p = new OrdParked(); p.Sim = s; p.Ropes = ropes; sOrdParked.Add(p); }
+            foreach (InteractionInstance had in p.Orders) if (had.InteractionDefinition == i.InteractionDefinition && had.Target == i.Target) return;
+            InteractionInstance again = i.Clone();
+            if (i.SelectedObjects != null) again.SelectedObjects = i.SelectedObjects;
+            p.Since = SimClock.CurrentTime();
+            p.Orders.Add(again);
+        }
+
+        // The player wants something else now.
+        static void OrdForget(InteractionInstance entry)
+        {
+            if (!OrdIs(entry) || OrdDoor(entry)) return;
+            OrdParked p = OrdParkedOf(entry.InstanceActor);
+            if (p != null) sOrdParked.Remove(p);
+        }
+
+        static void OrdResume(Sim s, VelvetRopes ropes)
+        {
+            OrdParked p = OrdParkedOf(s);
+            if (p == null || p.Ropes != ropes) return;
+            sOrdParked.Remove(p);
+            if (s.HasBeenDestroyed || s.LotCurrent != ropes.LotCurrent || SimClock.ElapsedTime(TimeUnit.Hours, p.Since) > Lot.kTimeToWaitForInstructions) return;
+            int n = 0, there = 0;
+            foreach (InteractionInstance i in p.Orders)
+            {
+                if (!i.Test()) continue;  // "visit this lot" is done: he is here
+                if (n++ == 0 && !OrdTry("ropesresume", kOrdRopes)) return;
+                if (s.InteractionQueue.Add(i) && s.InteractionQueue.HasInteraction(i)) there++;
+            }
+            if (n > 0) OrdDone(there == n, kOrdRopes);
+        }
+
+        // s is inside. Members of his group who were stopped too may follow him now (CanSimEnter asks for one member who may enter).
+        public static void OrdRopesIn(VelvetRopes ropes, Sim s)
+        {
+            if (sOrdParked.Count == 0) return;
+            OrdResume(s, ropes);
+            GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
+            if (g != null) foreach (Sim m in new List<Sim>(g.Participants)) if (m != s && ropes.CanSimEnter(m.SimDescription, false)) OrdResume(m, ropes);
+        }
+
+        // before: what the Sim was doing when he came to the ropes, null when it was no order of the player.
+        static InteractionInstance OrdComing(Sim s)
+        {
+            InteractionInstance i = s != null && s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
+            return OrdPlayer(s) && OrdIs(i) ? i : null;
+        }
+
+        static void OrdStopped(object portal, Sim s, InteractionInstance before)
+        {
+            try
+            {
+                VelvetRopes r = ((Sims3.Gameplay.ObjectComponents.PortalComponent)portal).Owner as VelvetRopes;
+                if (r != null && before.Cancelled) OrdPark(r, s, before);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kOrdRopes + 2]++; }
+        }
+
+        public class OrdRope1Hook
+        {
+            public bool StopHook(Sim sim)
+            {
+                InteractionInstance before = OrdComing(sim);
+                bool r = StopOrig(sim);
+                if (!r && before != null) OrdStopped(this, sim, before);
+                return r;
+            }
+            public bool StopOrig(Sim sim) { return false; }
+        }
+
+        public class OrdRope2Hook
+        {
+            public bool StopHook(Sim sim)
+            {
+                InteractionInstance before = OrdComing(sim);
+                bool r = StopOrig(sim);
+                if (!r && before != null) OrdStopped(this, sim, before);
+                return r;
+            }
+            public bool StopOrig(Sim sim) { return false; }
+        }
+
+        public class OrdRopeInHook
+        {
+            public bool InHook()
+            {
+                InteractionInstance i = (InteractionInstance)(object)this;
+                Sim s = i.InstanceActor;
+                VelvetRopes ropes = i.Target as VelvetRopes;
+                bool r = InOrig();  // walks
+                try { if (sOrdParked.Count > 0 && s != null && ropes != null && !s.HasBeenDestroyed && ropes.IsSimExiting(s)) OrdRopesIn(ropes, s); }  // "exiting" is EA's word for: in the room behind the ropes
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kOrdRopes + 2]++; }
+                return r;
+            }
+            public bool InOrig() { return false; }
         }
 
         public class OrdGstAlone

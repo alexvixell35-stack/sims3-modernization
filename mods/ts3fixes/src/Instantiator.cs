@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRopesresume = true;  // ON by default (EA drops the order, logic); ropesresume (docs/9000): a Sim who was stopped at the velvet ropes does what he was told as soon as he is inside
         [Tunable] public static bool kOrdersfirst = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); ordersfirst (docs/9000): a reaction or an urgent action goes in front of the orders in the queue, it does not throw them out
         [Tunable] public static bool kProtestorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); protestorders (docs/9000): a protest that starts, is broken up or ends keeps the orders the player gave
         [Tunable] public static bool kVenueorders = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPCs unchanged); venueorders (docs/9000): a bar or venue that closes only cancels what the Sim was going to do there

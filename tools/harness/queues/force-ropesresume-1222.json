@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ropesresume-force (2026-12-22): ropesresume off then on (runtime switch, default on): stops an NPC with an order at the ropes and lets him in, with the steps of the hooks; off = BROKEN (would 77042), on = FIXED (fixed 77043). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ropesresume",
+      "note": "[est 8 min] ropesresume off then on (runtime switch, default on): stops an NPC with an order at the ropes and lets him in, with the steps of the hooks; off = BROKEN (would 77042), on = FIXED (fixed 77043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ropesresume-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRopesresume(, |$)": 1,
+        "^ts3fixes: ropesresume result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ropesresume result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ropesresume result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRopesresume(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRopesresume, kZzz",
+            "ts3fixes: settings on: kRopesresume"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRopesresumeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ropesresume result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ropesresume result (switch off): would 77042=0, fixed 77043=0, errors 77044=0",
+            "ts3fixes: ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0",
+            "ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0"
+          ]
+        },
+        "^ts3fixes: ropesresume result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ropesresume result (switch on): would 77042=1, fixed 77043=0, errors 77044=0",
+            "ts3fixes: ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0",
+            "ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0"
+          ]
+        },
+        "^ts3fixes: ropesresume result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ropesresume result (switch on): would 77042=1, fixed 77043=1, errors 77044=0",
+            "ts3fixes: ropesresume result (switch off): would 77042=1, fixed 77043=0, errors 77044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

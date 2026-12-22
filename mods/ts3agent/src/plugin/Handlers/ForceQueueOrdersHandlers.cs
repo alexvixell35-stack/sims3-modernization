@@ -45,10 +45,11 @@ namespace Ts3Agent
             Dispatcher.Register("emergencyorders_force", delegate (Args a) { return FoqRun(a, 11); });
             Dispatcher.Register("experimentstation_force", delegate (Args a) { return FoqRun(a, 12); });
             Dispatcher.Register("capturephone_force", delegate (Args a) { return FoqRun(a, 13); });
+            Dispatcher.Register("ropesresume_force", delegate (Args a) { return FoqRun(a, 14); });
         }
 
-        static readonly string[] kFoqSwitch = { "ordersfirst", "protestorders", "venueorders", "guestorders", "showorders", "bandorders", "thieforders", "mishaporders", "petcallorders", "jetpackorders", "filmorders", "emergencyorders", "experimentstation", "capturephone" };
-        static readonly int[] kFoqWould = { 77000, 77003, 77006, 77009, 77012, 77015, 77018, 77021, 77024, 77027, 77030, 77033, 77036, 77039 };
+        static readonly string[] kFoqSwitch = { "ordersfirst", "protestorders", "venueorders", "guestorders", "showorders", "bandorders", "thieforders", "mishaporders", "petcallorders", "jetpackorders", "filmorders", "emergencyorders", "experimentstation", "capturephone", "ropesresume" };
+        static readonly int[] kFoqWould = { 77000, 77003, 77006, 77009, 77012, 77015, 77018, 77021, 77024, 77027, 77030, 77033, 77036, 77039, 77042 };
         const BindingFlags kFoqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFoqBase;
         static bool sFoqSet;
@@ -306,7 +307,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFoqSet; FoqUndo(); return r; }
             if (!sFoqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 77041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 77044) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFoqBase = (int[])c.Clone(); FoqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFoqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -332,6 +333,11 @@ namespace Ts3Agent
                     break;
                 }
                 case "protestorders":
+                {
+                    sFoqSims[0] = FoqPick();
+                    break;
+                }
+                case "ropesresume":
                 {
                     sFoqSims[0] = FoqPick();
                     break;
@@ -435,6 +441,7 @@ namespace Ts3Agent
                     p.Dispose();
                     break;
                 }
+                case "ropesresume": FoqRopes(); break;
                 case "venueorders":
                 {
                     Sim s = sFoqSims[0];
@@ -619,6 +626,43 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // The steps of the hooks at the ropes, without the walk: he is stopped, his order is cancelled, then he gets in.
+        static void FoqRopes()
+        {
+            Sim s = sFoqSims[0];
+            FoqTest(s);
+            Type mod = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (mod == null) mod = a.GetType("Ts3Fixes.Fixes");
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes1x1", null) as GameObject;  // any model will do
+            if (!(o is Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes)) throw new McpException("no velvet ropes (Late Night missing)");
+            sFoqMade.Add(o);
+            o.SetPosition(s.Position);
+            InteractionInstance dance = null;
+            foreach (GameObject t in s.LotCurrent.GetObjects<GameObject>())
+            {
+                if (t is Sim || t == o || t.Interactions == null) continue;
+                foreach (InteractionObjectPair iop in t.Interactions)
+                {
+                    if (iop.InteractionDefinition is IImmediateInteractionDefinition) continue;
+                    InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(iop.InteractionDefinition, t), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+                    try { dance = iop.InteractionDefinition.CreateInstanceFromParameters(ref p); if (dance != null && !dance.Test()) dance = null; }
+                    catch (Exception) { dance = null; }
+                    if (dance != null) break;
+                }
+                if (dance != null) break;
+            }
+            if (dance == null) throw new McpException("nothing on this lot that the Sim may do");
+            InteractionDefinition what = dance.InteractionDefinition;
+            if (!s.InteractionQueue.Add(dance)) throw new McpException("the order was not taken");
+            mod.GetMethod("OrdPark", kFoqAll).Invoke(null, new object[] { o, s, dance });
+            s.InteractionQueue.CancelAllInteractions();
+            mod.GetMethod("OrdRopesIn", kFoqAll).Invoke(null, new object[] { o, s });
+            bool back = false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (!i.Cancelled && i.InteractionDefinition == what) back = true;
+            sFoqBug = !back;
+            sFoqWhat = "stopped at the ropes, then let in: he goes on with the order " + back;
         }
 
         static string FoqRead(int part, out bool bug)
