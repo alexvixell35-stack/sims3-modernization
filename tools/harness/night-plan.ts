@@ -48,11 +48,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { loadDb, packageTuning } from '../builds.ts';
 import { FORK, forkInstallProblem, STATES, STOCK_STATES } from '../turbo-compat.ts';
+import { GAME_EXE } from './game-exe.ts';
 import { queueRewind } from './queue-rewind.ts';
 import { pickRewindExe } from './rewind-smoke.ts';
 
 // the main checkout (also when this runs from a worktree): the chain, probe-out and game-copy live there
-const M = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000 }).trim(), '..');
+const M = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000 }).trim(), '..');
 const QOUT = join(M, 'probe-out', 'queue');
 // this checkout: turbo-compat.ts (imported) resolves its state sources here, so binStage reads and writes here too
 const OWN = resolve(import.meta.dirname, '..', '..');
@@ -70,6 +71,15 @@ type Resolved = { wt: string; q: string; name: string; est: number; agent: strin
 // ---------------------------------------------------------------- pure parts (covered by --self-check)
 // repro steps whose reply can outlast the 8 s default (profile-world.ts ag): place_objects (vbowner 11-24), travel (Rodney); the
 // others: most of their repros.json steps already set timeoutS [verified: counted 2026-11-24, e.g. place_objects 62/99]
+// mutant: ["timeoutS check inverted", "&& !o.timeoutS)", "&& o.timeoutS)"]
+// mutant: ["est upper bound ignored", "Number(m[2] ?? m[1])", "Number(m[1])"]
+// mutant: ["path dotdot allowed", "&& !p.split('/').includes('..')", "&& true"]
+// mutant: ["rewind off treated as auto", "rewind !== 'auto' ? { state: 'apex'", "rewind === 'auto' ? { state: 'apex'"]
+// mutant: ["stock state needs fork", "!STOCK_STATES.has(c.state) && forkProblem", "STOCK_STATES.has(c.state) && forkProblem"]
+// mutant: ["fast fail threshold", "o.minutes < 0.25 * o.est", "o.minutes < 2.5 * o.est"]
+// mutant: ["game wait on another exe", "waitfor.ts no-proc ${GAME_EXE} ", "waitfor.ts no-proc game.exe "]
+// mutant: ["kill on another exe", "taskkill //F //T //IM ${GAME_EXE} ", "taskkill //F //T //IM game.exe "]
+// mutant: ["queue timeout floor", "Math.max(30, 2 * est)", "Math.max(30, est)"]
 export const SLOW_STEPS = /^(place_objects|remove_objects|wear_parts|restore_outfit|travel_\w+|load_save|load_world|fresh_world)$/;
 export function slowStepsWithoutTimeout(entry: unknown): string[] {
   const out: string[] = [];
@@ -214,7 +224,7 @@ export function triage(out: string, o: { est: number; minutes: number; rc: numbe
 }
 
 // ---------------------------------------------------------------- machine parts
-const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }).trim();
+const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }).trim();
 function worktreeOf(r: Run): string {
   if (r.worktree) return r.worktree === '.' ? M : join(M, '.claude', 'worktrees', r.worktree);
   const list = git(M, 'worktree', 'list', '--porcelain').split(/\r?\n\r?\n/);
@@ -245,7 +255,7 @@ const buildsCheck = (wt: string, file: string): string => {
   let hit = db.find(b => b.sha256 === sha);
   if (!hit && /ts3fixes/.test(basename(file))) { try { const d = packageTuning(buf).digest; hit = db.find(b => (b as any).tuningDigest === d); } catch { /* not a package */ } }
   if (!hit) return `not registered in builds.json (sha ${sha.slice(0, 12)})`;
-  try { execFileSync(process.execPath, ['tools/builds.ts', 'check', file, '--expect', hit.name], { cwd: wt, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); return ''; }
+  try { execFileSync(process.execPath, ['tools/builds.ts', 'check', file, '--expect', hit.name], { windowsHide: true, cwd: wt, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); return ''; }
   catch (e: any) { return `${String(e.stdout ?? '')}${String(e.stderr ?? '')}`.trim().split('\n')[0] || 'builds.ts check failed'; }
 };
 
@@ -302,7 +312,7 @@ export function preflight(plan: Plan, now = new Date()): { problems: string[]; n
     const unmarked = expectFailUnmarked(q);
     if (unmarked.length) problems.push(`${at}: note says FAIL by design but no expectFail: true: ${unmarked.join(', ')}`);
     try {
-      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run'], { cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
+      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run'], { windowsHide: true, cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
       const bad = out.split(/\r?\n/).filter(l => /\*\*[^*]*(MISSING|REFUSED|refuses)[^*]*\*\*/.test(l));
       if (bad.length) problems.push(`${at}: dry-run: ${bad.length} refusal line(s): ${bad[0].trim().slice(0, 160)}`);
     } catch (e: any) { problems.push(`${at}: dry-run refused: ${String(e.stderr ?? e.stdout ?? e.message).trim().split('\n').slice(-1)[0].slice(0, 200)}`); }
@@ -312,7 +322,7 @@ export function preflight(plan: Plan, now = new Date()): { problems: string[]; n
   }
   const dup = runs.map(r => r.name).filter((n, i, a) => a.indexOf(n) !== i);
   if (dup.length) problems.push(`queue names twice (their .out files would mix): ${[...new Set(dup)].join(', ')}`);
-  try { execFileSync(process.execPath, ['tools/harness/cleanup.ts', 'gate'], { cwd: M, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 }); }
+  try { execFileSync(process.execPath, ['tools/harness/cleanup.ts', 'gate'], { windowsHide: true, cwd: M, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 }); }
   catch (e: any) { problems.push(`disk gate: ${String(e.stdout ?? e.message).trim().split('\n').slice(-1)[0]}`); }
   if (plan.cutoff) {
     const cut = nextAt(plan.cutoff, now), total = runs.reduce((s, r) => s + r.est, 0), end = new Date(now.getTime() + total * 60000);
@@ -343,13 +353,13 @@ ts() { date +%H:%M; }
 mk() { node --no-warnings tools/harness/track.ts marker "$(ts) $C: $*" </dev/null >/dev/null 2>&1; echo "$(ts) $*" | tee -a $L; }
 wake() { echo "$(ts) $*" >> $W; }
 TC="node --no-warnings tools/turbo-compat.ts"
-nogame() { while tasklist 2>/dev/null </dev/null | grep -qi TS3W.exe; do sleep 20; done; }
+nogame() { node --no-warnings tools/harness/waitfor.ts no-proc ${GAME_EXE} --image --poll 20 --timeout 24h --label nogame-$C </dev/null >/dev/null 2>&1; }   # managed wait (docs/1009): ends with this script, no sleep.exe
 ${rgbUntil ? `RGB="${posix(alienfx)}"
 ( while [ $(date +%s) -lt ${rgbUntil} ]; do "$RGB" lowlevel setall=0,0,0 setdim=0 </dev/null >/dev/null 2>&1; sleep 120; done ) &
 RGBPID=$!` : 'RGBPID='}
 NP="node --no-warnings tools/harness/night-plan.ts"
 WP=$(cat /proc/$$/winpid 2>/dev/null || echo $$)
-mk "$N start; waiting for the chain lock, TS3W.exe to exit and the running job to end"
+mk "$N start; waiting for the chain lock, ${GAME_EXE} to exit and the running job to end"
 $NP --lock $N --pid $WP </dev/null >> $L 2>&1 || { mk "CHAIN STOP: chain lock failed"; wake "STOP chain lock"; exit 1; }
 trap '$NP --unlock $N </dev/null >/dev/null 2>&1' EXIT
 nogame; node --no-warnings tools/harness/hold.ts wait-job-end </dev/null >/dev/null 2>&1
@@ -377,7 +387,7 @@ runq() { # worktree queue agent est timeout tag [--only ids]
   local t0=$(date +%s)
   (cd $w && timeout \${to}m node --no-warnings tools/harness/queue.ts $q "$@" > $O/$C-$name$tag.out 2>&1 < /dev/null)
   local rc=$? min=$(( ($(date +%s) - t0) / 60 ))
-  [ $rc -ne 0 ] && { taskkill //F //T //IM TS3W.exe < /dev/null > /dev/null 2>&1; nogame; }
+  [ $rc -ne 0 ] && { taskkill //F //T //IM ${GAME_EXE} < /dev/null > /dev/null 2>&1; nogame; }
   agentout $w $name
   [ "$st" != apex ] && { nogame; $TC state $D apex > $O/$C-state-$name$tag-back.out 2>&1 < /dev/null && mk "Bin back to apex after $name$tag" || mk "WARN: Bin back to apex failed after $name$tag (the next queue sets its own state)"; }
   mk "queue $name$tag exited $rc in \${min}m: $(grep -E 'queue: \\S+: (PASS|FAIL|N/A|VOID|CRASH|KILLED) in' $O/$C-$name$tag.out | cut -c1-110 | tr '\\n' ';')"
@@ -486,10 +496,10 @@ function selfCheck() {
     assert.ok(h.includes('> $O/$N.held') && h.includes("grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in'"), '.held file with the failed ids');
     assert.match(chainScript({ night: 'night-test', cutoff: '07:45', runs: [] }, runs, now, ''), /RUNS=".*\|off\|0\|0"/, 'no hold: 0');
     assert.deepEqual(scriptProblems(h), []);
-    try { execFileSync('bash', ['-n'], { input: h, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+    try { execFileSync('bash', ['-n'], { windowsHide: true, input: h, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
     // the .held id list from real queue.ts rows: FAIL ids only (an N/A row has no " in "), never PASS
     const rows = '11:01:04 queue: atlas-sealocal-load-a-8192: FAIL in 6.6 min | FAIL: step failed\n11:08:04 queue: atlas-sealocal-frames-a-8192: N/A: save AtlasSea-8192-1127 missing in Saves/\n11:09:00 queue: ok-sv: PASS in 1 min\n';
-    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { input: rows, encoding: 'utf8', timeout: 30000 });
+    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { windowsHide: true, input: rows, encoding: 'utf8', timeout: 30000 });
       assert.equal(o.trim(), 'atlas-sealocal-load-a-8192', 'FAIL id only'); } catch (e: any) { if (e.code !== 'ENOENT') throw e; }
   }
   // Bin state per queue: declared, unknown, staged, undeclared; the chain asks night-plan and puts apex back after a queue
@@ -521,6 +531,9 @@ function selfCheck() {
   assert.ok(!/case "\$st"/.test(sh), 'no apex|apex-rewind whitelist forcing apex');
   assert.ok(sh.indexOf('$TC state $D $st') < sh.indexOf('queue.ts $q "$@"') && sh.indexOf('queue.ts $q "$@"') < sh.indexOf('$TC state $D apex >'), 'state before the queue, apex after');
   assert.match(sh, /RUNS=".*\|20\|40\|off\|0\|0"/); assert.match(sh, /setall=0,0,0 setdim=0/); assert.match(sh, /trap restore EXIT/); assert.match(sh, /--rerun-ids "\$xf"/); assert.ok(sh.includes('queue.ts $q "$@" > $O/$C-$name$tag.out 2>'), 'fresh .out per run: a rerun chain of the same night must not rerun old FAIL ids');
+  // nogame is one managed wait (docs/1009), never a tasklist/sleep shell loop
+  assert.ok(/\nnogame\(\) \{ node [^\n]*waitfor\.ts no-proc (\S+) --image /.exec(sh)?.[1] === GAME_EXE && !/grep -qi \S+\.exe; do sleep/.test(sh), 'nogame = waitfor.ts on the game of this machine');
+  assert.ok(sh.includes(`taskkill //F //T //IM ${GAME_EXE} <`), 'a failed queue ends the game of this machine');
   // chain lock: taken before nogame / wait-job-end, released by the EXIT traps
   assert.ok(sh.indexOf('$NP --lock $N') > 0 && sh.indexOf('$NP --lock $N') < sh.indexOf('\nnogame;'), 'lock before the nogame wait');
   assert.match(sh, /restore\(\) \{[^}]*\$NP --unlock \$N/);
@@ -541,7 +554,7 @@ function selfCheck() {
     assert.deepEqual(tryLock(lf, 'night-d', 101, al), { ok: true }, 'unreadable lock: taken over');
     assert.ok(pidAlive(process.pid));
   } finally { rmSync(td, { recursive: true, force: true }); }
-  try { execFileSync('bash', ['-n'], { input: sh, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+  try { execFileSync('bash', ['-n'], { windowsHide: true, input: sh, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
   // triage: the night-all-1124 lines
   { const o = '08:45:11 queue: atlas-main-smoke-on-sv: FAIL in 2.3 min | FAIL: reflect_call failed: {"result":"p1: RESULT FAIL native inspect -99, inspect lots 93 pageable 0"}\n08:12:39 queue: atlas-main20c-smoke-lotseam-sv: FAIL in 2.8 min | FAIL: atlas.log log rules: x\n08:13:00 queue: ok-job: PASS in 1 min\n';
     assert.deepEqual(noRerunJobs(o), ['atlas-main-smoke-on-sv'], 'the P1 inspect fault row is not rerun');
@@ -637,12 +650,12 @@ const lint = scriptProblems(sh);
 if (lint.length) { console.log(`REFUSED: generated script: ${lint.join('; ')}`); process.exit(1); }
 const file = join(QOUT, `chain-${plan.night}.sh`);
 writeFileSync(file, sh);
-try { execFileSync('bash', ['-n', file], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { console.log(`REFUSED: bash -n ${file}: ${e.stderr}`); process.exit(1); }
+try { execFileSync('bash', ['-n', file], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { console.log(`REFUSED: bash -n ${file}: ${e.stderr}`); process.exit(1); }
 console.log(`wrote ${file}`);
 if (values.start) {
   const log = join(QOUT, `${plan.night}.log`);
   try { const o = JSON.parse(readFileSync(LOCK, 'utf8')); if (pidAlive(o.pid)) console.log(`note: chain ${o.night} (pid ${o.pid}) holds the chain lock: ${plan.night} waits for it to end`); } catch { /* no lock */ }
   // nohup + disown inside a detached bash, stdin /dev/null: the chain outlives this process and the session's shell
-  spawn('bash', ['-c', `nohup bash '${posix(file)}' < /dev/null >> '${posix(log)}' 2>&1 & disown`], { detached: true, stdio: 'ignore' }).unref();
+  spawn('bash', ['-c', `nohup bash '${posix(file)}' < /dev/null >> '${posix(log)}' 2>&1 & disown`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
   console.log(`started detached; log ${log}\nwatch: node tools/harness/night-plan.ts --watch ${plan.night}   (run_in_background; restart after each wake)`);
 }

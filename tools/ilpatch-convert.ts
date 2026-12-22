@@ -436,7 +436,7 @@ function asmOf(b: Build, name: string, ea: Build): Asm | null {
   if (a) b.asms.set(name, a); return a;
 }
 function g6Hash(dll: string, id: string): string {
-  try { const out = execFileSync(process.execPath, [join(ROOT, 'tools/autshadow-il-hashes.ts'), '--hash-file', dll, id], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); const l = out.split(/\r?\n/).find((x) => x.startsWith(id + ' ')); return l ? l.slice(id.length + 1).trim() : ''; } catch { return ''; }
+  try { const out = execFileSync(process.execPath, [join(ROOT, 'tools/autshadow-il-hashes.ts'), '--hash-file', dll, id], { windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); const l = out.split(/\r?\n/).find((x) => x.startsWith(id + ' ')); return l ? l.slice(id.length + 1).trim() : ''; } catch { return ''; }
 }
 const idOf = (file: string, n: number, total: number) => { const m = /_b(\d+)_(.+)\.ps1$/.exec(file); const base = m ? `b${m[1]}-${m[2].replace(/_/g, '-')}` : basename(file, '.ps1'); return total > 1 ? `${base}-${n + 1}` : base; };
 
