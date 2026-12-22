@@ -273898,16 +273898,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 30,
-        "note": "off arm: a Plumbot made for the test runs EA's forced power down"
+        "note": "off arm: a Plumbot made for the test runs EA's forced power down",
+        "until": {
+          "cmd": "botshutdownclean_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botshutdownclean_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
-        "note": "off arm: resets the bot while it is shut down"
+        "note": "off arm: resets the bot while it is shut down",
+        "until": {
+          "cmd": "botshutdownclean_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "botshutdownclean_force",
@@ -273950,16 +273976,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 30,
-        "note": "on arm: a Plumbot made for the test runs EA's forced power down"
+        "note": "on arm: a Plumbot made for the test runs EA's forced power down",
+        "until": {
+          "cmd": "botshutdownclean_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botshutdownclean_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
-        "note": "on arm: resets the bot while it is shut down"
+        "note": "on arm: resets the bot while it is shut down",
+        "until": {
+          "cmd": "botshutdownclean_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "botshutdownclean_force",
@@ -274317,8 +274369,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "off arm: a Plumbot is sent to a charging station"
+        "note": "off arm: a Plumbot is sent to a charging station",
+        "until": {
+          "cmd": "botchargekeep_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botchargekeep_force",
@@ -274369,8 +274434,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "on arm: a Plumbot is sent to a charging station"
+        "note": "on arm: a Plumbot is sent to a charging station",
+        "until": {
+          "cmd": "botchargekeep_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botchargekeep_force",
@@ -274736,16 +274814,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "off arm: a Plumbot and a charging station that the selected Sim is marked as using"
+        "note": "off arm: two Plumbots; the first one charges at a station",
+        "until": {
+          "cmd": "botstationinuse_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botstationinuse_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "off arm: sends the bot to the station"
+        "note": "off arm: sends the second bot to the same station",
+        "until": {
+          "cmd": "botstationinuse_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "botstationinuse_force",
@@ -274788,16 +274892,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "on arm: a Plumbot and a charging station that the selected Sim is marked as using"
+        "note": "on arm: two Plumbots; the first one charges at a station",
+        "until": {
+          "cmd": "botstationinuse_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "botstationinuse_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "on arm: sends the bot to the station"
+        "note": "on arm: sends the second bot to the same station",
+        "until": {
+          "cmd": "botstationinuse_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "botstationinuse_force",

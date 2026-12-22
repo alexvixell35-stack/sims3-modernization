@@ -1,6 +1,6 @@
 # 7400. Plumbots: eight small EA bugs (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PlumbotFixes.cs`, checks in `PlumbotFixesChecks.cs`. Each swap goes in,
+Status: built from code; four of the eight proven in game (see Proof status). Source `mods/ts3fixes/src/PlumbotFixes.cs`, checks in `PlumbotFixesChecks.cs`. Each swap goes in,
 with an original stub, only when its switch is on at load. No tuning value changes. All Sims (docs/1024).
 
 | Switch | Tuning | Default | Counters (would / fixed / errors) |
@@ -67,4 +67,12 @@ Forced repros `<switch>-force`, queues `force-<switch>-1222`, agent steps `<swit
 installed. `newbotcredit` runs the step after EA's early return, because Create-a-Bot cannot be driven. The old-save pass, the pedestal, Quick
 Charge and the way back from the vacation are not forced; their counters show them in normal play.
 
-Repro built, not yet run in game.
+Load of 2026-12-22: `vacationbotnull`, `newbotcredit`, `soldbotgone` and `arenahorsenews` BROKEN off, FIXED on. The other four have no verdict:
+- `botshutdownclean`: the test bot had no home lot. EA's tuning allows the forced power down only at home, so the queue dropped it.
+- `botlovechipboth`: the love chip's trait has no CAS group. It has to go in with `AddHiddenElement`, as EA's `TraitChip` does.
+- `botchargekeep`: the bot was not at the charger after 3 s.
+- `botstationinuse`: "NOBUG", with would 0. The hook counts at the start of `Recharge.Run` when the station is in use, so the bot's order never got
+  that far. That says nothing about the bug. In the code it stands: neither the test nor `Run` asks for `InUse`, `RouteToSlot` does not either
+  (`RouteToSlotAndCheckInUse` is the call that does), and `StandardEntry` adds the second user.
+The bots of three steps now live in the selected Sim's household, a refused order stops the step with EA's reason, and every wait is polled.
+`botstationinuse` now uses two real bots: one charges, the second is sent there.
