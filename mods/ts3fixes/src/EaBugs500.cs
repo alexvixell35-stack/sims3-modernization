@@ -4,6 +4,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.Store.Objects;
 
@@ -26,6 +27,7 @@ namespace Ts3Fixes
     //   { Sleep(0); LoopIdle(); }" for the picked Sim (the picker offers sleeping Sims on the lot) with no cancel or destroyed
     //   test: the binder cannot be cancelled until the sleeper wakes. Fix: the same wait runs first in our hook and ends (no
     //   bind, as a refused bind) when the binder gets a Canceled exit reason or the sleeper is destroyed; then EA's body runs.
+    //   voodoosleepwait (VoodooSleepWait.cs, docs/2201) extends the same loop: any exit reason and a sim-minute cap end it too.
     //
     // saunawoohoopreg [4023-4025] [verified, decompiled + IL] SaunaClassic+CuddleSeatedWooHooSauna+Definition.Test opens with
     //   "a.SimDescription.IsVisuallyPregnant || a.SimDescription.IsVisuallyPregnant" (IL: the closure's `a` loaded twice, the
@@ -176,12 +178,17 @@ namespace Ts3Fixes
                 Sim actor = ii.InstanceActor;
                 if (sleeper != null && actor != null && sleeper.IsSleeping)
                 {
-                    if (!ShortcutOn("voodoobindwait")) PatchCounters()[4021]++;   // EA's body waits, uncancellable
+                    bool bindOn = ShortcutOn("voodoobindwait"), capOn = ShortcutOn("voodoosleepwait");   // voodoosleepwait: VoodooSleepWait.cs (docs/2201)
+                    float start = SimClock.ElapsedTime(TimeUnit.Minutes);
+                    bool counted = false;
+                    if (!bindOn) PatchCounters()[4021]++;   // EA's body waits, uncancellable
+                    if (!bindOn && !capOn) PatchCounters()[kVswWould]++;   // EA's wait, no exit test, no cap: voodoosleepwait would bound it
                     else
                     {
                         while (sleeper.IsSleeping)   // EA's own wait, plus the exit tests it lacks
                         {
-                            if (Eb500Core.VbStop(actor.HasExitReason(ExitReason.Canceled), sleeper.HasBeenDestroyed)) { PatchCounters()[4020]++; return false; }
+                            if (bindOn && Eb500Core.VbStop(actor.HasExitReason(ExitReason.Canceled), sleeper.HasBeenDestroyed)) { PatchCounters()[4020]++; return false; }
+                            if (VswEnd(actor, sleeper, start, capOn, ref counted)) return false;
                             Simulator.Sleep(0u);
                             actor.LoopIdle();
                         }

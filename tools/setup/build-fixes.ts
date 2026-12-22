@@ -1540,6 +1540,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
+    <kVoodooSleepWait value="True" />
+    <kVoodooSleepWaitMinutes value="5" />
     <kHudSelectKeep value="True" />
     <kStaleLevel value="False" />
     <kStaleLevelHh value="False" />

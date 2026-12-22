@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro voodoosleepwait-force (2026-12-22): voodoosleepwait off (with voodoobindwait off: EA's body) then on (runtime switches, both default on): the store voodoo doll's Bind on a sleeping victim with the caster holding a HigherPriorityNext exit reason; off = would 29648 (EA's wait reads no exit reason), on = the wait ends at once (29649) and Bind returns false. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-voodoosleepwait",
+      "note": "[est 8 min] voodoosleepwait off (with voodoobindwait off: EA's body) then on (runtime switches, both default on): the store voodoo doll's Bind on a sleeping victim with the caster holding a HigherPriorityNext exit reason; off = would 29648 (EA's wait reads no exit reason), on = the wait ends at once (29649) and Bind returns false.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "voodoosleepwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVoodooSleepWait(, |$)": 1,
+        "^ts3fixes: voodoosleepwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: voodoosleepwait result \\(switch on\\): .*ended by an exit reason \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: voodoosleepwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVoodooSleepWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVoodooSleepWait, kZzz",
+            "ts3fixes: settings on: kVoodooSleepWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVoodooSleepWaitMinutes, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: voodoosleepwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0"
+          ],
+          "noMatch": [
+            "ts3fixes: voodoosleepwait result (switch off): would 29648=0, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0",
+            "ts3fixes: voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0",
+            "voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0"
+          ]
+        },
+        "^ts3fixes: voodoosleepwait result \\(switch on\\): .*ended by an exit reason \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0"
+          ],
+          "noMatch": [
+            "ts3fixes: voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0",
+            "ts3fixes: voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0",
+            "voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0"
+          ]
+        },
+        "^ts3fixes: voodoosleepwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=2"
+          ],
+          "noMatch": [
+            "ts3fixes: voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0",
+            "ts3fixes: voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

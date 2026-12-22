@@ -1033,6 +1033,7 @@ namespace Ts3Fixes
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
                 case "visitwalkfinish": return EpLive(typeof(VisitCarHook), 1);
                 case "voodoobindwait": return EpLive(typeof(E500BindHook), 1);
+                case "voodoosleepwait": return EpLive(typeof(E500BindHook), 1);
                 case "wakepark": return EpLive(typeof(WpLotHook), 0);
                 case "wakepoll": return EpLive(typeof(WpLotHook), 0);
                 case "wakeprobe": return EpLive(typeof(WpLotHook), 0);

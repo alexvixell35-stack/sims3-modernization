@@ -270679,6 +270679,199 @@
     ]
   },
   {
+    "id": "voodoosleepwait-force",
+    "bug": "The store voodoo doll's Bind waits for a sleeping victim with no exit-reason test and no cap (EA: while (sim.IsSleeping) { Sleep(0); LoopIdle(); }); voodoobindwait ends it on ExitReason.Canceled only, so a pushed interaction (HigherPriorityNext) or no reason at all leaves the caster standing until the victim wakes (docs/2201)",
+    "fix": "ts3fixes VoodooSleepWait.cs over EaBugs500.cs's E500BindHook: voodoosleepwait (default on, stuck fix), docs/2201",
+    "save": "Baseline-BP-Spring (any save with an active Sim and another human teen or older in the world)",
+    "note": "Case trace: VoodooDoll+Bind.RunFromInventory takes the picked Sim, returns false when it, the doll or a rebind of the same Sim is missing, then loops while the Sim IsSleeping; nothing in the loop reads the caster. The doll is store content the test game may not have, so the step calls the patched method on a Bind with no doll: the hook's wait runs before EA's body, so the on arm shows the real path (ended at its first look by HigherPriorityNext, no Sleep, no LoopIdle). The off arm (both switches off) shows the case is reached (would 29648) but not the hang: EA's body returns at its doll null test before its loop. The cap is checked offline by VoodooSleepWaitCheck run.",
+    "expect": "off: 'verdict: BROKEN' (would 29648 up). on: 'verdict: FIXED' (ended by an exit reason 29649 up, Bind returned False). errors 0.",
+    "switches": [
+      "voodoosleepwait",
+      "voodoobindwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": false,
+          "voodoosleepwait": false
+        },
+        "mustMatch": "\"voodoosleepwait\":false",
+        "waitS": 1,
+        "note": "arm off: voodoosleepwait and voodoobindwait off (EA's body)"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: caster = the active Sim (queue cleared), victim = the nearest other awake human teen or older, its sleep flag set"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: caster gets HigherPriorityNext (not ExitReason.Canceled), Bind.RunFromInventory called on a Bind with the sleeping victim picked; exit reasons and sleep flag cleared after"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooSleepWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": true,
+          "voodoosleepwait": true
+        },
+        "mustMatch": "\"voodoosleepwait\":true",
+        "waitS": 1,
+        "note": "arm on: voodoosleepwait on (voodoobindwait on, its default)"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: caster = the active Sim (queue cleared), victim = the nearest other awake human teen or older, its sleep flag set"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: caster gets HigherPriorityNext (not ExitReason.Canceled), Bind.RunFromInventory called on a Bind with the sleeping victim picked; exit reasons and sleep flag cleared after"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooSleepWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*ended by an exit reason \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": true,
+          "voodoosleepwait": true
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": true,
+          "voodoosleepwait": true
+        },
+        "note": "switches back to the defaults"
+      },
+      {
+        "cmd": "voodoosleepwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the caster's exit reasons and the victim's sleep flag"
+      }
+    ],
+    "regexCases": {
+      "\"voodoosleepwait\":false": {
+        "match": [
+          "{\"voodoobindwait\":false,\"voodoosleepwait\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"voodoobindwait\":true,\"voodoosleepwait\":true,\"counters\":{}}"
+        ]
+      },
+      "\"voodoosleepwait\":true": {
+        "match": [
+          "{\"voodoobindwait\":true,\"voodoosleepwait\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"voodoobindwait\":false,\"voodoosleepwait\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"voodoosleepwait force (switch off): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 1, ended by an exit reason 0, capped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"voodoosleepwait force (switch on): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 0, ended by an exit reason 1, capped 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"voodoosleepwait force (switch off): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 0, ended by an exit reason 0, capped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"voodoosleepwait force (switch on): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 0, ended by an exit reason 1, capped 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"voodoosleepwait force (switch off): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 1, ended by an exit reason 0, capped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"voodoosleepwait force (switch on): caster Ann Lee, sleeping victim Bo Lee, caster exit reason HigherPriorityNext; Bind returned False; would 0, ended by an exit reason 0, capped 0, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0"
+        ],
+        "noMatch": [
+          "voodoosleepwait result (switch off): would 29648=0, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0",
+          "voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0"
+        ]
+      },
+      "\\(switch on\\): .*ended by an exit reason \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0"
+        ],
+        "noMatch": [
+          "voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=0, capped 29650=0, errors 29651=0",
+          "voodoosleepwait result (switch on): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=2",
+          "voodoosleepwait result (switch off): would 29648=1, ended by an exit reason 29649=1, capped 29650=0, errors 29651=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
