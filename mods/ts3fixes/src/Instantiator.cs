@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLampKeep = true;  // ON by default (EA bug fix); lampkeep (docs/7200): a genie lamp in an inventory keeps its wishes and its genie across a trip or a move to another town
+        [Tunable] public static bool kItemStateKeep = true;  // ON by default (EA bug fix); itemstatekeep (docs/7200): a juice keg, a cat toy, mosquito repellent and spoiled mermadic kelp in an inventory keep their state across a trip or a move
+        [Tunable] public static bool kShowLampGift = true;  // ON by default (EA bug fix); showlampgift (docs/7200): a legendary show brings the genie lamp EA meant as a gift, once in EA's 20 days
+        [Tunable] public static bool kLampQuestAgain = true;  // ON by default (EA bug fix); lampquestagain (docs/7200): a lamp without wishes whose freeing quest was cancelled or lost offers the freeing again, at no cost
+        [Tunable] public static bool kRaiseDeadList = true;  // ON by default (EA bug fix); raisedeadlist (docs/7200): the wish to raise the dead is offered only when its window has somebody in it
+        [Tunable] public static bool kLtrOrder = true;  // ON by default (EA bug fix); ltrorder (docs/7200): an ex or an enemy no longer counts as more than a best friend where EA compares relationships
+        [Tunable] public static bool kGenieFreeHome = true;  // ON by default (EA bug fix); geniefreehome (docs/7200): a genie freed by a full household becomes a townie with a household of her own
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

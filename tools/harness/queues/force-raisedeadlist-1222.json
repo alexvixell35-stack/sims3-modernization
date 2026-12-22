@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro raisedeadlist-force (2026-12-22): raisedeadlist off then on (runtime switch, default on): gives EA's enabled entry to the list step while the window would be empty; off = BROKEN (would 61012), on = FIXED (fixed 61013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-raisedeadlist",
+      "note": "[est 8 min] raisedeadlist off then on (runtime switch, default on): gives EA's enabled entry to the list step while the window would be empty; off = BROKEN (would 61012), on = FIXED (fixed 61013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "raisedeadlist-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRaiseDeadList(, |$)": 1,
+        "^ts3fixes: raisedeadlist result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: raisedeadlist result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: raisedeadlist result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRaiseDeadList(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRaiseDeadList, kZzz",
+            "ts3fixes: settings on: kRaiseDeadList"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRaiseDeadListX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: raisedeadlist result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: raisedeadlist result (switch off): would 61012=0, fixed 61013=0, errors 61014=0",
+            "ts3fixes: raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0",
+            "raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0"
+          ]
+        },
+        "^ts3fixes: raisedeadlist result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: raisedeadlist result (switch on): would 61012=1, fixed 61013=0, errors 61014=0",
+            "ts3fixes: raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0",
+            "raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0"
+          ]
+        },
+        "^ts3fixes: raisedeadlist result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0",
+            "ts3fixes: raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

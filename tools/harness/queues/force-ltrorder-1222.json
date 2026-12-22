@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ltrorder-force (2026-12-22): ltrorder off then on (runtime switch, default on): runs EA's BuildListOfWishes; off = BROKEN (would 61015), on = FIXED (fixed 61016). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ltrorder",
+      "note": "[est 8 min] ltrorder off then on (runtime switch, default on): runs EA's BuildListOfWishes; off = BROKEN (would 61015), on = FIXED (fixed 61016).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ltrorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLtrOrder(, |$)": 1,
+        "^ts3fixes: ltrorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ltrorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltrorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLtrOrder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLtrOrder, kZzz",
+            "ts3fixes: settings on: kLtrOrder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLtrOrderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltrorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrorder result (switch off): would 61015=0, fixed 61016=0, errors 61017=0",
+            "ts3fixes: ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0",
+            "ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0"
+          ]
+        },
+        "^ts3fixes: ltrorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrorder result (switch on): would 61015=1, fixed 61016=0, errors 61017=0",
+            "ts3fixes: ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0",
+            "ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0"
+          ]
+        },
+        "^ts3fixes: ltrorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0",
+            "ts3fixes: ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

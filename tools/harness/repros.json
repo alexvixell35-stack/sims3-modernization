@@ -273863,5 +273863,1448 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lampkeep-force",
+    "bug": "GenieLamp has no ExportContent or ImportContent, and Bin.ImportInventoryInternal destroys the inventory and makes it again from the stream (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: lampkeep (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GameStates (StartVacation and EndVacation) and Bin.PlaceHousehold call Bin.ImportSim, which imports the inventory; GameObject.ExportContent writes components, price and flags only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61000 up). on: 'verdict: FIXED' (fixed 61001 up). errors 61002 = 0.",
+    "switches": [
+      "lampkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampkeep": false
+        },
+        "mustMatch": "\"lampkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim gets a lamp with one wish left and a genie"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: writes the lamp to EA's travel stream, makes it again from it and runs EA's Rub test"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LampKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampkeep": true
+        },
+        "mustMatch": "\"lampkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim gets a lamp with one wish left and a genie"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: writes the lamp to EA's travel stream, makes it again from it and runs EA's Rub test"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LampKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lampkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lampkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lampkeep force (switch off): lamp after a trip: wishes 1, same genie True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lampkeep force (switch on): lamp after a trip: wishes 1, same genie True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lampkeep force (switch off): lamp after a trip: wishes 1, same genie True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lampkeep force (switch on): lamp after a trip: wishes 1, same genie True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lampkeep force (switch off): lamp after a trip: wishes 1, same genie True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lampkeep force (switch on): lamp after a trip: wishes 1, same genie True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lampkeep\":false": {
+        "match": [
+          "{\"lampkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lampkeep\":true}"
+        ]
+      },
+      "\"lampkeep\":true": {
+        "match": [
+          "{\"lampkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"lampkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lampkeep result (switch off): would 61000=1, fixed 61001=0, errors 61002=0"
+        ],
+        "noMatch": [
+          "lampkeep result (switch on): would 61000=1, fixed 61001=1, errors 61002=0",
+          "lampkeep result (switch off): would 61000=0, fixed 61001=0, errors 61002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lampkeep result (switch on): would 61000=1, fixed 61001=1, errors 61002=0"
+        ],
+        "noMatch": [
+          "lampkeep result (switch off): would 61000=1, fixed 61001=0, errors 61002=0",
+          "lampkeep result (switch on): would 61000=1, fixed 61001=1, errors 61002=2",
+          "lampkeep result (switch on): would 61000=1, fixed 61001=0, errors 61002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "itemstatekeep-force",
+    "bug": "JuiceKeg, CatToy, MosquitoRepellent and MermadicKelp keep a counter or a flag that no ExportContent writes (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: itemstatekeep (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The same path as lampkeep; the constructor or OnCreation gives each of them the values of a new one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61003 up). on: 'verdict: FIXED' (fixed 61004 up). errors 61005 = 0.",
+    "switches": [
+      "itemstatekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "itemstatekeep": false
+        },
+        "mustMatch": "\"itemstatekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a spoiled mermadic kelp in the selected Sim's inventory"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: writes the kelp to EA's travel stream and makes it again from it"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ItemStateKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "itemstatekeep": true
+        },
+        "mustMatch": "\"itemstatekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a spoiled mermadic kelp in the selected Sim's inventory"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: writes the kelp to EA's travel stream and makes it again from it"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ItemStateKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "itemstatekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "itemstatekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "itemstatekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"itemstatekeep force (switch off): spoiled kelp good again after a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"itemstatekeep force (switch on): spoiled kelp good again after a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"itemstatekeep force (switch off): spoiled kelp good again after a trip True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"itemstatekeep force (switch on): spoiled kelp good again after a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"itemstatekeep force (switch off): spoiled kelp good again after a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"itemstatekeep force (switch on): spoiled kelp good again after a trip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"itemstatekeep\":false": {
+        "match": [
+          "{\"itemstatekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"itemstatekeep\":true}"
+        ]
+      },
+      "\"itemstatekeep\":true": {
+        "match": [
+          "{\"itemstatekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"itemstatekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0"
+        ],
+        "noMatch": [
+          "itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0",
+          "itemstatekeep result (switch off): would 61003=0, fixed 61004=0, errors 61005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0"
+        ],
+        "noMatch": [
+          "itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0",
+          "itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=2",
+          "itemstatekeep result (switch on): would 61003=1, fixed 61004=0, errors 61005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showlampgift-force",
+    "bug": "ShowStage.PerformTheShow.Run asks for ShowPerformanceResult > kPerformanceValueToGetGenieLamp, which is Legendary, the highest result (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: showlampgift (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PerformanceResult is Poor, Standard, Great, Excellent, Legendary; the tuning XML says Legendary too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61006 up). on: 'verdict: FIXED' (fixed 61007 up). errors 61008 = 0.",
+    "switches": [
+      "showlampgift"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ShowStage",
+          "name": "stage",
+          "free": true,
+          "near": "@far",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stage on the far community lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlampgift": false
+        },
+        "mustMatch": "\"showlampgift\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage, and the selected Sim without a lamp"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step after EA's CompletedShowCallback with a legendary result"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlampgift": true
+        },
+        "mustMatch": "\"showlampgift\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage, and the selected Sim without a lamp"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step after EA's CompletedShowCallback with a legendary result"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampGiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlampgift": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showlampgift": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showlampgift_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showlampgift force (switch off): no lamp after a legendary show True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showlampgift force (switch on): no lamp after a legendary show True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showlampgift force (switch off): no lamp after a legendary show True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showlampgift force (switch on): no lamp after a legendary show True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showlampgift force (switch off): no lamp after a legendary show True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showlampgift force (switch on): no lamp after a legendary show True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showlampgift\":false": {
+        "match": [
+          "{\"showlampgift\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showlampgift\":true}"
+        ]
+      },
+      "\"showlampgift\":true": {
+        "match": [
+          "{\"showlampgift\":true}"
+        ],
+        "noMatch": [
+          "{\"showlampgift\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0"
+        ],
+        "noMatch": [
+          "showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0",
+          "showlampgift result (switch off): would 61006=0, fixed 61007=0, errors 61008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0"
+        ],
+        "noMatch": [
+          "showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0",
+          "showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=2",
+          "showlampgift result (switch on): would 61006=1, fixed 61007=0, errors 61008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lampquestagain-force",
+    "bug": "AdjustRemainingWishes keeps the lamp at 0 wishes while the freeing quest runs, and MakeWish.Test refuses at 0 (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: lampquestagain (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancelling the quest leaves a lamp that can summon her, grants nothing and cannot be sold (CanBeSold is false). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61009 up). on: 'verdict: FIXED' (fixed 61010 up). errors 61011 = 0.",
+    "switches": [
+      "lampquestagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampquestagain": false
+        },
+        "mustMatch": "\"lampquestagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a summoned genie, no wish left and no freeing quest"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's Make a Wish test"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LampQuestAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampquestagain": true
+        },
+        "mustMatch": "\"lampquestagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a summoned genie, no wish left and no freeing quest"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's Make a Wish test"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LampQuestAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lampquestagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lampquestagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lampquestagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lampquestagain force (switch off): empty lamp without the quest: Make a Wish refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lampquestagain force (switch on): empty lamp without the quest: Make a Wish refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lampquestagain force (switch off): empty lamp without the quest: Make a Wish refused True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lampquestagain force (switch on): empty lamp without the quest: Make a Wish refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lampquestagain force (switch off): empty lamp without the quest: Make a Wish refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lampquestagain force (switch on): empty lamp without the quest: Make a Wish refused True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lampquestagain\":false": {
+        "match": [
+          "{\"lampquestagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lampquestagain\":true}"
+        ]
+      },
+      "\"lampquestagain\":true": {
+        "match": [
+          "{\"lampquestagain\":true}"
+        ],
+        "noMatch": [
+          "{\"lampquestagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lampquestagain result (switch off): would 61009=1, fixed 61010=0, errors 61011=0"
+        ],
+        "noMatch": [
+          "lampquestagain result (switch on): would 61009=1, fixed 61010=1, errors 61011=0",
+          "lampquestagain result (switch off): would 61009=0, fixed 61010=0, errors 61011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lampquestagain result (switch on): would 61009=1, fixed 61010=1, errors 61011=0"
+        ],
+        "noMatch": [
+          "lampquestagain result (switch off): would 61009=1, fixed 61010=0, errors 61011=0",
+          "lampquestagain result (switch on): would 61009=1, fixed 61010=1, errors 61011=2",
+          "lampquestagain result (switch on): would 61009=1, fixed 61010=0, errors 61011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "raisedeadlist-force",
+    "bug": "MakeWish.BuildListOfWishes counts any befriended ghost with a grave, RessurectSim lists playable ghosts only (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: raisedeadlist (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The wish is picked, EA's window opens empty and the wish does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61012 up). on: 'verdict: FIXED' (fixed 61013 up). errors 61014 = 0.",
+    "switches": [
+      "raisedeadlist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raisedeadlist": false
+        },
+        "mustMatch": "\"raisedeadlist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up: no urn on the active lot"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives EA's enabled entry to the list step while the window would be empty"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaiseDeadListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raisedeadlist": true
+        },
+        "mustMatch": "\"raisedeadlist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up: no urn on the active lot"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives EA's enabled entry to the list step while the window would be empty"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaiseDeadListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raisedeadlist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raisedeadlist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "raisedeadlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"raisedeadlist force (switch off): raise the dead offered with an empty list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raisedeadlist force (switch on): raise the dead offered with an empty list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"raisedeadlist force (switch off): raise the dead offered with an empty list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"raisedeadlist force (switch on): raise the dead offered with an empty list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raisedeadlist force (switch off): raise the dead offered with an empty list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"raisedeadlist force (switch on): raise the dead offered with an empty list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"raisedeadlist\":false": {
+        "match": [
+          "{\"raisedeadlist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"raisedeadlist\":true}"
+        ]
+      },
+      "\"raisedeadlist\":true": {
+        "match": [
+          "{\"raisedeadlist\":true}"
+        ],
+        "noMatch": [
+          "{\"raisedeadlist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0"
+        ],
+        "noMatch": [
+          "raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0",
+          "raisedeadlist result (switch off): would 61012=0, fixed 61013=0, errors 61014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=0"
+        ],
+        "noMatch": [
+          "raisedeadlist result (switch off): would 61012=1, fixed 61013=0, errors 61014=0",
+          "raisedeadlist result (switch on): would 61012=1, fixed 61013=1, errors 61014=2",
+          "raisedeadlist result (switch on): would 61012=1, fixed 61013=0, errors 61014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ltrorder-force",
+    "bug": "LongTermRelationshipTypes is not ordered by warmth: ExSpouse, Ex, Enemy and OldEnemies come after BestFriend (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: ltrorder (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MakeWish.BuildListOfWishes, GrimReaperSituation.CheckAndSetPetSavior and FutureDescendantHouseholdInfo.SortSimDescByAgeAndLTRComparison use < and > on it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61015 up). on: 'verdict: FIXED' (fixed 61016 up). errors 61017 = 0.",
+    "switches": [
+      "ltrorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrorder": false
+        },
+        "mustMatch": "\"ltrorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a summoned genie who is an enemy"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's BuildListOfWishes"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtrOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrorder": true
+        },
+        "mustMatch": "\"ltrorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a summoned genie who is an enemy"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's BuildListOfWishes"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtrOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ltrorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ltrorder force (switch off): an enemy genie can be freed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ltrorder force (switch on): an enemy genie can be freed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ltrorder force (switch off): an enemy genie can be freed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ltrorder force (switch on): an enemy genie can be freed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ltrorder force (switch off): an enemy genie can be freed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ltrorder force (switch on): an enemy genie can be freed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ltrorder\":false": {
+        "match": [
+          "{\"ltrorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ltrorder\":true}"
+        ]
+      },
+      "\"ltrorder\":true": {
+        "match": [
+          "{\"ltrorder\":true}"
+        ],
+        "noMatch": [
+          "{\"ltrorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0"
+        ],
+        "noMatch": [
+          "ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0",
+          "ltrorder result (switch off): would 61015=0, fixed 61016=0, errors 61017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=0"
+        ],
+        "noMatch": [
+          "ltrorder result (switch off): would 61015=1, fixed 61016=0, errors 61017=0",
+          "ltrorder result (switch on): would 61015=1, fixed 61016=1, errors 61017=2",
+          "ltrorder result (switch on): would 61015=1, fixed 61016=0, errors 61017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "geniefreehome-force",
+    "bug": "OccultGenie.OnFreedFromLamp adds the genie only when there is room and does nothing else (docs/7200)",
+    "fix": "ts3fixes GenieLampFix.cs: geniefreehome (default on, EA bug fix), docs/7200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CreateGenie puts her into Household.NpcHousehold; a Sim without a service has no home there and no story progression. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61018 up). on: 'verdict: FIXED' (fixed 61019 up). errors 61020 = 0.",
+    "switches": [
+      "geniefreehome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniefreehome": false
+        },
+        "mustMatch": "\"geniefreehome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household of eight and its genie, made for the test"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's OnFreedFromLamp for the full household"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieFreeHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniefreehome": true
+        },
+        "mustMatch": "\"geniefreehome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household of eight and its genie, made for the test"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's OnFreedFromLamp for the full household"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieFreeHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniefreehome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "geniefreehome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "geniefreehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"geniefreehome force (switch off): freed genie still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniefreehome force (switch on): freed genie still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"geniefreehome force (switch off): freed genie still in the service household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"geniefreehome force (switch on): freed genie still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"geniefreehome force (switch off): freed genie still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"geniefreehome force (switch on): freed genie still in the service household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"geniefreehome\":false": {
+        "match": [
+          "{\"geniefreehome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"geniefreehome\":true}"
+        ]
+      },
+      "\"geniefreehome\":true": {
+        "match": [
+          "{\"geniefreehome\":true}"
+        ],
+        "noMatch": [
+          "{\"geniefreehome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "geniefreehome result (switch off): would 61018=1, fixed 61019=0, errors 61020=0"
+        ],
+        "noMatch": [
+          "geniefreehome result (switch on): would 61018=1, fixed 61019=1, errors 61020=0",
+          "geniefreehome result (switch off): would 61018=0, fixed 61019=0, errors 61020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "geniefreehome result (switch on): would 61018=1, fixed 61019=1, errors 61020=0"
+        ],
+        "noMatch": [
+          "geniefreehome result (switch off): would 61018=1, fixed 61019=0, errors 61020=0",
+          "geniefreehome result (switch on): would 61018=1, fixed 61019=1, errors 61020=2",
+          "geniefreehome result (switch on): would 61018=1, fixed 61019=0, errors 61020=0"
+        ]
+      }
+    }
   }
 ]
