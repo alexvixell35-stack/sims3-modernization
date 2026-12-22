@@ -273863,5 +273863,164 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rolekillrelisten-force",
+    "bug": "RoleTourist / RoleExplorer / FutureHobo / TimeTravelerRole subscribe KillSim to GameStates.PreReturnHome only in StartRole; the static event is not saved, so after loading a save made abroad active roles are not packed back to MiniSims when the player leaves (docs/1058)",
+    "fix": "ts3fixes RoleKillRelisten.cs: rolekillrelisten (default on), docs/1058",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the only subscribers of a role's KillSim are the four StartRole overrides (role creation, daily start alarm); Role.OnLoadFixUp -> RestoreRoleOnLoad only re-adds the role-giver interaction, and nothing else re-subscribes after a load, so there is no fallback. The harness cannot travel, so the force step builds the post-load state in the loaded world: a RoleExplorer made with EA's own parameterless constructor (never added to the RoleManager, no Sim; RoleExplorer because its StartRole subscribes in every world), marked active and not on the event, then the fix's per-role load step (the one the world-load handler runs on every role) and a read of the event's invocation list. A second pass must not subscribe or count again. The role is taken off the event before the step returns; the event is never fired. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28744 up; on fixed 28745 up; errors 28746 = 0.",
+    "switches": [
+      "rolekillrelisten"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolekillrelisten": false
+        },
+        "mustMatch": "\"rolekillrelisten\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleKillRelistenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: a throw-away active RoleExplorer left off GameStates.PreReturnHome, then the per-role load step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleKillRelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolekillrelisten": true
+        },
+        "mustMatch": "\"rolekillrelisten\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleKillRelistenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: a throw-away active RoleExplorer left off GameStates.PreReturnHome, then the per-role load step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleKillRelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolekillrelisten": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolekillrelisten": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\": \"rolekillrelisten force (switch off): rows=True, active explorer role off the event then the load step: subscribed after=False, cleaned up=True, would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rolekillrelisten force (switch on): rows=True, active explorer role off the event then the load step: subscribed after=True, cleaned up=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"rolekillrelisten force (switch off): rows=True, active explorer role off the event then the load step: subscribed after=False, cleaned up=True, would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"rolekillrelisten force (switch on): rows=True, active explorer role off the event then the load step: subscribed after=True, cleaned up=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"rolekillrelisten force (switch off): rows=True, active explorer role off the event then the load step: subscribed after=False, cleaned up=True, would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"rolekillrelisten force (switch on): rows=True, active explorer role off the event then the load step: subscribed after=True, cleaned up=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"rolekillrelisten\":false": {
+        "match": [
+          "{\"rolekillrelisten\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rolekillrelisten\":true}"
+        ]
+      },
+      "\"rolekillrelisten\":true": {
+        "match": [
+          "{\"rolekillrelisten\":true}"
+        ],
+        "noMatch": [
+          "{\"rolekillrelisten\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rolekillrelisten result (switch off): would 28744=1, fixed 28745=0, errors 28746=0"
+        ],
+        "noMatch": [
+          "rolekillrelisten result (switch on): would 28744=1, fixed 28745=1, errors 28746=0",
+          "rolekillrelisten result (switch off): would 28744=0, fixed 28745=0, errors 28746=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rolekillrelisten result (switch on): would 28744=1, fixed 28745=1, errors 28746=0"
+        ],
+        "noMatch": [
+          "rolekillrelisten result (switch off): would 28744=1, fixed 28745=0, errors 28746=0",
+          "rolekillrelisten result (switch on): would 28744=1, fixed 28745=1, errors 28746=2",
+          "rolekillrelisten result (switch on): would 28744=1, fixed 28745=0, errors 28746=0"
+        ]
+      }
+    }
   }
 ]
