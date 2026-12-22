@@ -334,7 +334,9 @@ namespace Ts3Fixes
             DateAndTime t0 = SimClock.CurrentTime();
             while (SimClock.ElapsedTime(TimeUnit.Minutes, t0) < kEvrPushWaitMin && EvrNpcsNear(spot, keepA, keepB).Count > 0)
                 if (me.WaitForExitReason(0.25f, ExitReason.Canceled)) return -1;
-            foreach (Sim s in EvrNpcsNear(spot, keepA, keepB)) EvrStepAside(s, hall, jig);
+            // index loop: EvrStepAside can sleep (SafeSpot), and a List enumerator in the frame fails a save taken then (group G)
+            List<Sim> aside = EvrNpcsNear(spot, keepA, keepB);
+            for (int i = 0; i < aside.Count; i++) EvrStepAside(aside[i], hall, jig);
             return found;
         }
 
