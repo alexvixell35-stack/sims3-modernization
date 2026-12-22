@@ -51,6 +51,7 @@ namespace Ts3Agent
         static Sim sFnfSim;
         static bool sFnfZombie, sFnfBroken, sFnfDying;
         static InteractionInstance sFnfBite;
+        static int sFnfAsked;
 
         static bool FnfAlarm() { return (AlarmHandle)sFnfAlarm.GetValue(null) != AlarmHandle.kInvalidHandle; }
 
@@ -148,7 +149,15 @@ namespace Ts3Agent
                 return;
             }
             BuffTransformation.BuffTransformationInstance bi = sFnfSim.BuffManager.GetElement(BuffNames.Zombie) as BuffTransformation.BuffTransformationInstance;
-            if (bi == null || !bi.EffectsApplied) throw new McpException(sw + "_force: the NPC has not turned yet");
+            if (bi == null || !bi.EffectsApplied)
+            {
+                // a clothes change of the NPC's own can replace the zombie outfit's: every fifth ask starts EA's outfit change again
+                bool again = ++sFnfAsked % 5 == 0;
+                if (again && bi == null) sFnfSim.BuffManager.AddElement(BuffNames.Zombie, Origin.FromFullMoon);
+                else if (again) Simulator.AddObject(new OneShotFunctionTask(bi.GenerateAndApplyTransformOutfit));
+                throw new McpException(sw + "_force: the NPC has not turned yet (moodlet " + (bi != null) + ", outfit on its way " + sFnfSim.IsOutfitPending()
+                    + ", asleep " + sFnfSim.IsSleeping + ", in the world " + sFnfSim.InWorld + ", asked " + sFnfAsked + ")");
+            }
             if (part == 3)
             {
                 Type t = typeof(Sim).GetNestedType("ApplyZombieEffect", BindingFlags.Public | BindingFlags.NonPublic);
@@ -197,7 +206,7 @@ namespace Ts3Agent
                 }
                 ((List<SimDescription>)sFnfList.GetValue(null)).Remove(s.SimDescription);
             }
-            sFnfOptions = null; sFnfSim = null; sFnfZombie = false; sFnfDying = false; sFnfBroken = false; sFnfBite = null;
+            sFnfOptions = null; sFnfSim = null; sFnfZombie = false; sFnfDying = false; sFnfBroken = false; sFnfBite = null; sFnfAsked = 0;
             sFnfSet = false; sFnfBase = null;
         }
     }
