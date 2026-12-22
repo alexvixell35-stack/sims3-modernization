@@ -43,7 +43,7 @@ namespace Ts3Fixes
             public bool RouteHook()
             {
                 RolePaparazzi.FollowCelebrity fc = (RolePaparazzi.FollowCelebrity)(object)this;
-                if (!ShortcutOn("paparazziradius") || fc.Actor == null || fc.Target == null || HouseholdExempt(fc.Actor)) return RouteOrig();
+                if (!ShortcutOn("paparazziradius") || fc.Actor == null || fc.Target == null) return RouteOrig();
                 SocialJigOnePerson jig = sPrJig.GetValue(fc) as SocialJigOnePerson;
                 if (jig == null) return RouteOrig();
                 ValidatePlacementDelegate valid;
