@@ -263,7 +263,7 @@ namespace Ts3Fixes
             {
                 Sim s = sSohSim.GetValue(h) as Sim;
                 bool live = s != null && !s.HasBeenDestroyed && s.SimDescription != null;
-                bool npc = live;  // docs/1024: a deadline with EA's own outfit switch, so every Sim
+                bool npc = OutfitWaitCore.MayEnd(live, live && IsPlayerSim(s));  // docs/1024: the instant switch is a faked result: household, selected, unknown scope exempt
                 bool onScreen = live && World.IsObjectOnScreen(s.ObjectId);
                 int cause = npc ? OutfitWaitCauseCode(h, s) : -1;
                 bool inChange = npc && (cause == OutfitWaitCore.kCauseOwn || cause == OutfitWaitCore.kCauseCleared) && OutfitWaitInChangeOutfit();
