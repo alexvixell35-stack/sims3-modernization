@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNovelpartpay = true;  // ON by default (EA bug fix); novelpartpay (docs/8203): a writer gets every part payment (20, 40, 60 and 80 percent of a novel)
+        [Tunable] public static bool kScreenplaytitle = true;  // ON by default (EA bug fix); screenplaytitle (docs/8203): a screenplay with a taken title can be finished; one that is stuck at 100 percent in a save too
+        [Tunable] public static bool kBookidclash = true;  // ON by default (EA bug fix); bookidclash (docs/8203): a novel or comic whose title and author exist already can be finished
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

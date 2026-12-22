@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro screenplaytitle-force (2026-12-22): screenplaytitle off then on (runtime switch, default on): finishes a screenplay whose title another director used, and starts one title twice; off = BROKEN (would 69083), on = FIXED (fixed 69084). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-screenplaytitle",
+      "note": "[est 8 min] screenplaytitle off then on (runtime switch, default on): finishes a screenplay whose title another director used, and starts one title twice; off = BROKEN (would 69083), on = FIXED (fixed 69084).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "screenplaytitle-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kScreenplaytitle(, |$)": 1,
+        "^ts3fixes: screenplaytitle result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: screenplaytitle result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: screenplaytitle result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kScreenplaytitle(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScreenplaytitle, kZzz",
+            "ts3fixes: settings on: kScreenplaytitle"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScreenplaytitleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: screenplaytitle result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: screenplaytitle result (switch off): would 69083=0, fixed 69084=0, errors 69085=0",
+            "ts3fixes: screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0",
+            "screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0"
+          ]
+        },
+        "^ts3fixes: screenplaytitle result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: screenplaytitle result (switch on): would 69083=1, fixed 69084=0, errors 69085=0",
+            "ts3fixes: screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0",
+            "screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0"
+          ]
+        },
+        "^ts3fixes: screenplaytitle result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=2"
+          ],
+          "noMatch": [
+            "ts3fixes: screenplaytitle result (switch on): would 69083=1, fixed 69084=1, errors 69085=0",
+            "ts3fixes: screenplaytitle result (switch off): would 69083=1, fixed 69084=0, errors 69085=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

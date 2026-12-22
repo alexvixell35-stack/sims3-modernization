@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bookidclash-force (2026-12-22): bookidclash off then on (runtime switch, default on): finishes a novel while a book of the same title and author name exists; off = BROKEN (would 69086), on = FIXED (fixed 69087). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bookidclash",
+      "note": "[est 8 min] bookidclash off then on (runtime switch, default on): finishes a novel while a book of the same title and author name exists; off = BROKEN (would 69086), on = FIXED (fixed 69087).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bookidclash-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBookidclash(, |$)": 1,
+        "^ts3fixes: bookidclash result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bookidclash result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bookidclash result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBookidclash(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBookidclash, kZzz",
+            "ts3fixes: settings on: kBookidclash"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBookidclashX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bookidclash result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookidclash result (switch off): would 69086=0, fixed 69087=0, errors 69088=0",
+            "ts3fixes: bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0",
+            "bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0"
+          ]
+        },
+        "^ts3fixes: bookidclash result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookidclash result (switch on): would 69086=1, fixed 69087=0, errors 69088=0",
+            "ts3fixes: bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0",
+            "bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0"
+          ]
+        },
+        "^ts3fixes: bookidclash result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bookidclash result (switch on): would 69086=1, fixed 69087=1, errors 69088=0",
+            "ts3fixes: bookidclash result (switch off): would 69086=1, fixed 69087=0, errors 69088=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
