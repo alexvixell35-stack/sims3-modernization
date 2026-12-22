@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mermaidagedowntail-force",
+    "bug": "SimBuilderTask.FinishOutfitSwap removes every special outfit, and AgeDown, unlike AgeUp, never calls OccultMermaid.CreateTailOutfit (docs/7001)",
+    "fix": "ts3fixes SpecialOutfits.cs: mermaidagedowntail (default on, EA bug fix), docs/7001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: TailSwapHelper keeps mAlreadyHad false without the outfit, and DoSwap then does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59020 up). on: 'verdict: FIXED' (fixed 59021 up). errors 59022 = 0.",
+    "switches": [
+      "mermaidagedowntail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidagedowntail": false
+        },
+        "mustMatch": "\"mermaidagedowntail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid without a tail outfit"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's put-on-the-tail step for a mermaid without a tail outfit"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidAgeDownTailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidagedowntail": true
+        },
+        "mustMatch": "\"mermaidagedowntail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid without a tail outfit"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's put-on-the-tail step for a mermaid without a tail outfit"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidAgeDownTailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidagedowntail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidagedowntail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidagedowntail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidagedowntail force (switch off): mermaid without a tail outfit after EA's put-on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidagedowntail force (switch on): mermaid without a tail outfit after EA's put-on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidagedowntail force (switch off): mermaid without a tail outfit after EA's put-on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidagedowntail force (switch on): mermaid without a tail outfit after EA's put-on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidagedowntail force (switch off): mermaid without a tail outfit after EA's put-on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidagedowntail force (switch on): mermaid without a tail outfit after EA's put-on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidagedowntail\":false": {
+        "match": [
+          "{\"mermaidagedowntail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidagedowntail\":true}"
+        ]
+      },
+      "\"mermaidagedowntail\":true": {
+        "match": [
+          "{\"mermaidagedowntail\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidagedowntail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidagedowntail result (switch off): would 59020=1, fixed 59021=0, errors 59022=0"
+        ],
+        "noMatch": [
+          "mermaidagedowntail result (switch on): would 59020=1, fixed 59021=1, errors 59022=0",
+          "mermaidagedowntail result (switch off): would 59020=0, fixed 59021=0, errors 59022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidagedowntail result (switch on): would 59020=1, fixed 59021=1, errors 59022=0"
+        ],
+        "noMatch": [
+          "mermaidagedowntail result (switch off): would 59020=1, fixed 59021=0, errors 59022=0",
+          "mermaidagedowntail result (switch on): would 59020=1, fixed 59021=1, errors 59022=2",
+          "mermaidagedowntail result (switch on): would 59020=1, fixed 59021=0, errors 59022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidtailfresh-force",
+    "bug": "CASLogic.SaveSimToWorld copies the special outfits unchanged; only the tattoo chair calls OccultMermaid.CreateTailOutfit afterwards (docs/7001)",
+    "fix": "ts3fixes SpecialOutfits.cs: mermaidtailfresh (default on, EA bug fix), docs/7001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PropagatePhysicalProperties and CompleteSimDescription skip OutfitCategories.Special, and CloneOutfits copies each special outfit as it is. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59023 up). on: 'verdict: FIXED' (fixed 59024 up). errors 59025 = 0.",
+    "switches": [
+      "mermaidtailfresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtailfresh": false
+        },
+        "mustMatch": "\"mermaidtailfresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid, with an old outfit stored as her tail"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step that follows EA's CASLogic.SaveSimToWorld"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTailFreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtailfresh": true
+        },
+        "mustMatch": "\"mermaidtailfresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid, with an old outfit stored as her tail"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step that follows EA's CASLogic.SaveSimToWorld"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTailFreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtailfresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtailfresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidtailfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidtailfresh force (switch off): old tail outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidtailfresh force (switch on): old tail outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidtailfresh force (switch off): old tail outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidtailfresh force (switch on): old tail outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidtailfresh force (switch off): old tail outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidtailfresh force (switch on): old tail outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidtailfresh\":false": {
+        "match": [
+          "{\"mermaidtailfresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtailfresh\":true}"
+        ]
+      },
+      "\"mermaidtailfresh\":true": {
+        "match": [
+          "{\"mermaidtailfresh\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtailfresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0"
+        ],
+        "noMatch": [
+          "mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0",
+          "mermaidtailfresh result (switch off): would 59023=0, fixed 59024=0, errors 59025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0"
+        ],
+        "noMatch": [
+          "mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0",
+          "mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=2",
+          "mermaidtailfresh result (switch on): would 59023=1, fixed 59024=0, errors 59025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "diveoutfitfresh-force",
+    "bug": "Sim.SwitchToOutfitWithSwimmingSpin and three other places reuse a stored special outfit for ever (docs/7001)",
+    "fix": "ts3fixes SpecialOutfits.cs: diveoutfitfresh (default on, EA bug fix), docs/7001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HasSpecialOutfit is asked first and nothing removes the outfit before the next birthday. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59026 up). on: 'verdict: FIXED' (fixed 59027 up). errors 59028 = 0.",
+    "switches": [
+      "diveoutfitfresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveoutfitfresh": false
+        },
+        "mustMatch": "\"diveoutfitfresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with an old snorkel outfit stored"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step that follows EA's CASLogic.SaveSimToWorld on an NPC with a stored snorkel outfit"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveOutfitFreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveoutfitfresh": true
+        },
+        "mustMatch": "\"diveoutfitfresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with an old snorkel outfit stored"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step that follows EA's CASLogic.SaveSimToWorld on an NPC with a stored snorkel outfit"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveOutfitFreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveoutfitfresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "diveoutfitfresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "diveoutfitfresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"diveoutfitfresh force (switch off): old snorkel outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveoutfitfresh force (switch on): old snorkel outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"diveoutfitfresh force (switch off): old snorkel outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveoutfitfresh force (switch on): old snorkel outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveoutfitfresh force (switch off): old snorkel outfit kept after a makeover True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveoutfitfresh force (switch on): old snorkel outfit kept after a makeover True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"diveoutfitfresh\":false": {
+        "match": [
+          "{\"diveoutfitfresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"diveoutfitfresh\":true}"
+        ]
+      },
+      "\"diveoutfitfresh\":true": {
+        "match": [
+          "{\"diveoutfitfresh\":true}"
+        ],
+        "noMatch": [
+          "{\"diveoutfitfresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "diveoutfitfresh result (switch off): would 59026=1, fixed 59027=0, errors 59028=0"
+        ],
+        "noMatch": [
+          "diveoutfitfresh result (switch on): would 59026=1, fixed 59027=1, errors 59028=0",
+          "diveoutfitfresh result (switch off): would 59026=0, fixed 59027=0, errors 59028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "diveoutfitfresh result (switch on): would 59026=1, fixed 59027=1, errors 59028=0"
+        ],
+        "noMatch": [
+          "diveoutfitfresh result (switch off): would 59026=1, fixed 59027=0, errors 59028=0",
+          "diveoutfitfresh result (switch on): would 59026=1, fixed 59027=1, errors 59028=2",
+          "diveoutfitfresh result (switch on): would 59026=1, fixed 59027=0, errors 59028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidcolorcap-force",
+    "bug": "OccultMermaid.UpdateOutfitColors uses each colour's number as an index into four pattern names (docs/7001)",
+    "fix": "ts3fixes SpecialOutfits.cs: mermaidcolorcap (default on, EA bug fix), docs/7001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ExtractOutfitColors adds every colour of every fabric, so a part with several multi-colour patterns gives more than four. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59029 up). on: 'verdict: FIXED' (fixed 59030 up). errors 59031 = 0.",
+    "switches": [
+      "mermaidcolorcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidcolorcap": false
+        },
+        "mustMatch": "\"mermaidcolorcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's UpdateOutfitColors with six colours"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidColorCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidcolorcap": true
+        },
+        "mustMatch": "\"mermaidcolorcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's UpdateOutfitColors with six colours"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidColorCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidcolorcap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidcolorcap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidcolorcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidcolorcap force (switch off): colouring with six colours stopped with an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidcolorcap force (switch on): colouring with six colours stopped with an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidcolorcap force (switch off): colouring with six colours stopped with an error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidcolorcap force (switch on): colouring with six colours stopped with an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidcolorcap force (switch off): colouring with six colours stopped with an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidcolorcap force (switch on): colouring with six colours stopped with an error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidcolorcap\":false": {
+        "match": [
+          "{\"mermaidcolorcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidcolorcap\":true}"
+        ]
+      },
+      "\"mermaidcolorcap\":true": {
+        "match": [
+          "{\"mermaidcolorcap\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidcolorcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidcolorcap result (switch off): would 59029=1, fixed 59030=0, errors 59031=0"
+        ],
+        "noMatch": [
+          "mermaidcolorcap result (switch on): would 59029=1, fixed 59030=1, errors 59031=0",
+          "mermaidcolorcap result (switch off): would 59029=0, fixed 59030=0, errors 59031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidcolorcap result (switch on): would 59029=1, fixed 59030=1, errors 59031=0"
+        ],
+        "noMatch": [
+          "mermaidcolorcap result (switch off): would 59029=1, fixed 59030=0, errors 59031=0",
+          "mermaidcolorcap result (switch on): would 59029=1, fixed 59030=1, errors 59031=2",
+          "mermaidcolorcap result (switch on): would 59029=1, fixed 59030=0, errors 59031=0"
+        ]
+      }
+    }
   }
 ]

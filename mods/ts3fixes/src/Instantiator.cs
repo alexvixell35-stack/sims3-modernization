@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMermaidAgeDownTail = true;  // ON by default (EA bug fix); mermaidagedowntail (docs/7001): a mermaid whose tail outfit is missing, as after growing younger, gets a new one when she puts it on
+        [Tunable] public static bool kMermaidTailFresh = true;  // ON by default (EA bug fix); mermaidtailfresh (docs/7001): the mermaid's tail outfit is made again after a CAS session, so it has her new hair and face
+        [Tunable] public static bool kDiveOutfitFresh = true;  // ON by default (EA bug fix); diveoutfitfresh (docs/7001): snorkel, scuba, beekeeping, ballet, scout and dress-up outfits are made again after a CAS session, for all Sims
+        [Tunable] public static bool kMermaidColorCap = true;  // ON by default (EA bug fix); mermaidcolorcap (docs/7001): a mermaid outfit part with more than four colours no longer stops the colouring with an error
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

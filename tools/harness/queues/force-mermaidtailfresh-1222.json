@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mermaidtailfresh-force (2026-12-22): mermaidtailfresh off then on (runtime switch, default on): runs the step that follows EA's CASLogic.SaveSimToWorld; off = BROKEN (would 59023), on = FIXED (fixed 59024). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mermaidtailfresh",
+      "note": "[est 8 min] mermaidtailfresh off then on (runtime switch, default on): runs the step that follows EA's CASLogic.SaveSimToWorld; off = BROKEN (would 59023), on = FIXED (fixed 59024).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mermaidtailfresh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMermaidTailFresh(, |$)": 1,
+        "^ts3fixes: mermaidtailfresh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mermaidtailfresh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mermaidtailfresh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMermaidTailFresh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMermaidTailFresh, kZzz",
+            "ts3fixes: settings on: kMermaidTailFresh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMermaidTailFreshX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mermaidtailfresh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtailfresh result (switch off): would 59023=0, fixed 59024=0, errors 59025=0",
+            "ts3fixes: mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0",
+            "mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0"
+          ]
+        },
+        "^ts3fixes: mermaidtailfresh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtailfresh result (switch on): would 59023=1, fixed 59024=0, errors 59025=0",
+            "ts3fixes: mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0",
+            "mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0"
+          ]
+        },
+        "^ts3fixes: mermaidtailfresh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtailfresh result (switch on): would 59023=1, fixed 59024=1, errors 59025=0",
+            "ts3fixes: mermaidtailfresh result (switch off): would 59023=1, fixed 59024=0, errors 59025=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
