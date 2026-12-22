@@ -274864,6 +274864,281 @@
     }
   },
   {
+    "id": "modfridge-force",
+    "bug": "EA's ingredient scan (Inventory.GetCookableIngredients) hands out empty entries when the first item of a stack is a destroyed Ingredient; a fridge entry of a mod that reads them ends every click on the fridge for this Sim (docs/8000)",
+    "fix": "ts3fixes StackGuard.cs: cookscanlive (default on, EA bug fix), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "The fridge gets an entry written for this test that reads Key of everything in the scan. Controls: unknown and identified seeds of several kinds in one stack, whose first item is a living seed: EA skips the stack. States: a destroyed seed first with a Money Tree or Death Flower seed behind it, and by hand a fruit with an entry whose object is gone. EA's own fire pit list reads the scan the same way and is asked in each state. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "all switches off: 'verdict: BROKEN', both states give no menu. cookscanlive alone on: 'verdict: FIXED'. all seven on: 'verdict: FIXED'. A control that fails: UNEXPECTED.",
+    "switches": [
+      "cookscanlive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false,
+          "dragrefused": false,
+          "onelist": false,
+          "stacksplit": false
+        },
+        "mustMatch": "\"cookscanlive\":false",
+        "waitS": 1,
+        "note": "all seven off"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "all off: special seeds in one stack, one destroyed below the first"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "all off: EA's own clicks on the fridge, two controls and two states"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(on: none;.*verdict: BROKEN",
+        "max": 1500,
+        "note": "all off verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookscanliveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "all off counters"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "all off: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": true,
+          "dragrefused": false,
+          "onelist": false,
+          "stacksplit": false
+        },
+        "mustMatch": "\"cookscanlive\":true",
+        "waitS": 1,
+        "note": "cookscanlive alone on"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "cookscanlive alone: special seeds in one stack, one destroyed below the first"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "cookscanlive alone: EA's own clicks on the fridge, two controls and two states"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(on: cookscanlive;.*verdict: FIXED",
+        "max": 1500,
+        "note": "cookscanlive alone verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookscanliveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "cookscanlive alone counters"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "cookscanlive alone: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true,
+          "dragrefused": true,
+          "onelist": true,
+          "stacksplit": true
+        },
+        "mustMatch": "\"cookscanlive\":true",
+        "waitS": 1,
+        "note": "all seven on (the default)"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "all on: special seeds in one stack, one destroyed below the first"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "all on: EA's own clicks on the fridge, two controls and two states"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(on: menuguard\\+.*; off: none\\).*verdict: FIXED",
+        "max": 1500,
+        "note": "all on verdict"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "all on: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true,
+          "dragrefused": true,
+          "onelist": true,
+          "stacksplit": true
+        },
+        "note": "back to the defaults"
+      },
+      {
+        "cmd": "modfridge_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED",
+          "cookscanlive result (switch off): would 68009=0, fixed 68010=0, errors 68011=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0; verdict: BROKEN",
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=2; verdict: NOBUG",
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=0, errors 68011=0; verdict: NOBUG"
+        ]
+      },
+      "\"cookscanlive\":false": {
+        "match": [
+          "{\"cookscanlive\":false}"
+        ],
+        "noMatch": [
+          "{\"cookscanlive\":true}"
+        ]
+      },
+      "\"cookscanlive\":true": {
+        "match": [
+          "{\"cookscanlive\":true}"
+        ],
+        "noMatch": [
+          "{\"cookscanlive\":false}"
+        ]
+      },
+      "\\(on: none;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"modfridge force (on: none; off: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: no menu (NullReferenceException), scan 2 with 1 empty and 1 destroyed; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"modfridge force (on: cookscanlive; off: menuguard+mixedstackfind+emptystack+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}",
+          "{\"line\": \"modfridge force (on: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit; off: none): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}"
+        ]
+      },
+      "\\(on: cookscanlive;.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"modfridge force (on: cookscanlive; off: menuguard+mixedstackfind+emptystack+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"modfridge force (on: none; off: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: no menu (NullReferenceException), scan 2 with 1 empty and 1 destroyed; verdict: BROKEN\"}",
+          "{\"line\": \"modfridge force (on: cookscanlive; off: menuguard+mixedstackfind+emptystack+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 14 of 15, scan 2 with 1 empty and 1 destroyed; verdict: PARTLY\"}",
+          "{\"line\": \"modfridge force (on: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit; off: none): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}"
+        ]
+      },
+      "\\(on: menuguard\\+.*; off: none\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"modfridge force (on: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit; off: none): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"modfridge force (on: none; off: menuguard+mixedstackfind+emptystack+cookscanlive+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: no menu (NullReferenceException), scan 2 with 1 empty and 1 destroyed; verdict: BROKEN\"}",
+          "{\"line\": \"modfridge force (on: cookscanlive; off: menuguard+mixedstackfind+emptystack+dragrefused+onelist+stacksplit): control, unknown seeds of several kinds: 15 of 15, scan 0 with 0 empty and 0 destroyed; destroyed seed first, a seed that is no Ingredient behind: 15 of 15, scan 2 with 1 empty and 1 destroyed; verdict: FIXED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "dragrefused-force",
     "bug": "a stack dropped in another inventory while a Sim has reserved one of its items is listed in both; the next such drop lists it twice, and an item sold from one leaves a destroyed entry in the other (docs/8000)",
     "fix": "ts3fixes InvOneHome.cs: dragrefused (default on, EA bug fix), docs/8000",
@@ -275664,6 +275939,10 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "SeedStackStress.sims3"
             }
           ],
           "everyS": 2,
@@ -275987,6 +276266,10 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "SeedStackStress.sims3"
             }
           ],
           "everyS": 2,
@@ -276199,6 +276482,27 @@
       {
         "cmd": "onelist_saveload",
         "args": {
+          "op": "cansave"
+        },
+        "note": "no death, move or birth in the household: EA would ask before the save, and the autopilot would cancel it",
+        "until": {
+          "cmd": "onelist_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "onelist_saveload",
+        "args": {
           "op": "wreck"
         },
         "waitS": 1,
@@ -276227,6 +276531,10 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-onelist.sims3"
             }
           ],
           "everyS": 2,

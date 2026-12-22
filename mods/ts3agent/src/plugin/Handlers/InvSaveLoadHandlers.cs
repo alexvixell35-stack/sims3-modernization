@@ -17,6 +17,8 @@ namespace Ts3Agent
     //   wreck:  the active Sim gets, by hand, a seed that is listed twice in his inventory, a seed that is listed in his inventory and in the
     //           fridge, a stack with a dead entry above a living seed, and a seed whose entry names a stack that does not exist; an apple before, a
     //           stack of three seeds behind them. Nothing is undone. The living items of all inventories are remembered (this session only).
+    //   cansave: true when EA would write a save without asking first. In r22-m9 the Grim Reaper was with the household: EA asked, the autopilot
+    //           answered Cancel, no file was written, and the load of the missing file looked like a broken save.
     //   census: every inventory of the household (each Sim, the family inventory, the fridge): items by id and kind, and in all the living items, those
     //           listed twice or more, dead entries, entries under a wrong stack number, and the remembered items that are listed nowhere any more.
     //           Sims are not named. Verdict: BROKEN = something is listed twice; FIXED = nothing twice, dead or missing and all made items there;
@@ -74,11 +76,23 @@ namespace Ts3Agent
             for (int i = 0; i < 2; i++) if (!sim.TryToAddToStack(IslItem("Flame Fruit", true, Quality.Neutral, "ordinary"), key)) throw new McpException("onelist_saveload: the ordinary seeds did not stack");
         }
 
+        static object IslCanSave()
+        {
+            string why = null;
+            Sims3.UI.IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
+            bool asks = Sims3.Gameplay.UI.Responder.Instance.HudModel.CheckForEmergency(ref why);
+            Dictionary<string, object> r = Util.Obj();
+            r["cansave"] = !asks && om.CanSaveGame() && !om.SaveGameInProgress && Sims3.UI.UIManager.GetModalWindow() == null;
+            r["emergency"] = why;
+            return r;
+        }
+
         static object IslSaveLoad(Args a)
         {
             RequireLive();
             string op = a.Str("op", "census");
-            if (op != "wreck" && op != "census") throw new McpException("onelist_saveload: op wreck|census");
+            if (op == "cansave") return IslCanSave();
+            if (op != "wreck" && op != "census") throw new McpException("onelist_saveload: op cansave|wreck|census");
             Sim me = Sim.ActiveActor;
             if (me == null || me.Household == null) throw new McpException("onelist_saveload: no active Sim");
             if (op == "wreck") { sIslBefore = null; IslWreck(me); }

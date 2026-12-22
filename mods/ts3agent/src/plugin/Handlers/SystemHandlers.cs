@@ -29,6 +29,7 @@ namespace Ts3Agent
             RegisterSeedFridgeProbe(); // SeedFridgeProbeHandlers.cs, repro seedfridgeprobe (docs/8000)
             RegisterForceMenuGuard(); // ForceMenuGuardHandlers.cs, repros menuguard-force, mixedstackfind-force, emptystack-force, cookscanlive-force (docs/8000)
             RegisterInvSaveLoad();  // InvSaveLoadHandlers.cs, docs/8000
+            RegisterForceModFridge(); // ForceModFridgeHandlers.cs, repro modfridge-force (docs/8000)
             RegisterSeedStackStress(); // SeedStackStressHandlers.cs, repro seedstackstress (docs/8000)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test

@@ -86,6 +86,37 @@ What that stack then does [verified, decompiled; `X` = a seed of another plant t
 
 **Does it explain the fridge? No, not EA's own fridge.** It explains two Store appliances, and it would explain a fridge whose menu a mod builds from the scan's entries. It needs the Garden Station, one identified seed of a mixed stack sold or planted, and no load since. Against it: the reports call them "Unknown Special Seed", and these are known.
 
+## A mod or object that reads the ingredient scan
+
+What EA's scan (`Inventory.GetCookableIngredients`) hands out for each state of a stack [verified, decompiled]. The first item decides: it must be an `Ingredient` and no seed. Then up to three free items follow, cast with `as Ingredient`.
+
+| First item | Behind it | The scan gives |
+|---|---|---|
+| living seed, unknown | any special seeds, unknown | nothing: the stack is skipped |
+| living seed, identified | identified or unknown seeds, also of other kinds | nothing: an identified seed is still a seed |
+| fruit | seeds | EA never builds it: `PlantHelper.ShouldStack` refuses a seed on a fruit |
+| fruit | fruit of the same kind | the fruit |
+| **destroyed `Ingredient` seed** (it has no plant part left, so it counts as fruit) | Money Tree, Death Flower, Omni Plant or Forbidden Fruit seeds | the destroyed one and **an empty entry** for each |
+| fruit or destroyed seed | an entry whose object is gone (made by hand; EA's repair at load drops it) | **an empty entry** |
+| no item | - | the scan itself throws (`emptystack`, `menuguard`) |
+
+`Key` is a plain field, so a destroyed ingredient can be read; only the empty entry throws.
+
+So a dead entry must exist first, and must have become the first item. Two ways are known: seeds identified in their stack by the Store's Garden Station and then planted or sold, and the refused drag. A third was followed and is closed by EA's window: `DoPlant` takes the seed out with a removal that is refused while the stack hangs on the mouse, but a stack with a seed reserved for planting cannot be picked up. **Picking up, stacking, planting, selling and loading unknown special seeds alone was not found to make one.** That is "none found", not "impossible". The reports say "Unknown" seeds, which speaks against the Garden Station.
+
+Who reads the scan without a test for empty entries:
+
+- EA's **fire pit**: `Roast` reads `Key` in its `Test`, so a click on a fire pit that burns ends without a menu.
+- The Store's teppanyaki grill and wood-fired oven, see above.
+- The wish and challenge "get the ingredients for a meal" (`GetIngredientsForMealCheckFunction`): the check throws, no click.
+- EA's fridge, stove, microwave, food processor and grill test for it.
+
+Compatibility note, "No Fridge Shopping" by ani_ (read in a public source, which may differ from the release): its fridge entry has a random choice that reads the scan without such a test. **By that source a click does not get there**: the choice runs only for an entry without a recipe, and the menu gets only entries with one. It is the entry autonomy tests, so there the household Sim's own choice of a meal would fail, not the click, which is the opposite of the reports. Its entries on stove, microwave, food processor, grill and the two Store appliances use EA's own test, which copes. So it is not shown to be the cause.
+
+Which switch helps: `cookscanlive` alone is enough for every reader above, clicks and autonomy, because no empty or destroyed entry leaves the scan. `menuguard` alone brings the menu back without the entry that failed, and does nothing for autonomy. `onelist` and `dragrefused` stop the way over the drag, `stacksplit` the way over the Garden Station and mixed stacks in old saves; neither covers the other's way, nor a dead entry of unknown origin.
+
+`modfridge-force` (queue `force-modfridge-1222`, NOT RUN) puts an entry written for the test on the fridge that reads `Key` of everything in the scan, and clicks: unknown and identified mixed stacks (controls), a destroyed seed first with a Money Tree or Death Flower seed behind it, and the entry without an object. All switches off, `cookscanlive` alone, all on. It also asks EA's fire pit list in each state.
+
 ## How a stack can become empty
 
 Read [verified, decompiled]: `Inventory` (all of it), `InventoryStack`, `InventoryItem`, `ListSorted`, `InventoryModel`, the drag code of `InventoryPanel`, `ItemComponent`, `GameObject.Destroy` / `Dispose`, `PlantHelper.ShouldStack`, both `StacksWith`, `PlantObject`, `DoPlant`, the consignment register, `DoIdentifySeeds`.
@@ -178,6 +209,8 @@ Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death F
 
 `emptystack-force` runs with `menuguard` off in both arms, `menuguard-force` with `emptystack` off, so each shows its own work. `dragrefused-force` goes the way of a player to PARENT, DOUBLE, DEAD / LOST and the full hand, in the calls of EA's window, and
 clicks the fridge and the other kitchen objects after each; the other five switches are off in both arms. `onelist-force` runs EA's load repair on three doubled seeds. `stacksplit-force` calls the Garden Station's own method, repairs an old stack, sells a seed EA cannot find and runs the Store grill's test one step later.
+
+Run r22-m9 of `onelist-saveload`: no result. The save was never written: the Grim Reaper was with the household, EA asked first, and the autopilot answered Cancel; the load then asked for a file that was not there. The broken inventories were not the cause: in the same run a save with DEAD, LOST, PARENT and DOUBLE states (all switches off) was written and loaded in 30 s, as in r22-m5, and EA's load repair has no loop that such an entry could keep going [verified, decompiled]. The test now waits until EA would not ask, and until the new file is there.
 
 `onelist-saveload` (queue `force-onelist-saveload-1222`, agent step `onelist_saveload`, ops wreck and census) tests the load repair with a real save.
 The active Sim gets by hand: a seed listed twice, one listed with him and in the fridge, a dead entry above a living seed, and an entry that names a stack
