@@ -273863,5 +273863,173 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wishtreeguard-force",
+    "bug": "A wish tree whose root node did not parse (its primitive missing: partial install, patch, tree mod) has Root == null; EA's DreamTree.ActivateTreeForSim throws, and SetupForNewSim / the post-load fixup stop setting up every later tree for that Sim (docs/2905)",
+    "fix": "ts3fixes WishTreeGuard.cs: wishtreeguard (default on, crash guard), docs/2905",
+    "save": "Baseline-BP-Spring (any world with an active Sim)",
+    "note": "Case trace: ParseDreamTreeByKey adds the tree before its nodes; a root whose ParseNodeInstance returns null is never SetRoot, so Root is null; StartupTree accepts it; ActivateTreeForSim dereferences Root. The handler builds exactly that tree with EA's public DreamTree constructor (base game, human, no nodes) and never adds it to EA's table, then calls EA's ActivateTreeForSim for the active Sim. The hook goes in at load (default on); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN' (EA threw, would 30521 up). on: 'verdict: FIXED' (empty list, fixed 30520 up). errors 30522 = 0. rows=True.",
+    "switches": [
+      "wishtreeguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, active Sim instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtreeguard": false
+        },
+        "mustMatch": "\"wishtreeguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishtreeguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's DreamTree.ActivateTreeForSim on a tree whose root did not parse (EA's public DreamTree constructor, no nodes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTreeGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtreeguard": true
+        },
+        "mustMatch": "\"wishtreeguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishtreeguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: EA's DreamTree.ActivateTreeForSim on a tree whose root did not parse (EA's public DreamTree constructor, no nodes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTreeGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTreeGuardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and the rootless census of the parsed trees"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtreeguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtreeguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wishtreeguard force (switch off): rootless tree, EA's ActivateTreeForSim for Ann Lee threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishtreeguard force (switch on): rootless tree, EA's ActivateTreeForSim for Ann Lee returned 0 nodes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"wishtreeguard force (switch off): rootless tree, EA's ActivateTreeForSim for Ann Lee threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wishtreeguard force (switch on): rootless tree, EA's ActivateTreeForSim for Ann Lee returned 0 nodes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wishtreeguard force (switch off): rootless tree, EA's ActivateTreeForSim for Ann Lee threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"wishtreeguard force (switch on): rootless tree, EA's ActivateTreeForSim for Ann Lee returned 0 nodes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"wishtreeguard\":false": {
+        "match": [
+          "{\"wishtreeguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishtreeguard\":true}"
+        ]
+      },
+      "\"wishtreeguard\":true": {
+        "match": [
+          "{\"wishtreeguard\":true}"
+        ],
+        "noMatch": [
+          "{\"wishtreeguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishtreeguard result (switch off): would 30521=1, fixed 30520=0, errors 30522=0"
+        ],
+        "noMatch": [
+          "wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0",
+          "wishtreeguard result (switch off): would 30521=0, fixed 30520=0, errors 30522=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0"
+        ],
+        "noMatch": [
+          "wishtreeguard result (switch off): would 30521=1, fixed 30520=0, errors 30522=0",
+          "wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=2",
+          "wishtreeguard result (switch on): would 30521=1, fixed 30520=0, errors 30522=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "wishtreeguard check (switch on): rows=True; 492 trees, 0 without a root; would 30521=1, fixed 30520=1, errors 30522=0"
+        ],
+        "noMatch": [
+          "wishtreeguard check (switch on): rows=False; 492 trees, 0 without a root; would 30521=1, fixed 30520=1, errors 30522=0"
+        ]
+      }
+    }
   }
 ]
