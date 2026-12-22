@@ -65,6 +65,10 @@ namespace Ts3Fixes
         // A Sim whose bladder is about to fail (or has failed) on a lot.
         //   simOk   a human, child or older, no robot, not swimming
         //   kGo = it takes a shower and its bladder fills there; kNoShower = no shower either, the game's own way.
+        // Scope of showerpee / showerpeeplan: they fill the bladder motive (a faked result), so household, selected and unknown-scope
+        // Sims (isPlayerSim = Fixes.IsPlayerSim) are in scope only with the hh switch (docs/1024). ShlScope is always true: not for this.
+        public static bool PeeScope(bool hhSwitchOn, bool isPlayerSim) { return hhSwitchOn || !isPlayerSim; }
+
         public static int Pee(bool on, bool simOk, bool toiletUsable, bool showerUsable, bool simScope)
         {
             if (!simOk || toiletUsable) return kNone;
@@ -77,7 +81,9 @@ namespace Ts3Fixes
         //   showerpee (base): the Sim has to pee (HasToPee / ReallyHasToPee) and no toilet is usable now;
         //   showerpeeplan: the Sim has to pee or will within kPeeSoonMinutes, whatever the toilets (it needs both: it is
         //   in the shower already, the facility planner's preferred way when the toilets are busy or far).
-        //   kGo = base path, kWould = plan path off but it would, kExempt = out of scope; plan = the plan path fired.
+        //   kGo = base path, kWould = plan path off but it would fill (soon, any toilets, the base did not fill; counter 4761,
+        //   the plan's off-arm proof; any scope, as Join / Pee count would), kExempt = out of scope; plan = the plan path fired.
+        //   With the base off the answer never reads toiletUsable, so a caller with both switches off may skip the toilet walk.
         public static int PeeAtShower(bool baseOn, bool baseScope, bool planOn, bool planScope, bool simOk, bool low, float minutesToUrgent, bool toiletUsable, out bool plan)
         {
             plan = false;
@@ -85,7 +91,9 @@ namespace Ts3Fixes
             if (baseOn && baseScope && low && !toiletUsable) return kGo;
             bool soon = low || minutesToUrgent <= kPeeSoonMinutes;
             if (!soon) return kNone;
-            if (!planOn) return low && toiletUsable ? kWould : kNone;
+            // (before 2026-12-19: would only when low with a usable toilet, so a Sim that will have to pee soon, the plan's own
+            // case, counted nothing in the off arm)
+            if (!planOn) return kWould;
             if (!planScope) return kExempt;
             plan = true;
             return kGo;
@@ -106,3 +114,11 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["off arm counts only low with a toilet (the old would)", "if (!planOn) return kWould;", "if (!planOn) return low && toiletUsable ? kWould : kNone;"]
+// mutant: ["would counted when not soon", "if (!soon) return kNone;", "if (!soon && planOn) return kNone;"]
+// mutant: ["would only in the plan's scope", "if (!planOn) return kWould;", "if (!planOn) return planScope ? kWould : kExempt;"]
+// mutant: ["base fills with its switch off", "if (baseOn && baseScope && low && !toiletUsable) return kGo;", "if (baseScope && low && !toiletUsable) return kGo;"]
+// mutant: ["base fills out of scope", "if (baseOn && baseScope && low && !toiletUsable) return kGo;", "if (baseOn && low && !toiletUsable) return kGo;"]
+// mutant: ["plan fills out of scope", "if (!planScope) return kExempt;", "if (false) return kExempt;"]
+// mutant: ["soon window ignored", "bool soon = low || minutesToUrgent <= kPeeSoonMinutes;", "bool soon = true;"]
+// mutant: ["pee scope open to player Sims", "return hhSwitchOn || !isPlayerSim;", "return true;"]

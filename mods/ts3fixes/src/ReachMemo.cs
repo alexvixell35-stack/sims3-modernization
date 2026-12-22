@@ -190,7 +190,7 @@ namespace Ts3Fixes
                         key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + RmGroup(actor) + "/" + actor.Level;
                         RoutePlanResultType t;
                         bool hit = RmLookup(key, this, stamp, stampPath, Instantiator.kReachMemoMinutes, out t);
-                        bool player = IsPlayerSim(actor);
+                        bool player = false;  // docs/1024: a memo applies to every Sim
                         int v = ReachMemoCore.Decide(hit, false, player, ShortcutOn("reachmemofire"), ShortcutOn("reachmemofirehh"));
                         if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRm + 1 : kRm]++; return RmFailed(actor, t); }
                         if (v == ReachMemoCore.kWould) PatchCounters()[kRm + 2]++;
