@@ -767,6 +767,7 @@ namespace Ts3Agent
             if (c.Length > 98002) { r["gohomeboat_would"] = c[98000]; r["gohomeboat_fixed"] = c[98001]; r["gohomeboat_errors"] = c[98002]; } // FamilyBoats.cs
             if (c.Length > 98005) { r["boathomereturn_would"] = c[98003]; r["boathomereturn_fixed"] = c[98004]; r["boathomereturn_errors"] = c[98005]; } // FamilyBoats.cs
             if (c.Length > 98008) { r["boathomepark_would"] = c[98006]; r["boathomepark_fixed"] = c[98007]; r["boathomepark_errors"] = c[98008]; } // FamilyBoats.cs
+            if (c.Length > 98024) r["boathomepark_nopost"] = c[98024]; // no mooring post after EA's Park: back in the pocket
             if (c.Length > 98011) { r["boatreboard_would"] = c[98009]; r["boatreboard_fixed"] = c[98010]; r["boatreboard_errors"] = c[98011]; } // FamilyBoats.cs
             if (c.Length > 98014) { r["diveboatwait_would"] = c[98012]; r["diveboatwait_fixed"] = c[98013]; r["diveboatwait_errors"] = c[98014]; } // FamilyBoats.cs
             if (c.Length > 98017) { r["boatkidshome_would"] = c[98015]; r["boatkidshome_fixed"] = c[98016]; r["boatkidshome_errors"] = c[98017]; } // FamilyBoats.cs

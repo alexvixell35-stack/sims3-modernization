@@ -22,7 +22,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = sw + " result (switch " + (on ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + (would + 1) + "=" + c[would + 1]
-                    + ", errors " + (would + 2) + "=" + c[would + 2];
+                    + ", errors " + (would + 2) + "=" + c[would + 2] + (would == kFmbPark ? ", no post " + kFmbNoPost + "=" + c[kFmbNoPost] : "");
                 DiagLine(line);
                 return line;
             }

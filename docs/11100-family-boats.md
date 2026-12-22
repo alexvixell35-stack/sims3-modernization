@@ -15,7 +15,8 @@ otherwise.
 | `shorehouseboat` | on | 98018 / 98019 / 98020 | "Return to Shore" goes to the houseboat the boat came from |
 | `npcboatowner` | on | 98021 / 98022 / 98023 | the new boat of an NPC belongs to his home from the first trip on |
 
-98024-98029 are spare.
+98024: `boathomepark` found no mooring post after EA's `Park`, the boat is back in the pocket (no error). 98025-98029 are spare.
+Each kind of error is written to ts3native.log once, with its text.
 
 ## gohomeboat
 
@@ -34,6 +35,8 @@ otherwise.
 - Cause: EA parks a vehicle at home only when it is not in the inventory, and a trip that ends at a lot without a post puts the boat there.
 - When: After a trip to the beach the boat is in the pocket of the driver. He comes home by taxi: nobody else of the family can use the boat although the post at home is free.
 - Fix: on the same event every boat in the pocket that belongs to this home takes EA's `Park(home, sim)` when a post is free. A boat that was in the pocket when he left home stays there (the player put it there), and so do windsurfing boards and the made-up boats of NPCs.
+- How: the mooring runs in a task of its own, not inside the lot-change event: `MooringPost.ParkVehicle` pushes Sims off the footprint and waits for them. The task asks everything again. One try: when the boat has no post afterwards, or EA's code throws, it goes back into the pocket, a post reserved by the try is freed, and the boat is left alone until the Sim's next trip.
+- Soak of 2026-12-22 (first version, mooring inside the event): 1 fixed, 31 counted as errors. That counter mixed "no post after Park" with exceptions; which of them it was is not known. They are counted apart now.
 
 ## boatreboard
 
@@ -85,4 +88,5 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `boathomepark-force` has a third part: switch on, a home without a free post,
+expected `verdict: KEPT` (the boat stays in the pocket, no counter moves).

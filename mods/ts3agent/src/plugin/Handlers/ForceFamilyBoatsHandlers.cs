@@ -84,7 +84,7 @@ namespace Ts3Agent
         static readonly Sim[] sFmfSims = new Sim[2];
         static BoatOwnable sFmfBoat;
         static Houseboat sFmfHouse;
-        static bool sFmfBug, sFmfVoid, sFmfReady;
+        static bool sFmfBug, sFmfVoid, sFmfReady, sFmfNoPost;  // sFmfNoPost: boathomepark, a home without a free post
         static string sFmfWhat;
         delegate Boat FmfBoatFn();
 
@@ -194,6 +194,19 @@ namespace Ts3Agent
             sFmfSims[0] = first; FmfCalm(first);
         }
 
+        // Somebody whose home has no free mooring post.
+        static void FmfNoPostOwner()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FmfNpc(s, true)) continue;
+                bool free = false;
+                foreach (MooringPost p in Sims3.Gameplay.Queries.GetObjects<MooringPost>(s.LotHome)) if (p.ReservedVehicle == null && p.GetParkedBoat() == null) free = true;
+                if (!free) { sFmfSims[0] = s; FmfCalm(s); return; }
+            }
+            throw new McpException("boathomepark_force: every home of a free adult NPC has a free mooring post");
+        }
+
         static Vector3 FmfSeaSpot()
         {
             Vector3 shore, dir;
@@ -257,11 +270,11 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFmfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FmfUndo(); sFmfSet = true; FmfSetup(part, r); return r; }
+            if (op == "setup") { FmfUndo(); sFmfSet = true; sFmfNoPost = !a.Bool("post", true); FmfSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFmfSet; FmfUndo(); return r; }
             if (!sFmfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 98023) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 98024) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFmfBase = (int[])c.Clone(); FmfTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFmfBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -271,6 +284,7 @@ namespace Ts3Agent
             string detail = FmfRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            if (sFmfNoPost) verdict = !sFmfVoid && !bug && would == 0 && fixd == 0 && err == 0 && c[98024] == sFmfBase[98024] ? "KEPT" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -295,7 +309,7 @@ namespace Ts3Agent
                 }
                 case "boathomepark":
                 {
-                    FmfPostOwner();
+                    if (sFmfNoPost) FmfNoPostOwner(); else FmfPostOwner();
                     FmfAway(sFmfSims[0]);
                     break;
                 }
@@ -474,6 +488,11 @@ namespace Ts3Agent
                 bool home = sFmfSims[0].LotCurrent == sFmfSims[0].LotHome, moored = sFmfBoat.Parent is MooringPost;
                 sFmfBug = home && !moored; sFmfVoid = !home;
                 sFmfWhat = "home with a boat in the pocket and a free post (at home " + home + "): moored " + moored;
+                if (sFmfNoPost)
+                {
+                    sFmfBug = !sFmfBoat.InInventory;
+                    sFmfWhat = "home with a boat in the pocket and no free post (at home " + home + "): still in the pocket " + sFmfBoat.InInventory;
+                }
             }
             bug = sFmfBug;
             if (sFmfVoid) sFmfWhat += " (VOID: the case did not arise)";
@@ -501,7 +520,7 @@ namespace Ts3Agent
                 }
             sFmfMade.Clear();
             sFmfSims[0] = null; sFmfSims[1] = null;
-            sFmfBoat = null; sFmfHouse = null; sFmfWhat = null; sFmfBug = false; sFmfVoid = false; sFmfReady = false;
+            sFmfBoat = null; sFmfHouse = null; sFmfWhat = null; sFmfBug = false; sFmfVoid = false; sFmfReady = false; sFmfNoPost = false;
             sFmfSet = false; sFmfBase = null;
         }
     }

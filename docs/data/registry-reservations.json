@@ -14178,7 +14178,7 @@
       "from": 98000,
       "to": 98029,
       "by": "island-build2-1222",
-      "what": "gohomeboat 98000-98002, boathomereturn 98003-98005, boathomepark 98006-98008, boatreboard 98009-98011, diveboatwait 98012-98014, boatkidshome 98015-98017, shorehouseboat 98018-98020, npcboatowner 98021-98023, the rest spare",
+      "what": "gohomeboat 98000-98002, boathomereturn 98003-98005, boathomepark 98006-98008, boatreboard 98009-98011, diveboatwait 98012-98014, boatkidshome 98015-98017, shorehouseboat 98018-98020, npcboatowner 98021-98023, boathomepark no post 98024, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

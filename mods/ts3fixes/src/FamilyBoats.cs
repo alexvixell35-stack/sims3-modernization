@@ -23,7 +23,7 @@ namespace Ts3Fixes
     //
     //   gohomeboat       [98000-98002] "Go Home" after a boat trip takes the passengers along although a car stands at home
     //   boathomereturn   [98003-98005] the boat of a Sim who came home another way comes home too
-    //   boathomepark     [98006-98008] a boat in the pocket is moored at home when a post is free
+    //   boathomepark     [98006-98008] a boat in the pocket is moored at home when a post is free; [98024] no mooring post after EA's Park (back in the pocket, no error)
     //   boatreboard      [98009-98011] a driver who swims beside his occupied boat climbs back in before a trip by boat
     //   diveboatwait     [98012-98014] the boat, its passengers and the claim wait while the driver dives or windsurfs
     //   boatkidshome     [98015-98017] who waits in a boat whose driver does not come back gets home
@@ -31,7 +31,7 @@ namespace Ts3Fixes
     //   npcboatowner     [98021-98023] the new boat of an NPC belongs to his home from the first trip on
     public static partial class Fixes
     {
-        const int kFmbHome = 98000, kFmbReturn = 98003, kFmbPark = 98006, kFmbBoard = 98009, kFmbDive = 98012, kFmbKids = 98015, kFmbShore = 98018, kFmbOwner = 98021;
+        const int kFmbHome = 98000, kFmbReturn = 98003, kFmbPark = 98006, kFmbBoard = 98009, kFmbDive = 98012, kFmbKids = 98015, kFmbShore = 98018, kFmbOwner = 98021, kFmbNoPost = 98024;
         const BindingFlags kFmbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). FmbDone counts fixed, or an error when the changed state
@@ -43,7 +43,33 @@ namespace Ts3Fixes
             return false;
         }
 
-        static void FmbDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+        static void FmbDone(string sw, bool there, int would)
+        {
+            if (there) PatchCounters()[would + 1]++;
+            else FmbError(sw, would, "the changed state is not there");
+        }
+
+        static readonly Dictionary<string, bool> sFmbSaid = new Dictionary<string, bool>();
+
+        // Each kind of text once per game start, in ts3native.log.
+        static void FmbSay(string kind, string line)
+        {
+            if (sFmbSaid.ContainsKey(kind)) return;
+            sFmbSaid[kind] = true;
+            DiagLine(line);
+        }
+
+        static void FmbError(string sw, int would, string what)
+        {
+            PatchCounters()[would + 2]++;
+            FmbSay(sw + what, sw + ": error: " + what);
+        }
+
+        static void FmbThrew(string sw, int would, Exception e)
+        {
+            PatchCounters()[would + 2]++;
+            FmbSay(sw + e.GetType().Name, sw + ": threw " + e);
+        }
 
         static bool FmbHave(string sw, object m, string name)
         {
@@ -163,10 +189,10 @@ namespace Ts3Fixes
                 l.RemoveAll(delegate(Sim f) { return f == null || f == sim || f.HasBeenDestroyed || FmbSeated(f, b) || f.LotHome != sim.LotHome; });
                 if (l.Count == 0 || !FmbTry("gohomeboat", kFmbHome)) return;
                 g.SimFollowers = l;
-                FmbDone(g.SimFollowers.Count > 0, kFmbHome);
+                FmbDone("gohomeboat", g.SimFollowers.Count > 0, kFmbHome);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kFmbHome + 2]++; }
+            catch (Exception e) { FmbThrew("gohomeboat", kFmbHome, e); }
         }
 
         public class FmbHomeHook
@@ -184,10 +210,12 @@ namespace Ts3Fixes
 
         static Sim.OnLotChanged sFmbListener;
         static readonly Dictionary<ulong, List<ulong>> sFmbCarried = new Dictionary<ulong, List<ulong>>();  // Sim -> boats in his inventory when he last left home
+        static readonly Dictionary<ulong, bool> sFmbNoPost = new Dictionary<ulong, bool>();  // boats that got no post at the last homecoming: one try, then none until the Sim's next trip
 
         static void FmbWorldLoaded(object sender, EventArgs e)
         {
             sFmbCarried.Clear();
+            sFmbNoPost.Clear();
             if (sFmbListener != null) Sim.OnLotChangedEvent -= sFmbListener;
             sFmbListener = FmbLotChanged;
             Sim.OnLotChangedEvent += sFmbListener;
@@ -201,7 +229,11 @@ namespace Ts3Fixes
             if (oldLot == home)
             {
                 List<ulong> with = new List<ulong>();
-                foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false)) with.Add(((BoatOwnable)v).ObjectId.Value);
+                foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false))
+                {
+                    ulong boat = ((BoatOwnable)v).ObjectId.Value;
+                    if (!sFmbNoPost.Remove(boat)) with.Add(boat);  // a new trip: a boat that got no post has its next try when he is back
+                }
                 sFmbCarried[id] = with;
                 return;
             }
@@ -210,10 +242,10 @@ namespace Ts3Fixes
             sFmbCarried.Remove(id);
             try { FmbReturn(sim, home); }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kFmbReturn + 2]++; }
-            try { FmbMoorAll(sim, home, carried); }
+            catch (Exception e) { FmbThrew("boathomereturn", kFmbReturn, e); }
+            try { FmbMoorLater(sim, home, carried); }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kFmbPark + 2]++; }
+            catch (Exception e) { FmbThrew("boathomepark", kFmbPark, e); }
         }
 
         // A Sim of the family, other than this one, who can take the helm and is still on the lot where the boat lies.
@@ -233,23 +265,72 @@ namespace Ts3Fixes
             if (!FmbBring(b.GetOwnerLot() == home, b.InInventory, b.LotCurrent == home, b.InUse || b.HasAnyOccupants(), FmbSwimmers(b, sim.SimDescription.SimDescriptionId), FmbDriverThere(sim, b.LotCurrent)) || !FmbTry("boathomereturn", kFmbReturn)) return;
             b.Park(home, sim);
             sim.SetReservedBoat(null);
-            FmbDone(b.InInventory || b.Parent is MooringPost && b.LotCurrent == home, kFmbReturn);
+            FmbDone("boathomereturn", b.InInventory || b.Parent is MooringPost && b.LotCurrent == home, kFmbReturn);
         }
 
-        static void FmbMoorAll(Sim sim, Lot home, List<ulong> carried)
+        static bool FmbMoorNow(Sim sim, Lot home, List<ulong> carried, BoatOwnable b)
         {
+            if (b.HasBeenDestroyed || !sim.Inventory.Contains(b) || sFmbNoPost.ContainsKey(b.ObjectId.Value)) return false;
+            MooringPost[] posts = Sims3.Gameplay.Queries.GetObjects<MooringPost>(home);
+            MooringPost own = BoatOwnable.GetReservedMooringPost(posts, b);
+            bool free = own != null ? own.GetParkedBoat() == null : BoatOwnable.GetClosestUnreservedMooringPost(posts, b) != null;
+            return FmbMoor(!(b is WindSurfboard), b.GetOwnerLot() == home, b.GeneratedOwnableForNpc, b.PendingUse, carried != null && carried.Contains(b.ObjectId.Value), free);
+        }
+
+        // The mooring runs in a task of its own: EA's MooringPost.ParkVehicle pushes Sims off the footprint and waits for them,
+        // and the event comes from the middle of Sim.InternalOnSetLotCurrent.
+        static void FmbMoorLater(Sim sim, Lot home, List<ulong> carried)
+        {
+            List<BoatOwnable> boats = null;
             foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false))
             {
                 BoatOwnable b = (BoatOwnable)v;
-                if (b.HasBeenDestroyed) continue;
-                MooringPost[] posts = Sims3.Gameplay.Queries.GetObjects<MooringPost>(home);
-                MooringPost own = BoatOwnable.GetReservedMooringPost(posts, b);
-                bool free = own != null ? own.GetParkedBoat() == null : BoatOwnable.GetClosestUnreservedMooringPost(posts, b) != null;
-                if (!FmbMoor(!(b is WindSurfboard), b.GetOwnerLot() == home, b.GeneratedOwnableForNpc, b.PendingUse, carried != null && carried.Contains(b.ObjectId.Value), free) || !FmbTry("boathomepark", kFmbPark)) continue;
-                if (!sim.Inventory.TryToRemove(b)) continue;
-                b.Park(home, sim);  // EA: the post, else back into the inventory
-                FmbDone(b.Parent is MooringPost, kFmbPark);
+                if (!FmbMoorNow(sim, home, carried, b)) continue;
+                if (boats == null) boats = new List<BoatOwnable>();
+                boats.Add(b);
             }
+            if (boats == null) return;
+            Simulator.AddObject(new LoopTask(delegate
+            {
+                foreach (BoatOwnable b in boats)
+                {
+                    try { FmbMoorOne(sim, home, carried, b); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { FmbThrew("boathomepark", kFmbPark, e); }
+                }
+            }));
+        }
+
+        // One try. A boat that is not at a post afterwards goes back into the pocket and stays there until the Sim's next trip.
+        static void FmbMoorOne(Sim sim, Lot home, List<ulong> carried, BoatOwnable b)
+        {
+            // the task starts later: everything is asked again
+            if (sim.HasBeenDestroyed || sim.Inventory == null || sim.LotHome != home || sim.LotCurrent != home || !FmbMoorNow(sim, home, carried, b) || !FmbTry("boathomepark", kFmbPark)) return;
+            bool hadPost = BoatOwnable.GetReservedMooringPost(Sims3.Gameplay.Queries.GetObjects<MooringPost>(home), b) != null;
+            if (!sim.Inventory.TryToRemove(b)) return;
+            bool threw = true;
+            try
+            {
+                b.Park(home, sim);  // EA: the post, else back into the inventory
+                threw = false;
+            }
+            finally
+            {
+                if (!b.HasBeenDestroyed && !(b.Parent is MooringPost)) FmbBackInPocket(sim, home, b, hadPost, threw);
+                else if (!threw) FmbDone("boathomepark", !b.HasBeenDestroyed, kFmbPark);
+            }
+        }
+
+        static void FmbBackInPocket(Sim sim, Lot home, BoatOwnable b, bool hadPost, bool threw)
+        {
+            sFmbNoPost[b.ObjectId.Value] = true;
+            string at = b.Parent != null ? b.Parent.GetType().Name : b.InInventory ? "pocket" : "none";
+            MooringPost post = hadPost ? null : BoatOwnable.GetReservedMooringPost(Sims3.Gameplay.Queries.GetObjects<MooringPost>(home), b);
+            if (post != null && post.GetParkedBoat() == null) post.UnReserveSpot(b);
+            if (!b.InInventory && (sim.HasBeenDestroyed || sim.Inventory == null || !sim.Inventory.TryToAdd(b))) FmbError("boathomepark", kFmbPark, "the boat does not go back into the pocket");
+            if (threw) return;  // the caller counts it
+            PatchCounters()[kFmbNoPost]++;
+            FmbSay("boathomepark no post", "boathomepark: no mooring post after Park: " + b.GetType().Name + ", parent " + at + "; back in the pocket " + b.InInventory);
         }
 
         // ---- boatreboard ---------------------------------------------------------------------------------------------------
@@ -293,7 +374,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbBoard + 2]++; }
+                catch (Exception e) { FmbThrew("boatreboard", kFmbBoard, e); }
                 Boat r = AskOrig(lot, bAddPending, followers, ref disallowedOnlyTemporary);
                 if (mine != null && s.GetReservedBoat() == null && !mine.HasBeenDestroyed && mine.Driver == null)
                 {
@@ -324,7 +405,7 @@ namespace Ts3Fixes
                 if (b.RoutingComponent == null || b.RoutingComponent.IsRouting || !FmbTry("boatreboard", kFmbBoard)) return;
                 if (!b.RouteToAndGetIn(s, true, true, false))
                 {
-                    if (!s.HasExitReason(ExitReason.CancelExternal)) { PatchCounters()[kFmbBoard + 2]++; s.RemoveExitReason(ExitReason.RouteFailed); }
+                    if (!s.HasExitReason(ExitReason.CancelExternal)) { FmbError("boatreboard", kFmbBoard, "no way back into the boat"); s.RemoveExitReason(ExitReason.RouteFailed); }
                     return;  // cancelled, or no way to the boat: EA's code runs
                 }
                 r.FollowerAgeGenderSpecies = (uint)b.GetBoatSpecies();
@@ -334,10 +415,10 @@ namespace Ts3Fixes
                 r.SetOption2(Route.RouteOption2.UseFollowerStartOrientation, b.UsesTurnHelperFootprint());
                 r.SetOption(Route.RouteOption.RouteAsGhost, false);
                 r.ReplanFromPoint(b.PositionOnFloor);
-                FmbDone(b.Driver == s, kFmbBoard);
+                FmbDone("boatreboard", b.Driver == s, kFmbBoard);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kFmbBoard + 2]++; }
+            catch (Exception e) { FmbThrew("boatreboard", kFmbBoard, e); }
         }
 
         public class FmbRouteHook
@@ -377,16 +458,16 @@ namespace Ts3Fixes
                     if (dive) s.SetReservedBoat(null);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbDive + 2]++; dive = false; }
+                catch (Exception e) { FmbThrew("diveboatwait", kFmbDive, e); dive = false; }
                 try { ExitOrig(); }
                 finally { if (dive && !b.HasBeenDestroyed) s.SetReservedBoat(b); }
                 try
                 {
-                    if (dive) FmbDone(!b.HasBeenDestroyed && s.GetReservedBoat() == b && b.DriverInTheWaterSimId == s.SimDescription.SimDescriptionId && (b.Passengers != null ? b.Passengers.Length : 0) == seats, kFmbDive);
+                    if (dive) FmbDone("diveboatwait", !b.HasBeenDestroyed && s.GetReservedBoat() == b && b.DriverInTheWaterSimId == s.SimDescription.SimDescriptionId && (b.Passengers != null ? b.Passengers.Length : 0) == seats, kFmbDive);
                     if (b != null) FmbWatch(b);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbDive + 2]++; }
+                catch (Exception e) { FmbThrew("diveboatwait", kFmbDive, e); }
             }
             public void ExitOrig() { }
         }
@@ -432,7 +513,7 @@ namespace Ts3Fixes
             {
                 try { if (!FmbLookAt(w)) sFmbWaits.Remove(w); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbKids + 2]++; sFmbWaits.Remove(w); }
+                catch (Exception e) { FmbThrew("boatkidshome", kFmbKids, e); sFmbWaits.Remove(w); }
             }
         }
 
@@ -466,7 +547,7 @@ namespace Ts3Fixes
             {
                 if (d != null && d.GetReservedBoat() == b) d.SetReservedBoat(null);
                 b.Park(b.LotHome ?? b.GetOwnerLot(), null);  // EA's park without a driver: a post at home, else a pocket of the household
-                FmbDone(b.DriverInTheWaterSimId == 0 && !b.PendingUse, kFmbKids);
+                FmbDone("boatkidshome", b.DriverInTheWaterSimId == 0 && !b.PendingUse, kFmbKids);
                 return false;
             }
             if (act == 2)
@@ -482,7 +563,7 @@ namespace Ts3Fixes
                 b.DriverInTheWaterSimId = 0uL;  // as BoardBoat does when somebody takes over
                 if (d != null && d.GetReservedBoat() == b) d.SetReservedBoat(null);
                 able.SetReservedBoat(b);
-                FmbDone(true, kFmbKids);
+                FmbDone("boatkidshome", true, kFmbKids);
                 return false;
             }
             bool sent = false;
@@ -492,7 +573,7 @@ namespace Ts3Fixes
                 // EA's Go Home: out of the boat, into the water taxi EA calls for a child without a boat of his own
                 if (Sim.MakeSimGoHome(p, false, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior))) sent = true;
             }
-            if (sent) { w.Sent = SimClock.CurrentTime(); FmbDone(true, kFmbKids); }
+            if (sent) { w.Sent = SimClock.CurrentTime(); FmbDone("boatkidshome", true, kFmbKids); }
             return true;  // until the boat is empty and home too
         }
 
@@ -515,7 +596,7 @@ namespace Ts3Fixes
                 return false;
             }
             b.GetOutEveryoneOntoHouseboat(b.Occupants, h);
-            FmbDone(a.LotCurrent == lot && !FmbSeated(a, b), kFmbShore);
+            FmbDone("shorehouseboat", a.LotCurrent == lot && !FmbSeated(a, b), kFmbShore);
             return true;
         }
 
@@ -526,7 +607,7 @@ namespace Ts3Fixes
                 Boat.ReturnToShore i = (Boat.ReturnToShore)(object)this;
                 try { if (FmbOntoHouseboat(i)) return !i.Actor.HasExitReason(ExitReason.CancelExternal); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbShore + 2]++; }
+                catch (Exception e) { FmbThrew("shorehouseboat", kFmbShore, e); }
                 return RunOrig();
             }
             public bool RunOrig() { return false; }
@@ -545,11 +626,11 @@ namespace Ts3Fixes
                     if (b != null && b.GetOwnerLot() == null && b.LotHome != null && FmbTry("npcboatowner", kFmbOwner))
                     {
                         b.SetOwnerLot(b.LotHome);  // as EA does later, when the boat first lies in a pocket
-                        FmbDone(b.GetOwnerLot() == b.LotHome && b.LotHome != null, kFmbOwner);
+                        FmbDone("npcboatowner", b.GetOwnerLot() == b.LotHome && b.LotHome != null, kFmbOwner);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFmbOwner + 2]++; }
+                catch (Exception e) { FmbThrew("npcboatowner", kFmbOwner, e); }
                 return r;
             }
             public Boat BoatOrig() { return null; }
