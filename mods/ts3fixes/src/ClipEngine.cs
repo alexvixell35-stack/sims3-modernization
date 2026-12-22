@@ -36,36 +36,36 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool CcIgnorable(GameObject o, Vector3 at, Predicate<GameObject> isTarget, List<ObjectGuid> ignored)
+        static bool CcIgnorable(GameObject o, Vector3 at, GameObject target, List<ObjectGuid> ignored)
         {
             if (o == null || o.HasBeenDestroyed) return false;
-            return TendClipCore.Ignorable(o is Sim, isTarget(o), o.PortalComponent != null, o is Sims3.Gameplay.Objects.Beds.Crib,
+            return TendClipCore.Ignorable(o is Sim, CcIsTarget(o, target), o.PortalComponent != null, o is Sims3.Gameplay.Objects.Beds.Crib,
                 o.InWorld && !o.InInventory && Math.Abs(o.Position.y - at.y) < 1f, ignored.Contains(o.ObjectId), ignored.Count);
         }
 
         // the next object to ignore: the planner's blocker, else the object near the place closest to the Sim-place line, else
         // the object nearest a door into the place's room (`doors`; tried first when doorsFirst: an 18 that is an occupied lane
         // end, docs/895 §2a). Null = nothing left.
-        static GameObject CcNextBlocker(Sim sim, Vector3 at, Lot lot, Predicate<GameObject> isTarget, RoutePlanResult pr, float near, List<ObjectGuid> ignored,
+        static GameObject CcNextBlocker(Sim sim, Vector3 at, Lot lot, GameObject target, RoutePlanResult pr, float near, List<ObjectGuid> ignored,
             List<GameObject> doors, bool doorsFirst)
         {
             GameObject named = pr.mBlockerObjectId != 0 ? GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) as GameObject : null;
-            if (CcIgnorable(named, at, isTarget, ignored)) return named;
-            GameObject best = doorsFirst ? CcNearDoors(lot, isTarget, ignored, doors) : null;
+            if (CcIgnorable(named, at, target, ignored)) return named;
+            GameObject best = doorsFirst ? CcNearDoors(lot, target, ignored, doors) : null;
             if (best != null) return best;
             float bestD = float.MaxValue;
             Vector3 a = sim.Position;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(at, near))
             {
-                if (!CcIgnorable(o, at, isTarget, ignored) || o.LotCurrent != lot) continue;
+                if (!CcIgnorable(o, at, target, ignored) || o.LotCurrent != lot) continue;
                 float d = CcSegDist(o.Position, a, at);
                 if (d < bestD) { bestD = d; best = o; }
             }
-            return best ?? (doorsFirst ? null : CcNearDoors(lot, isTarget, ignored, doors));
+            return best ?? (doorsFirst ? null : CcNearDoors(lot, target, ignored, doors));
         }
 
         // the ignorable object nearest one of `doors` (within kCcLaneNear, on the door's level): what may cover its lane ends
-        static GameObject CcNearDoors(Lot lot, Predicate<GameObject> isTarget, List<ObjectGuid> ignored, List<GameObject> doors)
+        static GameObject CcNearDoors(Lot lot, GameObject target, List<ObjectGuid> ignored, List<GameObject> doors)
         {
             GameObject best = null;
             float bestD = float.MaxValue;
@@ -73,7 +73,7 @@ namespace Ts3Fixes
                 foreach (GameObject door in doors)
                     foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(door.Position, kCcLaneNear))
                     {
-                        if (!CcIgnorable(o, door.Position, isTarget, ignored) || o.LotCurrent != lot) continue;
+                        if (!CcIgnorable(o, door.Position, target, ignored) || o.LotCurrent != lot) continue;
                         float d = BuFlat(o.Position, door.Position);
                         if (d < bestD) { bestD = d; best = o; }
                     }
@@ -129,7 +129,7 @@ namespace Ts3Fixes
 
         // r's plan failed with `saved`. TendClipCore.kGrace: r planned again after the grace; kClip: r planned with `ignored`
         // ignored (the caller walks, then CcUnignore); kKeep: r as it was, `why` = the reason. Plans only, no walk.
-        static int CcPlan(Sim sim, Route r, RoutePlanResult saved, Vector3 at, Lot lot, Predicate<GameObject> isTarget, float near, float endMax,
+        static int CcPlan(Sim sim, Route r, RoutePlanResult saved, Vector3 at, Lot lot, GameObject target, float near, float endMax,
             List<ObjectGuid> ignored, List<GameObject> doors, bool doorsFirst, out Vector3 end, out string why)
         {
             end = Vector3.Invalid;
@@ -145,7 +145,7 @@ namespace Ts3Fixes
             int probes = 0;
             if (graceOk)
             {
-                GameObject b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
+                GameObject b = CcNextBlocker(sim, at, lot, target, pr, near, ignored, doors, doorsFirst);
                 while (b != null)
                 {
                     ignored.Add(b.ObjectId);
@@ -153,7 +153,7 @@ namespace Ts3Fixes
                     if (CcFlushGoalCache(sim, pr)) probes++;
                     pr = r.Plan();
                     if (pr.Succeeded()) { planned = true; break; }
-                    b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
+                    b = CcNextBlocker(sim, at, lot, target, pr, near, ignored, doors, doorsFirst);
                 }
                 if (planned)
                 {
